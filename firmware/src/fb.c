@@ -9,6 +9,17 @@
 #include "font.h"
 
 struct framebuffer g_fb;
+static int title_active;
+
+void fb_set_title_active(int active)
+{
+    __atomic_store_n(&title_active, active, __ATOMIC_RELAXED);
+}
+
+int fb_title_active(void)
+{
+    return __atomic_load_n(&title_active, __ATOMIC_RELAXED);
+}
 
 static inline uint32_t *row(uint32_t y)
 {
@@ -21,10 +32,10 @@ void fb_fill_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
     if (!g_fb.pixels || x >= g_fb.width || y >= g_fb.height) {
         return;
     }
-    if (x + w > g_fb.width) {
+    if (w > g_fb.width - x) {
         w = g_fb.width - x;
     }
-    if (y + h > g_fb.height) {
+    if (h > g_fb.height - y) {
         h = g_fb.height - y;
     }
     for (uint32_t j = 0; j < h; j++) {
@@ -37,8 +48,8 @@ void fb_fill_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
 
 void fb_draw_char(uint32_t x, uint32_t y, char c, uint32_t fg, uint32_t bg)
 {
-    if (!g_fb.pixels || x + FONT_WIDTH > g_fb.width ||
-        y + FONT_HEIGHT > g_fb.height) {
+    if (!g_fb.pixels || x >= g_fb.width || y >= g_fb.height ||
+        FONT_WIDTH > g_fb.width - x || FONT_HEIGHT > g_fb.height - y) {
         return;
     }
     if (c < FONT_FIRST || c > FONT_LAST) {
@@ -57,7 +68,7 @@ void fb_draw_char(uint32_t x, uint32_t y, char c, uint32_t fg, uint32_t bg)
 void fb_draw_string(uint32_t x, uint32_t y, const char *s, uint32_t fg,
                     uint32_t bg)
 {
-    for (; *s; s++, x += FONT_WIDTH) {
+    for (; *s && x < g_fb.width; s++, x += FONT_WIDTH) {
         fb_draw_char(x, y, *s, fg, bg);
     }
 }
@@ -120,7 +131,7 @@ static void fbcon_newline(void)
 
 void fbcon_putc(char c)
 {
-    if (!con.enabled) {
+    if (!con.enabled || fb_title_active()) {
         return;
     }
     if (c == '\r') {

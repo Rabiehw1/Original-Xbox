@@ -3,7 +3,7 @@
 Coppermine is an original Xbox emulator for Windows, with its own clean-room boot firmware in progress.
 
 - **The emulator** runs Xbox software the same way its upstream does: you supply the BIOS, MCPX boot ROM and hard-drive image dumped from your own console.
-- **The firmware** (`firmware/`) is a from-scratch replacement for the console's flash BIOS, written only from public documentation. It boots in Coppermine with no MCPX boot ROM and brings up memory, the CPU, interrupts, timers, PCI, video and a small kernel. It doesn't run games yet. See [`firmware/README.md`](firmware/README.md).
+- **The firmware** (`firmware/`) is a from-scratch replacement for the console's flash BIOS, written from public hardware documentation. It boots in Coppermine without an MCPX boot ROM and brings up a small kernel. The Flux Rail test kit loads an original homebrew game from FATX. See [`firmware/README.md`](firmware/README.md).
 
 ## Building
 
@@ -21,6 +21,7 @@ Every push to `master` publishes a release on the [Releases page](https://github
 | `coppermine-<version>-windows-arm64.zip` | Emulator for Windows on Arm |
 | `coppermine-<version>-windows-<arch>-pdb.zip` | Debug symbols for crash reports |
 | `coppermine-firmware-<version>.bin` | Clean-room firmware (load as the BIOS; leave the MCPX boot ROM empty) |
+| `Flux-Rail.zip` | Original homebrew game with its own demo firmware, FATX disk and Windows shortcut |
 | `coppermine-windows-x86_64.zip`, `coppermine-windows-arm64.zip`, `coppermine-firmware.bin` | The same files under fixed names |
 | `manifest.json` | Machine-readable summary for launchers |
 | `SHA256SUMS` | SHA-256 of every file |

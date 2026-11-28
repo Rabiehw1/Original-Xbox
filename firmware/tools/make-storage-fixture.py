@@ -24,7 +24,8 @@ DATA_OFFSET = PARTITION_START + FAT_OFFSET + FAT_BYTES
 
 ROOT_CLUSTER = 1
 HOMEBREW_CLUSTER = 2
-XBE_CLUSTERS = (3, 7)
+FIRST_XBE_CLUSTER = 3
+XBE_CLUSTER_STRIDE = 4
 PROOF_CLUSTER = 4
 PROOF = b"Coppermine FATX fixture v1\n"
 
@@ -32,9 +33,12 @@ IMAGE_BASE = 0x01000000
 PAGE_SIZE = 0x1000
 TEXT_VA = IMAGE_BASE + PAGE_SIZE
 DATA_VA = IMAGE_BASE + 2 * PAGE_SIZE
+GAME_IMPORT_VA = IMAGE_BASE + 0x10000
+MAX_GAME_TEXT = GAME_IMPORT_VA - TEXT_VA
 RETAIL_ENTRY_KEY = 0xA8FC57AB
 RETAIL_THUNK_KEY = 0x5B6D40B6
 DBG_PRINT_ORDINAL = 8
+GAME_API_ORDINAL = 0x7F00
 
 
 def make_xbe():
@@ -56,10 +60,32 @@ def make_xbe():
     # Put .data in the second file cluster so the loader must traverse
     # the fragmented FAT chain to find the import and format string.
     sections = (
-        (b".text\0", 0x06, TEXT_VA, PAGE_SIZE, text),        # preload, executable
-        (b".data\0", 0x03, DATA_VA, CLUSTER_BYTES, data),    # preload, writable
+        (b".text\0", 0x06, TEXT_VA, PAGE_SIZE, PAGE_SIZE, text),
+        (b".data\0", 0x03, DATA_VA, PAGE_SIZE, CLUSTER_BYTES, data),
     )
-    image = bytearray(CLUSTER_BYTES + len(data))
+    return pack_xbe(sections, DATA_VA, "Coppermine Homebrew")
+
+
+def make_game_xbe(path):
+    with path.open("rb") as source:
+        text = source.read(MAX_GAME_TEXT + 1)
+    if not text or len(text) > MAX_GAME_TEXT:
+        raise ValueError(f"game text must contain 1 to {MAX_GAME_TEXT} bytes")
+
+    text_size = (len(text) + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1)
+    import_offset = max(CLUSTER_BYTES, PAGE_SIZE + text_size)
+    imports = struct.pack("<II", 0x80000000 | GAME_API_ORDINAL, 0)
+    sections = (
+        (b".text\0", 0x06, TEXT_VA, text_size, PAGE_SIZE, text),
+        (b".data\0", 0x03, GAME_IMPORT_VA, PAGE_SIZE, import_offset, imports),
+    )
+    return pack_xbe(sections, GAME_IMPORT_VA, "Flux Rail")
+
+
+def pack_xbe(sections, thunk_va, title):
+    image_end = max(address + size for _, _, address, size, _, _ in sections)
+    file_size = max(offset + len(payload) for _, _, _, _, offset, payload in sections)
+    image = bytearray(file_size)
     image[:4] = b"XBEH"
 
     certificate_offset = 0x180
@@ -69,22 +95,23 @@ def make_xbe():
     name_offset = section_table + len(sections) * section_header_size
     struct.pack_into(
         "<10I", image, 0x104,
-        IMAGE_BASE, PAGE_SIZE, 3 * PAGE_SIZE, 0x178, 0,
+        IMAGE_BASE, PAGE_SIZE, image_end - IMAGE_BASE, 0x178, 0,
         IMAGE_BASE + certificate_offset, len(sections), IMAGE_BASE + section_table,
         0, TEXT_VA ^ RETAIL_ENTRY_KEY,
     )
     struct.pack_into("<I", image, 0x130, PAGE_SIZE)  # stack reserve
-    struct.pack_into("<I", image, 0x158, DATA_VA ^ RETAIL_THUNK_KEY)
+    struct.pack_into("<I", image, 0x158, thunk_va ^ RETAIL_THUNK_KEY)
 
     struct.pack_into("<I", image, certificate_offset, certificate_size)
-    title = "Coppermine Homebrew".encode("utf-16le")
-    image[certificate_offset + 12:certificate_offset + 12 + len(title)] = title
+    title_bytes = title.encode("utf-16le")
+    title_start = certificate_offset + 12
+    image[title_start:title_start + len(title_bytes)] = title_bytes
     struct.pack_into("<II", image, certificate_offset + 0x9C, 1, 7)
 
-    for index, (name, flags, address, offset, payload) in enumerate(sections):
+    for index, (name, flags, address, size, offset, payload) in enumerate(sections):
         section = section_table + index * section_header_size
         struct.pack_into(
-            "<6I", image, section, flags, address, PAGE_SIZE,
+            "<6I", image, section, flags, address, size,
             offset, len(payload), IMAGE_BASE + name_offset,
         )
         digest = hashlib.sha1(struct.pack("<I", len(payload)) + payload).digest()
@@ -131,35 +158,36 @@ def mark_sparse(image):
         raise ctypes.WinError(ctypes.get_last_error())
 
 
-def write_fixture(image):
+def write_fixture(image, xbe):
     mark_sparse(image)
     image.truncate(PARTITION_START + PARTITION_BYTES)
     superblock = struct.pack("<4sIII", b"FATX", 1, CLUSTER_SECTORS, ROOT_CLUSTER)
     write_at(image, PARTITION_START, superblock + "System".encode("utf-16le"))
 
     fat = bytearray(FAT_BYTES)
+    cluster_count = (len(xbe) + CLUSTER_BYTES - 1) // CLUSTER_BYTES
+    xbe_clusters = tuple(FIRST_XBE_CLUSTER + i * XBE_CLUSTER_STRIDE
+                         for i in range(cluster_count))
     chain = {
         0: 0xFFF8,
         ROOT_CLUSTER: 0xFFFF,
         HOMEBREW_CLUSTER: 0xFFFF,
-        XBE_CLUSTERS[0]: XBE_CLUSTERS[1],
-        XBE_CLUSTERS[1]: 0xFFFF,
         PROOF_CLUSTER: 0xFFFF,
     }
+    chain.update(zip(xbe_clusters, xbe_clusters[1:] + (0xFFFF,)))
     for cluster, next_cluster in chain.items():
         struct.pack_into("<H", fat, cluster * 2, next_cluster)
     write_at(image, PARTITION_START + FAT_OFFSET, fat)
 
-    xbe = make_xbe()
     root = directory_entry(b"homebrew", 0x10, HOMEBREW_CLUSTER, 0)
     homebrew = (
-        directory_entry(b"default.xbe", 0x20, XBE_CLUSTERS[0], len(xbe))
+        directory_entry(b"default.xbe", 0x20, xbe_clusters[0], len(xbe))
         + directory_entry(b"proof.txt", 0x20, PROOF_CLUSTER, len(PROOF))
     )
     write_cluster(image, ROOT_CLUSTER, root.ljust(CLUSTER_BYTES, b"\xff"))
     write_cluster(image, HOMEBREW_CLUSTER, homebrew.ljust(CLUSTER_BYTES, b"\xff"))
     write_cluster(image, PROOF_CLUSTER, PROOF)
-    for index, cluster in enumerate(XBE_CLUSTERS):
+    for index, cluster in enumerate(xbe_clusters):
         start = index * CLUSTER_BYTES
         write_cluster(image, cluster, xbe[start:start + CLUSTER_BYTES])
 
@@ -167,16 +195,26 @@ def write_fixture(image):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("image", type=Path, help="new raw disk image path")
+    parser.add_argument("--game-text", type=Path,
+                        help="flat executable bytes linked at 0x01001000")
+    parser.add_argument("--xbe", type=Path, help="also write the XBE to a new file")
     args = parser.parse_args()
     try:
-        image = args.image.open("xb")
+        xbe = make_game_xbe(args.game_text) if args.game_text else make_xbe()
+        created = []
         try:
-            with image:
-                write_fixture(image)
+            with args.image.open("xb") as image:
+                created.append(args.image)
+                write_fixture(image, xbe)
+            if args.xbe:
+                with args.xbe.open("xb") as output:
+                    created.append(args.xbe)
+                    output.write(xbe)
         except BaseException:
-            args.image.unlink(missing_ok=True)
+            for path in created:
+                path.unlink(missing_ok=True)
             raise
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         parser.exit(1, f"{parser.prog}: {exc}\n")
 
 

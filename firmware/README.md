@@ -77,7 +77,21 @@ You can also pick `build/bios.bin` as the BIOS in the emulator's settings and le
 
 For a quick check on a generic PC model, `make run-qemu` builds with the `qemu-pc` memory profile into `build-qemu/` and boots it in stock QEMU. It checks pre-RAM qualification, CPU setup, interrupts, the timer and the kernel core. Look for `Native title PASS` on the debug console. Xbox-specific display hardware is unavailable in this test.
 
-## Running the storage and XBE demo
+## Playing Flux Rail
+
+Extract `Flux-Rail.zip` next to `coppermine.exe` and double-click
+`Play-Flux-Rail.cmd`. Press A or Enter to start or replay, A to switch tracks,
+and B or Backspace to return to the firmware screen. For a gamepad, bind it
+to Port 1 in CopperMine and use A, Start, B or Back.
+
+Build the kit from source with `make flux-rail-kit` (also needs Python 3 and
+`qemu-img`). The game is an original freestanding i386 XBE. It uses the
+included firmware's private versioned ABI for double-buffered video,
+timing and controller input. The firmware polls Xbox XID reports through
+the MCPX USB OHCI controller. The kit boots its own FATX disk with a
+disposable overlay and temporary settings.
+
+## Running the storage and XBE smoke test
 
 From `firmware/`, run `make run-storage` in the same MSYS2 environment used to build the emulator. To use another emulator binary, pass `EMU=/path/to/coppermine.exe`.
 
@@ -93,7 +107,7 @@ Homebrew XBE PASS
   Storage PASS: a second task read the disk concurrently
 ```
 
-The launch path is enabled only in the storage demo build. Use it with trusted homebrew and the generated fixture. Titles run in the kernel address space, with retail-format address fields, a fixed base of `0x01000000`, up to 4 MiB of image memory, up to 4 KiB of requested stack reserve and `DbgPrint` as the sole supported import. The firmware does not authenticate images. Most Xbox titles are linked at `0x00010000` and need additional kernel imports. Disk access is serialised with a kernel mutex, so tasks that read at the same time queue rather than fail. The XBE load area is reserved when the storage demo starts. The ATA driver currently supports an unlocked primary master with 512-byte sectors and LBA28. DVD, disk writes and drive unlocking are outside this milestone.
+The launch path is enabled only in the storage demo build. Use it with trusted homebrew and the generated fixture. Titles run in the kernel address space, with retail-format address fields, a fixed base of `0x01000000`, up to 4 MiB of image memory, up to 4 KiB of requested stack reserve and a small import table (`DbgPrint` and the private CopperMine test ABI). The firmware does not authenticate images. Most Xbox titles are linked at `0x00010000` and need additional kernel imports. Disk access is serialised with a kernel mutex, so tasks that read at the same time queue rather than fail. The XBE load area is reserved when the storage demo starts. The ATA driver currently supports an unlocked primary master with 512-byte sectors and LBA28. DVD, disk writes and drive unlocking are outside this milestone.
 
 ## Tested output
 
@@ -219,6 +233,8 @@ Record the public source for each piece as it's written.
 | `src/ktest.c` | Kernel self-tests | Original |
 | `src/io.h` | Port I/O helpers | Intel SDM Vol. 2 (IN/OUT) |
 | `src/ata.c` | Primary ATA drive identification and PIO reads | [T13 ATA/ATAPI-6](https://pdos.csail.mit.edu/6.828/2005/readings/hardware/ATA-d1410r3a.pdf), ATA8-ACS, PCI IDE Controller Specification and the emulated MCPX IDE in `hw/ide/piix.c` |
+| `src/pad.c` | Polled MCPX OHCI host and one Xbox XID controller | OHCI 1.0a, USB 2.0 chapters 9 and 11, [XboxDevWiki USB](https://xboxdevwiki.net/USB) and [Xbox input devices](https://xboxdevwiki.net/Xbox_Input_Devices) |
+| `src/homebrew.c`, `homebrew/game.c` | Private game ABI and Flux Rail | Original. Uses the existing NV2A framebuffer and Xbox controller reports |
 | `src/fatx.c`, `src/storage.c` | Read-only FATX and stock system partition layout | [XboxDevWiki FATX](https://xboxdevwiki.net/FATX), [Hard Drive](https://xboxdevwiki.net/Hard_Drive), [FATX field observations](https://aerosoul94.github.io/blog/2020/02/25/fatx-reading-and-recovery.html) and [Free60 FATX geometry](https://free60.org/System-Software/Systems/FATX/) |
 | `src/xbe.c`, `tools/make-storage-fixture.py` | Load a fixed-base homebrew title and generate the test disk | [XboxDevWiki XBE](https://xboxdevwiki.net/XBE), [kernel export ordinals](https://xboxdevwiki.net/Kernel), FATX sources above and original test code |
 

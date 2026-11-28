@@ -13,6 +13,7 @@ CC      := clang
 endif
 NASM    ?= nasm
 PYTHON  ?= python3
+QEMU_IMG ?= qemu-img
 # LLVM's linker and objcopy handle ELF on every host, including Windows
 # (MSYS2), where GNU ld only targets Windows executables.
 LD      := ld.lld
@@ -55,7 +56,7 @@ EMU     ?= ../dist/coppermine
 hostpath = $(abspath $(1))
 endif
 
-.PHONY: all clean run run-qemu run-storage FORCE
+.PHONY: all clean run run-qemu run-storage flux-rail-kit FORCE
 
 all: $(TARGET)
 
@@ -122,6 +123,33 @@ run: $(TARGET) $(BUILD)/coppermine.toml $(STORAGE_FIXTURE)
 run-storage:
 	$(MAKE) MEMPROFILE=emulator STORAGE_DEMO=1 BUILD=build-storage run
 
+flux-rail-kit:
+	$(MAKE) MEMPROFILE=emulator STORAGE_DEMO=1 BUILD=build-flux-rail build-flux-rail/Flux-Rail.zip
+
+$(BUILD)/flux-rail.o: homebrew/game.c src/homebrew-api.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -c $< -o $@
+
+$(BUILD)/flux-rail.elf: $(BUILD)/flux-rail.o homebrew/game.ld
+	$(LD) -m elf_i386 -nostdlib -T homebrew/game.ld $< -o $@
+
+$(BUILD)/flux-rail.text: $(BUILD)/flux-rail.elf
+	$(OBJCOPY) -O binary -j .text $< $@
+
+$(BUILD)/Flux-Rail.zip: $(TARGET) $(BUILD)/flux-rail.text tools/make-storage-fixture.py \
+                        homebrew/Play-Flux-Rail.cmd homebrew/Play-Flux-Rail.ps1 \
+                        homebrew/README.txt
+	@set -eu; \
+	stage=$$(mktemp -d "$(BUILD)/flux-rail.XXXXXX"); \
+	trap 'rm -rf "$$stage"' EXIT; \
+	$(PYTHON) tools/make-storage-fixture.py "$$stage/disk.raw" \
+		--game-text "$(BUILD)/flux-rail.text" --xbe "$$stage/default.xbe"; \
+	$(QEMU_IMG) convert -f raw -O qcow2 -c "$$stage/disk.raw" "$$stage/flux-rail.qcow2"; \
+	cp "$(TARGET)" "$$stage/flux-rail-bios.bin"; \
+	$(PYTHON) -m zipfile -c "$$stage/Flux-Rail.zip" \
+		"$$stage/default.xbe" "$$stage/flux-rail-bios.bin" "$$stage/flux-rail.qcow2" \
+		homebrew/Play-Flux-Rail.cmd homebrew/Play-Flux-Rail.ps1 homebrew/README.txt; \
+	mv "$$stage/Flux-Rail.zip" "$@"
+
 # Generic PC smoke test: boots the kernel and logs the native title result.
 # Uses the qemu-pc memory profile (no Xbox GPU there).
 run-qemu:
@@ -130,4 +158,4 @@ run-qemu:
 		-no-reboot
 
 clean:
-	rm -rf build build-qemu build-storage
+	rm -rf build build-qemu build-storage build-flux-rail

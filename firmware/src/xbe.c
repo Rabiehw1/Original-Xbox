@@ -10,6 +10,7 @@
 
 #include "console.h"
 #include "fatx.h"
+#include "homebrew.h"
 #include "mm.h"
 #include "xbe.h"
 
@@ -25,6 +26,7 @@
 #define XBE_MAX_IMAGE           (4u << 20)
 #define XBE_MAX_STACK_RESERVE   4096u
 #define XBE_ORDINAL_DBG_PRINT   0x80000008u
+#define XBE_ORDINAL_HOMEBREW    0x80007f00u
 
 struct xbe_section {
     uint32_t flags;
@@ -93,10 +95,19 @@ static enum xbe_result bind_imports(const struct xbe_section *section,
         if (table[i] == 0) {
             return XBE_OK;
         }
-        if (i == XBE_MAX_IMPORTS || table[i] != XBE_ORDINAL_DBG_PRINT) {
+        if (i == XBE_MAX_IMPORTS) {
             return XBE_IMPORT;
         }
-        table[i] = (uint32_t)(uintptr_t)dbg_print;
+        switch (table[i]) {
+        case XBE_ORDINAL_DBG_PRINT:
+            table[i] = (uint32_t)(uintptr_t)dbg_print;
+            break;
+        case XBE_ORDINAL_HOMEBREW:
+            table[i] = (uint32_t)(uintptr_t)homebrew_get_api;
+            break;
+        default:
+            return XBE_IMPORT;
+        }
     }
     return XBE_IMPORT;
 }
@@ -223,6 +234,7 @@ enum xbe_result xbe_launch(const struct fatx_file *file, uint32_t *exit_code)
         if (result == XBE_OK) {
             uint32_t (*entry_point)(void) = (uint32_t (*)(void))(uintptr_t)entry;
             *exit_code = entry_point();
+            homebrew_finish();
         }
     }
 
