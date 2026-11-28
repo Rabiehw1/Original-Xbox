@@ -34,6 +34,9 @@ void mm_set_page_access(uint32_t address, bool present, bool writable,
 int mm_free_pages(void *ptr, uint32_t count);
 
 uint32_t mm_free_page_count(void);
+
+/* Check that every page in an identity-mapped RAM range is present. */
+bool mm_ram_range_present(uint32_t address, uint32_t size);
 /* Size of the available run starting at a page-aligned allocator address. */
 uint32_t mm_free_bytes_at(uint32_t address);
 

@@ -20,6 +20,8 @@
 #include "console.h"
 #include "cpu.h"
 #include "kheap.h"
+#include "mm.h"
+#include "xbox-disc-io.h"
 #include "xbox-kernel.h"
 
 #define STDCALL  __attribute__((stdcall))
@@ -104,6 +106,7 @@ static struct {
 
 static uint32_t logged_codes[32];
 static uint32_t logged_count;
+static unsigned scsi_trace_count;
 
 static void log_once(const char *what, uint32_t code)
 {
@@ -268,6 +271,77 @@ static void STDCALL io_mark_irp_must_complete(struct irp *irp)
     irp->flags |= IRP_MUST_COMPLETE;
 }
 
+/* 32-bit SCSI_PASS_THROUGH_DIRECT layout from Microsoft's ntddscsi.h.
+ * The trace reads the fixed header only. The command's data and sense
+ * buffers are not needed to identify the request. */
+#define IOCTL_SCSI_PASS_THROUGH_DIRECT 0x0004d014u
+#define SCSI_DIRECT_HEADER_BYTES 44u
+#define SCSI_TRACE_LIMIT 12u
+#define SCSI_DATA_BYTES_OFFSET 12u
+#define SCSI_CDB_OFFSET 28u
+
+static void trace_scsi_direct(uint32_t file, uint32_t in, uint32_t in_len,
+                              uint32_t out_len)
+{
+    uint8_t header[SCSI_DIRECT_HEADER_BYTES];
+    uint32_t flags = cpu_irq_save();
+    unsigned sequence = scsi_trace_count;
+    if (sequence <= SCSI_TRACE_LIMIT) {
+        scsi_trace_count++;
+    }
+    bool readable = sequence < SCSI_TRACE_LIMIT && in_len >= sizeof(header) &&
+                    mm_ram_range_present(in, sizeof(header));
+    const char *target = xbox_disc_is_handle(file) ? "ATAPI DVD" : "unknown";
+    if (readable) {
+        const uint8_t *input = (const uint8_t *)in;
+        for (unsigned i = 0; i < sizeof(header); i++) {
+            header[i] = input[i];
+        }
+    }
+    cpu_irq_restore(flags);
+    if (sequence >= SCSI_TRACE_LIMIT) {
+        if (sequence == SCSI_TRACE_LIMIT) {
+            kprintf("  [kernel] SCSI direct trace limit reached\n");
+        }
+        return;
+    }
+
+    if (!readable) {
+        kprintf("  [kernel] SCSI direct: device=%s handle=%08x "
+                "unreadable or short header in=%u out=%u\n",
+                target, file, in_len, out_len);
+        return;
+    }
+    unsigned length = header[0] | (unsigned)header[1] << 8;
+    unsigned cdb_length = header[6];
+    if (length != sizeof(header) || !cdb_length ||
+        cdb_length > sizeof(header) - SCSI_CDB_OFFSET) {
+        kprintf("  [kernel] SCSI direct: device=%s handle=%08x "
+                "invalid header=%u cdb-length=%u in=%u out=%u\n",
+                target, file, length, cdb_length, in_len, out_len);
+        return;
+    }
+
+    static const char hex[] = "0123456789abcdef";
+    char cdb[(SCSI_DIRECT_HEADER_BYTES - SCSI_CDB_OFFSET) * 3];
+    for (unsigned i = 0; i < cdb_length; i++) {
+        uint8_t byte = header[SCSI_CDB_OFFSET + i];
+        cdb[3 * i] = hex[byte >> 4];
+        cdb[3 * i + 1] = hex[byte & 15];
+        cdb[3 * i + 2] = ' ';
+    }
+    cdb[3 * cdb_length - 1] = 0;
+    const uint8_t *data_bytes = header + SCSI_DATA_BYTES_OFFSET;
+    uint32_t bytes = (uint32_t)data_bytes[0] | (uint32_t)data_bytes[1] << 8 |
+                     (uint32_t)data_bytes[2] << 16 | (uint32_t)data_bytes[3] << 24;
+    const char *direction = header[8] == 0 ? "out" :
+                            header[8] == 1 ? "in" :
+                            header[8] == 2 ? "unspecified" : "unknown";
+    kprintf("  [kernel] SCSI direct: device=%s handle=%08x path=%u target=%u lun=%u "
+            "direction=%s bytes=%u cdb=%s\n",
+            target, file, header[3], header[4], header[5], direction, bytes, cdb);
+}
+
 static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
                                                   uint32_t apc, uint32_t apc_ctx,
                                                   struct io_status_block *iosb,
@@ -275,8 +349,10 @@ static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
                                                   uint32_t in_len, uint32_t out,
                                                   uint32_t out_len)
 {
-    (void)file; (void)event; (void)apc; (void)apc_ctx;
-    (void)in; (void)in_len; (void)out; (void)out_len;
+    (void)event; (void)apc; (void)apc_ctx; (void)out;
+    if (code == IOCTL_SCSI_PASS_THROUGH_DIRECT) {
+        trace_scsi_direct(file, in, in_len, out_len);
+    }
     log_once("device control code", code);
     if (iosb) {
         iosb->status = STATUS_INVALID_DEVICE_REQUEST;
@@ -309,6 +385,7 @@ void xbox_io_finish(void)
         queues[i].count = 0;
     }
     logged_count = 0;
+    scsi_trace_count = 0;
 }
 
 uint32_t xbox_io_export(uint32_t ordinal)

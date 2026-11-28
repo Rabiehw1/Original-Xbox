@@ -285,6 +285,28 @@ int mm_free_pages(void *ptr, uint32_t count)
     return result;
 }
 
+bool mm_ram_range_present(uint32_t address, uint32_t size)
+{
+    uint32_t limit = end_page * MM_PAGE_SIZE;
+    if (!initialized || !size || address < MM_PAGE_SIZE ||
+        address >= limit || size > limit - address) {
+        return false;
+    }
+    uint32_t first = address / MM_PAGE_SIZE;
+    uint32_t last = (address + size - 1) / MM_PAGE_SIZE;
+    for (uint32_t page = first; page <= last; page++) {
+        uint32_t pde = directory[page / TABLE_ENTRIES];
+        if (!(pde & PTE_PRESENT)) {
+            return false;
+        }
+        const uint32_t *table = (const uint32_t *)(pde & ~PAGE_MASK);
+        if (!(table[page % TABLE_ENTRIES] & PTE_PRESENT)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 uint32_t mm_free_page_count(void)
 {
     uint32_t flags = cpu_irq_save();
