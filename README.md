@@ -11,6 +11,45 @@ GitHub Actions produces x86-64 and Arm64 Windows packages. To build locally, run
 
 To build the firmware, see [`firmware/README.md`](firmware/README.md).
 
+## Releases and updates
+
+Every push to `master` publishes a release on the [Releases page](https://github.com/Rabiehw1/Original-Xbox/releases), tagged `v0.1.N` (N counts up). The series number lives in `.github/release-series`; change it to start, say, `0.2.N`. Each release contains:
+
+| File | What it is |
+|------|-----------|
+| `coppermine-<version>-windows-x86_64.zip` | Emulator for most Windows PCs |
+| `coppermine-<version>-windows-arm64.zip` | Emulator for Windows on Arm |
+| `coppermine-<version>-windows-<arch>-pdb.zip` | Debug symbols for crash reports |
+| `coppermine-firmware-<version>.bin` | Clean-room firmware (load as the BIOS; leave the MCPX boot ROM empty) |
+| `coppermine-windows-x86_64.zip`, `coppermine-windows-arm64.zip`, `coppermine-firmware.bin` | The same files under fixed names |
+| `manifest.json` | Machine-readable summary for launchers |
+| `SHA256SUMS` | SHA-256 of every file |
+
+### For launchers
+
+- **Latest version:** `https://github.com/Rabiehw1/Original-Xbox/releases/latest/download/manifest.json` always serves the newest manifest. The fixed-name files work the same way, e.g. `.../releases/latest/download/coppermine-windows-x86_64.zip`.
+- **GitHub API:** `https://api.github.com/repos/Rabiehw1/Original-Xbox/releases/latest` (unauthenticated requests are limited to 60 an hour per IP, so prefer the manifest link).
+- **Manifest format** (`schema` 1):
+
+```json
+{
+  "schema": 1,
+  "name": "Coppermine",
+  "version": "0.1.7",
+  "tag": "v0.1.7",
+  "commit": "<full git SHA>",
+  "published": "2026-11-28T05:00:00Z",
+  "release_url": "https://github.com/Rabiehw1/Original-Xbox/releases/tag/v0.1.7",
+  "assets": {
+    "windows-x86_64": { "name": "...", "url": "...", "size": 0, "sha256": "..." },
+    "windows-arm64":  { "name": "...", "url": "...", "size": 0, "sha256": "..." },
+    "firmware":       { "name": "...", "url": "...", "size": 0, "sha256": "..." }
+  }
+}
+```
+
+Compare `version` with the installed one, download the asset's `url` (a versioned link, so it never changes under you), and check its `sha256` before installing. Versions are `MAJOR.MINOR.PATCH` numbers; compare them numerically, not as text. Each zip holds `coppermine.exe` and its files at the top level. Coppermine's own updater (Help → Check for Updates..., and the "Check for updates" setting) uses the same releases.
+
 ## Settings
 
 Coppermine keeps its settings in its own folder (`coppermine.toml` under the `coppermine` app-data directory), separate from any xemu installation. Settings from xemu aren't imported automatically; copy `xemu.toml` over and rename it to `coppermine.toml` if you want to keep them. Save-state snapshots use the same format as xemu's.
