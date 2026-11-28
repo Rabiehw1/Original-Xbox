@@ -31,7 +31,7 @@
 #include "migration/vmstate.h"
 #include "system/system.h"
 #include "ui/console.h"
-#include "ui/xemu-input.h"
+#include "ui/coppermine-input.h"
 
 // #define DEBUG_XID
 #ifdef DEBUG_XID

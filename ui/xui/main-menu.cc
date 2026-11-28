@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -24,21 +24,21 @@
 #include "input-manager.hh"
 #include "snapshot-manager.hh"
 #include "viewport-manager.hh"
-#include "xemu-hud.h"
+#include "coppermine-hud.h"
 #include "misc.hh"
 #include "gl-helpers.hh"
 #include "reporting.hh"
 #include "qapi/error.h"
 #include "actions.hh"
 
-#include "../xemu-input.h"
-#include "../xemu-notifications.h"
-#include "../xemu-settings.h"
-#include "../xemu-monitor.h"
-#include "../xemu-version.h"
-#include "../xemu-net.h"
-#include "../xemu-os-utils.h"
-#include "../xemu-xbe.h"
+#include "../coppermine-input.h"
+#include "../coppermine-notifications.h"
+#include "../coppermine-settings.h"
+#include "../coppermine-monitor.h"
+#include "../coppermine-version.h"
+#include "../coppermine-net.h"
+#include "../coppermine-os-utils.h"
+#include "../coppermine-xbe.h"
 
 #include "../thirdparty/fatx/fatx.h"
 
@@ -56,7 +56,7 @@ void MainMenuGeneralView::Draw()
 #if defined(_WIN32)
     SectionTitle("Updates");
     Toggle("Check for updates", &g_config.general.updates.check,
-           "Check for updates whenever xemu is opened");
+           "Check for updates whenever coppermine is opened");
 #endif
 
 #if defined(__x86_64__)
@@ -73,11 +73,11 @@ void MainMenuGeneralView::Draw()
            "Skip the full Xbox boot animation sequence");
     FilePicker("Screenshot output directory", g_config.general.screenshot_dir,
                nullptr, 0, true, [](const char *path) {
-                   xemu_settings_set_string(&g_config.general.screenshot_dir, path);
+                   coppermine_settings_set_string(&g_config.general.screenshot_dir, path);
                });
     FilePicker("Games directory", g_config.general.games_dir, nullptr, 0, true,
                [](const char *path) {
-                   xemu_settings_set_string(&g_config.general.games_dir, path);
+                   coppermine_settings_set_string(&g_config.general.games_dir, path);
                });
     // toggle("Throttle DVD/HDD speeds", &g_config.general.throttle_io,
     //        "Limit DVD/HDD throughput to approximate Xbox load times");
@@ -141,7 +141,7 @@ void MainMenuInputView::Draw()
     const int port_padding = 8;
     for (int i = 0; i < 4; i++) {
         bool is_selected = (i == active);
-        bool port_is_bound = (xemu_input_get_bound(i) != NULL);
+        bool port_is_bound = (coppermine_input_get_bound(i) != NULL);
 
         // Set an X offset to center the image button within the column
         ImGui::SetCursorPosX(
@@ -225,7 +225,7 @@ void MainMenuInputView::Draw()
                     if (iter == driver_display_names[j])
                         bound_drivers[active] = available_drivers[j];
                 }
-                xemu_input_bind(active, bound_controllers[active], 1);
+                coppermine_input_bind(active, bound_controllers[active], 1);
             }
             if (is_selected) {
                 ImGui::SetItemDefaultFocus();
@@ -249,7 +249,7 @@ void MainMenuInputView::Draw()
 
     // List available input devices
     const char *not_connected = "Not Connected";
-    ControllerState *bound_state = xemu_input_get_bound(active);
+    ControllerState *bound_state = coppermine_input_get_bound(active);
 
     // Get current controller name
     const char *name;
@@ -265,7 +265,7 @@ void MainMenuInputView::Draw()
         // Handle "Not connected"
         bool is_selected = bound_state == NULL;
         if (ImGui::Selectable(not_connected, is_selected)) {
-            xemu_input_bind(active, NULL, 1);
+            coppermine_input_bind(active, NULL, 1);
             bound_state = NULL;
         }
         if (is_selected) {
@@ -284,7 +284,7 @@ void MainMenuInputView::Draw()
                 selectable_label = buf;
             }
             if (ImGui::Selectable(selectable_label, is_selected)) {
-                xemu_input_bind(active, iter, 1);
+                coppermine_input_bind(active, iter, 1);
 
                 // FIXME: We want to bind the XMU here, but we can't because we
                 // just unbound it and we need to wait for Qemu to release the
@@ -293,7 +293,7 @@ void MainMenuInputView::Draw()
                 // If we previously had no controller connected, we can rebind
                 // the XMU
                 if (bound_state == NULL)
-                    xemu_input_rebind_xmu(active);
+                    coppermine_input_rebind_xmu(active);
 
                 bound_state = iter;
             }
@@ -404,7 +404,7 @@ void MainMenuInputView::Draw()
                                 PERIPHERAL_XMU) {
                                 // Another peripheral was already bound.
                                 // Unplugging
-                                xemu_input_unbind_xmu(active, i);
+                                coppermine_input_unbind_xmu(active, i);
                             }
 
                             // Free the existing state
@@ -424,7 +424,7 @@ void MainMenuInputView::Draw()
                                    sizeof(XmuState));
                         }
 
-                        xemu_save_peripheral_settings(
+                        coppermine_save_peripheral_settings(
                             active, i, bound_state->peripheral_types[i], NULL);
                     }
 
@@ -486,12 +486,12 @@ void MainMenuInputView::Draw()
                     ShowSaveFileDialog(img_file_filters, 2, nullptr, [port, slot](const char *new_path) {
                         if (create_fatx_image(new_path, DEFAULT_XMU_SIZE)) {
                             // XMU was created successfully. Bind it
-                            xemu_input_bind_xmu(port, slot, new_path, false);
+                            coppermine_input_bind_xmu(port, slot, new_path, false);
                         } else {
                             // Show alert message
                             char *msg = g_strdup_printf(
                                 "Unable to create XMU image at %s", new_path);
-                            xemu_queue_error_message(msg);
+                            coppermine_queue_error_message(msg);
                             g_free(msg);
                         }
                     });
@@ -502,9 +502,9 @@ void MainMenuInputView::Draw()
                 FilePicker("Image", xmu->filename, img_file_filters, 2, false,
                            [port, slot](const char *path) {
                                if (strlen(path) > 0) {
-                                   xemu_input_bind_xmu(port, slot, path, false);
+                                   coppermine_input_bind_xmu(port, slot, path, false);
                                } else {
-                                   xemu_input_unbind_xmu(port, slot);
+                                   coppermine_input_unbind_xmu(port, slot);
                                }
                            });
 
@@ -559,7 +559,7 @@ void MainMenuInputView::Draw()
         }
 
         if (ImGui::Button("Reset to Default")) {
-            xemu_input_reset_input_mapping(bound_state);
+            coppermine_input_reset_input_mapping(bound_state);
         }
 
         ImGui::PopStyleColor();
@@ -765,13 +765,13 @@ void MainMenuDisplayView::Draw()
     }
 
     SectionTitle("Window");
-    bool fs = xemu_is_fullscreen();
+    bool fs = coppermine_is_fullscreen();
     if (Toggle("Fullscreen", &fs, "Enable fullscreen now")) {
-        xemu_toggle_fullscreen();
+        coppermine_toggle_fullscreen();
     }
     Toggle("Fullscreen on startup",
            &g_config.display.window.fullscreen_on_startup,
-           "Start xemu in fullscreen when opened");
+           "Start coppermine in fullscreen when opened");
     Toggle("Exclusive fullscreen",
            &g_config.display.window.fullscreen_exclusive,
            "May improve responsiveness, but slows window switching");
@@ -821,7 +821,7 @@ void MainMenuDisplayView::Draw()
         }
     }
     Toggle("Animations", &g_config.display.ui.use_animations,
-           "Enable xemu user interface animations");
+           "Enable coppermine user interface animations");
     ChevronCombo("Display mode", &g_config.display.ui.fit,
                  "Center\0"
                  "Scale\0"
@@ -876,7 +876,7 @@ void NetworkInterfaceManager::Refresh(void)
     pcap_if_t *alldevs, *iter;
     char err[PCAP_ERRBUF_SIZE];
 
-    if (xemu_net_is_enabled()) {
+    if (coppermine_net_is_enabled()) {
         return;
     }
 
@@ -915,7 +915,7 @@ void NetworkInterfaceManager::Refresh(void)
 void NetworkInterfaceManager::Select(NetworkInterface &iface)
 {
     m_current_iface = &iface;
-    xemu_settings_set_string(&g_config.net.pcap.netif,
+    coppermine_settings_set_string(&g_config.net.pcap.netif,
                              iface.m_pcap_name.c_str());
 }
 
@@ -932,16 +932,16 @@ MainMenuNetworkView::MainMenuNetworkView()
 void MainMenuNetworkView::Draw()
 {
     SectionTitle("Adapter");
-    bool enabled = xemu_net_is_enabled();
+    bool enabled = coppermine_net_is_enabled();
     g_config.net.enable = enabled;
     if (Toggle("Enable", &g_config.net.enable,
                enabled ? "Virtual network connected (disable to change network "
                          "settings)" :
                          "Connect virtual network cable to machine")) {
         if (enabled) {
-            xemu_net_disable();
+            coppermine_net_disable();
         } else {
-            xemu_net_enable();
+            coppermine_net_enable();
         }
     }
 
@@ -1034,7 +1034,7 @@ void MainMenuNetworkView::DrawNatOptions(bool appearing)
     static ImGuiTableFlags flags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg;
     WidgetTitleDescriptionItem(
         "Port Forwarding",
-        "Configure xemu to forward connections to guest on these ports");
+        "Configure coppermine to forward connections to guest on these ports");
     float p = ImGui::GetFrameHeight() * 0.3;
     ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(p, p));
     if (ImGui::BeginTable("port_forward_tbl", 4, flags))
@@ -1122,21 +1122,21 @@ void MainMenuNetworkView::DrawUdpOptions(bool appearing)
         size_ratio);
     ImGui::SetNextItemWidth(width);
     if (ImGui::InputText("###remote_host", remote_addr, sizeof(remote_addr))) {
-        xemu_settings_set_string(&g_config.net.udp.remote_addr, remote_addr);
+        coppermine_settings_set_string(&g_config.net.udp.remote_addr, remote_addr);
     }
     PrepareComboTitleDescription(
         "Bind Address", "Local addr:port to receive packets on (0.0.0.0:9968)",
         size_ratio);
     ImGui::SetNextItemWidth(width);
     if (ImGui::InputText("###local_host", local_addr, sizeof(local_addr))) {
-        xemu_settings_set_string(&g_config.net.udp.bind_addr, local_addr);
+        coppermine_settings_set_string(&g_config.net.udp.bind_addr, local_addr);
     }
     ImGui::PopFont();
 }
 
 MainMenuSnapshotsView::MainMenuSnapshotsView() : MainMenuTabView()
 {
-    xemu_snapshots_mark_dirty();
+    coppermine_snapshots_mark_dirty();
 
     m_search_regex = NULL;
     m_current_title_id = 0;
@@ -1148,7 +1148,7 @@ MainMenuSnapshotsView::~MainMenuSnapshotsView()
 }
 
 bool MainMenuSnapshotsView::BigSnapshotButton(QEMUSnapshotInfo *snapshot,
-                                              XemuSnapshotData *data,
+                                              CoppermineSnapshotData *data,
                                               int current_snapshot_binding)
 {
     ImGuiStyle &style = ImGui::GetStyle();
@@ -1166,7 +1166,7 @@ bool MainMenuSnapshotsView::BigSnapshotButton(QEMUSnapshotInfo *snapshot,
 
     ImVec2 ts_title = ImGui::CalcTextSize(snapshot->name);
     ImVec2 thumbnail_size = g_viewport_mgr.Scale(
-        ImVec2(XEMU_SNAPSHOT_THUMBNAIL_WIDTH, XEMU_SNAPSHOT_THUMBNAIL_HEIGHT));
+        ImVec2(COPPERMINE_SNAPSHOT_THUMBNAIL_WIDTH, COPPERMINE_SNAPSHOT_THUMBNAIL_HEIGHT));
     ImVec2 thumbnail_pos(style.FramePadding.x, style.FramePadding.y);
     ImVec2 name_pos(thumbnail_pos.x + thumbnail_size.x +
                         style.FramePadding.x * 2,
@@ -1300,7 +1300,7 @@ void MainMenuSnapshotsView::Draw()
            "XBE");
 
     if (g_config.general.snapshots.filter_current_game) {
-        struct xbe *xbe = xemu_get_xbe_info();
+        struct xbe *xbe = coppermine_get_xbe_info();
         if (xbe && xbe->cert) {
             if (xbe->cert->m_titleid != m_current_title_id) {
                 char *title_name = g_utf16_to_utf8(xbe->cert->m_title_name, 40,
@@ -1343,7 +1343,7 @@ void MainMenuSnapshotsView::Draw()
     }
     if (ImGui::Button(snapshot_with_create_name_exists ? "Replace" : "Create",
                       ImVec2(-FLT_MIN, 0))) {
-        xemu_snapshots_save(m_search_buf.empty() ? NULL : m_search_buf.c_str(),
+        coppermine_snapshots_save(m_search_buf.empty() ? NULL : m_search_buf.c_str(),
                             NULL);
         ClearSearch();
     }
@@ -1392,7 +1392,7 @@ void MainMenuSnapshotsView::Draw()
         }
 
         QEMUSnapshotInfo *snapshot = &g_snapshot_mgr.m_snapshots[i];
-        XemuSnapshotData *data = &g_snapshot_mgr.m_extra_data[i];
+        CoppermineSnapshotData *data = &g_snapshot_mgr.m_extra_data[i];
 
         int current_snapshot_binding = -1;
         for (int j = 0; j < 4; ++j) {
@@ -1446,7 +1446,7 @@ void MainMenuSnapshotsView::Draw()
 }
 
 void MainMenuSnapshotsView::DrawSnapshotContextMenu(
-    QEMUSnapshotInfo *snapshot, XemuSnapshotData *data,
+    QEMUSnapshotInfo *snapshot, CoppermineSnapshotData *data,
     int current_snapshot_binding)
 {
     if (!ImGui::BeginPopupContextItem("Snapshot Options")) {
@@ -1463,11 +1463,11 @@ void MainMenuSnapshotsView::DrawSnapshotContextMenu(
 
             if (ImGui::MenuItem(item_name)) {
                 if (current_snapshot_binding >= 0) {
-                    xemu_settings_set_string(g_snapshot_shortcut_index_key_map
+                    coppermine_settings_set_string(g_snapshot_shortcut_index_key_map
                                                  [current_snapshot_binding],
                                              "");
                 }
-                xemu_settings_set_string(g_snapshot_shortcut_index_key_map[i],
+                coppermine_settings_set_string(g_snapshot_shortcut_index_key_map[i],
                                          snapshot->name);
                 current_snapshot_binding = i;
 
@@ -1479,7 +1479,7 @@ void MainMenuSnapshotsView::DrawSnapshotContextMenu(
 
         if (current_snapshot_binding >= 0) {
             if (ImGui::MenuItem("Unbind")) {
-                xemu_settings_set_string(
+                coppermine_settings_set_string(
                     g_snapshot_shortcut_index_key_map[current_snapshot_binding],
                     "");
                 current_snapshot_binding = -1;
@@ -1493,15 +1493,15 @@ void MainMenuSnapshotsView::DrawSnapshotContextMenu(
     Error *err = NULL;
 
     if (ImGui::MenuItem("Replace")) {
-        xemu_snapshots_save(snapshot->name, &err);
+        coppermine_snapshots_save(snapshot->name, &err);
     }
 
     if (ImGui::MenuItem("Delete")) {
-        xemu_snapshots_delete(snapshot->name, &err);
+        coppermine_snapshots_delete(snapshot->name, &err);
     }
 
     if (err) {
-        xemu_queue_error_message(error_get_pretty(err));
+        coppermine_queue_error_message(error_get_pretty(err));
         error_free(err);
     }
 
@@ -1553,24 +1553,24 @@ void MainMenuSystemView::Draw()
     SectionTitle("Files");
     FilePicker("MCPX Boot ROM", g_config.sys.files.bootrom_path,
                rom_file_filters, 3, false, [this](const char *path) {
-                   xemu_settings_set_string(&g_config.sys.files.bootrom_path, path);
+                   coppermine_settings_set_string(&g_config.sys.files.bootrom_path, path);
                    m_dirty = true;
                    g_main_menu.UpdateAboutViewConfigInfo();
                });
     FilePicker("Flash ROM (BIOS)", g_config.sys.files.flashrom_path,
                rom_file_filters, 3, false, [this](const char *path) {
-                   xemu_settings_set_string(&g_config.sys.files.flashrom_path, path);
+                   coppermine_settings_set_string(&g_config.sys.files.flashrom_path, path);
                    m_dirty = true;
                    g_main_menu.UpdateAboutViewConfigInfo();
                });
     FilePicker("Hard Disk", g_config.sys.files.hdd_path,
                qcow_file_filters, 2, false, [this](const char *path) {
-                   xemu_settings_set_string(&g_config.sys.files.hdd_path, path);
+                   coppermine_settings_set_string(&g_config.sys.files.hdd_path, path);
                    m_dirty = true;
                });
     FilePicker("EEPROM", g_config.sys.files.eeprom_path,
                rom_file_filters, 3, false, [this](const char *path) {
-                   xemu_settings_set_string(&g_config.sys.files.eeprom_path, path);
+                   coppermine_settings_set_string(&g_config.sys.files.eeprom_path, path);
                    m_dirty = true;
                });
 }
@@ -1612,7 +1612,7 @@ void MainMenuAboutView::Draw()
             g_strdup_printf("Version:      %s\n"
                             "Commit:       %s\n"
                             "Date:         %s",
-                            xemu_version, xemu_commit, xemu_date);
+                            coppermine_version, coppermine_commit, coppermine_date);
     }
 
     static const char *sys_info_text = NULL;
@@ -1626,7 +1626,7 @@ void MainMenuAboutView::Draw()
             "CPU:          %s\nOS Platform:  %s\nOS Version:   "
             "%s\nManufacturer: %s\n"
             "GPU Model:    %s\nDriver:       %s\nShader:       %s",
-            xemu_get_cpu_info(), SDL_GetPlatform(), xemu_get_os_info(),
+            coppermine_get_cpu_info(), SDL_GetPlatform(), coppermine_get_os_info(),
             gl_vendor, gl_renderer, gl_version, gl_shader_version);
     }
 
@@ -1664,8 +1664,8 @@ void MainMenuAboutView::Draw()
 
     ImGui::Text("Visit");
     ImGui::SameLine();
-    if (ImGui::SmallButton("https://xemu.app")) {
-        SDL_OpenURL("https://xemu.app");
+    if (ImGui::SmallButton("https://github.com/Rabiehw1/Original-Xbox")) {
+        SDL_OpenURL("https://github.com/Rabiehw1/Original-Xbox");
     }
     ImGui::SameLine();
     ImGui::Text("for more information");

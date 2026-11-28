@@ -74,7 +74,7 @@ enum {
 };
 
 static const USBDescStrings desc_strings = {
-    [STR_MANUFACTURER] = "xemu",
+    [STR_MANUFACTURER] = "coppermine",
     [STR_PRODUCT] = XBLC_STR,
     [STR_SERIALNUMBER] = "1",
 };

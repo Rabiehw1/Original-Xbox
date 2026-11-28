@@ -1,5 +1,5 @@
 #
-# Environment to cross-compile xemu for Windows
+# Environment to cross-compile coppermine for Windows
 #
 
 FROM docker.io/library/buildpack-deps:trixie

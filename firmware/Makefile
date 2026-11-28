@@ -3,7 +3,7 @@
 # Builds build/bios.bin, a 256 KiB flash image for the original Xbox.
 #
 #   make            build the image
-#   make run        boot it in the fork's emulator (needs ../dist/xemu or xemu.exe)
+#   make run        boot it in the fork's emulator (needs ../dist/coppermine or coppermine.exe)
 #   make run-qemu   boot it in stock QEMU as a quick smoke test
 #   make clean
 
@@ -43,11 +43,11 @@ OBJS    := $(patsubst src/%.c,$(BUILD)/%.o,$(C_SRCS)) \
            $(BUILD)/preram.o
 
 ifeq ($(OS),Windows_NT)
-EMU     ?= ../dist/xemu.exe
-# xemu.exe is a native Windows program: give it C:/... paths, not /c/...
+EMU     ?= ../dist/coppermine.exe
+# coppermine.exe is a native Windows program: give it C:/... paths, not /c/...
 hostpath = $(shell cygpath -m '$(abspath $(1))')
 else
-EMU     ?= ../dist/xemu
+EMU     ?= ../dist/coppermine
 hostpath = $(abspath $(1))
 endif
 
@@ -91,7 +91,7 @@ $(TARGET): $(ELF)
 # BIOS path from a settings file, so we write a throwaway one into build/
 # (your normal settings are left alone). The Super I/O chip is added so COM1
 # output appears on this terminal.
-$(BUILD)/xemu.toml: | $(BUILD)
+$(BUILD)/coppermine.toml: | $(BUILD)
 	printf '%s\n' \
 		'[general]' \
 		'show_welcome = false' \
@@ -102,8 +102,8 @@ $(BUILD)/xemu.toml: | $(BUILD)
 		"eeprom_path = '$(call hostpath,$(BUILD))/eeprom.bin'" \
 		> $@
 
-run: $(TARGET) $(BUILD)/xemu.toml
-	$(EMU) -config_path $(call hostpath,$(BUILD))/xemu.toml \
+run: $(TARGET) $(BUILD)/coppermine.toml
+	$(EMU) -config_path $(call hostpath,$(BUILD))/coppermine.toml \
 		-device lpc47m157 -serial stdio
 
 # Generic PC smoke test: boots the kernel and logs the native title result.

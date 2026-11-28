@@ -1,16 +1,16 @@
 name: General Issue
-description: Report a general issue with xemu, not specific to one or more particular titles
+description: Report a general issue with coppermine, not specific to one or more particular titles
 labels: [bug, triage]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to fill out this bug report! This template is for reporting non-title-specific issues with xemu.
+        Thanks for taking the time to fill out this bug report! This template is for reporting non-title-specific issues with coppermine.
 
         Before submitting this bug report, please check the pre-submission checklist:
         - Have you read the [documentation](https://xemu.app/docs)?
         - Have you checked the [FAQ](https://xemu.app/docs/faq/)?
-        - Are you using the latest version of xemu?
+        - Are you using the latest version of coppermine?
         - Have you joined the Discord community to ask for help?
         - Have you checked to see if this issue has already been submitted?
         - Have you tried updating your platform drivers?
@@ -29,14 +29,14 @@ body:
         Controller force feedback no longer works after reconnecting.
 
         Steps to reproduce this issue:
-        1. Launch xemu
+        1. Launch coppermine
         2. Connect controller (PlayStation Dual Shock 4 CUH-ZCT1U) to system
-        3. Open Input dialog within xemu
+        3. Open Input dialog within coppermine
         4. On Port 1, select DS4 controller
         5. Hold right trigger to activate rumble motors in input tester
         6. Right rumble motor is activated
         5. Disconnect controller from system by unplugging
-        6. Reconnect, xemu automatically rebinds
+        6. Reconnect, coppermine automatically rebinds
         7. Hold trigger to activate rumble motors in input tester
         8. Force feedback does not work
     validations:
@@ -51,10 +51,10 @@ body:
     validations:
       required: true
   - type: textarea
-    id: xemu-version
+    id: coppermine-version
     attributes:
-      label: xemu Version
-      description: Affected xemu version. You can find the xemu version within xemu by navigating to <kbd>Help</kbd>&rarr;<kbd>About</kbd>. If known, include the last known-working version of xemu.
+      label: coppermine Version
+      description: Affected coppermine version. You can find the coppermine version within coppermine by navigating to <kbd>Help</kbd>&rarr;<kbd>About</kbd>. If known, include the last known-working version of coppermine.
       placeholder: |
         0.0.0-00-g0000000000
 

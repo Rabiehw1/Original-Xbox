@@ -15,7 +15,7 @@ jobs:
     - name: Extract source package
       run: |
         mkdir src
-        tar -xf xemu-*.tar.zst -C src --strip-components=2
+        tar -xf coppermine-*.tar.zst -C src --strip-components=2
     - name: Install dependencies
       run: |
         sudo apt-get -qy update

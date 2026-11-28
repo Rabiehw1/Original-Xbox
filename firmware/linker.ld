@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Original-Xbox firmware link layout.
+ * Coppermine firmware link layout.
  *
  * The flash chip is mapped so that its last byte sits at 0xFFFFFFFF; a
  * 256 KiB image therefore starts at 0xFFFC0000. Code and read-only data run

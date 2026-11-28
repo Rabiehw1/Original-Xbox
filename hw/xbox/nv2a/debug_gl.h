@@ -17,10 +17,10 @@
  * License along with this library; if not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef XEMU_HW_XBOX_NV2A_DEBUG_GL_H_
-#define XEMU_HW_XBOX_NV2A_DEBUG_GL_H_
+#ifndef COPPERMINE_HW_XBOX_NV2A_DEBUG_GL_H_
+#define COPPERMINE_HW_XBOX_NV2A_DEBUG_GL_H_
 
-#ifdef XEMU_DEBUG_BUILD
+#ifdef COPPERMINE_DEBUG_BUILD
 
 #include <epoxy/gl.h>
 
@@ -53,6 +53,6 @@ void gl_debug_assert_framebuffer_complete(const char *source_file, int line);
 #define ASSERT_FRAMEBUFFER_COMPLETE() \
     assert(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE)
 
-#endif // XEMU_DEBUG_BUILD
+#endif // COPPERMINE_DEBUG_BUILD
 
-#endif // XEMU_HW_XBOX_NV2A_DEBUG_GL_H_
+#endif // COPPERMINE_HW_XBOX_NV2A_DEBUG_GL_H_

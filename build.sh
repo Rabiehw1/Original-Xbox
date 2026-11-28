@@ -9,14 +9,14 @@ project_source_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd
 package_windows() {
     rm -rf dist
     mkdir -p dist
-    cp build/qemu-system-i386w.exe dist/xemu.exe
-    python3 "${project_source_dir}/get_deps.py" dist/xemu.exe dist
+    cp build/qemu-system-i386w.exe dist/coppermine.exe
+    python3 "${project_source_dir}/get_deps.py" dist/coppermine.exe dist
 }
 
 package_wincross() {
     rm -rf dist
     mkdir -p dist
-    cp build/qemu-system-i386w.exe dist/xemu.exe
+    cp build/qemu-system-i386w.exe dist/coppermine.exe
     python3 ./scripts/gen-license.py --platform windows > dist/LICENSE.txt
 }
 
@@ -86,7 +86,7 @@ done
 
 target="qemu-system-i386w.exe"
 if test ! -z "$debug"; then
-    build_cflags='-DXEMU_DEBUG_BUILD=1'
+    build_cflags='-DCOPPERMINE_DEBUG_BUILD=1'
     opts="--enable-debug --enable-trace-backends=log"
 fi
 

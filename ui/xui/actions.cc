@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -19,18 +19,18 @@
 #include "common.hh"
 #include "actions.hh"
 #include "misc.hh"
-#include "xemu-hud.h"
-#include "../xemu-snapshots.h"
-#include "../xemu-notifications.h"
+#include "coppermine-hud.h"
+#include "../coppermine-snapshots.h"
+#include "../coppermine-notifications.h"
 #include "snapshot-manager.hh"
 #include <filesystem>
 
 void ActionEjectDisc(void)
 {
     Error *err = NULL;
-    xemu_eject_disc(&err);
+    coppermine_eject_disc(&err);
     if (err) {
-        xemu_queue_error_message(error_get_pretty(err));
+        coppermine_queue_error_message(error_get_pretty(err));
         error_free(err);
     }
 }
@@ -53,16 +53,16 @@ void ActionLoadDisc(void)
 void ActionLoadDiscFile(const char *file_path)
 {
     Error *err = NULL;
-    xemu_load_disc(file_path, &err);
+    coppermine_load_disc(file_path, &err);
 
     if (err) {
-        xemu_queue_error_message(error_get_pretty(err));
+        coppermine_queue_error_message(error_get_pretty(err));
         error_free(err);
     } else {
         const char *games_dir = g_config.general.games_dir;
         if (!games_dir || !games_dir[0]) {
             std::string dir = std::filesystem::path(file_path).parent_path().string();
-            xemu_settings_set_string(&g_config.general.games_dir, dir.c_str());
+            coppermine_settings_set_string(&g_config.general.games_dir, dir.c_str());
         }
     }
 }
@@ -97,20 +97,20 @@ void ActionActivateBoundSnapshot(int slot, bool save)
     const char *snapshot_name = *(g_snapshot_shortcut_index_key_map[slot]);
     if (!snapshot_name || !(snapshot_name[0])) {
         char *msg = g_strdup_printf("F%d is not bound to a snapshot", slot + 5);
-        xemu_queue_notification(msg);
+        coppermine_queue_notification(msg);
         g_free(msg);
         return;
     }
 
     Error *err = NULL;
     if (save) {
-        xemu_snapshots_save(snapshot_name, &err);
+        coppermine_snapshots_save(snapshot_name, &err);
     } else {
         ActionLoadSnapshotChecked(snapshot_name);
     }
 
     if (err) {
-        xemu_queue_error_message(error_get_pretty(err));
+        coppermine_queue_error_message(error_get_pretty(err));
         error_free(err);
     }
 }

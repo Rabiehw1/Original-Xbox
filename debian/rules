@@ -29,7 +29,7 @@ endif
 # verbose build
 V ?= 1
 
-sysdatadir = debian/xemu/usr/share/xemu
+sysdatadir = debian/coppermine/usr/share/coppermine
 
 # we add another set of configure options from debian/control
 common_configure_opts = \
@@ -62,7 +62,7 @@ endif
 override_dh_auto_configure:
 
 override_dh_auto_build:
-	./build.sh ${XEMU_BUILD_OPTIONS} ${common_configure_opts} || \
+	./build.sh ${COPPERMINE_BUILD_OPTIONS} ${common_configure_opts} || \
 	{ echo ===== BUILD FAILED ===; cat build/meson-logs/meson-log.txt; exit 1; }
 	cp debian/copyright debian/qemu.deb.copyright
 	cp dist/LICENSE.txt debian/copyright
@@ -73,12 +73,12 @@ override_dh_auto_install:
 	# mkdir -p $(sysdatadir)
 	# cp -r dist/data $(sysdatadir)
 	install -DT debian/qemu.deb.copyright debian/xemu/usr/share/doc/xemu/qemu.deb.copyright
-	install -DTm 0755 dist/xemu debian/xemu/usr/bin/xemu
-	install -DT ui/xemu.desktop debian/xemu/usr/share/applications/xemu.desktop
-	install -DT ui/icons/xemu_16x16.png debian/xemu/usr/share/icons/hicolor/16x16/apps/xemu.png
-	install -DT ui/icons/xemu_24x24.png debian/xemu/usr/share/icons/hicolor/24x24/apps/xemu.png
-	install -DT ui/icons/xemu_32x32.png debian/xemu/usr/share/icons/hicolor/32x32/apps/xemu.png
-	install -DT ui/icons/xemu_48x48.png debian/xemu/usr/share/icons/hicolor/48x48/apps/xemu.png
-	install -DT ui/icons/xemu_256x256.png debian/xemu/usr/share/icons/hicolor/256x256/apps/xemu.png
-	install -DT ui/icons/xemu_512x512.png debian/xemu/usr/share/icons/hicolor/512x512/apps/xemu.png
-	install -DT ui/icons/xemu.svg debian/xemu/usr/share/icons/hicolor/scalable/apps/xemu.svg
+	install -DTm 0755 dist/coppermine debian/coppermine/usr/bin/coppermine
+	install -DT ui/coppermine.desktop debian/coppermine/usr/share/applications/coppermine.desktop
+	install -DT ui/icons/coppermine_16x16.png debian/coppermine/usr/share/icons/hicolor/16x16/apps/coppermine.png
+	install -DT ui/icons/coppermine_24x24.png debian/coppermine/usr/share/icons/hicolor/24x24/apps/coppermine.png
+	install -DT ui/icons/coppermine_32x32.png debian/coppermine/usr/share/icons/hicolor/32x32/apps/coppermine.png
+	install -DT ui/icons/coppermine_48x48.png debian/coppermine/usr/share/icons/hicolor/48x48/apps/coppermine.png
+	install -DT ui/icons/coppermine_256x256.png debian/coppermine/usr/share/icons/hicolor/256x256/apps/coppermine.png
+	install -DT ui/icons/coppermine_512x512.png debian/coppermine/usr/share/icons/hicolor/512x512/apps/coppermine.png
+	install -DT ui/icons/coppermine.svg debian/coppermine/usr/share/icons/hicolor/scalable/apps/coppermine.svg

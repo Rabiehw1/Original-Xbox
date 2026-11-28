@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //
-#include "ui/xemu-notifications.h"
+#include "ui/coppermine-notifications.h"
 #include "common.hh"
 #include "main-menu.hh"
 #include "menubar.hh"
@@ -28,7 +28,7 @@
 #include "compat.hh"
 #include "github-issue.hh"
 #include "update.hh"
-#include "../xemu-os-utils.h"
+#include "../coppermine-os-utils.h"
 
 extern float g_main_menu_height; // FIXME
 
@@ -73,7 +73,7 @@ void ProcessKeyboardShortcuts(void)
     }
 
     if (ImGui::IsKeyPressed(ImGuiKey_F11)) {
-        xemu_toggle_fullscreen();
+        coppermine_toggle_fullscreen();
     }
 
 #ifdef CONFIG_RENDERDOC
@@ -98,8 +98,8 @@ void ShowMainMenu()
 
             if (ImGui::BeginMenu("Snapshot")) {
                 if (ImGui::MenuItem("Create Snapshot")) {
-                    xemu_snapshots_save(NULL, NULL);
-                    xemu_queue_notification("Created new snapshot");
+                    coppermine_snapshots_save(NULL, NULL);
+                    coppermine_queue_notification("Created new snapshot");
                 }
 
                 for (int i = 0; i < 4; ++i) {
@@ -209,8 +209,8 @@ void ShowMainMenu()
             ImGui::Combo("Aspect Ratio", &g_config.display.ui.aspect_ratio,
                          "Native\0Auto\0""4:3\0""16:9\0");
             if (ImGui::MenuItem("Fullscreen", "F11",
-                                xemu_is_fullscreen(), true)) {
-                xemu_toggle_fullscreen();
+                                coppermine_is_fullscreen(), true)) {
+                coppermine_toggle_fullscreen();
             }
 
             ImGui::EndMenu();

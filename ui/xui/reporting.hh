@@ -1,5 +1,5 @@
 //
-// xemu Reporting
+// coppermine Reporting
 //
 // Title compatibility and bug report submission.
 //
@@ -22,14 +22,14 @@
 #include <string>
 #include <stdint.h>
 
-#include "xemu-xbe.h"
+#include "coppermine-xbe.h"
 
 class CompatibilityReport {
 public:
 	std::string token;
-	std::string xemu_version;
-	std::string xemu_commit;
-	std::string xemu_date;
+	std::string coppermine_version;
+	std::string coppermine_commit;
+	std::string coppermine_date;
 	std::string os_platform;
 	std::string os_version;
 	std::string cpu;

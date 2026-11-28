@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -19,7 +19,7 @@
 #pragma once
 #include <vector>
 #include "common.hh"
-#include "../xemu-input.h"
+#include "../coppermine-input.h"
 
 class Fbo
 {

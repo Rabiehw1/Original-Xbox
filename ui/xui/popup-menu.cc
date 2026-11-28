@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //
-#include "ui/xemu-notifications.h"
+#include "ui/coppermine-notifications.h"
 #include <string>
 #include <vector>
 #include <filesystem>
@@ -28,9 +28,9 @@
 #include "scene-manager.hh"
 #include "popup-menu.hh"
 #include "input-manager.hh"
-#include "xemu-hud.h"
+#include "coppermine-hud.h"
 #include "IconsFontAwesome6.h"
-#include "../xemu-snapshots.h"
+#include "../coppermine-snapshots.h"
 #include "main-menu.hh"
 
 PopupMenuItemDelegate::~PopupMenuItemDelegate() {}
@@ -312,9 +312,9 @@ public:
             ImGui::SetKeyboardFocusHere();
         }
         PopupMenuSlider("Volume", ICON_FA_VOLUME_HIGH, &g_config.audio.volume_limit);
-        bool fs = xemu_is_fullscreen();
+        bool fs = coppermine_is_fullscreen();
         if (PopupMenuToggle("Fullscreen", ICON_FA_WINDOW_MAXIMIZE, &fs)) {
-            xemu_toggle_fullscreen();
+            coppermine_toggle_fullscreen();
         }
         if (PopupMenuSubmenuButton("Display Mode", ICON_FA_EXPAND)) {
             nav.PushFocus();
@@ -437,8 +437,8 @@ public:
             pop = true;
         }
         if (PopupMenuButton("Save Snapshot", ICON_FA_DOWNLOAD)) {
-            xemu_snapshots_save(NULL, NULL);
-            xemu_queue_notification("Created new snapshot");
+            coppermine_snapshots_save(NULL, NULL);
+            coppermine_queue_notification("Created new snapshot");
             pop = true;
         }
         if (PopupMenuSubmenuButton("Games", ICON_FA_GAMEPAD)) {

@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2026 Matt Borgerson
 //
@@ -17,8 +17,8 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //
 
-#ifndef XEMU_WIN32_DXGI_PRESENT_H
-#define XEMU_WIN32_DXGI_PRESENT_H
+#ifndef COPPERMINE_WIN32_DXGI_PRESENT_H
+#define COPPERMINE_WIN32_DXGI_PRESENT_H
 
 #include <SDL3/SDL.h>
 #include <stdbool.h>
@@ -64,4 +64,4 @@ void win32_dxgi_present_resize(int width, int height);
 }
 #endif
 
-#endif /* XEMU_WIN32_DXGI_PRESENT_H */
+#endif /* COPPERMINE_WIN32_DXGI_PRESENT_H */

@@ -17,7 +17,7 @@
  * License along with this library; if not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "ui/xemu-settings.h"
+#include "ui/coppermine-settings.h"
 #include "renderer.h"
 
 #include <assert.h>

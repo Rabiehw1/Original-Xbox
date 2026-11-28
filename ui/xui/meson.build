@@ -1,4 +1,4 @@
-xemu_ss.add(files(
+coppermine_ss.add(files(
   'actions.cc',
   'animation.cc',
   'compat.cc',
@@ -23,8 +23,8 @@ xemu_ss.add(files(
   'widgets.cc',
 ))
 
-xemu_ss.add([curl, files('github-issue.cc')])
+coppermine_ss.add([curl, files('github-issue.cc')])
 
 if host_os == 'windows'
-  xemu_ss.add(files('update.cc', 'win32-dxgi-present.cc'))
+  coppermine_ss.add(files('update.cc', 'win32-dxgi-present.cc'))
 endif

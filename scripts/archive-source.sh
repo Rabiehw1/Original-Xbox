@@ -53,7 +53,7 @@ subprojects=(
 )
 sub_deinit=""
 
-# xemu only
+# coppermine only
 subprojects=(
   berkeley-softfloat-3
   berkeley-testfloat-3

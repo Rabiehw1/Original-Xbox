@@ -1,5 +1,5 @@
 name: Title Issue
-description: Report a specific issue with a title/game in xemu
+description: Report a specific issue with a title/game in coppermine
 title: "Title Name: Short Description"
 labels: [bug, triage]
 body:
@@ -12,7 +12,7 @@ body:
         - Have you read the [documentation](https://xemu.app/docs)?
         - Have you checked the [FAQ](https://xemu.app/docs/faq/)?
         - Have you checked to see if this issue has already been submitted?
-        - Are you using the latest version of xemu?
+        - Are you using the latest version of coppermine?
         - Have you tried updating your platform drivers?
         - Have you ruled out a bad dump of your game disc?
 
@@ -59,10 +59,10 @@ body:
     validations:
       required: true
   - type: textarea
-    id: xemu-version
+    id: coppermine-version
     attributes:
-      label: xemu Version
-      description: Affected xemu version. You can find the xemu version within xemu by navigating to <kbd>Help</kbd>&rarr;<kbd>About</kbd>. If known, include the last known-working version of xemu.
+      label: coppermine Version
+      description: Affected coppermine version. You can find the coppermine version within coppermine by navigating to <kbd>Help</kbd>&rarr;<kbd>About</kbd>. If known, include the last known-working version of coppermine.
       placeholder: |
         0.0.0-00-g0000000000
 

@@ -38,14 +38,14 @@ jobs:
     - name: Create source package
       id: package
       run: |
-        pkg_name="xemu-${{ steps.version.outputs.pkg_version }}"
+        pkg_name="coppermine-${{ steps.version.outputs.pkg_version }}"
         tar_filename="${pkg_name}.tar"
         tar_prefix="./${pkg_name}/"
         ./scripts/archive-source.sh ${tar_filename} ${tar_prefix}
 
-        echo -n ${{ github.sha }} > XEMU_COMMIT
-        echo -n ${{ steps.version.outputs.pkg_version }} > XEMU_VERSION
-        tar -r --file "${tar_filename}" --transform "s,^./,${tar_prefix}," ./XEMU_COMMIT ./XEMU_VERSION
+        echo -n ${{ github.sha }} > COPPERMINE_COMMIT
+        echo -n ${{ steps.version.outputs.pkg_version }} > COPPERMINE_VERSION
+        tar -r --file "${tar_filename}" --transform "s,^./,${tar_prefix}," ./COPPERMINE_COMMIT ./COPPERMINE_VERSION
 
         zstd "${tar_filename}"
         echo "pkg_filename=${tar_filename}.zst" >> $GITHUB_OUTPUT

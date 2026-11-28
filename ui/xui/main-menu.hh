@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -24,9 +24,9 @@
 #include "widgets.hh"
 #include "scene.hh"
 #include "scene-components.hh"
-#include "../xemu-snapshots.h"
-#include "../xemu-controllers.h"
-#include "ui/xemu-input.h"
+#include "../coppermine-snapshots.h"
+#include "../coppermine-controllers.h"
+#include "ui/coppermine-input.h"
 
 extern "C" {
 #include "net/pcap.h"
@@ -124,8 +124,8 @@ protected:
     std::string m_search_buf;
 
     void ClearSearch();
-    void DrawSnapshotContextMenu(QEMUSnapshotInfo *snapshot, XemuSnapshotData *data, int current_snapshot_binding);
-    bool BigSnapshotButton(QEMUSnapshotInfo *snapshot, XemuSnapshotData *data, int current_snapshot_binding);
+    void DrawSnapshotContextMenu(QEMUSnapshotInfo *snapshot, CoppermineSnapshotData *data, int current_snapshot_binding);
+    bool BigSnapshotButton(QEMUSnapshotInfo *snapshot, CoppermineSnapshotData *data, int current_snapshot_binding);
     static int OnSearchTextUpdate(ImGuiInputTextCallbackData *data);
 
 public:

@@ -1,4 +1,4 @@
-# Original-Xbox clean-room firmware
+# Coppermine clean-room firmware
 
 A from-scratch replacement for the original Xbox flash BIOS. The long-term goal is a BIOS and kernel that can boot games with no Microsoft code, so users don't need to dump anything from their own console.
 
@@ -71,7 +71,7 @@ In this fork's emulator, after building it with `./build.sh` at the repo root:
 make run
 ```
 
-That writes a throwaway settings file into `build/` (your normal settings are untouched) with the MCPX boot ROM left empty, and adds the `lpc47m157` Super I/O device so COM1 output appears in your terminal. It looks for `../dist/xemu.exe` on Windows and `../dist/xemu` elsewhere; override with `make run EMU=/path/to/xemu`.
+That writes a throwaway settings file into `build/` (your normal settings are untouched) with the MCPX boot ROM left empty, and adds the `lpc47m157` Super I/O device so COM1 output appears in your terminal. It looks for `../dist/coppermine.exe` on Windows and `../dist/coppermine` elsewhere; override with `make run EMU=/path/to/coppermine`.
 
 You can also pick `build/bios.bin` as the BIOS in the emulator's settings and leave the MCPX boot ROM path empty. The boot screen appears in the emulator window either way.
 
@@ -79,13 +79,13 @@ For a quick check on a generic PC model, `make run-qemu` builds with the `qemu-p
 
 ## Tested output
 
-xemu 0.8.139, 64 MiB, no MCPX boot ROM, `emulator` profile (abridged):
+Coppermine (based on xemu 0.8.139), 64 MiB, no MCPX boot ROM, `emulator` profile (abridged):
 
 ```
 pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
 pre-RAM: RAM qualified, MiB = 0x00000040
 
-Original-Xbox firmware 0.4.1
+Coppermine firmware 0.4.1
 ...
 [  367 ms] Display
   640x480, 32 bpp, framebuffer at 03c00000

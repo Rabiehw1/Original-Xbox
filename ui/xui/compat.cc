@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -22,22 +22,22 @@
 #include "widgets.hh"
 #include "viewport-manager.hh"
 #include "font-manager.hh"
-#include "xemu-version.h"
+#include "coppermine-version.h"
 #include "reporting.hh"
-#include "../xemu-settings.h"
-#include "../xemu-os-utils.h"
+#include "../coppermine-settings.h"
+#include "../coppermine-os-utils.h"
 
 CompatibilityReporter::CompatibilityReporter()
 {
     is_open = false;
 
     report.token = "";
-    report.xemu_version = xemu_version;
-    report.xemu_commit = xemu_commit;
-    report.xemu_date = xemu_date;
+    report.coppermine_version = coppermine_version;
+    report.coppermine_commit = coppermine_commit;
+    report.coppermine_date = coppermine_date;
     report.os_platform = SDL_GetPlatform();
-    report.os_version = xemu_get_os_info();
-    report.cpu = xemu_get_cpu_info();
+    report.os_version = coppermine_get_os_info();
+    report.cpu = coppermine_get_cpu_info();
     dirty = true;
     is_xbe_identified = false;
     did_send = send_result = false;
@@ -78,7 +78,7 @@ void CompatibilityReporter::Draw()
         report.gl_renderer = (const char *)glGetString(GL_RENDERER);
         report.gl_version = (const char *)glGetString(GL_VERSION);
         report.gl_shading_language_version = (const char *)glGetString(GL_SHADING_LANGUAGE_VERSION);
-        struct xbe *xbe = xemu_get_xbe_info();
+        struct xbe *xbe = coppermine_get_xbe_info();
         is_xbe_identified = xbe != NULL;
         if (is_xbe_identified) {
             report.SetXbeData(xbe);
@@ -105,7 +105,7 @@ void CompatibilityReporter::Draw()
     }
 
     ImGui::TextWrapped(
-        "If you would like to help improve xemu by submitting a compatibility report for this "
+        "If you would like to help improve coppermine by submitting a compatibility report for this "
         "title, please select an appropriate playability level, enter a "
         "brief description, then click 'Send'."
         "\n\n"
@@ -128,7 +128,7 @@ void CompatibilityReporter::Draw()
     ImGui::SetNextItemWidth(item_width);
     ImGui::PushFont(g_font_mgr.m_fixed_width_font);
     if (ImGui::InputText("###UserToken", token_buf, sizeof(token_buf), 0)) {
-        xemu_settings_set_string(&g_config.general.user_token, token_buf);
+        coppermine_settings_set_string(&g_config.general.user_token, token_buf);
         report.token = token_buf;
         dirty = true;
     }

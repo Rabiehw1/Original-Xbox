@@ -1,6 +1,6 @@
 ; SPDX-License-Identifier: GPL-2.0-or-later
 ;
-; Original-Xbox firmware: reset vector and mode switch.
+; Coppermine firmware: reset vector and mode switch.
 ;
 ; Written from public x86 architecture documentation (Intel SDM Vol. 3,
 ; "Processor Management and Initialization"). Nothing here is derived from

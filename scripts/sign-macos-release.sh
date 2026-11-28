@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Sign and notarize xemu macOS releases.
+Sign and notarize coppermine macOS releases.
 
 Usage:
     sign-macos-release.sh [OPTIONS]
@@ -27,7 +27,7 @@ EOF
 }
 
 REPO=xemu-project/xemu
-ENTITLEMENTS="$PWD/xemu.entitlements"
+ENTITLEMENTS="$PWD/coppermine.entitlements"
 
 P12_FILE=""
 P12_PASSWORD_FILE=""
@@ -75,8 +75,8 @@ if [[ "$INPUT_FILE_PATH" ]]; then
 elif [[ "$TAG" ]]; then
     echo "[*] Downloading unsigned release archive for tag $TAG..."
     VERSION=${TAG#v}
-    UNSIGNED_ZIP_PATH="$PWD/xemu-${VERSION}-macos-universal-unsigned.zip"
-    SIGNED_ZIP_PATH="$PWD/xemu-${VERSION}-macos-universal.zip"
+    UNSIGNED_ZIP_PATH="$PWD/coppermine-${VERSION}-macos-universal-unsigned.zip"
+    SIGNED_ZIP_PATH="$PWD/coppermine-${VERSION}-macos-universal.zip"
     gh release download "$TAG" -R "$REPO" -p "$(basename "$UNSIGNED_ZIP_PATH")"
 fi
 

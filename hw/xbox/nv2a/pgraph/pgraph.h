@@ -22,7 +22,7 @@
 #ifndef HW_XBOX_NV2A_PGRAPH_H
 #define HW_XBOX_NV2A_PGRAPH_H
 
-#include "xemu-config.h"
+#include "coppermine-config.h"
 #include "qemu/osdep.h"
 #include "qemu/bitmap.h"
 #include "qemu/units.h"

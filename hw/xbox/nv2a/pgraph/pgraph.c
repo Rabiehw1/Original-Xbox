@@ -22,8 +22,8 @@
 #include <math.h>
 
 #include "hw/xbox/nv2a/nv2a_int.h"
-#include "ui/xemu-notifications.h"
-#include "ui/xemu-settings.h"
+#include "ui/coppermine-notifications.h"
+#include "ui/coppermine-settings.h"
 #include "util.h"
 #include "swizzle.h"
 #include "nv2a_vsh_emulator.h"
@@ -314,7 +314,7 @@ static bool attempt_renderer_init(PGRAPHState *pg)
 
     pg->renderer = renderers[g_config.display.renderer];
     if (!pg->renderer) {
-        xemu_queue_error_message("Configured renderer not available");
+        coppermine_queue_error_message("Configured renderer not available");
         return false;
     }
 
@@ -324,7 +324,7 @@ static bool attempt_renderer_init(PGRAPHState *pg)
     }
     if (local_err) {
         const char *msg = error_get_pretty(local_err);
-        xemu_queue_error_message(msg);
+        coppermine_queue_error_message(msg);
         error_free(local_err);
         local_err = NULL;
         return false;
@@ -345,7 +345,7 @@ static void init_renderer(PGRAPHState *pg)
         if (attempt_renderer_init(pg)) {
             g_autofree gchar *msg = g_strdup_printf(
                 "Switched to default renderer: %s", pg->renderer->name);
-            xemu_queue_notification(msg);
+            coppermine_queue_notification(msg);
             return;
         }
     }

@@ -1527,7 +1527,7 @@ void pgraph_vk_draw_end(NV2AState *d)
         // modify the color and/or zeta buffer but the target(s) are masked
         // off. This check only seems to trigger during the fragment
         // processing, it is legal to attempt a draw that is entirely
-        // clipped regardless of 0x880. See xemu#635 for context.
+        // clipped regardless of 0x880. See coppermine#635 for context.
         NV2A_VK_DPRINTF("nop draw!\n");
         return;
     }

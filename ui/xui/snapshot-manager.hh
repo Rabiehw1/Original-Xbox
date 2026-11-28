@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -19,13 +19,13 @@
 
 #pragma once
 #include <string>
-#include "../xemu-snapshots.h"
+#include "../coppermine-snapshots.h"
 
 class SnapshotManager
 {
 public:
     QEMUSnapshotInfo *m_snapshots;
-    XemuSnapshotData *m_extra_data;
+    CoppermineSnapshotData *m_extra_data;
     bool m_load_failed;
     bool m_open_pending;
     int m_snapshots_len;

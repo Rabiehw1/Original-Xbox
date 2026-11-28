@@ -961,12 +961,12 @@ static QemuDisplay qemu_display_sdl2 = {
     .init       = sdl2_display_init,
 };
 
-static void register_xemu_display(void)
+static void register_coppermine_display(void)
 {
     qemu_display_register(&qemu_display_sdl2);
 }
 
-type_init(register_xemu_display);
+type_init(register_coppermine_display);
 
 #ifdef CONFIG_OPENGL
 module_dep("ui-opengl");

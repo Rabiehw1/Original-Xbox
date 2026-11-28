@@ -26,7 +26,7 @@
 #include "qemu/osdep.h"
 #include "dsp_internal.h"
 #include "trace.h"
-#include "ui/xemu-settings.h"
+#include "ui/coppermine-settings.h"
 
 /* Defines */
 #define BITMASK(x) ((1 << (x)) - 1)

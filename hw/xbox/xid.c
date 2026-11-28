@@ -40,28 +40,28 @@ const USBDescStrings desc_strings = {
 
 void update_output(USBXIDGamepadState *s)
 {
-    if (xemu_input_get_test_mode()) {
+    if (coppermine_input_get_test_mode()) {
         // Don't report changes if we are testing the controller while running
         return;
     }
 
-    ControllerState *state = xemu_input_get_bound(s->device_index);
+    ControllerState *state = coppermine_input_get_bound(s->device_index);
     assert(state);
     state->rumble_l = s->out_state.left_actuator_strength;
     state->rumble_r = s->out_state.right_actuator_strength;
-    xemu_input_update_rumble(state);
+    coppermine_input_update_rumble(state);
 }
 
 void update_input(USBXIDGamepadState *s)
 {
-    if (xemu_input_get_test_mode()) {
+    if (coppermine_input_get_test_mode()) {
         // Don't report changes if we are testing the controller while running
         return;
     }
 
-    ControllerState *state = xemu_input_get_bound(s->device_index);
+    ControllerState *state = coppermine_input_get_bound(s->device_index);
     assert(state);
-    xemu_input_update_controller(state);
+    coppermine_input_update_controller(state);
 
     const int button_map_analog[6][2] = {
         { GAMEPAD_A,     CONTROLLER_BUTTON_A     },

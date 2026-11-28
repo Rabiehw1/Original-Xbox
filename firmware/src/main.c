@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Original-Xbox firmware: boot sequence.
+ * Coppermine firmware: boot sequence.
  *
  * Milestone 2: bring up the core hardware.
  *   1. console          (serial + debug port)
@@ -42,7 +42,7 @@
 #include "title.h"
 #include "video.h"
 
-#define FW_NAME    "Original-Xbox firmware"
+#define FW_NAME    "Coppermine firmware"
 #define FW_VERSION "0.4.1"
 #define FRAMEBUFFER_RESERVE_MIB 4u
 

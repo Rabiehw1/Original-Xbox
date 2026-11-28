@@ -38,7 +38,7 @@
 static int g_use_hard_fpu;
 
 #if defined(XBOX) && defined(__x86_64__)
-#include "ui/xemu-settings.h"
+#include "ui/coppermine-settings.h"
 #define MAP_GEN_HELPER_SOFT_HARD(name) \
     (g_use_hard_fpu ? gen_helper_##name##__hard : gen_helper_##name##__soft)
 #define gen_helper_flds_FT0       MAP_GEN_HELPER_SOFT_HARD(flds_FT0)

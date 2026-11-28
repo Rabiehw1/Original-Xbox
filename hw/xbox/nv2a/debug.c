@@ -23,7 +23,7 @@
 
 #include <stdio.h>
 
-#ifdef XEMU_DEBUG_BUILD
+#ifdef COPPERMINE_DEBUG_BUILD
 
 static GLenum framebuffer_attachments[] = { GL_COLOR_ATTACHMENT0,
                                             GL_DEPTH_ATTACHMENT,
@@ -80,4 +80,4 @@ void gl_debug_assert_framebuffer_complete(const char *source_file, int line)
     assert(!"OpenGL GL_FRAMEBUFFER status != GL_FRAMEBUFFER_COMPLETE");
 }
 
-#endif // ifdef XEMU_DEBUG_BUILD
+#endif // ifdef COPPERMINE_DEBUG_BUILD

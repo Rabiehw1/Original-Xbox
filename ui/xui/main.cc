@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -33,7 +33,7 @@
 
 #include "actions.hh"
 #include "common.hh"
-#include "xemu-hud.h"
+#include "coppermine-hud.h"
 #include "misc.hh"
 #include "gl-helpers.hh"
 #include "input-manager.hh"
@@ -128,9 +128,9 @@ static void InitializeStyle()
     g_base_style = s;
 }
 
-void xemu_hud_init(SDL_Window* window, void* sdl_gl_context)
+void coppermine_hud_init(SDL_Window* window, void* sdl_gl_context)
 {
-    xemu_monitor_init();
+    coppermine_monitor_init();
     g_vsync = g_config.display.window.vsync;
 
     InitCustomRendering();
@@ -159,14 +159,14 @@ void xemu_hud_init(SDL_Window* window, void* sdl_gl_context)
     first_boot_window.is_open = g_config.general.show_welcome;
 }
 
-void xemu_hud_cleanup(void)
+void coppermine_hud_cleanup(void)
 {
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
 }
 
-void xemu_hud_process_sdl_events(SDL_Event *event)
+void coppermine_hud_process_sdl_events(SDL_Event *event)
 {
     // Ignore inputs that are consumed by rebinding
     if (g_main_menu.ConsumeRebindEvent(event)) {
@@ -176,20 +176,20 @@ void xemu_hud_process_sdl_events(SDL_Event *event)
     ImGui_ImplSDL3_ProcessEvent(event);
 }
 
-void xemu_hud_should_capture_kbd_mouse(int *kbd, int *mouse)
+void coppermine_hud_should_capture_kbd_mouse(int *kbd, int *mouse)
 {
     ImGuiIO& io = ImGui::GetIO();
     if (kbd) *kbd = io.WantCaptureKeyboard;
     if (mouse) *mouse = io.WantCaptureMouse;
 }
 
-void xemu_hud_set_framebuffer_texture(GLuint tex, bool flip)
+void coppermine_hud_set_framebuffer_texture(GLuint tex, bool flip)
 {
     g_tex = tex;
     g_flip_req = flip;
 }
 
-void xemu_hud_update(void)
+void coppermine_hud_update(void)
 {
     ImGuiIO& io = ImGui::GetIO();
     uint32_t now = SDL_GetTicks();
@@ -205,7 +205,7 @@ void xemu_hud_update(void)
 
     if (!first_boot_window.is_open) {
         int ww, wh;
-        SDL_GetWindowSizeInPixels(xemu_get_window(), &ww, &wh);
+        SDL_GetWindowSizeInPixels(coppermine_get_window(), &ww, &wh);
         RenderFramebuffer(g_tex, ww, wh, g_flip_req);
     }
 
@@ -294,7 +294,7 @@ void xemu_hud_update(void)
                     !ImGui::IsAnyItemFocused() && !ImGui::IsAnyItemHovered())) {
             g_scene_mgr.PushScene(g_popup_menu);
         } else if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-            xemu_toggle_fullscreen();
+            coppermine_toggle_fullscreen();
         }
 
         bool mod_key_down = ImGui::IsKeyDown(ImGuiKey_ModShift);
@@ -322,7 +322,7 @@ void xemu_hud_update(void)
     // if (show_demo) ImGui::ShowDemoWindow(&show_demo);
 }
 
-void xemu_hud_render()
+void coppermine_hud_render()
 {
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

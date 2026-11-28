@@ -143,10 +143,10 @@
 #include "qemu/guest-random.h"
 #include "qemu/keyval.h"
 
-#include "ui/xemu-settings.h"
-#include "ui/xemu-notifications.h"
-#include "ui/xemu-net.h"
-#include "ui/xemu-input.h"
+#include "ui/coppermine-settings.h"
+#include "ui/coppermine-notifications.h"
+#include "ui/coppermine-net.h"
+#include "ui/coppermine-input.h"
 #include "hw/xbox/eeprom_generation.h"
 
 #define MAX_VIRTIO_CONSOLES 1
@@ -672,7 +672,7 @@ static int drive_init_func(void *opaque, QemuOpts *opts, Error **errp)
 
     if (failed && is_cdrom_with_file) {
         char *msg = g_strdup_printf("Failed to open DVD image file '%s'. Please check machine settings.", file_path);
-        xemu_queue_error_message(msg);
+        coppermine_queue_error_message(msg);
         g_free(msg);
         qemu_opt_set(opts, "file", "", errp);
         failed = drive_new(opts, *block_default_type, errp) == NULL;
@@ -2524,7 +2524,7 @@ static void configure_accelerators(const char *progname)
 }
 
 /* Return 1 if file fails to open */
-static int xemu_check_file(const char *path)
+static int coppermine_check_file(const char *path)
 {
     FILE *fd = qemu_fopen(path, "rb");
     if (fd == NULL) {
@@ -2869,9 +2869,9 @@ void qmp_x_exit_preconfig(Error **errp)
 
 #ifdef XBOX
     if (g_config.net.enable) {
-        xemu_net_enable();
+        coppermine_net_enable();
     } else {
-        xemu_net_disable();
+        coppermine_net_disable();
     }
 #endif
 
@@ -2911,8 +2911,8 @@ static const char *get_eeprom_path(void)
     const char *path = g_config.sys.files.eeprom_path;
 
     if (strlen(path) == 0) {
-        path = xemu_settings_get_default_eeprom_path();
-        xemu_settings_set_string(&g_config.sys.files.eeprom_path, path);
+        path = coppermine_settings_get_default_eeprom_path();
+        coppermine_settings_set_string(&g_config.sys.files.eeprom_path, path);
     }
 
     if (qemu_access(path, F_OK) == -1) {
@@ -2920,7 +2920,7 @@ static const char *get_eeprom_path(void)
             char *msg = g_strdup_printf("Failed to generate EEPROM file '%s'."
                                         "\n\nPlease check machine settings.",
                                         path);
-            xemu_queue_error_message(msg);
+            coppermine_queue_error_message(msg);
             g_free(msg);
             return NULL;
         }
@@ -2931,7 +2931,7 @@ static const char *get_eeprom_path(void)
     if (size < 0) {
         char *msg = g_strdup_printf("Failed to open EEPROM file '%s'.\n\n"
                                     "Please check machine settings.", path);
-        xemu_queue_error_message(msg);
+        coppermine_queue_error_message(msg);
         g_free(msg);
         return NULL;
     }
@@ -2940,7 +2940,7 @@ static const char *get_eeprom_path(void)
         char *msg = g_strdup_printf(
             "Invalid EEPROM file '%s' size of %d; should be 256 bytes.\n\n"
             "Please check machine settings.", path, size);
-        xemu_queue_error_message(msg);
+        coppermine_queue_error_message(msg);
         g_free(msg);
         return NULL;
     }
@@ -2988,7 +2988,7 @@ void qemu_init(int argc, char **argv)
             char *msg = g_strdup_printf("Failed to open BootROM file '%s'. "
                                         "Please check machine settings.",
                                         bootrom_path);
-            xemu_queue_error_message(msg);
+            coppermine_queue_error_message(msg);
             g_free(msg);
             bootrom_path = "";
         } else if (bootrom_size != 512) {
@@ -2996,7 +2996,7 @@ void qemu_init(int argc, char **argv)
                                         "Expected 512 bytes. Please check "
                                         "machine settings.",
                                         bootrom_path, bootrom_size);
-            xemu_queue_error_message(msg);
+            coppermine_queue_error_message(msg);
             g_free(msg);
             bootrom_path = "";
         } else {
@@ -3043,9 +3043,9 @@ void qemu_init(int argc, char **argv)
         // Don't display an error if this is the first boot. Give user a chance
         // to configure the path.
         autostart = 0;
-    } else if (xemu_check_file(flashrom_path)) {
+    } else if (coppermine_check_file(flashrom_path)) {
         char *msg = g_strdup_printf("Failed to open flash file '%s'. Please check machine settings.", flashrom_path);
-        xemu_queue_error_message(msg);
+        coppermine_queue_error_message(msg);
         g_free(msg);
         autostart = 0;
     } else {
@@ -3059,9 +3059,9 @@ void qemu_init(int argc, char **argv)
 
     const char *hdd_path = g_config.sys.files.hdd_path;
     if (strlen(hdd_path) > 0) {
-        if (xemu_check_file(hdd_path)) {
+        if (coppermine_check_file(hdd_path)) {
             char *msg = g_strdup_printf("Failed to open hard disk image file '%s'. Please check machine settings.", hdd_path);
-            xemu_queue_error_message(msg);
+            coppermine_queue_error_message(msg);
             g_free(msg);
         } else {
             fake_argv[fake_argc++] = strdup("-drive");
@@ -3095,7 +3095,7 @@ void qemu_init(int argc, char **argv)
     free(escaped_dvd_path);
 
     fake_argv[fake_argc++] = strdup("-display");
-    fake_argv[fake_argc++] = strdup("xemu");
+    fake_argv[fake_argc++] = strdup("coppermine");
 
     // Create USB Daughterboard for 1.0 Xbox. This is connected to Port 1 of the Root hub.
     fake_argv[fake_argc++] = strdup("-device");

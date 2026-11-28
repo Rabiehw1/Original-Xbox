@@ -1,5 +1,5 @@
 name: Feature Request
-description: Request a new feature for xemu
+description: Request a new feature for coppermine
 labels: [enhancement]
 body:
   - type: markdown

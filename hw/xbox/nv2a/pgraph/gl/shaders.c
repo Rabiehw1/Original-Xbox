@@ -23,8 +23,8 @@
 #include "qemu/fast-hash.h"
 #include "qemu/mstring.h"
 
-#include "xemu-version.h"
-#include "ui/xemu-settings.h"
+#include "coppermine-version.h"
+#include "ui/coppermine-settings.h"
 #include "hw/xbox/nv2a/debug_gl.h"
 #include "hw/xbox/nv2a/pgraph/util.h"
 #include "debug.h"
@@ -257,14 +257,14 @@ static const char *shader_gl_version = NULL;
 
 static void shader_create_cache_folder(void)
 {
-    char *shader_path = g_strdup_printf("%sshaders", xemu_settings_get_base_path());
+    char *shader_path = g_strdup_printf("%sshaders", coppermine_settings_get_base_path());
     qemu_mkdir(shader_path);
     g_free(shader_path);
 }
 
 static char *shader_get_lru_cache_path(void)
 {
-    return g_strdup_printf("%s/shader_cache_list", xemu_settings_get_base_path());
+    return g_strdup_printf("%s/shader_cache_list", coppermine_settings_get_base_path());
 }
 
 static void shader_write_lru_list_entry_to_disk(Lru *lru, LruNode *node, void *opaque)
@@ -366,7 +366,7 @@ bool pgraph_gl_shader_load_from_memory(ShaderBinding *binding)
 
 static char *shader_get_bin_directory(uint64_t hash)
 {
-    const char *cfg_dir = xemu_settings_get_base_path();
+    const char *cfg_dir = coppermine_settings_get_base_path();
     char *shader_bin_dir =
         g_strdup_printf("%s/shaders/%04x", cfg_dir, (uint32_t)(hash >> 48));
     return shader_bin_dir;
@@ -384,12 +384,12 @@ static void shader_load_from_disk(PGRAPHState *pg, uint64_t hash)
 
     char *shader_bin_dir = shader_get_bin_directory(hash);
     char *shader_path = shader_get_binary_path(shader_bin_dir, hash);
-    char *cached_xemu_version = NULL;
+    char *cached_coppermine_version = NULL;
     char *cached_gl_vendor = NULL;
     char *cached_gl_version = NULL;
     void *program_buffer = NULL;
 
-    uint64_t cached_xemu_version_len;
+    uint64_t cached_coppermine_version_len;
     uint64_t gl_vendor_len;
     uint64_t gl_version_len;
     GLenum program_binary_format;
@@ -420,11 +420,11 @@ static void shader_load_from_disk(PGRAPHState *pg, uint64_t hash)
             } \
         } while (0)
 
-    READ_OR_ERR(&cached_xemu_version_len, sizeof(cached_xemu_version_len));
+    READ_OR_ERR(&cached_coppermine_version_len, sizeof(cached_coppermine_version_len));
 
-    cached_xemu_version = g_malloc(cached_xemu_version_len +1);
-    READ_OR_ERR(cached_xemu_version, cached_xemu_version_len);
-    if (strcmp(cached_xemu_version, xemu_version) != 0) {
+    cached_coppermine_version = g_malloc(cached_coppermine_version_len +1);
+    READ_OR_ERR(cached_coppermine_version, cached_coppermine_version_len);
+    if (strcmp(cached_coppermine_version, coppermine_version) != 0) {
         fclose(shader_file);
         goto error;
     }
@@ -458,7 +458,7 @@ static void shader_load_from_disk(PGRAPHState *pg, uint64_t hash)
 
     fclose(shader_file);
     g_free(shader_path);
-    g_free(cached_xemu_version);
+    g_free(cached_coppermine_version);
     g_free(cached_gl_vendor);
     g_free(cached_gl_version);
 
@@ -484,7 +484,7 @@ error:
     qemu_unlink(shader_path);
     g_free(shader_path);
     g_free(program_buffer);
-    g_free(cached_xemu_version);
+    g_free(cached_coppermine_version);
     g_free(cached_gl_vendor);
     g_free(cached_gl_version);
 }
@@ -628,9 +628,9 @@ static void *shader_write_to_disk(void *arg)
         gl_version_len = (uint64_t) (strlen(shader_gl_version) + 1);
     }
 
-    static uint64_t xemu_version_len = 0;
-    if (xemu_version_len == 0) {
-        xemu_version_len = (uint64_t) (strlen(xemu_version) + 1);
+    static uint64_t coppermine_version_len = 0;
+    if (coppermine_version_len == 0) {
+        coppermine_version_len = (uint64_t) (strlen(coppermine_version) + 1);
     }
 
     qemu_mkdir(shader_bin);
@@ -651,8 +651,8 @@ static void *shader_write_to_disk(void *arg)
             } \
         } while (0)
 
-    WRITE_OR_ERR(&xemu_version_len, sizeof(xemu_version_len));
-    WRITE_OR_ERR(xemu_version, xemu_version_len);
+    WRITE_OR_ERR(&coppermine_version_len, sizeof(coppermine_version_len));
+    WRITE_OR_ERR(coppermine_version, coppermine_version_len);
 
     WRITE_OR_ERR(&gl_vendor_len, sizeof(gl_vendor_len));
     WRITE_OR_ERR(shader_gl_vendor, gl_vendor_len);

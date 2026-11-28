@@ -72,7 +72,7 @@
 #include "system/qtest.h"
 #include "options.h"
 
-#include "ui/xemu-snapshots.h"
+#include "ui/coppermine-snapshots.h"
 
 const unsigned int postcopy_ram_discard_version;
 
@@ -1814,7 +1814,7 @@ static int qemu_savevm_state(QEMUFile *f, Error **errp)
     ms->to_dst_file = f;
 
 #ifdef XBOX
-    xemu_snapshots_save_extra_data(f);
+    coppermine_snapshots_save_extra_data(f);
 #endif
 
     qemu_savevm_state_header(f);
@@ -3047,7 +3047,7 @@ int qemu_loadvm_state(QEMUFile *f, Error **errp)
     }
 
 #ifdef XBOX
-    if (!xemu_snapshots_offset_extra_data(f)) {
+    if (!coppermine_snapshots_offset_extra_data(f)) {
         return -EINVAL;
     }
 #endif
@@ -3499,7 +3499,7 @@ bool delete_snapshot(const char *name, bool has_devices,
     }
 
 #ifdef XBOX
-    xemu_snapshots_mark_dirty();
+    coppermine_snapshots_mark_dirty();
 #endif
 
     return true;

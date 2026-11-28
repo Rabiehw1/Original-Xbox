@@ -124,11 +124,11 @@ static void hda_codec_parse_fmt(uint32_t format, struct audsettings *as)
 #define QEMU_HDA_AMP_NONE    (0)
 #define QEMU_HDA_AMP_STEPS   0x4a
 
-#define   PARAM mixemu
+#define   PARAM micoppermine
 #define   HDA_MIXER
 #include "hda-codec-common.h"
 
-#define   PARAM nomixemu
+#define   PARAM nomicoppermine
 #include  "hda-codec-common.h"
 
 #define HDA_TIMER_TICKS (SCALE_MS)
@@ -866,10 +866,10 @@ static const Property hda_audio_properties[] = {
 static void hda_audio_init_output(HDACodecDevice *hda, Error **errp)
 {
     HDAAudioState *a = HDA_AUDIO(hda);
-    const struct desc_codec *desc = &output_mixemu;
+    const struct desc_codec *desc = &output_micoppermine;
 
     if (!a->mixer) {
-        desc = &output_nomixemu;
+        desc = &output_nomicoppermine;
     }
 
     hda_audio_init(hda, desc, errp);
@@ -878,10 +878,10 @@ static void hda_audio_init_output(HDACodecDevice *hda, Error **errp)
 static void hda_audio_init_duplex(HDACodecDevice *hda, Error **errp)
 {
     HDAAudioState *a = HDA_AUDIO(hda);
-    const struct desc_codec *desc = &duplex_mixemu;
+    const struct desc_codec *desc = &duplex_micoppermine;
 
     if (!a->mixer) {
-        desc = &duplex_nomixemu;
+        desc = &duplex_nomicoppermine;
     }
 
     hda_audio_init(hda, desc, errp);
@@ -890,10 +890,10 @@ static void hda_audio_init_duplex(HDACodecDevice *hda, Error **errp)
 static void hda_audio_init_micro(HDACodecDevice *hda, Error **errp)
 {
     HDAAudioState *a = HDA_AUDIO(hda);
-    const struct desc_codec *desc = &micro_mixemu;
+    const struct desc_codec *desc = &micro_micoppermine;
 
     if (!a->mixer) {
-        desc = &micro_nomixemu;
+        desc = &micro_nomicoppermine;
     }
 
     hda_audio_init(hda, desc, errp);

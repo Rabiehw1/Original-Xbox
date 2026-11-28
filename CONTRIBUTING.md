@@ -1,6 +1,6 @@
-# Contributing to xemu
+# Contributing to coppermine
 
-Thank you for your interest in contributing to xemu! xemu is an open-source, cross-platform original Xbox emulator built on top of QEMU. Contributions from the community help make xemu more accurate, performant, and accessible.
+Thank you for your interest in contributing to coppermine! coppermine is an open-source, cross-platform original Xbox emulator built on top of QEMU. Contributions from the community help make coppermine more accurate, performant, and accessible.
 
 Please take a moment to review this guide before submitting issues or pull requests.
 
@@ -20,7 +20,7 @@ We are committed to providing a friendly, safe, and welcoming environment for ev
 
 When considering contributions, please keep the core tenets of the project in mind:
 
-- **Faithful Hardware Emulation**: xemu’s primary goal is the accurate, low level emulation and faithful recreation of
+- **Faithful Hardware Emulation**: coppermine’s primary goal is the accurate, low level emulation and faithful recreation of
   the original Microsoft Xbox hardware behavior. Changes should reflect how real hardware behaves rather than tailoring
   behavior to satisfy individual titles.
   <br><br>
@@ -42,12 +42,12 @@ When considering contributions, please keep the core tenets of the project in mi
   surface, making troubleshooting and bug isolation significantly more difficult. Features and subsystems should work
   seamlessly without configuration whenever possible, with the exception of enhancement functionality.
 
-- **Developer & Debugging Tooling**: While xemu provides a number of development/debugging specific features (such as
+- **Developer & Debugging Tooling**: While coppermine provides a number of development/debugging specific features (such as
   the GDB stub, general tracing, and resource monitors), we strongly prefer to utilize established external tooling
   wherever possible. Contributions that substantially overlap with existing external tools will generally not be
   accepted.
 
-- **Upstream QEMU Relationship & Subsystem Isolation**: xemu is built on top of QEMU. To ensure long-term
+- **Upstream QEMU Relationship & Subsystem Isolation**: coppermine is built on top of QEMU. To ensure long-term
   maintainability, Xbox-specific logic should ideally be cleanly isolated within `hw/xbox/`. Modifying QEMU core
   internals should be avoided where possible, minimizing divergence from upstream. Where general QEMU improvements, bug
   fixes, or enhancements are developed, contributors are very strongly encouraged to submit them upstream to the QEMU
@@ -62,7 +62,7 @@ When considering contributions, please keep the core tenets of the project in mi
 - When opening a new issue, choose the appropriate issue template (Bug Report, Title Compatibility, or Feature Request) and fill in all requested information, including logs, system specifications, and reproduction steps.
 
 ### Discuss Major Changes First
-If you are planning a significant new feature, major architectural refactor, or complex hardware subsystem rewrite, **please discuss it first with maintainers on the xemu Discord**. Discussing your proposed approach ahead of time helps ensure that effort aligns with project goals, fits into current architecture plans, and avoids wasted time on changes that may not be mergeable.
+If you are planning a significant new feature, major architectural refactor, or complex hardware subsystem rewrite, **please discuss it first with maintainers on the coppermine Discord**. Discussing your proposed approach ahead of time helps ensure that effort aligns with project goals, fits into current architecture plans, and avoids wasted time on changes that may not be mergeable.
 
 ---
 
@@ -87,7 +87,7 @@ Before starting work or submitting a pull request, **always check open pull requ
 All proposed changes must be thoroughly tested before submitting a pull request.
 
 - **Automated & Unit Tests**: Ensure existing tests pass, and add new unit tests when adding new logic or helper utilities where feasible.
-- **Test XBEs for Hardware Parity**: When submitting changes intended to match original Xbox hardware behavior, providing a test XBE is strongly encouraged. These should be structured to allow execution on original Xbox hardware as well as xemu to facilitate direct comparison of the results.
+- **Test XBEs for Hardware Parity**: When submitting changes intended to match original Xbox hardware behavior, providing a test XBE is strongly encouraged. These should be structured to allow execution on original Xbox hardware as well as coppermine to facilitate direct comparison of the results.
 - **Manual testing**: In cases where automated tests are unusually challenging, please perform manual testing on as many platforms as possible. Be sure to include instructions capturing how to test the change in your PR description.
 
 Providing test cases or test XBEs enables reviewers to independently reproduce and validate the change and allows the test to be integrated into automated regression testing suites to guard against future regressions.
@@ -96,7 +96,7 @@ Providing test cases or test XBEs enables reviewers to independently reproduce a
 
 ## Commit Message Conventions
 
-Commit messages are an important part of the project history and documentation. xemu follows a structured commit message format:
+Commit messages are an important part of the project history and documentation. coppermine follows a structured commit message format:
 
 ```text
 <subsystem>: <short description>
@@ -124,12 +124,12 @@ Commit messages are an important part of the project history and documentation. 
 
 ## Code Style & Standards
 
-- **(Mostly) follow the QEMU guidelines**: Generally xemu code follows [QEMU style](docs/devel/style.rst) with the following notable exceptions.
+- **(Mostly) follow the QEMU guidelines**: Generally coppermine code follows [QEMU style](docs/devel/style.rst) with the following notable exceptions.
     - Variable declarations are NOT required to be at the top of the block. Allowing declarations at point of use makes it easier to understand types when dealing with longer functions.
     - C++ style comments (`//`) are allowed where it aids readability (and conforms to the comment use convention below).
 - **Auto Format Newly Added Files**: The use of `clang-format` is **required** for all newly added files.
 - **Modifying Existing Files**: When modifying existing files, changes should match the local style of the file.
-- **No Unrelated Style Changes in Functional PRs**: Stylistic changes (reformatting, renaming, whitespace adjustments) that are unrelated to functionality changes **must be made in a separate PR**, unless discussed and agreed upon on the xemu Discord ahead of time. Mixing style changes with bug fixes or features complicates code reviews, obscures git history, and increases merge conflicts.
+- **No Unrelated Style Changes in Functional PRs**: Stylistic changes (reformatting, renaming, whitespace adjustments) that are unrelated to functionality changes **must be made in a separate PR**, unless discussed and agreed upon on the coppermine Discord ahead of time. Mixing style changes with bug fixes or features complicates code reviews, obscures git history, and increases merge conflicts.
 - **Comment Tricky Code Only**: Comments should be reserved for code that is not self-explanatory. Remember that comments add maintenance burden; if someone changes the code and forgets to update the comment it becomes difficult to determine the actual intent.
 
 ---
@@ -151,6 +151,6 @@ Please also note which model or models were used in the creation of your PR. Thi
 
 Please be aware of the following regarding code reviews:
 
-- **Reviews take time**: The review process can be quite long, often on the order of months. Emulation development is complex and demanding. A seemingly innocuous change can break dozens of games, often in subtle ways. In addition, xemu maintainers are unpaid volunteers who are donating their limited free time to the project.
+- **Reviews take time**: The review process can be quite long, often on the order of months. Emulation development is complex and demanding. A seemingly innocuous change can break dozens of games, often in subtle ways. In addition, coppermine maintainers are unpaid volunteers who are donating their limited free time to the project.
 - **Feedback & Iteration**: Code review comments are aimed at maintaining the quality and long-term maintainability of the project. Please remain receptive to feedback and prepared to update your changes as needed.
 - **Patience is appreciated**: Please do not repeatedly ping reviewers.

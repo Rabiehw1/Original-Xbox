@@ -1,5 +1,5 @@
 //
-// xemu Reporting
+// coppermine Reporting
 //
 // Title compatibility and bug report submission.
 //
@@ -43,10 +43,10 @@ const std::string &CompatibilityReport::GetSerializedReport()
 {
 	json report = {
 		{"token", token},
-		{"xemu_version", xemu_version},
-		{"xemu_branch", ""},
-		{"xemu_commit", xemu_commit},
-		{"xemu_date", xemu_date},
+		{"coppermine_version", coppermine_version},
+		{"coppermine_branch", ""},
+		{"coppermine_commit", coppermine_commit},
+		{"coppermine_date", coppermine_date},
 		{"os_platform", os_platform},
 		{"os_version", os_version},
 		{"cpu", cpu},

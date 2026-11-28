@@ -21,11 +21,11 @@ jobs:
     - name: Download release source
       env:
         GH_TOKEN: ${{ github.token }}
-      run: gh release download "${{ inputs.release }}" --repo="${GITHUB_REPOSITORY}" -p 'xemu-*.tar.zst'
+      run: gh release download "${{ inputs.release }}" --repo="${GITHUB_REPOSITORY}" -p 'coppermine-*.tar.zst'
     - name: Extract source package
       run: |
         mkdir src
-        tar -C src -xf xemu-*.tar.zst --strip-components=2
+        tar -C src -xf coppermine-*.tar.zst --strip-components=2
 
         # Ensure subprojects are uploaded
         find src/subprojects -name "*.gitignore" -exec rm {} \;
@@ -33,8 +33,8 @@ jobs:
       run: |
         pushd src
         echo -e "\
-        xemu (1:$(cat XEMU_VERSION)-0) unstable; urgency=medium\n\
-          Built from $(cat XEMU_VERSION)\n\
+        coppermine (1:$(cat COPPERMINE_VERSION)-0) unstable; urgency=medium\n\
+          Built from $(cat COPPERMINE_VERSION)\n\
          -- Matt Borgerson <contact@mborgerson.com>  $(date -R)" > debian/changelog
         popd
     - name: Deploy source archive to branch
