@@ -593,6 +593,30 @@ static void trace_quick_reboot(uint32_t caller)
             address, header.type, header.title_id, header.flags,
             length ? path : "(empty)",
             length == sizeof(header.path) ? " (unterminated)" : "");
+
+    /* LaunchData starts at page offset 0x400 (532-byte header + 492 pad,
+     * nxdk LAUNCH_DATA_PAGE). Print its first four little-endian words;
+     * for a dashboard launch the first is the reason. */
+    enum { LAUNCH_DATA_OFFSET = 0x400 };
+    uint32_t words[4];
+    flags = cpu_irq_save();
+    readable = mm_ram_range_present(address + LAUNCH_DATA_OFFSET, sizeof(words));
+    if (readable) {
+        const uint8_t *p = (const uint8_t *)(address + LAUNCH_DATA_OFFSET);
+        for (unsigned i = 0; i < 4; i++) {
+            words[i] = (uint32_t)p[4 * i] | (uint32_t)p[4 * i + 1] << 8 |
+                       (uint32_t)p[4 * i + 2] << 16 | (uint32_t)p[4 * i + 3] << 24;
+        }
+    }
+    cpu_irq_restore(flags);
+    if (readable) {
+        kprintf("  [kernel] quick reboot launch data at %08x: "
+                "%08x %08x %08x %08x\n", address + LAUNCH_DATA_OFFSET,
+                words[0], words[1], words[2], words[3]);
+    } else {
+        kprintf("  [kernel] quick reboot launch data at %08x unreadable\n",
+                address + LAUNCH_DATA_OFFSET);
+    }
 }
 
 /* Routines: 0 halt, 1 reboot, 2 quick reboot, 3 return to dashboard,
