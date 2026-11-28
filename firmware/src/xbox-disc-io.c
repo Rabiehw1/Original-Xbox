@@ -6,6 +6,7 @@
 #include "xdvdfs.h"
 #include "ata.h"
 #include "kapi.h"
+#include "console.h"
 #include <stddef.h>
 
 #define STDCALL __attribute__((stdcall))
@@ -709,19 +710,128 @@ static uint32_t STDCALL query_link(uint32_t handle, struct string_output *target
     return status;
 }
 
+/* ---- trace ---------------------------------------------------------------
+ * Every open, link and query that reaches this file is logged with its
+ * path or handle and the status returned, so a log shows which paths a
+ * title asks for and which call fails before it gives up. */
+
+static void trace_name(char *out, unsigned room, const struct ansi_string *name)
+{
+    if (!valid_name(name)) {
+        const char *bad = "(invalid name)";
+        unsigned i = 0;
+        for (; bad[i] && i + 1 < room; i++) {
+            out[i] = bad[i];
+        }
+        out[i] = 0;
+        return;
+    }
+    unsigned n = name->length < room - 1 ? name->length : room - 1;
+    for (unsigned i = 0; i < n; i++) {
+        unsigned char ch = (unsigned char)name->buffer[i];
+        out[i] = ch >= 32 && ch < 127 ? (char)ch : '?';
+    }
+    out[n] = 0;
+}
+
+static void trace_object(const char *call, const struct object_attributes *object,
+                         uint32_t status, uint32_t handle, uint32_t extra)
+{
+    char path[160];
+    trace_name(path, sizeof(path), object ? object->name : NULL);
+    kprintf("  [kernel] %s path=\"%s\" root=%08x extra=%08x -> status=%08x "
+            "handle=%08x\n", call, path, object ? object->root : 0, extra,
+            status, handle);
+}
+
+static uint32_t STDCALL trace_open_file(uint32_t *handle, uint32_t access,
+    const struct object_attributes *object, struct io_status *io,
+    uint32_t share, uint32_t options)
+{
+    uint32_t status = open_file(handle, access, object, io, share, options);
+    trace_object("NtOpenFile", object, status,
+                 status == 0 && handle ? *handle : 0, options);
+    return status;
+}
+
+static uint32_t STDCALL trace_create_file(uint32_t *handle, uint32_t access,
+    const struct object_attributes *object, struct io_status *io,
+    const int64_t *allocation, uint32_t attributes, uint32_t share,
+    uint32_t disposition, uint32_t options)
+{
+    uint32_t status = create_file(handle, access, object, io, allocation,
+                                  attributes, share, disposition, options);
+    trace_object("NtCreateFile", object, status,
+                 status == 0 && handle ? *handle : 0,
+                 disposition << 24 | (options & 0xFFFFFFu));
+    return status;
+}
+
+static uint32_t STDCALL trace_open_link(uint32_t *handle,
+                                        const struct object_attributes *object)
+{
+    uint32_t status = open_link(handle, object);
+    trace_object("NtOpenSymbolicLinkObject", object, status,
+                 status == 0 && handle ? *handle : 0, 0);
+    return status;
+}
+
+static uint32_t STDCALL trace_create_link(const struct ansi_string *name,
+                                          const struct ansi_string *target)
+{
+    char a[160], b[160];
+    uint32_t status = create_link(name, target);
+    trace_name(a, sizeof(a), name);
+    trace_name(b, sizeof(b), target);
+    kprintf("  [kernel] IoCreateSymbolicLink \"%s\" -> \"%s\" status=%08x\n",
+            a, b, status);
+    return status;
+}
+
+static uint32_t STDCALL trace_delete_link(const struct ansi_string *name)
+{
+    char a[160];
+    uint32_t status = delete_link(name);
+    trace_name(a, sizeof(a), name);
+    kprintf("  [kernel] IoDeleteSymbolicLink \"%s\" status=%08x\n", a, status);
+    return status;
+}
+
+static uint32_t STDCALL trace_query_volume(uint32_t handle, struct io_status *io,
+                                           void *out, uint32_t room, uint32_t kind)
+{
+    uint32_t status = query_volume(handle, io, out, room, kind);
+    kprintf("  [kernel] NtQueryVolumeInformationFile handle=%08x class=%u "
+            "room=%u -> status=%08x\n", handle, kind, room, status);
+    return status;
+}
+
+static uint32_t STDCALL trace_query_information(uint32_t handle,
+                                                struct io_status *io,
+                                                void *out, uint32_t room,
+                                                uint32_t kind)
+{
+    uint32_t status = query_information(handle, io, out, room, kind);
+    if (status != 0) {
+        kprintf("  [kernel] NtQueryInformationFile handle=%08x class=%u "
+                "room=%u -> status=%08x\n", handle, kind, room, status);
+    }
+    return status;
+}
+
 uint32_t xbox_disc_export(uint32_t ordinal)
 {
     switch (ordinal) {
-    case 67: return (uintptr_t)create_link;
-    case 69: return (uintptr_t)delete_link;
+    case 67: return (uintptr_t)trace_create_link;
+    case 69: return (uintptr_t)trace_delete_link;
     case 187: return (uintptr_t)close_file;
-    case 190: return (uintptr_t)create_file;
-    case 202: return (uintptr_t)open_file;
-    case 203: return (uintptr_t)open_link;
+    case 190: return (uintptr_t)trace_create_file;
+    case 202: return (uintptr_t)trace_open_file;
+    case 203: return (uintptr_t)trace_open_link;
     case 207: return (uintptr_t)query_directory;
-    case 211: return (uintptr_t)query_information;
+    case 211: return (uintptr_t)trace_query_information;
     case 215: return (uintptr_t)query_link;
-    case 218: return (uintptr_t)query_volume;
+    case 218: return (uintptr_t)trace_query_volume;
     case 219: return (uintptr_t)read_file;
     case 226: return (uintptr_t)set_information;
     default: return 0;
