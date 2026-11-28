@@ -155,25 +155,11 @@ static bool separator(char ch)
     return ch == '/' || ch == '\\';
 }
 
-enum xdvdfs_result xdvdfs_lookup(uint32_t blocks, const char *path, unsigned length,
-                                struct xdvdfs_file *file, bool *directory)
+static enum xdvdfs_result lookup_at(uint32_t blocks, struct xdvdfs_file root,
+                                    const char *path, unsigned length,
+                                    struct xdvdfs_file *file, bool *directory,
+                                    uint8_t *scratch)
 {
-    uint8_t scratch[ATAPI_BLOCK_SIZE];
-    if (blocks <= VOLUME_LBA) {
-        return XDVDFS_FORMAT;
-    }
-    if (atapi_read_block(VOLUME_LBA, scratch) != ATA_OK) {
-        return XDVDFS_IO;
-    }
-    if (!matches_magic(scratch) ||
-        !matches_magic(scratch + ATAPI_BLOCK_SIZE - (sizeof(magic) - 1))) {
-        return XDVDFS_FORMAT;
-    }
-    struct xdvdfs_file root = {le32(scratch + 20), le32(scratch + 24)};
-    if (root.size && !extent_fits(blocks, root.lba, root.size)) {
-        return XDVDFS_FORMAT;
-    }
-
     while (length) {
         if (separator(*path)) {
             path++;
@@ -202,6 +188,36 @@ enum xdvdfs_result xdvdfs_lookup(uint32_t blocks, const char *path, unsigned len
     *file = root;
     *directory = true;
     return XDVDFS_OK;
+}
+
+enum xdvdfs_result xdvdfs_lookup_at(uint32_t blocks, const struct xdvdfs_file *root,
+                                   const char *path, unsigned length,
+                                   struct xdvdfs_file *file, bool *directory)
+{
+    uint8_t scratch[ATAPI_BLOCK_SIZE];
+    return lookup_at(blocks, *root, path, length, file, directory, scratch);
+}
+
+enum xdvdfs_result xdvdfs_lookup(uint32_t blocks, const char *path, unsigned length,
+                                struct xdvdfs_file *file, bool *directory)
+{
+    uint8_t scratch[ATAPI_BLOCK_SIZE];
+    if (blocks <= VOLUME_LBA) {
+        return XDVDFS_FORMAT;
+    }
+    if (atapi_read_block(VOLUME_LBA, scratch) != ATA_OK) {
+        return XDVDFS_IO;
+    }
+    if (!matches_magic(scratch) ||
+        !matches_magic(scratch + ATAPI_BLOCK_SIZE - (sizeof(magic) - 1))) {
+        return XDVDFS_FORMAT;
+    }
+    struct xdvdfs_file root = {le32(scratch + 20), le32(scratch + 24)};
+    if (root.size && !extent_fits(blocks, root.lba, root.size)) {
+        return XDVDFS_FORMAT;
+    }
+
+    return lookup_at(blocks, root, path, length, file, directory, scratch);
 }
 
 enum xdvdfs_result xdvdfs_open(uint32_t blocks, const char *path, unsigned length,

@@ -91,3 +91,10 @@ support inclusive physical bounds and power-of-two alignment. This
 identity-mapped build backs reserved space with physical pages. Read-only
 and no-access protections use the page table. The target CPU does not
 provide execute-disable paging.
+
+Retail disc asset APIs also support read-only `NtCreateFile` opens,
+directory-relative paths, file and volume information queries, and
+64-bit seek through `FilePositionInformation`. Disc startup assigns
+`D:` to `\Device\CdRom0`; the symbolic-link exports allow the title
+to query, remove, and recreate that link. Timestamps and a volume
+label are unavailable. HDD paths and disc writes remain unsupported.

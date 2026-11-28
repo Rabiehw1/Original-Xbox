@@ -26,6 +26,9 @@ struct xdvdfs_entry {
 
 enum xdvdfs_result xdvdfs_lookup(uint32_t blocks, const char *path, unsigned length,
                                 struct xdvdfs_file *file, bool *directory);
+enum xdvdfs_result xdvdfs_lookup_at(uint32_t blocks, const struct xdvdfs_file *root,
+                                   const char *path, unsigned length,
+                                   struct xdvdfs_file *file, bool *directory);
 enum xdvdfs_result xdvdfs_read_entry(uint32_t blocks, const struct xdvdfs_file *root,
                                     uint16_t index, struct xdvdfs_entry *entry);
 enum xdvdfs_result xdvdfs_open(uint32_t blocks, const char *path, unsigned length,

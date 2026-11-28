@@ -4,6 +4,7 @@
 #include "xbox-thread.h"
 #include "xbox-sync.h"
 #include "xdvdfs.h"
+#include "ata.h"
 #include "kapi.h"
 #include <stddef.h>
 
@@ -20,6 +21,14 @@
 #define STATUS_BUFFER_TOO_SMALL 0xc0000023u
 #define STATUS_FILE_IS_A_DIRECTORY 0xc00000bau
 #define STATUS_NOT_A_DIRECTORY 0xc0000103u
+#define STATUS_ACCESS_DENIED 0xc0000022u
+#define STATUS_INVALID_INFO_CLASS 0xc0000003u
+#define STATUS_MEDIA_WRITE_PROTECTED 0xc00000a2u
+#define STATUS_OBJECT_NAME_COLLISION 0xc0000035u
+#define STATUS_SHARING_VIOLATION 0xc0000043u
+#define READ_ACCESS 0x801200a9u
+#define DISC_OPEN_OPTIONS 0x4077u
+#define LINK_HANDLE_BASE 0x44440000u
 #define HANDLE_BASE 0x43440000u
 
 struct ansi_string {
@@ -40,7 +49,8 @@ struct io_status {
 static uint32_t disc_blocks;
 static struct kapi_mutex disc_handles_lock;
 struct disc_handle {
-    uint32_t handle, position;
+    uint32_t handle, access, share, options;
+    uint64_t position;
     bool directory;
     uint32_t entries_seen;
     unsigned pending;
@@ -49,10 +59,18 @@ struct disc_handle {
 };
 static struct disc_handle files[16];
 static uint16_t next_handle;
+static bool drive_link;
+static uint32_t link_handles[8];
+static const char disc_target[] = "\\Device\\CdRom0";
+
 
 void xbox_disc_set_media(uint32_t blocks)
 {
     disc_blocks = blocks;
+    drive_link = blocks != 0;
+    for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
+        link_handles[i] = 0;
+    }
     for (unsigned i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
         files[i].handle = 0;
     }
@@ -76,6 +94,37 @@ static unsigned prefix(const struct ansi_string *name, const char *start)
     return i;
 }
 
+static bool valid_name(const struct ansi_string *name)
+{
+    return name && name->buffer && name->length <= name->capacity;
+}
+
+/* A device prefix must end at the name or at a path separator. */
+static unsigned device_prefix(const struct ansi_string *name, const char *device)
+{
+    unsigned count = prefix(name, device);
+    if (count && count < name->length &&
+        name->buffer[count] != '\\' && name->buffer[count] != '/') {
+        return 0;
+    }
+    return count;
+}
+
+static unsigned drive_prefix(const struct ansi_string *name)
+{
+    unsigned count = device_prefix(name, "\\??\\d:");
+    if (!count) {
+        count = device_prefix(name, "\\dosdevices\\d:");
+    }
+    return count ? count : device_prefix(name, "d:");
+}
+
+static struct disc_handle *get_file(uint32_t handle)
+{
+    struct disc_handle *file = &files[handle & 15];
+    return handle && file->handle == handle ? file : NULL;
+}
+
 static uint32_t finish_io(struct io_status *io, uint32_t code, uint32_t bytes)
 {
     if (io) {
@@ -90,28 +139,42 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
                                   struct io_status *io, uint32_t share,
                                   uint32_t options)
 {
-    (void)share;
-    if (!handle || !io || !object || !object->name || !object->name->buffer ||
-        object->name->length > object->name->capacity) {
+    if (!handle || !io || !object || !valid_name(object->name) ||
+        (share & ~7u) || (options & 0x41u) == 0x41u) {
         return finish_io(io, STATUS_INVALID_PARAMETER, 0);
     }
     /* Read attributes/data, read control, synchronize and generic read. */
-    if (object->root || (access & ~0x801200a9u) || (options & ~0x71u)) {
+    if (access & (0x500d0116u)) {
+        return finish_io(io, STATUS_MEDIA_WRITE_PROTECTED, 0);
+    }
+    if ((access & ~READ_ACCESS) || (options & ~DISC_OPEN_OPTIONS)) {
         return finish_io(io, STATUS_NOT_SUPPORTED, 0);
     }
     if (!disc_blocks) {
         return finish_io(io, STATUS_NO_MEDIA_IN_DEVICE, 0);
     }
     const struct ansi_string *name = object->name;
-    unsigned skip = prefix(name, "\\device\\cdrom0\\");
-    if (!skip) {
-        skip = prefix(name, "\\??\\d:\\");
-    }
-    if (!skip) {
-        skip = prefix(name, "d:\\");
-    }
-    if (!skip) {
-        return finish_io(io, STATUS_OBJECT_NAME_NOT_FOUND, 0);
+    unsigned skip = 0;
+    struct disc_handle *root = NULL;
+    if (object->root) {
+        root = get_file(object->root);
+        if (!root) {
+            return finish_io(io, STATUS_INVALID_HANDLE, 0);
+        }
+        if (!root->directory) {
+            return finish_io(io, STATUS_NOT_A_DIRECTORY, 0);
+        }
+        if (!name->length || name->buffer[0] == '\\' || name->buffer[0] == '/') {
+            return finish_io(io, STATUS_INVALID_PARAMETER, 0);
+        }
+    } else {
+        skip = device_prefix(name, "\\device\\cdrom0");
+        if (!skip && drive_link) {
+            skip = drive_prefix(name);
+        }
+        if (!skip) {
+            return finish_io(io, STATUS_OBJECT_NAME_NOT_FOUND, 0);
+        }
     }
 
     unsigned i = 0;
@@ -122,9 +185,11 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
         return finish_io(io, STATUS_TOO_MANY_OPENED_FILES, 0);
     }
     struct disc_handle *file = &files[i];
-    enum xdvdfs_result result = xdvdfs_lookup(disc_blocks, name->buffer + skip,
-                                             name->length - skip, &file->file,
-                                             &file->directory);
+    enum xdvdfs_result result =
+        root ? xdvdfs_lookup_at(disc_blocks, &root->file, name->buffer, name->length,
+                                &file->file, &file->directory) :
+               xdvdfs_lookup(disc_blocks, name->buffer + skip, name->length - skip,
+                             &file->file, &file->directory);
     if (result != XDVDFS_OK) {
         uint32_t code = result == XDVDFS_NO_TITLE ? STATUS_OBJECT_NAME_NOT_FOUND :
                                                    STATUS_IO_DEVICE_ERROR;
@@ -139,7 +204,21 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
     file->pending = file->directory && file->file.size ? 1 : 0;
     file->entries_seen = 0;
     file->nodes[0] = 0;
-    files[i].position = 0;
+    /* Extent identity is sufficient for nonempty read-only files. Empty
+     * files can share an extent, so avoid conflating their share modes. */
+    for (unsigned j = 0; file->file.size && j < sizeof(files) / sizeof(files[0]); j++) {
+        const struct disc_handle *other = &files[j];
+        if (other->handle && other->directory == file->directory &&
+            file->file.lba == other->file.lba && file->file.size == other->file.size &&
+            (((access & 0x80000021u) && !(other->share & 1)) ||
+             ((other->access & 0x80000021u) && !(share & 1)))) {
+            return finish_io(io, STATUS_SHARING_VIOLATION, 0);
+        }
+    }
+    file->position = 0;
+    file->access = access;
+    file->share = share;
+    file->options = options;
     files[i].handle = HANDLE_BASE | ((uint32_t)++next_handle << 4 & 0xffffu) | i;
     *handle = files[i].handle;
     return finish_io(io, 0, 1); /* FILE_OPENED */
@@ -150,6 +229,14 @@ static uint32_t close_file_locked(uint32_t handle)
     uint32_t status;
     if (xbox_thread_close(handle, &status) || xbox_sync_close(handle, &status)) {
         return status;
+    }
+    if ((handle & 0xffff0000u) == LINK_HANDLE_BASE) {
+        uint32_t *link = &link_handles[handle & 7];
+        if (*link != handle) {
+            return STATUS_INVALID_HANDLE;
+        }
+        *link = 0;
+        return 0;
     }
     unsigned i = handle & 15;
     if (!handle || files[i].handle != handle) {
@@ -172,13 +259,16 @@ static uint32_t read_file_locked(uint32_t handle, uint32_t event, void *apc,
         return finish_io(io, STATUS_NOT_SUPPORTED, 0);
     }
     if (!io || (size && !out) ||
-        (offset && (*offset < -2 || *offset == -1 || *offset > UINT32_MAX))) {
+        (offset && (*offset < -2 || *offset == -1))) {
         return finish_io(io, STATUS_INVALID_PARAMETER, 0);
     }
     if (files[i].directory) {
         return finish_io(io, STATUS_FILE_IS_A_DIRECTORY, 0);
     }
-    uint32_t pos = offset && *offset != -2 ? (uint32_t)*offset : files[i].position;
+    if (!(files[i].access & 0x80000001u)) {
+        return finish_io(io, STATUS_ACCESS_DENIED, 0);
+    }
+    uint64_t pos = offset && *offset != -2 ? (uint64_t)*offset : files[i].position;
     if (!size) {
         return finish_io(io, 0, 0);
     }
@@ -348,13 +438,285 @@ static uint32_t STDCALL query_directory(uint32_t handle, uint32_t event, void *a
     return result;
 }
 
+static uint32_t STDCALL create_file(uint32_t *handle, uint32_t access,
+    const struct object_attributes *object, struct io_status *io,
+    const int64_t *allocation, uint32_t attributes, uint32_t share,
+    uint32_t disposition, uint32_t options)
+{
+    (void)attributes;
+    if (disposition > 5 || (allocation && *allocation < 0)) {
+        return finish_io(io, STATUS_INVALID_PARAMETER, 0);
+    }
+    if ((disposition != 1 && disposition != 3) || (options & 0x1000u)) {
+        return finish_io(io, STATUS_MEDIA_WRITE_PROTECTED, 0);
+    }
+    uint32_t status = open_file(handle, access, object, io, share, options);
+    return status == STATUS_OBJECT_NAME_NOT_FOUND && disposition == 3 ?
+           finish_io(io, STATUS_MEDIA_WRITE_PROTECTED, 0) : status;
+}
+
+struct file_standard {
+    uint64_t allocated, eof;
+    uint32_t links;
+    uint8_t delete_pending, directory, padding[2];
+};
+
+struct file_basic {
+    uint64_t times[4];
+    uint32_t attributes, padding;
+};
+
+_Static_assert(sizeof(struct file_standard) == 24, "Xbox FILE_STANDARD_INFORMATION");
+_Static_assert(sizeof(struct file_basic) == 40, "Xbox FILE_BASIC_INFORMATION");
+
+static uint32_t copy_information(struct io_status *io, void *out, uint32_t room,
+                                  const void *value, uint32_t bytes)
+{
+    if (room < bytes) {
+        return finish_io(io, STATUS_BUFFER_TOO_SMALL, 0);
+    }
+    if (!out || !io) {
+        return finish_io(io, STATUS_INVALID_PARAMETER, 0);
+    }
+    for (uint32_t i = 0; i < bytes; i++) {
+        ((uint8_t *)out)[i] = ((const uint8_t *)value)[i];
+    }
+    return finish_io(io, 0, bytes);
+}
+
+static uint32_t STDCALL query_information(uint32_t handle, struct io_status *io,
+                                          void *out, uint32_t room, uint32_t kind)
+{
+    kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
+    const struct disc_handle *file = get_file(handle);
+    uint32_t status;
+    if (!file) {
+        status = finish_io(io, STATUS_INVALID_HANDLE, 0);
+    } else {
+        switch (kind) {
+        case 4: { /* FileBasicInformation */
+            struct file_basic basic = {.attributes = file->directory ? 0x11 : 0x21};
+            status = copy_information(io, out, room, &basic, sizeof(basic));
+            break;
+        }
+        case 5: { /* FileStandardInformation */
+            uint64_t size = file->directory ? 0 : file->file.size;
+            struct file_standard standard = {
+                .allocated = (size + ATAPI_BLOCK_SIZE - 1) & ~(uint64_t)(ATAPI_BLOCK_SIZE - 1),
+                .eof = size, .links = 1, .directory = file->directory,
+            };
+            status = copy_information(io, out, room, &standard, sizeof(standard));
+            break;
+        }
+        case 8: /* FileAccessInformation */
+            status = copy_information(io, out, room, &file->access, sizeof(file->access));
+            break;
+        case 14: /* FilePositionInformation */
+            status = copy_information(io, out, room, &file->position, sizeof(file->position));
+            break;
+        case 16: { /* FileModeInformation */
+            uint32_t mode = file->options & 0x36;
+            status = copy_information(io, out, room, &mode, sizeof(mode));
+            break;
+        }
+        case 17: { /* FileAlignmentInformation; PIO supports byte offsets. */
+            uint32_t alignment = 0;
+            status = copy_information(io, out, room, &alignment, sizeof(alignment));
+            break;
+        }
+        default:
+            status = finish_io(io, STATUS_INVALID_INFO_CLASS, 0);
+            break;
+        }
+    }
+    kapi_mutex_unlock(&disc_handles_lock);
+    return status;
+}
+
+static uint32_t STDCALL set_information(uint32_t handle, struct io_status *io,
+                                        const void *in, uint32_t bytes, uint32_t kind)
+{
+    kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
+    struct disc_handle *file = get_file(handle);
+    uint32_t status;
+    if (!file) {
+        status = STATUS_INVALID_HANDLE;
+    } else if (kind == 10 || kind == 13 || kind == 19 || kind == 20 || kind == 4) {
+        status = STATUS_MEDIA_WRITE_PROTECTED;
+    } else if (kind != 14) {
+        status = STATUS_INVALID_INFO_CLASS;
+    } else if (file->directory) {
+        status = STATUS_FILE_IS_A_DIRECTORY;
+    } else if (!io || !in || bytes < sizeof(int64_t) || *(const int64_t *)in < 0) {
+        status = STATUS_INVALID_PARAMETER;
+    } else {
+        file->position = *(const int64_t *)in;
+        status = 0;
+    }
+    kapi_mutex_unlock(&disc_handles_lock);
+    return finish_io(io, status, 0);
+}
+
+static uint32_t STDCALL query_volume(uint32_t handle, struct io_status *io,
+                                     void *out, uint32_t room, uint32_t kind)
+{
+    kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
+    uint32_t status;
+    if (!get_file(handle)) {
+        status = finish_io(io, STATUS_INVALID_HANDLE, 0);
+    } else {
+        switch (kind) {
+        case 1: { /* FileFsVolumeInformation, with an empty label. */
+            const uint8_t volume[17] = {0};
+            status = copy_information(io, out, room, volume, sizeof(volume));
+            break;
+        }
+        case 3: { /* FileFsSizeInformation */
+            const struct {
+                uint64_t total, free;
+                uint32_t sectors, bytes;
+            } size = {disc_blocks, 0, 1, ATAPI_BLOCK_SIZE};
+            status = copy_information(io, out, room, &size, sizeof(size));
+            break;
+        }
+        case 4: { /* FileFsDeviceInformation: CD-ROM, removable and read-only. */
+            const uint32_t device[] = {2, 3};
+            status = copy_information(io, out, room, device, sizeof(device));
+            break;
+        }
+        case 5: { /* FileFsAttributeInformation */
+            const struct {
+                uint32_t flags, max_component, name_length;
+                char name[6];
+            } fs = {0x80002, 255, 6, "XDVDFS"};
+            status = copy_information(io, out, room, &fs,
+                                      3 * sizeof(uint32_t) + sizeof(fs.name));
+            break;
+        }
+        case 7: { /* FileFsFullSizeInformation */
+            const struct {
+                uint64_t total, available, free;
+                uint32_t sectors, bytes;
+            } full = {disc_blocks, 0, 0, 1, ATAPI_BLOCK_SIZE};
+            status = copy_information(io, out, room, &full, sizeof(full));
+            break;
+        }
+        default:
+            status = finish_io(io, STATUS_INVALID_INFO_CLASS, 0);
+            break;
+        }
+    }
+    kapi_mutex_unlock(&disc_handles_lock);
+    return status;
+}
+
+static uint32_t STDCALL create_link(const struct ansi_string *name,
+                                    const struct ansi_string *target)
+{
+    if (!valid_name(name) || !valid_name(target)) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    if (drive_prefix(name) != name->length || !name->length ||
+        device_prefix(target, "\\device\\cdrom0") != target->length ||
+        !target->length) {
+        return STATUS_NOT_SUPPORTED;
+    }
+    kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
+    uint32_t status = drive_link ? STATUS_OBJECT_NAME_COLLISION : 0;
+    drive_link = true;
+    kapi_mutex_unlock(&disc_handles_lock);
+    return status;
+}
+
+static uint32_t STDCALL delete_link(const struct ansi_string *name)
+{
+    if (!valid_name(name)) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    if (drive_prefix(name) != name->length || !name->length) {
+        return STATUS_OBJECT_NAME_NOT_FOUND;
+    }
+    kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
+    uint32_t status = drive_link ? 0 : STATUS_OBJECT_NAME_NOT_FOUND;
+    drive_link = false;
+    kapi_mutex_unlock(&disc_handles_lock);
+    return status;
+}
+
+static uint32_t STDCALL open_link(uint32_t *handle, const struct object_attributes *object)
+{
+    if (!handle || !object || !valid_name(object->name)) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    if (object->root || !object->name->length ||
+        drive_prefix(object->name) != object->name->length) {
+        return STATUS_OBJECT_NAME_NOT_FOUND;
+    }
+    kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
+    uint32_t status = STATUS_OBJECT_NAME_NOT_FOUND;
+    if (drive_link) {
+        status = STATUS_TOO_MANY_OPENED_FILES;
+        for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
+            if (!link_handles[i]) {
+                *handle = link_handles[i] =
+                    LINK_HANDLE_BASE | ((uint32_t)++next_handle << 4 & 0xffffu) | i;
+                status = 0;
+                break;
+            }
+        }
+    }
+    kapi_mutex_unlock(&disc_handles_lock);
+    return status;
+}
+
+struct string_output {
+    uint16_t length, capacity;
+    char *buffer;
+};
+
+static uint32_t STDCALL query_link(uint32_t handle, struct string_output *target,
+                                    uint32_t *length)
+{
+    kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
+    uint32_t status = STATUS_INVALID_HANDLE;
+    if (handle && link_handles[handle & 7] == handle) {
+        if (length) {
+            *length = sizeof(disc_target) - 1;
+        }
+        if (!target || !target->buffer) {
+            status = STATUS_INVALID_PARAMETER;
+        } else if (target->capacity < sizeof(disc_target) - 1) {
+            status = STATUS_BUFFER_TOO_SMALL;
+        } else {
+            target->length = sizeof(disc_target) - 1;
+            for (unsigned i = 0; i < target->length; i++) {
+                target->buffer[i] = disc_target[i];
+            }
+            if (target->capacity > target->length) {
+                target->buffer[target->length] = 0;
+            }
+            status = 0;
+        }
+    }
+    kapi_mutex_unlock(&disc_handles_lock);
+    return status;
+}
+
 uint32_t xbox_disc_export(uint32_t ordinal)
 {
     switch (ordinal) {
+    case 67: return (uintptr_t)create_link;
+    case 69: return (uintptr_t)delete_link;
     case 187: return (uintptr_t)close_file;
+    case 190: return (uintptr_t)create_file;
     case 202: return (uintptr_t)open_file;
+    case 203: return (uintptr_t)open_link;
     case 207: return (uintptr_t)query_directory;
+    case 211: return (uintptr_t)query_information;
+    case 215: return (uintptr_t)query_link;
+    case 218: return (uintptr_t)query_volume;
     case 219: return (uintptr_t)read_file;
+    case 226: return (uintptr_t)set_information;
     default: return 0;
     }
 }
