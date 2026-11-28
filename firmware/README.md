@@ -107,7 +107,7 @@ Homebrew XBE PASS
   Storage PASS: a second task read the disk concurrently
 ```
 
-The launch path is enabled only in the storage demo build. Use it with trusted homebrew. Titles run in the kernel address space, with up to 4 KiB of requested stack space and a small import table. Flux Rail uses the private CopperMine test API. The independently built probe and D-pad demo exercise standard kernel imports. The previous `0x01000000` test layout still supports 4 MiB of image memory. A standard image can now load at `0x00010000` with up to 512 KiB of image memory and either retail or debug address encoding. Disk access is serialised with a kernel mutex. The ATA driver supports an unlocked primary master with 512-byte sectors and LBA28.
+The launch path is enabled only in the storage demo build. Use it with trusted homebrew. Titles run in the kernel address space, with a separate stack supporting up to 1 MiB of requested stack space. Flux Rail uses the private CopperMine test API. The independently built probe and D-pad demo exercise standard kernel imports. The previous `0x01000000` test layout still supports 4 MiB of image memory. A standard image can load at `0x00010000` with up to 8 MiB of image memory and either retail or debug address encoding. The loader reports required TLS, other import tables, and unresolved kernel ordinals. Titles requiring those features are rejected before execution. Disk access is serialised with a kernel mutex. The ATA driver supports an unlocked primary master with 512-byte sectors and LBA28.
 
 ## Running the nxdk XBE probe
 
@@ -197,7 +197,7 @@ Tested in the emulator: the full emulator path, plus two deliberate failures (a 
 | Address | Contents |
 |---------|----------|
 | `0x00000000`, `0x00001000` and every power of two up to the profile size | Pre-RAM test markers; cleared before handoff |
-| `0x00010000–0x0008FFFF` | Reserved standard XBE image window |
+| `0x00010000–0x000FFFFF` | Permanently reserved low portion of the standard XBE range |
 | `0x00810000–0x0088FFFF` | Firmware data, BSS and boot stack |
 | `0x00890000` | Top of boot stack |
 | `0x00100000` to the framebuffer reservation | Page tables and allocatable 4 KiB pages |

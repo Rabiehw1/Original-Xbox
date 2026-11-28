@@ -22,13 +22,14 @@
 #define XBE_RETAIL_THUNK        0x5B6D40B6u
 #define XBE_DEBUG_ENTRY         0x94859D4Bu
 #define XBE_DEBUG_THUNK         0xEFB1F152u
-#define XBE_MAX_SECTIONS        16u
+#define XBE_MAX_SECTIONS        96u
 #define XBE_MAX_IMPORTS         366u
 #define XBE_STANDARD_BASE       0x00010000u
-#define XBE_STANDARD_CAPACITY   (512u << 10)
+#define XBE_LOW_RESERVED_END    (1u << 20)
+#define XBE_MAX_STACK_RESERVE   (1u << 20)
+#define XBE_STACK_OVERHEAD     (2u * MM_PAGE_SIZE)
 #define XBE_HOME_BASE           0x01000000u
 #define XBE_HOME_CAPACITY       (4u << 20)
-#define XBE_MAX_STACK_RESERVE   4096u
 #define XBE_ORDINAL_DBG_PRINT   0x80000008u
 #define XBE_ORDINAL_HOMEBREW    0x80007f00u
 
@@ -42,6 +43,8 @@ struct xbe_section {
 
 void *memset(void *dst, int c, size_t n);
 
+extern uint8_t __firmware_ram_start[];
+extern uint32_t xbe_call_on_stack(uint32_t entry, void *top);
 static uint8_t *reserved_home_image;
 
 int xbe_reserve(void)
@@ -108,18 +111,30 @@ static enum xbe_result bind_imports(const struct xbe_section *section,
     /* A zero terminator must be present in the file-backed part of the
      * table. Accept only the ordinals this firmware implements. */
     uint32_t count = 0;
+    unsigned missing = 0;
     while (count < available && table[count] != 0) {
         if (count == XBE_MAX_IMPORTS) {
+            kprintf("  XBE: kernel import table exceeds %u entries\n",
+                    XBE_MAX_IMPORTS);
+            return XBE_IMPORT;
+        }
+        if (!(table[count] & 0x80000000u)) {
+            kprintf("  XBE: malformed import thunk %08x\n", table[count]);
             return XBE_IMPORT;
         }
         if (!resolve_import(table[count])) {
-            kprintf("  XBE: unsupported import thunk %08x\n", table[count]);
-            return XBE_IMPORT;
+            kprintf("  XBE: missing kernel ordinal %u\n",
+                    table[count] & 0x7fffffffu);
+            missing++;
         }
         count++;
     }
     if (count == available ||
         overlaps(table_address, (count + 1) * sizeof(*table), entry, 1)) {
+        return XBE_IMPORT;
+    }
+    if (missing) {
+        kprintf("  XBE: %u unresolved kernel imports\n", missing);
         return XBE_IMPORT;
     }
     for (uint32_t i = 0; i < count; i++) {
@@ -233,16 +248,36 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
     }
 
     bool standard = base == XBE_STANDARD_BASE;
-    uint32_t capacity = standard ? XBE_STANDARD_CAPACITY : XBE_HOME_CAPACITY;
-    /* The scheduler provides an 8 KiB stack, including kernel frames. */
-    if ((!standard && base != XBE_HOME_BASE) || image_size > capacity ||
-        le32(header + 0x12c) != 0 || le32(header + 0x15c) != 0 ||
-        le32(header + 0x130) > XBE_MAX_STACK_RESERVE) {
+    uint32_t stack_reserve = le32(header + 0x130);
+    uint32_t tls = le32(header + 0x12c);
+    uint32_t other_imports = le32(header + 0x15c);
+    kprintf("  XBE: base=%08x image=%u stack=%u sections=%u\n",
+            base, image_size, stack_reserve, count);
+    uint32_t capacity = standard ? (uintptr_t)__firmware_ram_start - base :
+                                  XBE_HOME_CAPACITY;
+    if (!standard && base != XBE_HOME_BASE) {
+        kprintf("  XBE: unsupported load address %08x\n", base);
         return XBE_UNSUPPORTED;
     }
+    if (image_size > capacity) {
+        kprintf("  XBE: image needs %u bytes, fixed range allows %u\n",
+                image_size, capacity);
+        return XBE_UNSUPPORTED;
+    }
+    bool unsupported = false;
+    if (tls) {
+        kprintf("  XBE: thread-local storage required at %08x\n", tls);
+        unsupported = true;
+    }
+    if (other_imports) {
+        kprintf("  XBE: non-kernel imports required at %08x\n", other_imports);
+        unsupported = true;
+    }
+    if (stack_reserve > XBE_MAX_STACK_RESERVE) {
+        kprintf("  XBE: requested stack exceeds %u bytes\n", XBE_MAX_STACK_RESERVE);
+        unsupported = true;
+    }
 
-    /* The allocator excludes the low arena. The legacy homebrew arena is
-     * separately reserved at boot by xbe_reserve. */
     uint8_t *image = standard ? (uint8_t *)(uintptr_t)base : reserved_home_image;
     if (!image) {
         return XBE_NO_MEMORY;
@@ -263,19 +298,46 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
     }
     uint32_t thunk = encoded_thunk ? encoded_thunk ^ thunk_key : 0;
 
+    uint32_t image_pages = 0;
+    uint32_t image_end = base + image_size;
+    if (standard && image_end > XBE_LOW_RESERVED_END) {
+        image_pages = (image_end - XBE_LOW_RESERVED_END + MM_PAGE_SIZE - 1) /
+                      MM_PAGE_SIZE;
+        if (!mm_alloc_pages_at(XBE_LOW_RESERVED_END, image_pages)) {
+            kprintf("  XBE: fixed image pages unavailable above %08x\n",
+                    XBE_LOW_RESERVED_END);
+            return XBE_NO_MEMORY;
+        }
+    }
+
     memset(image, 0, image_size);
     status = file->read(file->context, 0, image, headers_size);
     enum xbe_result result = read_error(status);
     if (status == XBE_READ_OK) {
         result = load_sections(file, image, base, headers_size, image_size,
                                section_table - base, count, entry, thunk);
-        if (result == XBE_OK) {
-            kprintf("  XBE: image loaded at %08x\n", base);
-            uint32_t (*entry_point)(void) = (uint32_t (*)(void))(uintptr_t)entry;
-            *exit_code = entry_point();
-            xbox_exports_finish();
-            homebrew_finish();
+        if (result == XBE_OK && unsupported) {
+            result = XBE_UNSUPPORTED;
         }
+        if (result == XBE_OK) {
+            uint32_t stack_pages = (stack_reserve + XBE_STACK_OVERHEAD +
+                                    MM_PAGE_SIZE - 1) / MM_PAGE_SIZE;
+            uint8_t *stack = mm_alloc_pages(stack_pages);
+            if (!stack) {
+                kprintf("  XBE: could not allocate title stack\n");
+                result = XBE_NO_MEMORY;
+            } else {
+                kprintf("  XBE: image loaded at %08x\n", base);
+                *exit_code = xbe_call_on_stack(entry, stack + stack_pages * MM_PAGE_SIZE);
+                xbox_exports_finish();
+                homebrew_finish();
+                mm_free_pages(stack, stack_pages);
+            }
+        }
+    }
+
+    if (image_pages) {
+        mm_free_pages((void *)XBE_LOW_RESERVED_END, image_pages);
     }
 
     return result;
