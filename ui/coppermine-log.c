@@ -34,6 +34,7 @@
 #define FW_STATUS_PREFIX "[fw-status] "
 
 static char *log_dir;
+static char *requested_dir;
 static char *emu_log_path;
 static char *fw_log_path;
 static char *session_path;
@@ -258,11 +259,36 @@ static void at_exit(void)
     }
 }
 
+void coppermine_log_set_dir(const char *path)
+{
+    g_free(requested_dir);
+    requested_dir = (path && *path) ? g_strdup(path) : NULL;
+}
+
 void coppermine_log_init(void)
 {
-    const char *base = coppermine_settings_get_base_path();
-    log_dir = g_build_filename(base, "logs", NULL);
-    g_mkdir_with_parents(log_dir, 0755);
+    const char *env = g_getenv("COPPERMINE_LOGS");
+    const char *source = "default";
+
+    if (requested_dir) {
+        log_dir = g_strdup(requested_dir);
+        source = "-logs_path";
+    } else if (env && *env) {
+        log_dir = g_strdup(env);
+        source = "COPPERMINE_LOGS";
+    }
+    if (log_dir && g_mkdir_with_parents(log_dir, 0755) != 0) {
+        fprintf(stderr, "coppermine_log: can't create %s (from %s), "
+                "using the default folder\n", log_dir, source);
+        g_free(log_dir);
+        log_dir = NULL;
+        source = "default";
+    }
+    if (!log_dir) {
+        log_dir = g_build_filename(coppermine_settings_get_base_path(),
+                                   "logs", NULL);
+        g_mkdir_with_parents(log_dir, 0755);
+    }
     emu_log_path = g_build_filename(log_dir, "coppermine.log", NULL);
     fw_log_path = g_build_filename(log_dir, "firmware.log", NULL);
     session_path = g_build_filename(log_dir, "last-session.json", NULL);
@@ -314,7 +340,7 @@ void coppermine_log_init(void)
     install_crash_handlers();
     atexit(at_exit);
 
-    fprintf(stderr, "coppermine_log: logs in %s\n", log_dir);
+    fprintf(stderr, "coppermine_log: logs in %s (%s)\n", log_dir, source);
 }
 
 const char *coppermine_log_dir(void)

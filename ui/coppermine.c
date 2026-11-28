@@ -1354,6 +1354,17 @@ int main(int argc, char **argv)
     _set_error_mode(_OUT_TO_STDERR);
 #endif
 
+    // -logs_path <folder>: where the log files go (see coppermine-log.h).
+    for (int i = 1; i < argc; i++) {
+        if (argv[i] && strcmp(argv[i], "-logs_path") == 0) {
+            argv[i] = NULL;
+            if (i < argc - 1 && argv[i+1]) {
+                coppermine_log_set_dir(argv[i+1]);
+                argv[i+1] = NULL;
+            }
+            break;
+        }
+    }
     coppermine_log_init();
 
     fprintf(stderr, "coppermine_version: %s\n", coppermine_version);

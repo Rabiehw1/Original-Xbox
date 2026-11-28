@@ -55,6 +55,13 @@ Compare `version` with the installed one, download the asset's `url` (a versione
 
 Coppermine writes logs to a `logs` folder inside its settings folder. On Windows that's normally `%APPDATA%\coppermine\coppermine\logs`, or a `logs` folder next to `coppermine.exe` in portable mode. **Help → Open Logs Folder** opens it.
 
+To put the logs somewhere else, for example a launcher's own folder, use either of these (the first one set wins):
+
+1. the command-line option `-logs_path <folder>`, e.g. `coppermine.exe -logs_path "C:\Games\Flux Rail\logs"`
+2. the environment variable `COPPERMINE_LOGS=<folder>`
+
+The folder is created if it doesn't exist. If it can't be created, Coppermine says so in `coppermine.log` and falls back to the default folder. The first line of `coppermine.log` says which folder is in use and why.
+
 | File | Contents |
 |------|----------|
 | `coppermine.log` | Everything the emulator prints. If a console or a parent process's pipe is attached, output still goes there too. |

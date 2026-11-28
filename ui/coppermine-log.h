@@ -32,6 +32,12 @@
 extern "C" {
 #endif
 
+/* Choose the logs folder instead of <settings base path>/logs/. Call before
+ * coppermine_log_init(). Order of precedence: this (the -logs_path
+ * command-line option), then the COPPERMINE_LOGS environment variable,
+ * then the default. The folder is created if needed. */
+void coppermine_log_set_dir(const char *path);
+
 /* Call first thing in main(). Rotates the old logs, routes stdout and
  * stderr into coppermine.log (still echoing to a console or pipe if one is
  * attached), installs the crash handler and marks the session as running. */
