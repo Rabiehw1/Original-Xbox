@@ -10,7 +10,7 @@
  * region at 0x58) and SMC power-off command from xboxdevwiki. Original code.
  *
  * Where each data value comes from:
- *   LaunchDataPage (164)       NULL: the firmware never launches titles
+ *   LaunchDataPage (164)       NULL at cold boot; titles can set it
  *                              with launch data, i.e. always a cold boot.
  *   HalDiskCachePartitionCount 3: the console's three cache partitions
  *     (40)                     (X:, Y:, Z:), per xboxdevwiki's HDD layout.
@@ -551,14 +551,61 @@ static void STDCALL hal_initiate_shutdown(void)
 
 typedef void (STDCALL *terminate_fn)(uint32_t);
 
+/* LaunchDataPage's public header layout from nxdk xboxkrnl.h. */
+struct launch_header {
+    uint32_t type, title_id;
+    char path[520];
+    uint32_t flags;
+};
+
+static void trace_quick_reboot(uint32_t caller)
+{
+    kprintf("  [kernel] quick reboot caller=%08x in-title=%s\n",
+            caller, xbox_in_title_image(caller) ? "yes" : "no");
+
+    struct launch_header header;
+    uint32_t flags = cpu_irq_save();
+    uint32_t address = launch_data_page;
+    bool readable = address && mm_ram_range_present(address, sizeof(header));
+    if (readable) {
+        header = *(const struct launch_header *)address;
+    }
+    cpu_irq_restore(flags);
+
+    if (!address) {
+        kprintf("  [kernel] quick reboot launch page: none\n");
+        return;
+    }
+    if (!readable) {
+        kprintf("  [kernel] quick reboot launch page=%08x unreadable\n", address);
+        return;
+    }
+
+    char path[sizeof(header.path) + 1];
+    unsigned length = 0;
+    while (length < sizeof(header.path) && header.path[length]) {
+        unsigned char ch = header.path[length];
+        path[length++] = ch >= 32 && ch < 127 ? ch : '?';
+    }
+    path[length] = 0;
+    kprintf("  [kernel] quick reboot launch page=%08x type=%08x title=%08x "
+            "flags=%08x target=%s%s\n",
+            address, header.type, header.title_id, header.flags,
+            length ? path : "(empty)",
+            length == sizeof(header.path) ? " (unterminated)" : "");
+}
+
 /* Routines: 0 halt, 1 reboot, 2 quick reboot, 3 return to dashboard,
  * 4 fatal error (nxdk RETURN_FIRMWARE). */
-static void STDCALL hal_return_to_firmware(uint32_t routine)
+static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t routine)
 {
     static const char *const names[] = { "halt", "reboot", "quick reboot",
                                          "dashboard", "fatal error" };
     kprintf("  [kernel] title returned to firmware (%s)\n",
             routine < 5 ? names[routine] : "unknown");
+    if (routine == 2) {
+        trace_quick_reboot((uintptr_t)__builtin_return_address(0));
+    }
     run_shutdown_notifications();
     if (routine == 0) {
         smc_power(0x80, "power off");
