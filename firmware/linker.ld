@@ -1,0 +1,70 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Original-Xbox firmware link layout.
+ *
+ * The flash chip is mapped so that its last byte sits at 0xFFFFFFFF; a
+ * 256 KiB image therefore starts at 0xFFFC0000. Code and read-only data run
+ * straight from flash. Writable data and the stack live in low RAM.
+ */
+
+OUTPUT_FORMAT("elf32-i386")
+OUTPUT_ARCH(i386)
+ENTRY(reset_vector)
+
+STACK_TOP  = 0x00090000;
+
+MEMORY
+{
+    FLASH (rx)  : ORIGIN = 0xFFFC0000, LENGTH = 256K
+    RAM   (rwx) : ORIGIN = 0x00010000, LENGTH = 0x00070000
+}
+
+SECTIONS
+{
+    .text :
+    {
+        *(.text.entry32)
+        *(.text .text.*)
+        *(.rodata .rodata.*)
+    } > FLASH =0xFF
+
+    .data : AT(LOADADDR(.text) + SIZEOF(.text))
+    {
+        __data_start = .;
+        *(.data .data.*)
+        . = ALIGN(4);
+        __data_end = .;
+    } > RAM
+
+    __data_load = LOADADDR(.data);
+
+    .bss (NOLOAD) :
+    {
+        __bss_start = .;
+        *(.bss .bss.* COMMON)
+        . = ALIGN(4);
+        __bss_end = .;
+    } > RAM
+
+    /* 16-bit entry code must sit in the top 64 KiB (reachable from the
+     * reset CS base of 0xFFFF0000). Put it just below the reset vector. */
+    .entry16 0xFFFFFE00 :
+    {
+        *(.entry16)
+    } > FLASH =0xFF
+
+    .reset 0xFFFFFFF0 :
+    {
+        KEEP(*(.reset))
+        . = 16;
+    } > FLASH =0xFF
+
+    __stack_top = STACK_TOP;
+
+    /DISCARD/ :
+    {
+        *(.comment)
+        *(.note*)
+        *(.eh_frame*)
+    }
+}

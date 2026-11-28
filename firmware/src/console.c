@@ -1,0 +1,190 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Debug console.
+ *
+ * Output goes to two places:
+ *   - COM1 (0x3F8) on the SMSC LPC47M157 Super I/O chip found on debug
+ *     kits. The chip is configured through its index/data ports at 0x2E,
+ *     following SMSC's public LPC47M15x datasheet (config key 0x55 to enter,
+ *     0xAA to exit; logical device 4 is serial port 1).
+ *   - Port 0xE9, the de-facto emulator debug port (QEMU's isa-debugcon).
+ *
+ * On a retail console neither device exists and the writes are ignored.
+ * The UART is programmed as a standard 16550 (National Semiconductor
+ * PC16550D datasheet).
+ */
+#include <stdarg.h>
+#include <stdint.h>
+
+#include "console.h"
+#include "io.h"
+
+#define SUPERIO_PORT        0x2E
+#define SUPERIO_ENTER       0x55
+#define SUPERIO_EXIT        0xAA
+#define SUPERIO_REG_LDN     0x07
+#define SUPERIO_REG_ACTIVE  0x30
+#define SUPERIO_REG_BASE_HI 0x60
+#define SUPERIO_REG_BASE_LO 0x61
+#define SUPERIO_REG_IRQ     0x70
+#define SUPERIO_LDN_COM1    0x04
+
+#define COM1        0x3F8
+#define UART_THR    0   /* transmit holding (DLAB=0) */
+#define UART_DLL    0   /* divisor low (DLAB=1) */
+#define UART_IER    1
+#define UART_DLM    1   /* divisor high (DLAB=1) */
+#define UART_FCR    2
+#define UART_LCR    3
+#define UART_MCR    4
+#define UART_LSR    5
+#define UART_LSR_THRE 0x20
+
+#define DEBUGCON_PORT 0xE9
+
+static void superio_write(uint8_t reg, uint8_t val)
+{
+    outb(SUPERIO_PORT, reg);
+    outb(SUPERIO_PORT + 1, val);
+}
+
+static void superio_enable_com1(void)
+{
+    outb(SUPERIO_PORT, SUPERIO_ENTER);
+    superio_write(SUPERIO_REG_LDN, SUPERIO_LDN_COM1);
+    superio_write(SUPERIO_REG_BASE_HI, COM1 >> 8);
+    superio_write(SUPERIO_REG_BASE_LO, COM1 & 0xFF);
+    superio_write(SUPERIO_REG_IRQ, 4);
+    superio_write(SUPERIO_REG_ACTIVE, 1);
+    outb(SUPERIO_PORT, SUPERIO_EXIT);
+}
+
+static void uart_init(void)
+{
+    outb(COM1 + UART_IER, 0x00);    /* no interrupts */
+    outb(COM1 + UART_LCR, 0x80);    /* DLAB on */
+    outb(COM1 + UART_DLL, 0x01);    /* 115200 baud */
+    outb(COM1 + UART_DLM, 0x00);
+    outb(COM1 + UART_LCR, 0x03);    /* 8N1, DLAB off */
+    outb(COM1 + UART_FCR, 0xC7);    /* FIFO on, cleared */
+    outb(COM1 + UART_MCR, 0x03);    /* DTR + RTS */
+}
+
+void console_init(void)
+{
+    superio_enable_com1();
+    uart_init();
+}
+
+void console_putc(char c)
+{
+    if (c == '\n') {
+        console_putc('\r');
+    }
+
+    /* Bounded wait so a missing UART can't hang the boot. */
+    for (int i = 0; i < 100000; i++) {
+        if (inb(COM1 + UART_LSR) & UART_LSR_THRE) {
+            break;
+        }
+    }
+    outb(COM1 + UART_THR, (uint8_t)c);
+
+    if (c != '\r') {
+        outb(DEBUGCON_PORT, (uint8_t)c);
+    }
+}
+
+void console_puts(const char *s)
+{
+    while (*s) {
+        console_putc(*s++);
+    }
+}
+
+static void put_unsigned(uint32_t v, unsigned base, int upper, int width,
+                         char pad)
+{
+    const char *digits = upper ? "0123456789ABCDEF" : "0123456789abcdef";
+    char buf[11];
+    int n = 0;
+
+    do {
+        buf[n++] = digits[v % base];
+        v /= base;
+    } while (v);
+
+    while (width > n) {
+        console_putc(pad);
+        width--;
+    }
+    while (n) {
+        console_putc(buf[--n]);
+    }
+}
+
+void kprintf(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+
+    for (; *fmt; fmt++) {
+        if (*fmt != '%') {
+            console_putc(*fmt);
+            continue;
+        }
+        fmt++;
+
+        char pad = ' ';
+        int width = 0;
+        if (*fmt == '0') {
+            pad = '0';
+            fmt++;
+        }
+        while (*fmt >= '0' && *fmt <= '9') {
+            width = width * 10 + (*fmt++ - '0');
+        }
+
+        switch (*fmt) {
+        case 's': {
+            const char *s = va_arg(ap, const char *);
+            console_puts(s ? s : "(null)");
+            break;
+        }
+        case 'c':
+            console_putc((char)va_arg(ap, int));
+            break;
+        case 'd': {
+            int v = va_arg(ap, int);
+            if (v < 0) {
+                console_putc('-');
+                v = -v;
+                width = width ? width - 1 : 0;
+            }
+            put_unsigned((uint32_t)v, 10, 0, width, pad);
+            break;
+        }
+        case 'u':
+            put_unsigned(va_arg(ap, uint32_t), 10, 0, width, pad);
+            break;
+        case 'x':
+            put_unsigned(va_arg(ap, uint32_t), 16, 0, width, pad);
+            break;
+        case 'X':
+            put_unsigned(va_arg(ap, uint32_t), 16, 1, width, pad);
+            break;
+        case '%':
+            console_putc('%');
+            break;
+        case '\0':
+            fmt--;
+            break;
+        default:
+            console_putc('%');
+            console_putc(*fmt);
+            break;
+        }
+    }
+
+    va_end(ap);
+}
