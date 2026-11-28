@@ -30,4 +30,8 @@ void fbcon_putc(char c);
 /* Make sure everything drawn is visible to the GPU. */
 void fb_flush(void);
 
+/* While a title owns the framebuffer, firmware text and uptime stay off it. */
+void fb_set_title_active(int active);
+int fb_title_active(void);
+
 #endif

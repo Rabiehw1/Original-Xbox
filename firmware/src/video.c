@@ -58,6 +58,11 @@
 
 static volatile uint8_t *regs;
 
+void video_set_scanout(uint32_t fb_phys)
+{
+    *(volatile uint32_t *)(g_gpu.mmio + NV_PCRTC_START) = fb_phys;
+}
+
 static void vio_write(uint16_t port, uint8_t v) { regs[NV_PRMVIO + port] = v; }
 static void cio_write(uint16_t port, uint8_t v) { regs[NV_PRMCIO + port] = v; }
 static uint8_t cio_read(uint16_t port) { return regs[NV_PRMCIO + port]; }
@@ -186,7 +191,7 @@ int video_init(uint32_t fb_phys)
     cio_write(VGA_ATT_W, 0x20); /* palette address source: enable video */
 
     /* Scan out from our framebuffer. */
-    *(volatile uint32_t *)(g_gpu.mmio + NV_PCRTC_START) = fb_phys;
+    video_set_scanout(fb_phys);
 
     g_fb.pixels = (uint32_t *)fb_phys;
     g_fb.width = VIDEO_WIDTH;

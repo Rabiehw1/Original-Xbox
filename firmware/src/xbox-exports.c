@@ -1,0 +1,158 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#include "xbox-exports.h"
+#include "fb.h"
+#include "homebrew.h"
+#include "mm.h"
+#include "pci.h"
+#include "sched.h"
+#include "timer.h"
+#include "video.h"
+#include <stddef.h>
+
+/* ABI and ordinals from XboxDev/nxdk's public xboxkrnl headers and .def. */
+#define STDCALL __attribute__((stdcall))
+#define STATUS_NOT_SUPPORTED 0xC00000BBu
+#define MODE_640_480P 0x88070701u
+#define FORMAT_A8R8G8B8 0x12u
+
+static struct {
+    void *base;
+    uint32_t pages;
+} allocations[16];
+static uint32_t *boot_pixels;
+
+static void restore_scanout(void)
+{
+    if (boot_pixels) {
+        sched_preempt_disable();
+        g_fb.pixels = boot_pixels;
+        video_set_scanout((uintptr_t)boot_pixels);
+        boot_pixels = NULL;
+        fb_set_title_active(0);
+        boot_screen_restore();
+        sched_preempt_enable();
+    }
+}
+
+static void *STDCALL allocate_contiguous(uint32_t bytes)
+{
+    if (!bytes) {
+        return NULL;
+    }
+    uint32_t pages = (bytes - 1) / MM_PAGE_SIZE + 1;
+    for (unsigned i = 0; i < sizeof(allocations) / sizeof(allocations[0]); i++) {
+        if (!allocations[i].base) {
+            void *base = mm_alloc_pages(pages);
+            if (base) {
+                allocations[i].base = base;
+                allocations[i].pages = pages;
+            }
+            return base;
+        }
+    }
+    return NULL;
+}
+
+static void STDCALL free_contiguous(void *base)
+{
+    if (!base) {
+        return;
+    }
+    for (unsigned i = 0; i < sizeof(allocations) / sizeof(allocations[0]); i++) {
+        if (allocations[i].base == base) {
+            if (boot_pixels && g_fb.pixels == base) {
+                restore_scanout();
+            }
+            mm_free_pages(base, allocations[i].pages);
+            allocations[i].base = NULL;
+            return;
+        }
+    }
+}
+
+static uint32_t STDCALL set_display_mode(void *registers, uint32_t step,
+                                         uint32_t mode, uint32_t format,
+                                         uint32_t pitch, uint32_t frame)
+{
+    if ((uintptr_t)registers != pci_bar_address(1, 0, 0, 0) || step ||
+        mode != MODE_640_480P || format != FORMAT_A8R8G8B8 ||
+        g_fb.width != 640 || g_fb.height != 480 || pitch != g_fb.pitch) {
+        return UINT32_MAX;
+    }
+
+    uint32_t pages = (pitch * g_fb.height + MM_PAGE_SIZE - 1) / MM_PAGE_SIZE;
+    for (unsigned i = 0; i < sizeof(allocations) / sizeof(allocations[0]); i++) {
+        if (frame && (uintptr_t)allocations[i].base == frame &&
+            allocations[i].pages >= pages) {
+            sched_preempt_disable();
+            if (!boot_pixels) {
+                boot_pixels = g_fb.pixels;
+            }
+            fb_set_title_active(1);
+            g_fb.pixels = (uint32_t *)(uintptr_t)frame;
+            fb_flush();
+            video_set_scanout(frame);
+            sched_preempt_enable();
+            return 0;
+        }
+    }
+    return UINT32_MAX;
+}
+
+static void STDCALL pci_space(uint32_t bus, uint32_t slot, uint32_t reg,
+                              uint8_t *buffer, uint32_t length, uint8_t write)
+{
+    if (write || !buffer || bus > 255 || slot > 255 ||
+        reg > 256 || length > 256 - reg) {
+        return;
+    }
+    sched_preempt_disable();
+    while (length) {
+        uint32_t word = pci_read32(bus, slot & 31, slot >> 5, reg & ~3u);
+        do {
+            *buffer++ = word >> ((reg & 3u) * 8);
+            reg++;
+            length--;
+        } while (length && (reg & 3u));
+    }
+    sched_preempt_enable();
+}
+
+static uint32_t STDCALL delay_thread(int8_t mode, uint8_t alertable,
+                                    const int64_t *interval)
+{
+    if (mode || alertable || !interval ||
+        *interval < -(int64_t)UINT32_MAX || *interval > 0) {
+        return STATUS_NOT_SUPPORTED;
+    }
+    uint32_t units = (uint32_t)-*interval;
+    sched_sleep(units / 10000u + (units % 10000u != 0));
+    return 0;
+}
+
+static uintptr_t STDCALL physical_address(const void *address)
+{
+    return (uintptr_t)address; /* Kernel RAM is identity-mapped. */
+}
+
+uint32_t xbox_export_address(uint32_t ordinal)
+{
+    switch (ordinal) {
+    case 3: return (uintptr_t)set_display_mode;
+    case 46: return (uintptr_t)pci_space;
+    case 99: return (uintptr_t)delay_thread;
+    case 156: return (uintptr_t)&fw_tick_count;
+    case 165: return (uintptr_t)allocate_contiguous;
+    case 171: return (uintptr_t)free_contiguous;
+    case 173: return (uintptr_t)physical_address;
+    default: return 0;
+    }
+}
+
+void xbox_exports_finish(void)
+{
+    restore_scanout();
+    for (unsigned i = 0; i < sizeof(allocations) / sizeof(allocations[0]); i++) {
+        free_contiguous(allocations[i].base);
+    }
+}

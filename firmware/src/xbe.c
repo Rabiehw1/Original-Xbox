@@ -10,8 +10,10 @@
 
 #include "console.h"
 #include "fatx.h"
+#include "homebrew.h"
 #include "mm.h"
 #include "xbe.h"
+#include "xbox-exports.h"
 
 #define XBE_MAGIC               0x48454258u
 #define XBE_MIN_HEADER          0x178u
@@ -19,12 +21,17 @@
 #define XBE_SECTION_EXECUTABLE  0x04u
 #define XBE_RETAIL_ENTRY        0xA8FC57ABu
 #define XBE_RETAIL_THUNK        0x5B6D40B6u
+#define XBE_DEBUG_ENTRY         0x94859D4Bu
+#define XBE_DEBUG_THUNK         0xEFB1F152u
 #define XBE_MAX_SECTIONS        16u
 #define XBE_MAX_IMPORTS         366u
+#define XBE_STANDARD_BASE       0x00010000u
+#define XBE_STANDARD_CAPACITY   (512u << 10)
 #define XBE_HOME_BASE           0x01000000u
-#define XBE_MAX_IMAGE           (4u << 20)
+#define XBE_HOME_CAPACITY       (4u << 20)
 #define XBE_MAX_STACK_RESERVE   4096u
 #define XBE_ORDINAL_DBG_PRINT   0x80000008u
+#define XBE_ORDINAL_HOMEBREW    0x80007f00u
 
 struct xbe_section {
     uint32_t flags;
@@ -36,15 +43,15 @@ struct xbe_section {
 
 void *memset(void *dst, int c, size_t n);
 
-static uint8_t *reserved_image;
+static uint8_t *reserved_home_image;
 
 int xbe_reserve(void)
 {
-    if (!reserved_image) {
-        reserved_image = mm_alloc_pages_at(XBE_HOME_BASE,
-                                           XBE_MAX_IMAGE / MM_PAGE_SIZE);
+    if (!reserved_home_image) {
+        reserved_home_image = mm_alloc_pages_at(XBE_HOME_BASE,
+                                               XBE_HOME_CAPACITY / MM_PAGE_SIZE);
     }
-    return reserved_image ? 0 : -1;
+    return reserved_home_image ? 0 : -1;
 }
 
 static enum xbe_result read_error(int fatx_status)
@@ -79,8 +86,20 @@ static uint32_t __attribute__((cdecl)) dbg_print(const char *format, ...)
     return 0;
 }
 
+static uint32_t resolve_import(uint32_t ordinal)
+{
+    switch (ordinal) {
+    case XBE_ORDINAL_DBG_PRINT:
+        return (uint32_t)(uintptr_t)dbg_print;
+    case XBE_ORDINAL_HOMEBREW:
+        return (uint32_t)(uintptr_t)homebrew_get_api;
+    default:
+        return ordinal & 0x80000000u ? xbox_export_address(ordinal & 0x7fffffffu) : 0;
+    }
+}
+
 static enum xbe_result bind_imports(const struct xbe_section *section,
-                                   uint32_t table_address)
+                                    uint32_t table_address, uint32_t entry)
 {
     uint32_t *table = (uint32_t *)(uintptr_t)table_address;
     uint32_t available =
@@ -89,24 +108,34 @@ static enum xbe_result bind_imports(const struct xbe_section *section,
 
     /* A zero terminator must be present in the file-backed part of the
      * table. Accept only the ordinals this firmware implements. */
-    for (uint32_t i = 0; i < available && i <= XBE_MAX_IMPORTS; i++) {
-        if (table[i] == 0) {
-            return XBE_OK;
-        }
-        if (i == XBE_MAX_IMPORTS || table[i] != XBE_ORDINAL_DBG_PRINT) {
+    uint32_t count = 0;
+    while (count < available && table[count] != 0) {
+        if (count == XBE_MAX_IMPORTS) {
             return XBE_IMPORT;
         }
-        table[i] = (uint32_t)(uintptr_t)dbg_print;
+        if (!resolve_import(table[count])) {
+            kprintf("  XBE: unsupported import thunk %08x\n", table[count]);
+            return XBE_IMPORT;
+        }
+        count++;
     }
-    return XBE_IMPORT;
+    if (count == available ||
+        overlaps(table_address, (count + 1) * sizeof(*table), entry, 1)) {
+        return XBE_IMPORT;
+    }
+    for (uint32_t i = 0; i < count; i++) {
+        table[i] = resolve_import(table[i]);
+    }
+    return XBE_OK;
 }
 
 static enum xbe_result load_sections(const struct fatx_file *file,
-                                     uint8_t *image, uint32_t headers_size,
-                                     uint32_t image_size, uint32_t table_offset,
-                                     uint32_t count, uint32_t entry,
-                                     uint32_t thunk)
+                                    uint8_t *image, uint32_t base,
+                                    uint32_t headers_size, uint32_t image_size,
+                                    uint32_t table_offset, uint32_t count,
+                                    uint32_t entry, uint32_t thunk)
 {
+    bool standard = base == XBE_STANDARD_BASE;
     struct xbe_section sections[XBE_MAX_SECTIONS];
     const struct xbe_section *imports = NULL;
     bool entry_found = false;
@@ -118,15 +147,24 @@ static enum xbe_result load_sections(const struct fatx_file *file,
             le32(header), le32(header + 4), le32(header + 8),
             le32(header + 12), le32(header + 16),
         };
-        if (section->address < XBE_HOME_BASE ||
-            section->address - XBE_HOME_BASE < headers_size ||
-            !section->size || section->file_size > section->size ||
-            !fits(section->address - XBE_HOME_BASE, section->size, image_size) ||
+        if (section->address < base || section->address - base < headers_size ||
+            !section->size ||
+            !fits(section->address - base, section->size, image_size) ||
             !fits(section->file_offset, section->file_size, file->size) ||
             (section->file_size && section->file_offset < headers_size)) {
             return XBE_FORMAT;
         }
 
+        /* A standard section's file extent can include alignment padding.
+         * Do not map padding beyond the section's virtual extent. */
+        if (section->file_size > section->size) {
+            uint32_t aligned_size = (section->size + MM_PAGE_SIZE - 1) &
+                                    ~(MM_PAGE_SIZE - 1);
+            if (!standard || section->file_size > aligned_size) {
+                return XBE_FORMAT;
+            }
+            section->file_size = section->size;
+        }
         for (uint32_t j = 0; j < i; j++) {
             const struct xbe_section *other = &sections[j];
             if (overlaps(section->address, section->size,
@@ -135,15 +173,14 @@ static enum xbe_result load_sections(const struct fatx_file *file,
             }
         }
 
-        if (section->flags & XBE_SECTION_EXECUTABLE) {
-            if (entry >= section->address &&
-                entry - section->address < section->file_size) {
-                entry_found = true;
-            }
-        } else if (thunk != 0 && thunk % sizeof(uint32_t) == 0 &&
-                   thunk >= section->address &&
-                   fits(thunk - section->address, sizeof(uint32_t),
-                        section->file_size)) {
+        bool executable = (section->flags & XBE_SECTION_EXECUTABLE) != 0;
+        if (executable && entry >= section->address &&
+            entry - section->address < section->file_size) {
+            entry_found = true;
+        }
+        if ((standard || !executable) && thunk != 0 &&
+            thunk % sizeof(uint32_t) == 0 && thunk >= section->address &&
+            fits(thunk - section->address, sizeof(uint32_t), section->file_size)) {
             imports = section;
         }
     }
@@ -167,7 +204,7 @@ static enum xbe_result load_sections(const struct fatx_file *file,
             return read_error(status);
         }
     }
-    return imports ? bind_imports(imports, thunk) : XBE_OK;
+    return imports ? bind_imports(imports, thunk, entry) : XBE_OK;
 }
 
 enum xbe_result xbe_launch(const struct fatx_file *file, uint32_t *exit_code)
@@ -196,33 +233,49 @@ enum xbe_result xbe_launch(const struct fatx_file *file, uint32_t *exit_code)
         return XBE_FORMAT;
     }
 
-    /* The first milestone uses one trusted fixed-base layout. The
-     * scheduler provides an 8 KiB task stack, including kernel frames. */
-    if (base != XBE_HOME_BASE || image_size > XBE_MAX_IMAGE ||
+    bool standard = base == XBE_STANDARD_BASE;
+    uint32_t capacity = standard ? XBE_STANDARD_CAPACITY : XBE_HOME_CAPACITY;
+    /* The scheduler provides an 8 KiB stack, including kernel frames. */
+    if ((!standard && base != XBE_HOME_BASE) || image_size > capacity ||
         le32(header + 0x12c) != 0 || le32(header + 0x15c) != 0 ||
         le32(header + 0x130) > XBE_MAX_STACK_RESERVE) {
         return XBE_UNSUPPORTED;
     }
 
-    /* The load area is reserved at boot (xbe_reserve) so nothing else
-     * can occupy it. Clear what this image will use. */
-    if (!reserved_image) {
+    /* The allocator excludes the low arena. The legacy homebrew arena is
+     * separately reserved at boot by xbe_reserve. */
+    uint8_t *image = standard ? (uint8_t *)(uintptr_t)base : reserved_home_image;
+    if (!image) {
         return XBE_NO_MEMORY;
     }
-    uint8_t *image = reserved_image;
-    memset(image, 0, image_size);
 
-    uint32_t entry = le32(header + 0x128) ^ XBE_RETAIL_ENTRY;
+    uint32_t encoded_entry = le32(header + 0x128);
     uint32_t encoded_thunk = le32(header + 0x158);
-    uint32_t thunk = encoded_thunk ? encoded_thunk ^ XBE_RETAIL_THUNK : 0;
+    uint32_t entry = encoded_entry ^ XBE_RETAIL_ENTRY;
+    uint32_t thunk_key = XBE_RETAIL_THUNK;
+    /* The two decoded entry addresses cannot both fall in either arena.
+     * Decode the thunk with the same variant and validate both in sections. */
+    if (standard && (entry < base || !fits(entry - base, 1, image_size))) {
+        entry = encoded_entry ^ XBE_DEBUG_ENTRY;
+        thunk_key = XBE_DEBUG_THUNK;
+    }
+    if (entry < base || !fits(entry - base, 1, image_size)) {
+        return XBE_FORMAT;
+    }
+    uint32_t thunk = encoded_thunk ? encoded_thunk ^ thunk_key : 0;
+
+    memset(image, 0, image_size);
     status = fatx_read(file, 0, image, headers_size);
     enum xbe_result result = read_error(status);
     if (status == FATX_OK) {
-        result = load_sections(file, image, headers_size, image_size,
+        result = load_sections(file, image, base, headers_size, image_size,
                                section_table - base, count, entry, thunk);
         if (result == XBE_OK) {
+            kprintf("  XBE: image loaded at %08x\n", base);
             uint32_t (*entry_point)(void) = (uint32_t (*)(void))(uintptr_t)entry;
             *exit_code = entry_point();
+            xbox_exports_finish();
+            homebrew_finish();
         }
     }
 

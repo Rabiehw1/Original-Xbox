@@ -4,19 +4,20 @@
  *
  * The flash chip is mapped so that its last byte sits at 0xFFFFFFFF; a
  * 256 KiB image therefore starts at 0xFFFC0000. Code and read-only data run
- * straight from flash. Writable data and the stack live in low RAM.
+ * straight from flash. Writable data and the stack live above 8 MiB so
+ * the low addresses used by standard XBE images remain available.
  */
 
 OUTPUT_FORMAT("elf32-i386")
 OUTPUT_ARCH(i386)
 ENTRY(reset_vector)
 
-STACK_TOP  = 0x00090000;
+STACK_TOP  = 0x00890000;
 
 MEMORY
 {
     FLASH (rx)  : ORIGIN = 0xFFFC0000, LENGTH = 256K
-    RAM   (rwx) : ORIGIN = 0x00010000, LENGTH = 0x00070000
+    RAM   (rwx) : ORIGIN = 0x00810000, LENGTH = 0x00070000
 }
 
 SECTIONS
@@ -58,7 +59,16 @@ SECTIONS
         KEEP(*(.reset))     /* padded to 16 bytes in entry.asm */
     } > FLASH =0xFF
 
+    /* Keep firmware storage between the boot-time probe addresses at
+     * 8 MiB and 9 MiB. The top 64 KiB is reserved for the boot stack. */
+    __firmware_ram_start = ORIGIN(RAM);
     __stack_top = STACK_TOP;
+    ASSERT((__firmware_ram_start & 0xFFF) == 0 && (__stack_top & 0xFFF) == 0,
+           "firmware RAM reservation must be page-aligned")
+    ASSERT(__firmware_ram_start > 0x00800000 && __stack_top <= 0x00900000,
+           "firmware RAM reservation overlaps boot RAM probe addresses")
+    ASSERT(ORIGIN(RAM) + LENGTH(RAM) + 64K == __stack_top,
+           "firmware boot stack reservation must be 64 KiB")
 
     /DISCARD/ :
     {

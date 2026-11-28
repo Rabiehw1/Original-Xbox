@@ -35,6 +35,9 @@ static uint32_t available_pages;
 static uint32_t *directory;
 static int initialized;
 
+extern uint8_t __firmware_ram_start[];
+extern uint8_t __stack_top[];
+
 static void zero_pages(void *address, uint32_t count)
 {
     uint32_t *words = address;
@@ -114,18 +117,27 @@ static int map_identity(uint32_t start, uint32_t pages, uint32_t flags)
 int mm_init(uint32_t ram_bytes, uint32_t reserved_top_bytes)
 {
     uint32_t flags = cpu_irq_save();
+    uint32_t firmware_first = (uint32_t)__firmware_ram_start / MM_PAGE_SIZE;
+    uint32_t firmware_end = (uint32_t)__stack_top / MM_PAGE_SIZE;
     int result = -1;
 
     if (initialized || ram_bytes <= BOOT_RAM_BYTES ||
         ram_bytes > MAX_RAM_BYTES ||
         ((ram_bytes | reserved_top_bytes) & PAGE_MASK) != 0 ||
-        reserved_top_bytes >= ram_bytes - BOOT_RAM_BYTES) {
+        reserved_top_bytes >= ram_bytes - BOOT_RAM_BYTES ||
+        (uint32_t)__stack_top > ram_bytes - reserved_top_bytes) {
         goto out;
     }
 
     first_page = BOOT_RAM_BYTES / MM_PAGE_SIZE;
     end_page = (ram_bytes - reserved_top_bytes) / MM_PAGE_SIZE;
     available_pages = end_page - first_page;
+    /* Protect firmware globals and the boot stack before allocating the
+     * page directory and tables. The low XBE window is below first_page. */
+    for (uint32_t page = firmware_first; page < firmware_end; page++) {
+        run_lengths[page] = UINT16_MAX;
+    }
+    available_pages -= firmware_end - firmware_first;
     directory = allocate_table();
 
     if (!directory ||
