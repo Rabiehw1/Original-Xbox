@@ -30,6 +30,14 @@
 using json = nlohmann::json;
 
 const char *releases_url = "https://api.github.com/repos/Rabiehw1/Original-Xbox/releases/latest";
+static const char *preview_url =
+    "https://api.github.com/repos/Rabiehw1/Original-Xbox/releases/tags/pre-release";
+
+static bool preview_channel()
+{
+    const char *channel = SDL_getenv("COPPERMINE_UPDATE_CHANNEL");
+    return channel && !strcmp(channel, "preview");
+}
 
 #if defined(__x86_64__)
 #define PACKAGE_ARCH "x86_64"
@@ -165,10 +173,15 @@ void *Updater::checker_thread_worker_func(void *updater)
 void Updater::check_for_update_internal()
 {
     g_autoptr(GByteArray) data = g_byte_array_new();
-    int res = http_get(releases_url, data, NULL, NULL);
+    const bool preview = preview_channel();
+    int res = http_get(preview ? preview_url : releases_url, data, NULL, NULL);
 
     if (m_should_cancel) {
         m_should_cancel = false;
+        m_status = UPDATER_IDLE;
+        goto finished;
+    } else if (preview && res == 404) {
+        m_update_availability = UPDATE_AVAILABILITY_UNKNOWN;
         m_status = UPDATER_IDLE;
         goto finished;
     } else if (res != 200) {
@@ -179,13 +192,24 @@ void Updater::check_for_update_internal()
     try {
         json release = json::parse(std::string((const char *)data->data, data->len));
         m_release_url = release.value("html_url", "https://github.com/Rabiehw1/Original-Xbox/releases/latest");
-        m_release_version = release["tag_name"].get<std::string>();
+        std::string release_commit;
+        if (preview) {
+            release_commit = release.value("target_commitish", "");
+            if (!release.value("prerelease", false) || release_commit.size() != 40) {
+                m_status = UPDATER_ERROR;
+                goto finished;
+            }
+        }
+        m_release_version = preview ? release_commit.substr(0, 12) :
+                                      release["tag_name"].get<std::string>();
         if (!m_release_version.empty() && m_release_version[0] == 'v') {
             m_release_version = m_release_version.substr(1);
         }
 
         m_release_package_url.clear();
-        std::string expected_filename = "coppermine-" + m_release_version + "-windows-" PACKAGE_ARCH ".zip";
+        std::string expected_filename = "coppermine-" +
+            (preview ? std::string("preview") : m_release_version) +
+            "-windows-" PACKAGE_ARCH ".zip";
         for (const auto &asset : release["assets"]) {
             std::string name = asset["name"].get<std::string>();
             if (name == expected_filename) {
@@ -200,7 +224,8 @@ void Updater::check_for_update_internal()
             goto finished;
         }
 
-        if (m_release_version != coppermine_version) {
+        if (preview ? release_commit != coppermine_commit :
+                      m_release_version != coppermine_version) {
             m_update_availability = UPDATE_AVAILABLE;
         } else {
             m_update_availability = UPDATE_NOT_AVAILABLE;
@@ -321,6 +346,10 @@ extern char **gArgv;
 
 void Updater::restart_to_updated()
 {
+    if (preview_channel()) {
+        // The demo launcher must stage fresh firmware and disk files.
+        exit(42);
+    }
     char *target_exec = g_strdup_printf("%s%s", SDL_GetBasePath(), "coppermine.exe");
     DPRINTF("Restarting to updated executable %s\n", target_exec);
     _execv(target_exec, gArgv);

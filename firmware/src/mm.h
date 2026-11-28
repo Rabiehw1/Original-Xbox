@@ -15,6 +15,10 @@ int mm_init(uint32_t ram_bytes, uint32_t reserved_top_bytes);
  * addresses are page-aligned and are also the physical addresses. */
 void *mm_alloc_pages(uint32_t count);
 
+/* Allocate a zeroed run at a specific identity-mapped physical address.
+ * Fails if any of the requested pages are reserved or already in use. */
+void *mm_alloc_pages_at(uint32_t address, uint32_t count);
+
 /* Release the exact run returned by mm_alloc_pages. Returns 0 on success. */
 int mm_free_pages(void *ptr, uint32_t count);
 
