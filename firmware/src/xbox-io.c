@@ -314,7 +314,7 @@ static void trace_scsi_direct(uint32_t file, uint32_t in, uint32_t in_len,
     }
     unsigned length = header[0] | (unsigned)header[1] << 8;
     unsigned cdb_length = header[6];
-    if (length != sizeof(header) || !cdb_length ||
+    if (length != sizeof(header) ||
         cdb_length > sizeof(header) - SCSI_CDB_OFFSET) {
         kprintf("  [kernel] SCSI direct: device=%s handle=%08x "
                 "invalid header=%u cdb-length=%u in=%u out=%u\n",
@@ -324,13 +324,16 @@ static void trace_scsi_direct(uint32_t file, uint32_t in, uint32_t in_len,
 
     static const char hex[] = "0123456789abcdef";
     char cdb[(SCSI_DIRECT_HEADER_BYTES - SCSI_CDB_OFFSET) * 3];
-    for (unsigned i = 0; i < cdb_length; i++) {
+    /* Zero leaves the command length unknown. Dump only the fixed
+     * command field from the header already copied from guest RAM. */
+    unsigned trace_length = cdb_length ? cdb_length : sizeof(header) - SCSI_CDB_OFFSET;
+    for (unsigned i = 0; i < trace_length; i++) {
         uint8_t byte = header[SCSI_CDB_OFFSET + i];
         cdb[3 * i] = hex[byte >> 4];
         cdb[3 * i + 1] = hex[byte & 15];
         cdb[3 * i + 2] = ' ';
     }
-    cdb[3 * cdb_length - 1] = 0;
+    cdb[3 * trace_length - 1] = 0;
     const uint8_t *data_bytes = header + SCSI_DATA_BYTES_OFFSET;
     uint32_t bytes = (uint32_t)data_bytes[0] | (uint32_t)data_bytes[1] << 8 |
                      (uint32_t)data_bytes[2] << 16 | (uint32_t)data_bytes[3] << 24;
@@ -338,8 +341,9 @@ static void trace_scsi_direct(uint32_t file, uint32_t in, uint32_t in_len,
                             header[8] == 1 ? "in" :
                             header[8] == 2 ? "unspecified" : "unknown";
     kprintf("  [kernel] SCSI direct: device=%s handle=%08x path=%u target=%u lun=%u "
-            "direction=%s bytes=%u cdb=%s\n",
-            target, file, header[3], header[4], header[5], direction, bytes, cdb);
+            "direction=%s bytes=%u cdb-length=%u %s=%s\n",
+            target, file, header[3], header[4], header[5], direction, bytes,
+            cdb_length, cdb_length ? "cdb" : "raw-cdb", cdb);
 }
 
 static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
