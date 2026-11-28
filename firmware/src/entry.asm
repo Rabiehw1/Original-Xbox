@@ -10,9 +10,11 @@
 ; IP = 0xFFF0, so the first instruction is fetched from physical 0xFFFFFFF0,
 ; which is the last 16 bytes of the flash image. From there we:
 ;   1. load a flat GDT and enter 32-bit protected mode,
-;   2. load flat data segments and a stack in RAM,
-;   3. copy .data into RAM and zero .bss,
-;   4. call fw_main() in C.
+;   2. load flat data segments,
+;   3. run the pre-RAM stage (src/mem/preram.asm), which brings up and
+;      checks memory using only ROM and CPU registers,
+;   4. only then set up a stack in RAM, copy .data, zero .bss,
+;   5. call fw_main(qualified_mib) in C.
 
 CODE_SEL equ 0x08
 DATA_SEL equ 0x10
@@ -22,6 +24,7 @@ DATA_SEL equ 0x10
 ENTRY16_CS_OFFSET equ 0xFE00
 
 extern fw_main
+extern preram_entry
 extern __stack_top
 extern __data_load, __data_start, __data_end
 extern __bss_start, __bss_end
@@ -71,6 +74,13 @@ entry32:
     mov ss, ax
     mov fs, ax
     mov gs, ax
+
+    ; Nothing may touch RAM before the pre-RAM stage has qualified it.
+    jmp preram_entry
+
+; The pre-RAM stage jumps back here with EBX = qualified RAM in MiB.
+global preram_done
+preram_done:
     mov esp, __stack_top
 
     ; Copy initialised data from flash to RAM.
@@ -87,6 +97,7 @@ entry32:
     sub ecx, edi
     rep stosb
 
+    push ebx                ; fw_main(uint32_t qualified_mib)
     call fw_main
 
 .halt:

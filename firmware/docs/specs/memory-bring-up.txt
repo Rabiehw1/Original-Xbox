@@ -1,0 +1,107 @@
+Original Xbox cold-boot DDR bring-up
+Hardware behavior specification
+
+1. Start with one retail board
+
+Record the board revision, NV2A stepping and DRAM package markings. Start
+with a board populated with four Samsung K4D263238M-QC50 chips. Each is
+128 Mbit, for 64 MiB shared by CPU and GPU. Treat other chip variants,
+board revisions and memory upgrades as separate qualification profiles.
+Sources: https://www.vanshardware.com/articles/2001/november/011116_Xbox/011116_Xbox.htm
+https://xboxdevwiki.net/Motherboard
+https://xboxdevwiki.net/Memory
+
+2. Insert the pre-RAM stage
+
+In firmware/src/entry.asm, insert the stage immediately after loading the
+flat 32-bit segments and before installing the RAM stack, copying .data,
+clearing .bss or calling fw_main. Use ROM-resident instructions and
+tables, CPU registers as scratch, and branches for control flow. Keep
+interrupts disabled, caching off and other bus masters idle. Use a
+bounded error path that can report a stage marker and halt without RAM.
+Validate the diagnostic channel on the specimen because retail boards
+lack the Super I/O serial port used by the emulator setup.
+
+Establish only the PCI bridge routing and memory decode necessary to
+reach NV2A BAR0. Confirm PCI ID 10de:02a0 and a plausible read-only chip
+ID. The published Xbox map places the NV2A aperture at 0xFD000000 after
+setup. Check what actually decodes at reset and use the resulting BAR0
+mapping. PFB is the memory-interface block. The existing GPU and PCI
+routines run after the C runtime starts, which is too late for this stage.
+Sources: https://github.com/Rabiehw1/Original-Xbox/tree/90f21464b6848fc73778aee6603261867a0216e4/firmware
+https://xboxdevwiki.net/PCI
+https://xboxdevwiki.net/Memory
+https://envytools.readthedocs.io/en/latest/hw/memory/nv10-pfb.html
+
+3. Produce the required DDR bus behavior
+
+For the Samsung M-die profile, verify the board's rail order against the
+datasheet and keep CKE low while power and differential CK stabilize.
+After at least 200 microseconds of stable power and clock, present NOP
+and raise CKE. Use a measured delay source available before RAM and IRQs.
+
+  a. Precharge all banks and observe tRP.
+  b. Load the extended mode register with DLL enabled.
+  c. Load the mode register with DLL reset asserted.
+  d. Precharge all banks again and observe tRP.
+  e. Issue at least two AUTO REFRESH commands, observing tRFC after each.
+  f. Load the operational mode register with DLL reset deasserted.
+     Use the validated CAS latency, burst length and burst type. Observe
+     tMRD and allow at least 200 memory clocks after DLL reset before
+     normal traffic.
+
+Follow the datasheet's tMRD requirements between mode-register writes
+and its full timing table for each command gap. For controller fields
+expressed in clocks, round nanosecond minima up before applying the
+field encoding. Enable periodic refresh and verify its delivered
+interval before exposing RAM. Check timing at the DRAM pins because
+posted MMIO writes can obscure the time when commands actually issue.
+Sources: Samsung K4D263238M-QC50 Rev. 1.3, power-up and timing.
+https://www.alldatasheet.com/html-pdf/37033/SAMSUNG/K4D263238M-QC50/2067/8/K4D263238M-QC50.html
+https://datasheet.octopart.com/K4D263238M-QC50-Samsung-datasheet-17924906.pdf
+
+4. Complete and validate the NV2A profile
+
+The sources here establish the DRAM command sequence and identify the
+controller block, but do not establish a complete NV2A cold-reset
+register sequence. Before enabling the physical-board path, supply
+bench evidence for the missing controller operations.
+
+  - Capture reset-time register routing and safe read-only state. Use
+    probes suitable for the bus and observe CK/CK#, CKE, chip select,
+    RAS#, CAS#, WE#, bank address and relevant address lines.
+  - Correlate each proposed register operation with pin behavior. Record
+    the register offset, access width, writable mask, value or field
+    encoding, ordering dependency, status/readback and supporting
+    trace. Cover the memory clock, geometry, timing, command issue and
+    refresh. A final register snapshot cannot validate transient
+    commands or their spacing.
+  - Confirm each command reaches every populated device. Verify
+    row/bank/column and chip-select behavior, including auto-precharge
+    address selection. Community experiments with alternate density
+    chips found that geometry and auto-precharge wiring can interact.
+  - Leave unconfirmed fields open in the profile. Gate each write on
+    a sourced definition or repeatable observed effect. Require
+    bounded waits and a ROM-only failure path.
+Sources: https://envytools.readthedocs.io/en/latest/hw/memory/nv10-pfb.html
+https://github.com/Prehistoricman/Xbox256MB
+
+5. Verify the handoff on a cold console
+
+With caches off and other bus masters idle, use register-only tests in
+reserved scratch memory. Run walking-one and walking-zero data tests
+and write distinct markers at separated addresses across candidate row,
+bank and chip-select boundaries. Write all markers before reading them
+back to expose aliasing. Verify retention over many refresh intervals.
+Stay within the known physical range for the profile. Reinitialize
+scratch locations before reusing them for runtime data.
+
+Only after these checks succeed, install the stack, copy .data, clear
+.bss and enter fw_main. On hardware, replace the existing unconditional
+RAM-size probe with the qualified capacity and bounded checks. Confirm
+that later PCI enumeration and GPU setup preserve a working memory
+controller. Test repeated starts from fully discharged power, check
+warm reset separately, then stress shared memory with CPU and GPU traffic.
+Record board ID, image hash, traces and test results with each profile.
+Use the emulator to check the already-initialized RAM path and firmware
+handoff. Cold-start qualification requires a physical board.

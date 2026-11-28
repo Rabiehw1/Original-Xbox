@@ -2,17 +2,18 @@
 
 A from-scratch replacement for the original Xbox flash BIOS. The long-term goal is a BIOS and kernel that can boot games with no Microsoft code, so users don't need to dump anything from their own console.
 
-## Status: milestone 3 — video
+## Status: milestone 3 — video, plus the pre-RAM memory stage
 
-The image boots with **no MCPX boot ROM**, brings up the core hardware and draws its own boot screen:
+The image boots with **no MCPX boot ROM**, qualifies RAM before using it, brings up the core hardware and draws its own boot screen:
 
 ![Boot screen in the fork's emulator](docs/boot-screen.png)
 
 | Step | What it does |
 |------|--------------|
-| Boot | Reset vector at `0xFFFFFFF0` → 16-bit entry → flat GDT → 32-bit protected mode → C |
+| Boot | Reset vector at `0xFFFFFFF0` → 16-bit entry → flat GDT → 32-bit protected mode |
+| Pre-RAM | Runs from ROM using only CPU registers, before any RAM use: diagnostics, a measured delay source, a minimal PCI route to the GPU, a chip ID check, a read-only snapshot of the memory controller, the memory profile's controller operations, then register-only RAM tests (walking 1/0, boundary markers, retention). Only then does it set up the stack and enter C with the qualified RAM size. See *Memory bring-up* below |
 | Console | Enables COM1 on the Super I/O chip; mirrors output to debug port `0xE9`; keeps a log for the screen |
-| RAM | Finds how much RAM responds (64 or 128 MiB) |
+| RAM | Uses the size qualified by the pre-RAM stage. Emulator profiles may also probe for the emulator's 128 MiB option. After PCI and GPU setup, re-checks that memory still works |
 | CPU | Identifies the CPU; enables the x87 FPU and SSE; sets MTRRs (RAM write-back, flash write-protect, everything else uncached); turns on caches |
 | Interrupts | Loads an IDT with handlers for all 32 CPU exceptions (prints registers and halts); remaps the two 8259 PICs to vectors `0x20–0x2F`; puts the CPU's local APIC (if present) in virtual-wire mode so PIC interrupts reach the CPU; runs a breakpoint self-test |
 | Timers | 8254 PIT at 1 kHz on IRQ0 with `sleep_ms()`; measures the CPU clock from the timestamp counter; reads the date and time from the RTC |
@@ -37,6 +38,13 @@ make            # -> build/bios.bin (256 KiB)
 
 Python 3 is only needed to regenerate the font (see below).
 
+The memory profile is chosen at build time (see *Memory bring-up*):
+
+```sh
+make                                   # MEMPROFILE=emulator (default)
+make MEMPROFILE=samsung-k4d263238m     # retail board; refuses to build until its open items are closed
+```
+
 ## Running
 
 In this fork's emulator, after building it with `./build.sh` at the repo root:
@@ -49,17 +57,31 @@ That writes a throwaway settings file into `build/` (your normal settings are un
 
 You can also pick `build/bios.bin` as the BIOS in the emulator's settings and leave the MCPX boot ROM path empty. The boot screen appears in the emulator window either way.
 
-For a quick check on a generic PC model (`make run-qemu`), only the boot, CPU, interrupt and timer steps are meaningful; the Xbox-specific steps report that their hardware is missing and are skipped. It's a useful second opinion: it caught a missing local-APIC setup that the Xbox emulator didn't.
+For a quick check on a generic PC model, `make run-qemu` builds with the `qemu-pc` memory profile into `build-qemu/` and boots it in stock QEMU. The pre-RAM tests, CPU, interrupt and timer steps are meaningful there; the Xbox-specific steps report that their hardware is missing and are skipped. It's a useful second opinion: it caught a missing local-APIC setup that the Xbox emulator didn't.
 
 ## Tested output
 
-Fork's emulator, no MCPX ROM, 64 MiB (serial log, abridged):
+Fork's emulator, no MCPX ROM, 64 MiB, `emulator` profile (serial log, abridged):
 
 ```
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
 Original-Xbox firmware 0.3.0
 
 [    0 ms] RAM
-  64 MiB responding
+  memory profile emulator: 64 MiB qualified before RAM use
 [    0 ms] CPU
   GenuineIntel family 6 model 8 stepping 10
   FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
@@ -73,6 +95,7 @@ Original-Xbox firmware 0.3.0
 [  362 ms] GPU
   NV2A at 01:00.0, registers e1000000, framebuffer e4000000
   chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
 [  364 ms] Board
   system controller: version P01
   AV cable: HDTV (component) (01)
@@ -85,14 +108,50 @@ Original-Xbox firmware 0.3.0
 
 The CPU clock figure reflects the emulator and its host, not a real console.
 
+## Memory bring-up
+
+Implements `docs/specs/memory-bring-up.txt` ("Original Xbox cold-boot DDR bring-up — hardware behavior specification"). Code: `src/mem/preram.asm`; profiles: `src/mem/profiles/`.
+
+### How the pre-RAM stage works
+
+- Runs straight after the switch to 32-bit mode, before the stack, `.data` or `.bss` exist.
+- Code and tables are in ROM. There is no stack: subroutines return through a register (`EBP`), and values that must survive are kept in MMX registers.
+- Interrupts stay off, caching stays off, and no PCI device is given bus-master rights.
+- Every wait is bounded. Every failure prints a stage code and message on COM1 and port `0xE9`, writes the code to POST port `0x80`, and halts without touching RAM.
+- The delay source is 8254 timer channel 2, polled through port `0x61`. Delays are counted for the standard 1.193182 MHz input clock; if the console's clock is slower, delays come out longer, which is the safe direction for minimum timings.
+
+### Memory profiles
+
+| Profile | Use | Controller operations | Status |
+|---------|-----|-----------------------|--------|
+| `emulator` (default) | This fork's emulator | None issued (RAM works from reset); one read-only check exercises the table interpreter | Tested |
+| `qemu-pc` | `make run-qemu` | None; no GPU route | Tested |
+| `samsung-k4d263238m` | Retail board, 4× K4D263238M-QC50, 64 MiB | Spec steps listed, **all open** | **Refuses to build**: 12 open controller items and 7 open datasheet values |
+
+A profile's controller operations are a table of `MEMOP_WRITE`, `MEMOP_POLL`, `MEMOP_POLL_NONZERO` and `MEMOP_DELAY_US` entries, each carrying a description and a source. The pre-RAM stage prints each one as it runs it. An operation the spec requires but nothing yet defines is a `MEMOP_OPEN` entry. The assembler lists every open item and fails the build while any remain. That's how the spec's rule "gate each write on a sourced definition or repeatable observed effect" is enforced. `docs/bench/README.md` describes the evidence needed to close an item.
+
+### Spec coverage
+
+| Spec section | Done | Open (needs a physical board) |
+|--------------|------|-------------------------------|
+| 1. Board profile | Samsung profile created with capacity and chip type | Board revision, NV2A stepping and chip markings from the specimen |
+| 2. Pre-RAM stage | Inserted before stack/`.data`/`.bss`/`fw_main`; ROM and registers only; interrupts and caching off; no bus masters; bounded failure path with stage markers; PCI route to BAR0, using what decodes at reset and falling back to `0xFD000000`; ID `10de:02a0` and chip ID checks; PFB located and snapshotted read-only | Which diagnostic channel is observable on a retail board |
+| 3. DDR bus behaviour | Measured delay source; command sequence a–f laid out in the profile; ns-to-clock rounding helper | Every controller operation that produces it; datasheet timing values; refresh interval check at the pins |
+| 4. NV2A profile validation | Gate that blocks unsourced writes; evidence template | All bench evidence |
+| 5. Handoff | Walking 1/0; markers at every power-of-two address, all written before any is read; retention wait; scratch reset; hardware profiles use the qualified size instead of probing; memory re-checked after PCI and GPU setup | Cold starts from discharged power, warm reset, CPU+GPU stress, records per profile |
+
+Tested in the emulator: the full emulator path, plus two deliberate failures (a missing GPU bridge, and a profile claiming 256 MiB on a 64 MiB machine, caught at the 64 MiB boundary).
+
 ## Memory map
 
 | Address | Contents |
 |---------|----------|
+| `0x00000000`, `0x00001000` and every power of two up to the profile size | Pre-RAM test markers; cleared before handoff |
 | `0x00010000` | `.data`, `.bss` (including the IDT and the 8 KiB boot log) |
 | `0x00090000` | Top of stack |
 | top 4 MiB of RAM (`0x03C00000` with 64 MiB) | Framebuffer, 640×480×4 bytes. Later stages must treat it as reserved |
-| `0xE0000000–0xFDFFFFFF` | PCI memory BARs (assigned at boot) |
+| `0xE0000000–0xFDFFFFFF` | PCI memory BARs (assigned in C) |
+| `0xFD000000` | NV2A registers during the pre-RAM stage, if unassigned at reset; moved by PCI enumeration later |
 | `0xFF000000–0xFFFFFFFF` | Flash, mirrored; a 256 KiB image ends at `0xFFFFFFFF` |
 | `0xFFFC0000` | `.text`, `.rodata`, then the `.data` load image |
 | `0xFFFFFE00` | 16-bit entry code and GDT |
@@ -100,7 +159,7 @@ The CPU clock figure reflects the emulator and its host, not a real console.
 
 ## Known limits
 
-- **Real hardware: memory controller.** The firmware doesn't initialise the NV2A's memory controller, so it only works where RAM is usable from reset, as in the emulator. NVIDIA never published documentation for it; the community descriptions come from reverse-engineering Microsoft's init tables. Under the clean-room rules below, that needs a spec written by someone else, or measurements from real hardware, before code can be written.
+- **Real hardware: memory controller.** The pre-RAM stage and its checks are in place, but the retail profile's controller operations are still open, so the firmware can't yet start RAM on a real console. Closing them needs the bench work in `docs/specs/memory-bring-up.txt` section 4.
 - **Real hardware: picture on a TV.** The display controller is programmed with standard VGA 640×480 timings, but the pixel clock (the GPU's video PLL) and the video encoder are not set up yet. The emulator shows the framebuffer without them; a real console needs both, and they have to be checked on real hardware. The CX25871's register set is in Conexant's public datasheet; the other two encoders still need sources.
 - **Real hardware: framebuffer caching.** The CPU draws through its write-back cache and flushes with `WBINVD` after each line. A write-combining mapping would be faster; that comes with the memory manager.
 - **Real hardware: timer clock.** The PIT is programmed for the standard PC input clock (1,193,182 Hz). The real console's clock should be measured before relying on it.
@@ -126,7 +185,9 @@ Record the public source for each piece as it's written.
 
 | File | What it does | Written from |
 |------|--------------|--------------|
-| `src/entry.asm` | Reset vector, real → protected mode, C runtime setup | Intel SDM Vol. 3, "Processor Management and Initialization"; segment descriptor format |
+| `src/mem/preram.asm` | Pre-RAM stage: diagnostics, delay, PCI route, chip ID, PFB snapshot, controller table interpreter, RAM tests, handoff | `docs/specs/memory-bring-up.txt` (sections 2, 3, 5); Intel 8254 datasheet (channel 2, mode 0); PCI Local Bus and PCI-to-PCI Bridge specs; SMSC LPC47M15x and PC16550D datasheets; xboxdevwiki PCI page via the spec (`0xFD000000`); envytools nv10-pfb via the spec (PFB at `+0x100000`); `hw/xbox/nv2a/nv2a_regs.h` and `pfb.c` (PFB CFG0/CSTATUS offsets); `hw/audio/pcspk.c` (port `0x61` bit 5 = timer 2 output) |
+| `src/mem/profiles/*.inc` | Memory profiles | Spec sections 1, 3, 4; Samsung K4D263238M-QC50 datasheet for timings (values still open) |
+| `src/entry.asm` | Reset vector, real → protected mode, hand-off to pre-RAM stage, C runtime setup | Intel SDM Vol. 3, "Processor Management and Initialization"; segment descriptor format |
 | `linker.ld` | Flash/RAM layout | x86 reset state (Intel SDM); flash mapping as emulated in `hw/xbox/xbox.c` |
 | `src/console.c` | Super I/O COM1, 16550 UART, debug port, `kprintf` | SMSC LPC47M15x datasheet; National Semiconductor PC16550D datasheet; QEMU `isa-debugcon` docs |
 | `src/cpu.c`, `src/cpu.h` | CPUID, FPU/SSE enable, MTRRs, caches, local APIC virtual-wire mode | Intel SDM Vol. 2 (CPUID, RDMSR/WRMSR, RDTSC); Vol. 3 "Memory Cache Control" (MTRR programming sequence), "System Programming for Instruction Set Extensions" and "Advanced Programmable Interrupt Controller"; Intel MultiProcessor Specification 1.4 §3.6.2 (virtual-wire mode) |
@@ -159,7 +220,8 @@ Spleen is at https://github.com/fcambus/spleen; on Debian and Ubuntu the `fonts-
 ## Roadmap
 
 1. ~~Boot stub: reset → C, serial output~~ ✔
-2. ~~Core hardware: CPU setup, interrupts, timers, PCI, GPU detection~~ ✔ (emulator; real-hardware memory init still open)
+2. ~~Core hardware: CPU setup, interrupts, timers, PCI, GPU detection~~ ✔ (emulator)
+   - Pre-RAM memory stage ✔ (emulator path tested; retail controller operations open pending bench evidence)
 3. ~~Video: framebuffer, boot screen, text console~~ ✔ (emulator; pixel clock and encoder for real TVs still open)
 4. Kernel core: paging, memory manager, threads and scheduler, synchronisation
 5. Drivers: IDE (hard drive and DVD), FATX filesystem, SMBus/SMC, USB controllers, interrupt routing

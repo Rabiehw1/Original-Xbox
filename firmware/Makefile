@@ -20,16 +20,27 @@ BUILD   := build
 TARGET  := $(BUILD)/bios.bin
 ELF     := $(BUILD)/bios.elf
 
-CFLAGS  := --target=i686-unknown-none-elf -march=pentium3 -m32 \
+CFLAGS   = -DMEMPROFILE_ID='"$(MEMPROFILE)"' \
+           $(if $(filter emulator qemu-pc,$(MEMPROFILE)),-DMEM_ALLOW_RAM_PROBE=1,) \
+           --target=i686-unknown-none-elf -march=pentium3 -m32 \
            -ffreestanding -fno-pic -fno-stack-protector -fno-builtin \
            -mgeneral-regs-only -mno-red-zone -Os -std=c11 \
            -Wall -Wextra -Werror
 LDFLAGS := -m elf_i386 -nostdlib -T linker.ld
 
+# Memory profile (src/mem/profiles/<name>.inc). See src/mem/preram.asm.
+MEMPROFILE ?= emulator
+PROFILE_INC := src/mem/profiles/$(MEMPROFILE).inc
+ifeq ($(wildcard $(PROFILE_INC)),)
+$(error unknown MEMPROFILE '$(MEMPROFILE)': no $(PROFILE_INC))
+endif
+NASMFLAGS := -f elf32 -DMEMPROFILE_FILE='"$(PROFILE_INC)"'
+
 C_SRCS  := $(wildcard src/*.c)
 ASM_SRCS:= $(wildcard src/*.asm)
 OBJS    := $(patsubst src/%.c,$(BUILD)/%.o,$(C_SRCS)) \
-           $(patsubst src/%.asm,$(BUILD)/%.o,$(ASM_SRCS))
+           $(patsubst src/%.asm,$(BUILD)/%.o,$(ASM_SRCS)) \
+           $(BUILD)/preram.o
 
 ifeq ($(OS),Windows_NT)
 EMU     ?= ../dist/xemu.exe
@@ -40,7 +51,7 @@ EMU     ?= ../dist/xemu
 hostpath = $(abspath $(1))
 endif
 
-.PHONY: all clean run run-qemu
+.PHONY: all clean run run-qemu FORCE
 
 all: $(TARGET)
 
@@ -51,7 +62,18 @@ $(BUILD)/%.o: src/%.c src/*.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/%.o: src/%.asm | $(BUILD)
-	$(NASM) -f elf32 $< -o $@
+	$(NASM) $(NASMFLAGS) $< -o $@
+
+# Rebuilt whenever the chosen profile changes.
+$(BUILD)/profile.stamp: FORCE | $(BUILD)
+	@echo '$(MEMPROFILE)' | cmp -s - $@ || echo '$(MEMPROFILE)' > $@
+
+$(BUILD)/preram.o: src/mem/preram.asm src/mem/profiles/*.inc $(BUILD)/profile.stamp | $(BUILD)
+	$(NASM) $(NASMFLAGS) $< -o $@
+
+$(BUILD)/main.o: $(BUILD)/profile.stamp
+
+FORCE:
 
 $(ELF): $(OBJS) linker.ld
 	$(LD) $(LDFLAGS) $(OBJS) -o $@
@@ -85,9 +107,11 @@ run: $(TARGET) $(BUILD)/xemu.toml
 		-device lpc47m157 -serial stdio
 
 # Generic PC smoke test: checks the reset path and the 0xE9 debug port only.
-run-qemu: $(TARGET)
-	qemu-system-i386 -bios $(TARGET) -debugcon stdio -display none \
+# Uses the qemu-pc memory profile (no Xbox GPU there).
+run-qemu:
+	$(MAKE) MEMPROFILE=qemu-pc BUILD=build-qemu build-qemu/bios.bin
+	qemu-system-i386 -bios build-qemu/bios.bin -debugcon stdio -display none \
 		-no-reboot
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf build build-qemu

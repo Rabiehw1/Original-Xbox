@@ -11,6 +11,10 @@
  *   6. PCI              (bus numbering, BAR assignment, bridge windows)
  *   7. GPU              (find NV2A, check its registers respond)
  *
+ * Before any of this, the pre-RAM stage (src/mem/preram.asm) has brought
+ * up and checked RAM using only ROM and registers, and passes the
+ * qualified size in MiB.
+ *
  * Milestone 3: video.
  *   8. board            (SMBus: system controller, AV cable, encoder)
  *   9. display          (640x480x32 framebuffer, boot screen, text console)
@@ -31,6 +35,7 @@
 #define FW_NAME    "Original-Xbox firmware"
 #define FW_VERSION "0.3.0"
 
+#ifdef MEM_ALLOW_RAM_PROBE
 /* Find how much RAM responds, in MiB, by writing a distinct marker at the
  * start of each MiB and reading them all back. The first 1 MiB holds our
  * data and stack, so testing starts at 1 MiB. */
@@ -50,6 +55,45 @@ static uint32_t probe_ram_mib(uint32_t max_mib)
         }
     }
     return mib;
+}
+#endif
+
+/* Spec section 5: after PCI enumeration and GPU setup, confirm the memory
+ * controller still works. Non-destructive: saves each word, writes a
+ * marker at every power-of-two address from 1 MiB up (all before reading
+ * any back), checks them, then restores the originals. Below 1 MiB is
+ * skipped because it holds our data and stack. */
+static int mem_recheck(uint32_t mib)
+{
+    enum { MAX_POINTS = 8 };
+    volatile uint32_t *addr[MAX_POINTS];
+    uint32_t saved[MAX_POINTS];
+    int n = 0;
+
+    for (uint32_t a = 1u << 20; a < (mib << 20) && n < MAX_POINTS; a <<= 1) {
+        addr[n] = (volatile uint32_t *)a;
+        saved[n] = *addr[n];
+        n++;
+    }
+    for (int i = 0; i < n; i++) {
+        *addr[i] = (uint32_t)addr[i] ^ 0x5AA5C33Cu;
+    }
+    int bad = -1;
+    for (int i = 0; i < n; i++) {
+        if (*addr[i] != ((uint32_t)addr[i] ^ 0x5AA5C33Cu)) {
+            bad = i;
+            break;
+        }
+    }
+    for (int i = 0; i < n; i++) {
+        *addr[i] = saved[i];
+    }
+    if (bad >= 0) {
+        kprintf("  memory check FAILED at %08x\n", (uint32_t)addr[bad]);
+        return -1;
+    }
+    kprintf("  memory still good after PCI/GPU setup (%d addresses)\n", n);
+    return 0;
 }
 
 /* Round down to a power of two (MTRRs need power-of-two sizes). */
@@ -126,14 +170,23 @@ static void draw_uptime(uint32_t secs)
     fb_flush();
 }
 
-void fw_main(void)
+void fw_main(uint32_t qualified_mib)
 {
     console_init();
     kprintf("\n%s %s\n\n", FW_NAME, FW_VERSION);
 
     step("RAM");
-    uint32_t ram_mib = probe_ram_mib(128);
-    kprintf("  %u MiB responding\n", ram_mib);
+    kprintf("  memory profile %s: %u MiB qualified before RAM use\n",
+            MEMPROFILE_ID, qualified_mib);
+    uint32_t ram_mib = qualified_mib;
+#ifdef MEM_ALLOW_RAM_PROBE
+    /* Emulator profiles only: the emulator can also be set to 128 MiB. */
+    uint32_t probed = probe_ram_mib(128);
+    if (probed > ram_mib) {
+        kprintf("  emulator probe: %u MiB responding, using that\n", probed);
+        ram_mib = probed;
+    }
+#endif
 
     step("CPU");
     cpu_init(pow2_floor(ram_mib) << 20);
@@ -182,6 +235,7 @@ void fw_main(void)
 
     step("GPU");
     gpu_init();
+    mem_recheck(ram_mib);
 
     step("Board");
     video_detect_outputs();
