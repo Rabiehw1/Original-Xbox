@@ -379,6 +379,25 @@ static bool dvd_auth_request(uint32_t in, uint32_t in_len, uint32_t file,
     return matches;
 }
 
+/* MODE PARAMETER HEADER(10) and Xbox DVDX2_AUTHENTICATION_PAGE.
+ * The virtual game partition is already selected on a mounted XDVDFS
+ * image. Expose that media state using the compatibility fields
+ * documented by Cxbx-Reloaded's public DVDX2 ABI. */
+static void emulated_dvd_auth_page(uint8_t page[ATAPI_DVD_AUTH_BYTES])
+{
+    enum { MODE_HEADER_BYTES = 8, PAGE_HEADER_BYTES = 2 };
+    for (unsigned i = 0; i < ATAPI_DVD_AUTH_BYTES; i++) {
+        page[i] = 0;
+    }
+    page[1] = ATAPI_DVD_AUTH_BYTES - 2;
+    page[MODE_HEADER_BYTES] = 0x3e;
+    page[MODE_HEADER_BYTES + 1] = ATAPI_DVD_AUTH_BYTES -
+                                  MODE_HEADER_BYTES - PAGE_HEADER_BYTES;
+    page[MODE_HEADER_BYTES + 2] = 1; /* Xbox game partition selected */
+    page[MODE_HEADER_BYTES + 3] = 1; /* Control data valid in the virtual view */
+    page[MODE_HEADER_BYTES + 4] = 1; /* Game partition accessible */
+}
+
 static uint32_t read_dvd_auth_page(uint32_t destination)
 {
     uint32_t flags = cpu_irq_save();
@@ -390,7 +409,11 @@ static uint32_t read_dvd_auth_page(uint32_t destination)
 
     uint8_t page[ATAPI_DVD_AUTH_BYTES], sense[3];
     enum ata_result result = atapi_read_dvd_auth(page, sense);
-    if (result != ATA_OK) {
+    bool emulated = MEMPROFILE_EMULATOR && result == ATA_IO_ERROR &&
+                    sense[0] == 0x05 && sense[1] == 0x24 && sense[2] == 0;
+    if (emulated) {
+        emulated_dvd_auth_page(page);
+    } else if (result != ATA_OK) {
         kprintf("  [kernel] DVD page 3e unavailable: %s sense=%02x/%02x/%02x\n",
                 ata_result_string(result), sense[0], sense[1], sense[2]);
         return STATUS_IO_DEVICE_ERROR;
@@ -412,7 +435,8 @@ static uint32_t read_dvd_auth_page(uint32_t destination)
     }
     cpu_irq_restore(flags);
     if (writable) {
-        kprintf("  [kernel] DVD page 3e returned by ATAPI drive\n");
+        kprintf("  [kernel] DVD page 3e returned by %s\n",
+                emulated ? "XDVDFS image compatibility path" : "ATAPI drive");
     }
     return writable ? STATUS_SUCCESS : STATUS_INVALID_PARAMETER;
 }

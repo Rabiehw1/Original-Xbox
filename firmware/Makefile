@@ -24,6 +24,7 @@ TARGET  := $(BUILD)/bios.bin
 ELF     := $(BUILD)/bios.elf
 
 CFLAGS   = -DMEMPROFILE_ID='"$(MEMPROFILE)"' \
+           -DMEMPROFILE_EMULATOR=$(if $(filter emulator,$(MEMPROFILE)),1,0) \
            -DSTORAGE_DEMO=$(STORAGE_DEMO) \
            $(if $(filter emulator qemu-pc,$(MEMPROFILE)),-DMEM_ALLOW_RAM_PROBE=1,) \
            --target=i686-unknown-none-elf -march=pentium3 -m32 \
