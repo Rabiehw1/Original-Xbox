@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "xbox-exports.h"
+#include "xbox-disc-io.h"
 #include "fb.h"
 #include "homebrew.h"
 #include "mm.h"
@@ -176,7 +177,7 @@ uint32_t xbox_export_address(uint32_t ordinal)
     case 171: return (uintptr_t)free_contiguous;
     case 173: return (uintptr_t)physical_address;
     case 289: return (uintptr_t)init_ansi_string;
-    default: return 0;
+    default: return xbox_disc_export(ordinal);
     }
 }
 

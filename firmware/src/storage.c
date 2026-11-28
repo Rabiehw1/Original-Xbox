@@ -7,6 +7,7 @@
 #include "sched.h"
 #include "storage.h"
 #include "xbe.h"
+#include "xbox-disc-io.h"
 #include "xdvdfs.h"
 
 #define XBOX_C_START    (0x8CA80000u / ATA_SECTOR_SIZE)
@@ -106,7 +107,9 @@ static bool boot_disc(void)
     }
     kprintf("  XDVDFS PASS: opened /default.xbe (%u bytes)\n", file.size);
     const struct xbe_source source = {file.size, &file, xdvdfs_read};
+    xbox_disc_set_media(blocks);
     launch_title(&source, "Disc");
+    xbox_disc_set_media(0);
     return true;
 }
 

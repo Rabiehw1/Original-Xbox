@@ -66,3 +66,9 @@ It supports 2,048-byte blocks and standalone XDVDFS images with a root
 `default.xbe`. If no usable disc filesystem or root title is found, it
 tries the existing HDD fixture. The ISO contains an Xbox game partition
 starting at sector zero.
+
+When a disc title is running, the kernel supports synchronous,
+read-only `NtOpenFile`, `NtReadFile` and `NtClose` for files on
+`D:\` (including nested paths) and the CD-ROM device path. These
+exports do not provide directory enumeration, asynchronous completion
+or access to HDD files.

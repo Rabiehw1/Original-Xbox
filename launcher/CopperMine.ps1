@@ -47,7 +47,10 @@ function Get-Release($Name) {
     $releases = Invoke-RestMethod -Uri "${api}?per_page=100" -TimeoutSec 20
     $release = $releases | Where-Object {
         $_.prerelease -and -not $_.draft -and $_.tag_name -match '^preview-[0-9]+-[0-9]+$'
-    } | Sort-Object { [datetime]$_.published_at } -Descending | Select-Object -First 1
+    } | Sort-Object {
+        $parts = $_.tag_name.Split('-')
+        [version]("$($parts[1]).$($parts[2])")
+    } -Descending | Select-Object -First 1
     if (!$release) { throw 'No CopperMine Preview has been published yet.' }
     return $release
 }

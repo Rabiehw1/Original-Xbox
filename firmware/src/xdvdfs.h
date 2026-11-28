@@ -16,6 +16,8 @@ enum xdvdfs_result {
     XDVDFS_NO_TITLE,
 };
 
+enum xdvdfs_result xdvdfs_open(uint32_t blocks, const char *path, unsigned length,
+                              struct xdvdfs_file *file);
 enum xdvdfs_result xdvdfs_open_default(uint32_t blocks, struct xdvdfs_file *file);
 enum xbe_read_result xdvdfs_read(const void *context, uint32_t offset,
                                 void *buffer, uint32_t size);
