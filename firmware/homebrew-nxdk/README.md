@@ -66,3 +66,35 @@ It supports 2,048-byte blocks and standalone XDVDFS images with a root
 `default.xbe`. If no usable disc filesystem or root title is found, it
 tries the existing HDD fixture. The ISO contains an Xbox game partition
 starting at sector zero.
+
+When a disc title is running, the kernel supports synchronous,
+read-only `NtOpenFile`, `NtReadFile`, `NtQueryDirectoryFile`, and
+`NtClose` on `D:\` and the CD-ROM device path. Directory queries
+return one ANSI-name entry per call, with wildcard filtering and
+restart. HDD and asynchronous I/O are outside this implementation.
+
+The title kernel also supports immediate creation of worker threads
+using `PsCreateSystemThreadEx`, independent static TLS, thread-handle
+waits, and `PsTerminateSystemThread`. Title memory stays allocated
+until the workers exit. Suspended creation, TLS callbacks, alertable
+waits and thread extension data are outside this implementation.
+
+Title synchronization supports unnamed manual/auto-reset event and
+recursive mutant handles, in-place Xbox critical sections, and direct
+`KEVENT` initialization, signalling, and single-object waiting.
+Nonalertable waits support relative timeouts. Naming, APCs, waits on
+multiple objects and scheduler priority boosts are outside this implementation.
+
+Title memory supports page-granular reserve, commit, decommit, release,
+protection and queries for dynamic allocations. Contiguous allocations
+support inclusive physical bounds and power-of-two alignment. This
+identity-mapped build backs reserved space with physical pages. Read-only
+and no-access protections use the page table. The target CPU does not
+provide execute-disable paging.
+
+Retail disc asset APIs also support read-only `NtCreateFile` opens,
+directory-relative paths, file and volume information queries, and
+64-bit seek through `FilePositionInformation`. Disc startup assigns
+`D:` to `\Device\CdRom0`; the symbolic-link exports allow the title
+to query, remove, and recreate that link. Timestamps and a volume
+label are unavailable. HDD paths and disc writes remain unsupported.

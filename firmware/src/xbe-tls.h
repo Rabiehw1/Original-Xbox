@@ -12,7 +12,7 @@ struct xbe_tls {
 
 enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
                                uint32_t image_size, uint32_t directory,
-                               void *stack, void *top);
+                               void *stack, void *top, unsigned slot, uint32_t minimum);
 void xbe_tls_release(struct xbe_tls *thread);
 
 #endif

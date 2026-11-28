@@ -12,7 +12,6 @@
 #include "mm.h"
 
 #define BOOT_RAM_BYTES   (1u << 20)
-#define MAX_RAM_BYTES    (128u << 20)
 #define MMIO_START       0xE0000000u
 #define FLASH_START      0xFF000000u
 #define FLASH_BYTES      (16u << 20)
@@ -28,7 +27,7 @@
 
 /* A nonzero run length identifies its first page. The sentinel marks pages
  * within a run and pages held permanently by the kernel page tables. */
-static uint16_t run_lengths[MAX_RAM_BYTES / MM_PAGE_SIZE];
+static uint16_t run_lengths[MM_MAX_RAM_BYTES / MM_PAGE_SIZE];
 static uint32_t first_page;
 static uint32_t end_page;
 static uint32_t available_pages;
@@ -124,7 +123,7 @@ int mm_init(uint32_t ram_bytes, uint32_t reserved_top_bytes)
     int result = -1;
 
     if (initialized || ram_bytes <= BOOT_RAM_BYTES ||
-        ram_bytes > MAX_RAM_BYTES ||
+        ram_bytes > MM_MAX_RAM_BYTES ||
         ((ram_bytes | reserved_top_bytes) & PAGE_MASK) != 0 ||
         reserved_top_bytes >= ram_bytes - BOOT_RAM_BYTES ||
         (uint32_t)__stack_top > ram_bytes - reserved_top_bytes) {
@@ -210,6 +209,58 @@ out:
     return pages;
 }
 
+void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
+                             uint32_t alignment)
+{
+    if (!count || lowest > highest || alignment < MM_PAGE_SIZE ||
+        (alignment & (alignment - 1))) {
+        return NULL;
+    }
+    uint32_t flags = cpu_irq_save();
+    uint32_t low = lowest / MM_PAGE_SIZE + ((lowest & PAGE_MASK) != 0);
+    uint32_t high = highest / MM_PAGE_SIZE + ((highest & PAGE_MASK) == PAGE_MASK);
+    if (low < first_page) {
+        low = first_page;
+    }
+    if (high > end_page) {
+        high = end_page;
+    }
+    void *result = NULL;
+    if (initialized && high > low && count <= high - low && count <= available_pages) {
+        uint32_t stride = alignment / MM_PAGE_SIZE;
+        uint32_t first = (high - count) & ~(stride - 1);
+        while (first >= low) {
+            uint32_t i = 0;
+            while (i < count && !run_lengths[first + i]) {
+                i++;
+            }
+            if (i == count) {
+                mark_run(first, count);
+                result = (void *)(first * MM_PAGE_SIZE);
+                break;
+            }
+            if (first < stride) {
+                break;
+            }
+            first -= stride;
+        }
+    }
+    cpu_irq_restore(flags);
+    if (result) {
+        zero_pages(result, count);
+    }
+    return result;
+}
+
+void mm_set_page_access(uint32_t address, bool present, bool writable, bool uncached)
+{
+    uint32_t *table = (uint32_t *)(directory[address >> 22] & ~PAGE_MASK);
+    table[(address / MM_PAGE_SIZE) % TABLE_ENTRIES] =
+        address | (present ? PTE_PRESENT : 0) | (writable ? PTE_WRITE : 0) |
+        (uncached ? PTE_PCD | PTE_PWT : 0);
+    __asm__ volatile("invlpg (%0)" :: "r"(address) : "memory");
+}
+
 int mm_free_pages(void *ptr, uint32_t count)
 {
     uint32_t address = (uint32_t)ptr;
@@ -237,6 +288,20 @@ uint32_t mm_free_page_count(void)
     uint32_t count = available_pages;
     cpu_irq_restore(flags);
     return count;
+}
+
+uint32_t mm_free_bytes_at(uint32_t address)
+{
+    uint32_t flags = cpu_irq_save();
+    uint32_t first = address / MM_PAGE_SIZE;
+    uint32_t page = first;
+    if (initialized && !(address & PAGE_MASK) && first >= first_page) {
+        while (page < end_page && !run_lengths[page]) {
+            page++;
+        }
+    }
+    cpu_irq_restore(flags);
+    return (page - first) * MM_PAGE_SIZE;
 }
 
 int mm_self_test(void)

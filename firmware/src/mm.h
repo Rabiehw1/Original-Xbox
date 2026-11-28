@@ -3,8 +3,10 @@
 #define FW_MM_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
 #define MM_PAGE_SIZE 4096u
+#define MM_MAX_RAM_BYTES (128u << 20)
 
 /* Enable supervisor-only identity paging and initialize the page allocator.
  * Reserve the first MiB (including the standard XBE window), the linker
@@ -20,10 +22,20 @@ void *mm_alloc_pages(uint32_t count);
  * Fails if any of the requested pages are reserved or already in use. */
 void *mm_alloc_pages_at(uint32_t address, uint32_t count);
 
+/* Allocate an aligned run wholly inside the inclusive physical bounds. */
+void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
+                             uint32_t alignment);
+
+/* Change identity-map permissions for pages inside an owned RAM run. */
+void mm_set_page_access(uint32_t address, bool present, bool writable,
+                        bool uncached);
+
 /* Release the exact run returned by mm_alloc_pages. Returns 0 on success. */
 int mm_free_pages(void *ptr, uint32_t count);
 
 uint32_t mm_free_page_count(void);
+/* Size of the available run starting at a page-aligned allocator address. */
+uint32_t mm_free_bytes_at(uint32_t address);
 
 /* Exercise the allocator after paging is enabled. Run before scheduling. */
 int mm_self_test(void);

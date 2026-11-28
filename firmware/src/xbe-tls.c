@@ -43,7 +43,7 @@ struct title_env {
 _Static_assert(offsetof(struct title_pcr, current_thread) == 0x28, "KPCR ABI");
 _Static_assert(offsetof(struct title_thread, tls) == 0x28, "KTHREAD ABI");
 
-extern uint32_t xbe_fs_descriptor[2];
+extern uint32_t xbe_fs_descriptor[9][2];
 
 static bool inside(uint32_t base, uint32_t size, uint32_t addr, uint32_t bytes)
 {
@@ -52,20 +52,23 @@ static bool inside(uint32_t base, uint32_t size, uint32_t addr, uint32_t bytes)
 
 enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
                                uint32_t image_size, uint32_t directory,
-                               void *stack, void *top)
+                               void *stack, void *top, unsigned slot, uint32_t minimum)
 {
     thread->selector = FLAT_SELECTOR;
-    if (!directory) {
+    if (!directory && !slot && !minimum) {
         return XBE_OK;
     }
-    if (!inside(base, image_size, directory, sizeof(struct tls_directory))) {
+    if (directory && !inside(base, image_size, directory, sizeof(struct tls_directory))) {
         return XBE_FORMAT;
     }
-    struct tls_directory tls = *(const struct tls_directory *)(uintptr_t)directory;
+    struct tls_directory tls = {0};
+    if (directory) {
+        tls = *(const struct tls_directory *)(uintptr_t)directory;
+    }
     if (tls.end < tls.start ||
         ((tls.start || tls.end) &&
          !inside(base, image_size, tls.start, tls.end - tls.start)) ||
-        !inside(base, image_size, tls.index, sizeof(uint32_t))) {
+        (directory && !inside(base, image_size, tls.index, sizeof(uint32_t)))) {
         kprintf("  XBE: TLS template or index is out of range\n");
         return XBE_FORMAT;
     }
@@ -79,10 +82,14 @@ enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
         }
     }
     uint32_t raw = tls.end - tls.start;
-    if (raw > MAX_TLS_BYTES || tls.zero_fill > MAX_TLS_BYTES - raw) {
+    if (minimum > MAX_TLS_BYTES || raw > MAX_TLS_BYTES || tls.zero_fill > MAX_TLS_BYTES - raw) {
         return XBE_UNSUPPORTED;
     }
-    uint32_t pages = (sizeof(struct title_env) + raw + tls.zero_fill +
+    uint32_t data = raw + tls.zero_fill;
+    if (minimum > data) {
+        data = minimum;
+    }
+    uint32_t pages = (sizeof(struct title_env) + data +
                       MM_PAGE_SIZE - 1) / MM_PAGE_SIZE;
     struct title_env *env = mm_alloc_pages(pages);
     if (!env) {
@@ -93,7 +100,9 @@ enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
     for (uint32_t i = 0; i < raw; i++) {
         env->tls_data[i] = template[i];
     }
-    *(uint32_t *)(uintptr_t)tls.index = 0;
+    if (directory) {
+        *(uint32_t *)(uintptr_t)tls.index = 0;
+    }
     env->tls_vector = (uintptr_t)env->tls_data;
     env->thread.tls = &env->tls_vector;
     env->thread.stack_base = env->pcr.stack_base = top;
@@ -104,12 +113,12 @@ enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
     env->pcr.prcb = &env->pcr.current_thread;
 
     uint32_t address = (uintptr_t)&env->pcr;
-    xbe_fs_descriptor[0] = (address << 16) | (sizeof(env->pcr) - 1);
-    xbe_fs_descriptor[1] = (address & 0xff000000u) | 0x00409300u |
+    xbe_fs_descriptor[slot][0] = (address << 16) | (sizeof(env->pcr) - 1);
+    xbe_fs_descriptor[slot][1] = (address & 0xff000000u) | 0x00409300u |
                            ((address >> 16) & 0xff);
     thread->allocation = env;
     thread->pages = pages;
-    thread->selector = TLS_SELECTOR;
+    thread->selector = TLS_SELECTOR + slot * 8;
     return XBE_OK;
 }
 

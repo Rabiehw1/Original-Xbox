@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #define SCHED_VECTOR 0x30
+#define SCHED_TASK_COUNT 16
 
 struct isr_frame;
 

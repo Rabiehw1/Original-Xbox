@@ -70,22 +70,136 @@ enum xbe_read_result xdvdfs_read(const void *context, uint32_t offset,
     return read_extent(context, offset, buffer, size, scratch);
 }
 
-static int compare_default(const uint8_t *name, unsigned length)
+static unsigned fold(unsigned ch)
 {
-    static const char title[] = "DEFAULT.XBE";
-    for (unsigned i = 0; i < length && i < sizeof(title) - 1; i++) {
-        unsigned ch = name[i];
-        if (ch >= 'a' && ch <= 'z') {
-            ch -= 'a' - 'A';
-        }
-        if (ch != (unsigned)title[i]) {
-            return (int)title[i] - (int)ch;
-        }
-    }
-    return (int)(sizeof(title) - 1) - (int)length;
+    return ch >= 'a' && ch <= 'z' ? ch - ('a' - 'A') : ch;
 }
 
-enum xdvdfs_result xdvdfs_open_default(uint32_t blocks, struct xdvdfs_file *file)
+static int compare_name(const char *key, unsigned key_size,
+                        const uint8_t *name, unsigned length)
+{
+    for (unsigned i = 0; i < key_size && i < length; i++) {
+        int diff = (int)fold((uint8_t)key[i]) - (int)fold(name[i]);
+        if (diff) {
+            return diff;
+        }
+    }
+    return (int)key_size - (int)length;
+}
+
+static enum xdvdfs_result read_entry(uint32_t blocks, const struct xdvdfs_file *root,
+                                    uint16_t index, struct xdvdfs_entry *entry,
+                                    uint8_t *scratch)
+{
+    uint8_t header[DIRECTORY_ENTRY_SIZE];
+    uint32_t offset = (uint32_t)index * 4;
+    enum xbe_read_result read = read_extent(root, offset, header, sizeof(header),
+                                           scratch);
+    if (read != XBE_READ_OK) {
+        return read == XBE_READ_IO ? XDVDFS_IO : XDVDFS_FORMAT;
+    }
+    entry->length = header[13];
+    entry->attributes = header[12];
+    entry->file = (struct xdvdfs_file){le32(header + 4), le32(header + 8)};
+    entry->children[0] = header[0] | (uint16_t)header[1] << 8;
+    entry->children[1] = header[2] | (uint16_t)header[3] << 8;
+    if (!entry->length ||
+        (entry->file.size && !extent_fits(blocks, entry->file.lba, entry->file.size))) {
+        return XDVDFS_FORMAT;
+    }
+    read = read_extent(root, offset + sizeof(header), (uint8_t *)entry->name,
+                       entry->length, scratch);
+    return read == XBE_READ_OK ? XDVDFS_OK :
+           read == XBE_READ_IO ? XDVDFS_IO : XDVDFS_FORMAT;
+}
+
+enum xdvdfs_result xdvdfs_read_entry(uint32_t blocks, const struct xdvdfs_file *root,
+                                    uint16_t index, struct xdvdfs_entry *entry)
+{
+    uint8_t scratch[ATAPI_BLOCK_SIZE];
+    return read_entry(blocks, root, index, entry, scratch);
+}
+
+static enum xdvdfs_result find_entry(uint32_t blocks, const struct xdvdfs_file *root,
+                                    const char *key, unsigned key_size,
+                                    struct xdvdfs_file *file, bool *directory,
+                                    uint8_t *scratch)
+{
+    if (!root->size) {
+        return XDVDFS_NO_TITLE;
+    }
+    uint16_t index = 0;
+    for (unsigned depth = 0; depth < 64; depth++) {
+        struct xdvdfs_entry entry;
+        enum xdvdfs_result result = read_entry(blocks, root, index, &entry, scratch);
+        if (result != XDVDFS_OK) {
+            return result;
+        }
+        int order = compare_name(key, key_size, (const uint8_t *)entry.name,
+                                 entry.length);
+        if (!order) {
+            *directory = (entry.attributes & ATTR_DIRECTORY) != 0;
+            *file = entry.file;
+            return XDVDFS_OK;
+        }
+        index = entry.children[order < 0 ? 0 : 1];
+        if (!index) {
+            return XDVDFS_NO_TITLE;
+        }
+    }
+    return XDVDFS_FORMAT;
+}
+
+static bool separator(char ch)
+{
+    return ch == '/' || ch == '\\';
+}
+
+static enum xdvdfs_result lookup_at(uint32_t blocks, struct xdvdfs_file root,
+                                    const char *path, unsigned length,
+                                    struct xdvdfs_file *file, bool *directory,
+                                    uint8_t *scratch)
+{
+    while (length) {
+        if (separator(*path)) {
+            path++;
+            length--;
+            continue;
+        }
+        unsigned part = 0;
+        while (part < length && !separator(path[part])) {
+            part++;
+        }
+        if (part > 255) {
+            return XDVDFS_NO_TITLE;
+        }
+        enum xdvdfs_result result = find_entry(blocks, &root, path, part, file,
+                                                directory, scratch);
+        if (result != XDVDFS_OK) {
+            return result;
+        }
+        if (!*directory) {
+            return part == length ? XDVDFS_OK : XDVDFS_NO_TITLE;
+        }
+        root = *file;
+        path += part;
+        length -= part;
+    }
+    *file = root;
+    *directory = true;
+    return XDVDFS_OK;
+}
+
+enum xdvdfs_result xdvdfs_lookup_at(uint32_t blocks, const struct xdvdfs_file *root,
+                                   const char *path, unsigned length,
+                                   struct xdvdfs_file *file, bool *directory)
+{
+    uint8_t scratch[ATAPI_BLOCK_SIZE];
+    return lookup_at(blocks, *root, path, length, file, directory, scratch);
+}
+
+enum xdvdfs_result xdvdfs_lookup(uint32_t blocks, const char *path, unsigned length,
+                                struct xdvdfs_file *file, bool *directory)
 {
     uint8_t scratch[ATAPI_BLOCK_SIZE];
     if (blocks <= VOLUME_LBA) {
@@ -99,49 +213,23 @@ enum xdvdfs_result xdvdfs_open_default(uint32_t blocks, struct xdvdfs_file *file
         return XDVDFS_FORMAT;
     }
     struct xdvdfs_file root = {le32(scratch + 20), le32(scratch + 24)};
-    if (!root.size) {
-        return XDVDFS_NO_TITLE;
-    }
-    if (!extent_fits(blocks, root.lba, root.size)) {
+    if (root.size && !extent_fits(blocks, root.lba, root.size)) {
         return XDVDFS_FORMAT;
     }
 
-    uint32_t offset = 0;
-    /* A directory child is a 16-bit offset in four-byte units. Bound the
-     * search even on cyclic or deliberately unbalanced directory trees. */
-    for (unsigned depth = 0; depth < 64; depth++) {
-        uint8_t entry[DIRECTORY_ENTRY_SIZE];
-        enum xbe_read_result read = read_extent(&root, offset, entry,
-                                                sizeof(entry), scratch);
-        if (read != XBE_READ_OK) {
-            return read == XBE_READ_IO ? XDVDFS_IO : XDVDFS_FORMAT;
-        }
-        unsigned length = entry[13];
-        uint8_t name[255];
-        if (!length) {
-            return XDVDFS_FORMAT;
-        }
-        read = read_extent(&root, offset + sizeof(entry), name, length, scratch);
-        if (read != XBE_READ_OK) {
-            return read == XBE_READ_IO ? XDVDFS_IO : XDVDFS_FORMAT;
-        }
+    return lookup_at(blocks, root, path, length, file, directory, scratch);
+}
 
-        int order = compare_default(name, length);
-        if (!order) {
-            if (entry[12] & ATTR_DIRECTORY) {
-                return XDVDFS_NO_TITLE;
-            }
-            file->lba = le32(entry + 4);
-            file->size = le32(entry + 8);
-            return extent_fits(blocks, file->lba, file->size) ?
-                   XDVDFS_OK : XDVDFS_FORMAT;
-        }
-        const uint8_t *link = entry + (order < 0 ? 0 : 2);
-        uint32_t child = link[0] | (uint32_t)link[1] << 8;
-        if (!child) {
-            return XDVDFS_NO_TITLE;
-        }
-        offset = child * 4;
-    }
-    return XDVDFS_FORMAT;
+enum xdvdfs_result xdvdfs_open(uint32_t blocks, const char *path, unsigned length,
+                               struct xdvdfs_file *file)
+{
+    bool directory;
+    enum xdvdfs_result result = xdvdfs_lookup(blocks, path, length, file, &directory);
+    return result == XDVDFS_OK && directory ? XDVDFS_NO_TITLE : result;
+}
+
+enum xdvdfs_result xdvdfs_open_default(uint32_t blocks, struct xdvdfs_file *file)
+{
+    static const char name[] = "default.xbe";
+    return xdvdfs_open(blocks, name, sizeof(name) - 1, file);
 }

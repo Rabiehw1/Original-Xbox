@@ -1,0 +1,374 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Xbox dispatcher and critical section ABI from nxdk xboxkrnl.h/xboxdef.h. */
+#include "xbox-sync.h"
+#include "cpu.h"
+#include "kapi.h"
+#include "sched.h"
+#include <stddef.h>
+
+#define STDCALL __attribute__((stdcall))
+#define SYNC_HANDLE 0x53000000u
+#define STATUS_INVALID_HANDLE 0xc0000008u
+#define STATUS_INVALID_PARAMETER 0xc000000du
+#define STATUS_NOT_SUPPORTED 0xc00000bbu
+#define STATUS_INSUFFICIENT_RESOURCES 0xc000009au
+#define STATUS_MUTANT_NOT_OWNED 0xc0000046u
+#define STATUS_TIMEOUT 0x102u
+#define STATUS_ABANDONED 0x80u
+
+struct object_attributes {
+    uint32_t root;
+    const void *name;
+    uint32_t flags;
+};
+
+enum sync_type { SYNC_EVENT, SYNC_MUTANT };
+
+static struct sync_object {
+    uint32_t handle, references;
+    enum sync_type type;
+    bool abandoned;
+    union {
+        struct kapi_event event;
+        struct kapi_mutex mutant;
+    };
+} objects[32];
+static uint32_t generation;
+static uint32_t wait_flags[SCHED_TASK_COUNT];
+
+static struct sync_object *find_object(uint32_t handle)
+{
+    struct sync_object *object = &objects[handle & 31];
+    return handle && object->handle == handle ? object : NULL;
+}
+
+static uint32_t create_object(uint32_t *handle, const struct object_attributes *attr,
+                              enum sync_type type, bool automatic, bool initial)
+{
+    if (!handle) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    if (attr && (attr->root || attr->name)) {
+        return STATUS_NOT_SUPPORTED;
+    }
+    uint32_t flags = cpu_irq_save();
+    uint32_t result = STATUS_INSUFFICIENT_RESOURCES;
+    for (unsigned i = 0; i < sizeof(objects) / sizeof(objects[0]); i++) {
+        struct sync_object *object = &objects[i];
+        if (object->handle || object->references) {
+            continue;
+        }
+        *object = (struct sync_object){
+            .handle = SYNC_HANDLE | ((++generation & 0x7ffffu) << 5) | i,
+            .type = type,
+        };
+        if (type == SYNC_EVENT) {
+            kapi_event_init(&object->event, automatic);
+            object->event.signaled = initial;
+        } else if (initial) {
+            kapi_mutex_lock(&object->mutant, 0);
+        }
+        *handle = object->handle;
+        result = 0;
+        break;
+    }
+    cpu_irq_restore(flags);
+    return result;
+}
+
+static uint32_t STDCALL create_event(uint32_t *handle,
+                                     const struct object_attributes *attr,
+                                     uint32_t type, uint8_t initial)
+{
+    return type > 1 ? STATUS_INVALID_PARAMETER :
+           create_object(handle, attr, SYNC_EVENT, type == 1, initial != 0);
+}
+
+static uint32_t STDCALL create_mutant(uint32_t *handle,
+                                      const struct object_attributes *attr,
+                                      uint8_t initial)
+{
+    return create_object(handle, attr, SYNC_MUTANT, false, initial != 0);
+}
+
+static uint32_t STDCALL set_event(uint32_t handle, int32_t *previous)
+{
+    uint32_t flags = cpu_irq_save(), result = STATUS_INVALID_HANDLE;
+    struct sync_object *object = find_object(handle);
+    if (object && object->type == SYNC_EVENT) {
+        if (previous) {
+            *previous = object->event.signaled;
+        }
+        unsigned woken = sched_wake(&object->event,
+                                    object->event.auto_reset ? 1 : UINT32_MAX);
+        object->event.signaled = !object->event.auto_reset || !woken;
+        result = 0;
+    }
+    cpu_irq_restore(flags);
+    return result;
+}
+
+static uint32_t STDCALL clear_event(uint32_t handle)
+{
+    uint32_t flags = cpu_irq_save(), result = STATUS_INVALID_HANDLE;
+    struct sync_object *object = find_object(handle);
+    if (object && object->type == SYNC_EVENT) {
+        kapi_event_reset(&object->event);
+        result = 0;
+    }
+    cpu_irq_restore(flags);
+    return result;
+}
+
+static uint32_t STDCALL release_mutant(uint32_t handle, int32_t *previous)
+{
+    uint32_t flags = cpu_irq_save(), result = STATUS_INVALID_HANDLE;
+    struct sync_object *object = find_object(handle);
+    if (object && object->type == SYNC_MUTANT) {
+        int32_t before = 1 - (int32_t)object->mutant.depth;
+        result = STATUS_MUTANT_NOT_OWNED;
+        if (kapi_mutex_unlock(&object->mutant)) {
+            if (previous) {
+                *previous = before;
+            }
+            result = 0;
+        }
+    }
+    cpu_irq_restore(flags);
+    return result;
+}
+
+bool xbox_sync_close(uint32_t handle, uint32_t *status)
+{
+    if ((handle & 0xff000000u) != SYNC_HANDLE) {
+        return false;
+    }
+    uint32_t flags = cpu_irq_save();
+    struct sync_object *object = find_object(handle);
+    *status = STATUS_INVALID_HANDLE;
+    if (object) {
+        object->handle = 0;
+        *status = 0;
+    }
+    cpu_irq_restore(flags);
+    return true;
+}
+
+bool xbox_sync_wait(uint32_t handle, uint32_t timeout, uint32_t *status)
+{
+    if ((handle & 0xff000000u) != SYNC_HANDLE) {
+        return false;
+    }
+    uint32_t flags = cpu_irq_save();
+    struct sync_object *object = find_object(handle);
+    *status = STATUS_INVALID_HANDLE;
+    if (object) {
+        object->references++;
+        if (object->type == SYNC_EVENT) {
+            struct kapi_event *event = &object->event;
+            if (event->signaled) {
+                if (event->auto_reset) {
+                    event->signaled = 0;
+                }
+                *status = 0;
+            } else {
+                *status = timeout && sched_block(event, timeout) == SCHED_WOKEN ?
+                          0 : STATUS_TIMEOUT;
+            }
+        } else if (!kapi_mutex_lock(&object->mutant, timeout)) {
+            *status = STATUS_TIMEOUT;
+        } else {
+            *status = object->abandoned ? STATUS_ABANDONED : 0;
+            object->abandoned = false;
+        }
+        object->references--;
+    }
+    cpu_irq_restore(flags);
+    return true;
+}
+
+/* Public KEVENT is a dispatcher header. Keep its wait state in the
+ * caller's object and let the existing scheduler hold the waiter list. */
+struct dispatcher_event {
+    uint8_t type, absolute, size, inserted;
+    int32_t signal;
+    uintptr_t wait_next, wait_prev;
+};
+
+_Static_assert(sizeof(struct dispatcher_event) == 16, "Xbox KEVENT ABI");
+
+static bool is_event(const struct dispatcher_event *event)
+{
+    return event && event->type <= 1 && event->size == sizeof(*event) / 4;
+}
+
+static void STDCALL initialize_event(struct dispatcher_event *event,
+                                      uint32_t type, uint8_t initial)
+{
+    *event = (struct dispatcher_event){
+        .type = type, .size = sizeof(*event) / 4, .signal = initial != 0,
+        .wait_next = (uintptr_t)&event->wait_next,
+        .wait_prev = (uintptr_t)&event->wait_next,
+    };
+}
+
+static int32_t STDCALL signal_event(struct dispatcher_event *event,
+                                    int32_t increment, uint8_t wait)
+{
+    (void)increment; /* CopperMine currently uses round-robin priority. */
+    uint32_t flags = cpu_irq_save();
+    if (!is_event(event)) {
+        cpu_irq_restore(flags);
+        return 0;
+    }
+    int32_t previous = event->signal;
+    unsigned woken = sched_wake(event, event->type ? 1 : UINT32_MAX);
+    event->signal = !event->type || !woken;
+    unsigned task = sched_current_id();
+    if (wait && task) {
+        /* The following KeWaitForSingleObject consumes this handoff
+         * before it can block, as required by KeSetEvent(Wait=TRUE). */
+        if (!wait_flags[task]) {
+            wait_flags[task] = flags;
+        }
+    } else {
+        cpu_irq_restore(flags);
+    }
+    return previous;
+}
+
+static uint32_t STDCALL wait_dispatcher_event(struct dispatcher_event *event,
+                                               uint32_t reason, int8_t mode,
+                                               uint8_t alertable,
+                                               const int64_t *time)
+{
+    (void)reason;
+    uint32_t flags = cpu_irq_save(), result = STATUS_NOT_SUPPORTED;
+    unsigned task = sched_current_id();
+    if (wait_flags[task]) {
+        flags = wait_flags[task];
+        wait_flags[task] = 0;
+    }
+    if (is_event(event) && task && mode >= 0 && mode <= 1 && !alertable &&
+        (!time || (*time <= 0 && *time >= -(int64_t)UINT32_MAX))) {
+        if (event->signal) {
+            if (event->type) {
+                event->signal = 0;
+            }
+            result = 0;
+        } else {
+            uint32_t units = time ? (uint32_t)-*time : 0;
+            uint32_t ms = time ? units / 10000 + (units % 10000 != 0) :
+                                 SCHED_FOREVER;
+            result = ms && sched_block(event, ms) == SCHED_WOKEN ?
+                     0 : STATUS_TIMEOUT;
+        }
+    }
+    cpu_irq_restore(flags);
+    return result;
+}
+
+void xbox_sync_thread_exit(void)
+{
+    uint32_t flags = cpu_irq_save();
+    unsigned task = sched_current_id();
+    if (wait_flags[task]) {
+        flags = wait_flags[task];
+        wait_flags[task] = 0;
+    }
+    uint32_t owner = task + 1;
+    for (unsigned i = 0; i < sizeof(objects) / sizeof(objects[0]); i++) {
+        struct sync_object *object = &objects[i];
+        if ((object->handle || object->references) && object->type == SYNC_MUTANT &&
+            object->mutant.owner == owner) {
+            object->mutant = (struct kapi_mutex){0};
+            object->abandoned = true;
+            sched_wake(&object->mutant, 1);
+        }
+    }
+    cpu_irq_restore(flags);
+}
+
+void xbox_sync_finish(void)
+{
+    for (unsigned i = 0; i < sizeof(objects) / sizeof(objects[0]); i++) {
+        objects[i].handle = 0;
+    }
+}
+
+struct critical_section {
+    uint8_t type, absolute, size, inserted;
+    int32_t signal;
+    uintptr_t wait_next, wait_prev;
+    int32_t locks, recursion;
+    uintptr_t owner;
+};
+
+_Static_assert(sizeof(struct critical_section) == 28, "Xbox critical section ABI");
+
+static uintptr_t thread_token(void)
+{
+    uint16_t selector;
+    __asm__ volatile("mov %%fs,%0" : "=r"(selector));
+    if (selector >= 0x18) {
+        uintptr_t thread;
+        __asm__ volatile("movl %%fs:0x28,%0" : "=r"(thread));
+        return thread;
+    }
+    return sched_current_id() + 1;
+}
+
+static void STDCALL initialize_critical(struct critical_section *section)
+{
+    *section = (struct critical_section){
+        .type = 1, .size = 4, .signal = 1, .locks = -1,
+        .wait_next = (uintptr_t)&section->wait_next,
+        .wait_prev = (uintptr_t)&section->wait_next,
+    };
+}
+
+static void STDCALL enter_critical(struct critical_section *section)
+{
+    uint32_t flags = cpu_irq_save();
+    uintptr_t thread = thread_token();
+    section->locks++;
+    while (section->owner && section->owner != thread) {
+        sched_block(section, SCHED_FOREVER);
+    }
+    section->owner = thread;
+    section->recursion++;
+    section->signal = 0;
+    cpu_irq_restore(flags);
+}
+
+static void STDCALL leave_critical(struct critical_section *section)
+{
+    uint32_t flags = cpu_irq_save();
+    if (section->owner == thread_token() && section->recursion > 0) {
+        section->locks--;
+        if (--section->recursion == 0) {
+            section->owner = 0;
+            section->signal = 1;
+            sched_wake(section, 1);
+        }
+    }
+    cpu_irq_restore(flags);
+}
+
+uint32_t xbox_sync_export(uint32_t ordinal)
+{
+    switch (ordinal) {
+    case 108: return (uintptr_t)initialize_event;
+    case 145: return (uintptr_t)signal_event;
+    case 159: return (uintptr_t)wait_dispatcher_event;
+    case 186: return (uintptr_t)clear_event;
+    case 189: return (uintptr_t)create_event;
+    case 192: return (uintptr_t)create_mutant;
+    case 221: return (uintptr_t)release_mutant;
+    case 225: return (uintptr_t)set_event;
+    case 277: return (uintptr_t)enter_critical;
+    case 291: return (uintptr_t)initialize_critical;
+    case 294: return (uintptr_t)leave_critical;
+    default: return 0;
+    }
+}

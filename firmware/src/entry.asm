@@ -130,7 +130,7 @@ runtime_gdt:
     FLAT_GDT
 global xbe_fs_descriptor
 xbe_fs_descriptor:
-    dq 0                          ; 0x18: title FS, populated before entry
+    times 9 dq 0                  ; 0x18 onward: initial and worker title FS
 runtime_gdt_end:
 runtime_gdt_desc:
     dw runtime_gdt_end - runtime_gdt - 1
