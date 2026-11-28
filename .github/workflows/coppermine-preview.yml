@@ -21,7 +21,17 @@ jobs:
         with:
           sparse-checkout: firmware
       - run: sudo apt-get update && sudo apt-get install -qy clang lld llvm nasm
-      - run: make -C firmware MEMPROFILE=emulator STORAGE_DEMO=1
+      - name: Build firmware
+        shell: bash
+        run: |
+          if ! make -C firmware MEMPROFILE=emulator STORAGE_DEMO=1 2>&1 | tee firmware-build.log; then
+            echo '### Firmware build failure' >> "$GITHUB_STEP_SUMMARY"
+            while IFS= read -r line; do
+              line=${line//%/%25}
+              echo "::error::$line"
+            done < <(grep -E 'error:|Error |undefined symbol' firmware-build.log | tail -12)
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: preview-firmware
