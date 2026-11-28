@@ -29,7 +29,7 @@
 #include <nlohmann/json.hpp>
 using json = nlohmann::json;
 
-static const char *compat_report_endpoint_url = "https://reports.xemu.app/compatibility";
+static const char *compat_report_endpoint_url = COPPERMINE_COMPAT_REPORT_URL;
 
 CompatibilityReport::CompatibilityReport()
 {
@@ -64,6 +64,12 @@ const std::string &CompatibilityReport::GetSerializedReport()
 
 bool CompatibilityReport::Send()
 {
+	if (!COPPERMINE_COMPAT_REPORTS_ENABLED) {
+		result_code = -1;
+		result_msg = "Compatibility reporting is turned off in Coppermine";
+		return false;
+	}
+
 	const std::string &s = GetSerializedReport();
 
 	int res = http_post_json(compat_report_endpoint_url, s.c_str(), NULL);

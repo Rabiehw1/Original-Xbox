@@ -235,8 +235,10 @@ void ShowMainMenu()
                 SDL_OpenURL("https://xemu.app/docs/getting-started/");
             }
 
-            ImGui::MenuItem("Report Compatibility...", NULL,
-                            &compatibility_reporter_window.is_open);
+            if (COPPERMINE_COMPAT_REPORTS_ENABLED) {
+                ImGui::MenuItem("Report Compatibility...", NULL,
+                                &compatibility_reporter_window.is_open);
+            }
 
             ShowReportGitHubIssueMenuItem();
 #if defined(_WIN32)
