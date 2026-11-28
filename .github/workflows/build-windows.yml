@@ -9,9 +9,36 @@ on:
         type: string
 
 jobs:
+  storage-demo:
+    name: Package storage demo
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v4
+      with:
+        name: src
+    - name: Build firmware and fixture
+      env:
+        PACKAGE_VERSION: ${{ inputs.pkg_version }}
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y clang lld llvm nasm qemu-utils
+        tar -xf "coppermine-${PACKAGE_VERSION}.tar.zst" --strip-components=2
+        make -C firmware -j2 STORAGE_DEMO=1
+        mkdir demo
+        cp firmware/build/bios.bin demo/storage-bios.bin
+        python3 firmware/tools/make-storage-fixture.py firmware/build/fixture.raw
+        qemu-img convert -f raw -O qcow2 -c firmware/build/fixture.raw demo/storage-fixture.qcow2
+        cp launcher/Launch-CopperMine-Demo.* demo/
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
+      with:
+        name: coppermine-storage-demo
+        path: demo
+        if-no-files-found: error
+
   build:
     name: Build for Windows (${{ matrix.arch }}, ${{ matrix.configuration }})
     runs-on: ubuntu-latest
+    needs: storage-demo
     strategy:
       matrix:
         arch: [x86_64, arm64]
@@ -79,6 +106,12 @@ jobs:
       run: ./build.sh -p win64-cross ${COPPERMINE_BUILD_OPTIONS}
     - name: Report ccache stats
       run: ccache -s
+    - name: Include launcher and storage demo
+      if: matrix.configuration == 'release'
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v4
+      with:
+        name: coppermine-storage-demo
+        path: dist
     - name: Upload build artifact
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
       with:

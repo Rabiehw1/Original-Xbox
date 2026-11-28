@@ -2,7 +2,7 @@
 
 A from-scratch replacement for the original Xbox flash BIOS. The long-term goal is a BIOS and kernel that can boot games with no Microsoft code, so users don't need to dump anything from their own console.
 
-## Status: milestone 4 — kernel core
+## Status: milestone 5 — read-only storage and homebrew launch
 
 The image boots with **no MCPX boot ROM**, qualifies RAM before using it, brings up the core hardware, draws its boot screen and starts a small kernel.
 
@@ -27,7 +27,7 @@ The image boots with **no MCPX boot ROM**, qualifies RAM before using it, brings
 | Native test title | Exercises page allocation, timer preemption, timed sleep and manual-reset events using the same APIs available to linked firmware tasks |
 | Kernel self-tests | 52 checks run at boot: heap layout and reuse, four tasks contending for a mutex across sleeps, a semaphore producer/consumer ring, auto-reset hand-off, timeout accuracy and wake latency |
 
-The kernel runs as part of the flash image. Loading Xbox executables and supporting their imported kernel APIs are later milestones.
+The kernel runs as part of the flash image. The opt-in storage demo reads a file from a stock-layout FATX partition and launches a small, source-built homebrew XBE.
 
 ## Native task APIs
 
@@ -54,7 +54,7 @@ make            # -> build/bios.bin (256 KiB)
 - **Linux:** install `clang`, `lld`, `llvm`, `nasm` and `make` from your package manager.
 - **Windows:** in the same MSYS2 environment you build the emulator in, install the clang, lld, LLVM tools, nasm and make packages for that environment. *The firmware build hasn't been tried on Windows yet.*
 
-Python 3 is only needed to regenerate the font (see below).
+Python 3 is needed to generate the storage fixture or regenerate the font.
 
 The memory profile is chosen at build time (see *Memory bring-up*):
 
@@ -76,6 +76,23 @@ That writes a throwaway settings file into `build/` (your normal settings are un
 You can also pick `build/bios.bin` as the BIOS in the emulator's settings and leave the MCPX boot ROM path empty. The boot screen appears in the emulator window either way.
 
 For a quick check on a generic PC model, `make run-qemu` builds with the `qemu-pc` memory profile into `build-qemu/` and boots it in stock QEMU. It checks pre-RAM qualification, CPU setup, interrupts, the timer and the kernel core. Look for `Native title PASS` on the debug console. Xbox-specific display hardware is unavailable in this test.
+
+## Running the storage and XBE demo
+
+From `firmware/`, run `make run-storage` in the same MSYS2 environment used to build the emulator. To use another emulator binary, pass `EMU=/path/to/coppermine.exe`.
+
+This builds a separate BIOS in `build-storage/` and generates a sparse raw disk image with the standard Xbox C: partition. Use an NTFS workspace on Windows. The emulator attaches the fixture as the primary IDE disk with snapshot mode enabled and uses a separate settings file. The fixture generator never overwrites an existing image. Run `make clean` to regenerate the demo with a fresh image.
+
+The firmware identifies the drive with ATA PIO, mounts FATX read-only, verifies `/homebrew/proof.txt` and loads the fragmented `/homebrew/default.xbe`. The expected output includes:
+
+```
+  ATA primary HDD: 5633024 sectors (read-only PIO)
+  FATX PASS: Original-Xbox FATX fixture v1
+Homebrew XBE PASS
+  Storage PASS: homebrew XBE returned 0
+```
+
+The launch path is enabled only in the storage demo build. Use it with trusted homebrew and the generated fixture. Titles run in the kernel address space, with retail-format address fields, a fixed base of `0x01000000`, up to 4 MiB of image memory, up to 4 KiB of requested stack reserve and `DbgPrint` as the sole supported import. The firmware does not authenticate images. Most Xbox titles are linked at `0x00010000` and need additional kernel imports. The ATA driver currently supports an unlocked primary master with 512-byte sectors and LBA28. DVD, disk writes and drive unlocking are outside this milestone.
 
 ## Tested output
 
@@ -200,6 +217,9 @@ Record the public source for each piece as it's written.
 | `src/kheap.c` | Kernel heap (size-class slabs plus page runs) | Original |
 | `src/ktest.c` | Kernel self-tests | Original |
 | `src/io.h` | Port I/O helpers | Intel SDM Vol. 2 (IN/OUT) |
+| `src/ata.c` | Primary ATA drive identification and PIO reads | [T13 ATA/ATAPI-6](https://pdos.csail.mit.edu/6.828/2005/readings/hardware/ATA-d1410r3a.pdf), ATA8-ACS, PCI IDE Controller Specification and the emulated MCPX IDE in `hw/ide/piix.c` |
+| `src/fatx.c`, `src/storage.c` | Read-only FATX and stock system partition layout | [XboxDevWiki FATX](https://xboxdevwiki.net/FATX), [Hard Drive](https://xboxdevwiki.net/Hard_Drive), [FATX field observations](https://aerosoul94.github.io/blog/2020/02/25/fatx-reading-and-recovery.html) and [Free60 FATX geometry](https://free60.org/System-Software/Systems/FATX/) |
+| `src/xbe.c`, `tools/make-storage-fixture.py` | Load a fixed-base homebrew title and generate the test disk | [XboxDevWiki XBE](https://xboxdevwiki.net/XBE), [kernel export ordinals](https://xboxdevwiki.net/Kernel), FATX sources above and original test code |
 
 The fork's emulator was read to confirm which standard parts it emulates and how the display path works (`hw/display/vga.c` for which VGA registers drive scan-out): 8259 PICs and 8254 PIT (`hw/xbox/xbox.c`), the PCI-to-PCI bridge for the GPU (`hw/xbox/xbox_pci.c`) and the GPU's BARs (`hw/xbox/nv2a/nv2a.c`).
 
@@ -220,6 +240,22 @@ Spleen is at https://github.com/fcambus/spleen; on Debian and Ubuntu the `fonts-
    - Pre-RAM memory stage ✔ (emulator path tested; retail controller operations open pending bench evidence)
 3. ~~Video: framebuffer, boot screen, text console~~ ✔ (emulator; pixel clock and encoder for real TVs still open)
 4. ~~Kernel core: paging, memory manager, threads and scheduler, synchronisation~~ ✔
-5. Drivers: IDE (hard drive and DVD), FATX filesystem, SMBus/SMC, USB controllers, interrupt routing
-6. XBE loader and the kernel's exported functions
+5. Drivers: read-only IDE hard drive and FATX ✔. DVD, USB controllers and interrupt routing are still open.
+6. XBE loader: fixed-base homebrew launch and `DbgPrint` ✔. Standard load address and broader kernel exports are still open.
 7. A minimal dashboard
+
+## CopperMine Windows test launcher
+
+Extract the matching Windows release artifact, then double-click
+`Launch-CopperMine-Demo.cmd`. The package includes CopperMine, the demo BIOS
+and a compact virtual disk. The launcher boots them with isolated settings and
+a disk snapshot. Look for `Storage PASS: homebrew XBE returned 0`.
+
+The launcher uses CopperMine's existing update window to check this repository's
+preview release on startup. Select **Update**, then **Restart** to apply one.
+The launcher restages the firmware and disk when CopperMine restarts. The
+standard CopperMine executable continues to check the stable release channel.
+
+Maintainers can publish test packages by dispatching **Pre-release** in GitHub
+Actions. This publishes a public preview and replaces the previous preview.
+CI artifacts can be tested directly before publishing.

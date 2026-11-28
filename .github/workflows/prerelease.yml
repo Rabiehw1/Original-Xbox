@@ -1,6 +1,7 @@
 name: Pre-release
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - master
@@ -12,7 +13,9 @@ concurrency:
 jobs:
   release:
     name: Pre-release
-    if: github.repository_owner == 'xemu-project'
+    if: github.event_name == 'workflow_dispatch' || github.repository_owner == 'xemu-project'
+    permissions:
+      contents: write
     uses: ./.github/workflows/release.yml
     with:
       ref: ${{ github.sha }}

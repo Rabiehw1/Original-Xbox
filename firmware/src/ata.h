@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#ifndef FW_ATA_H
+#define FW_ATA_H
+
+#include <stdint.h>
+
+#define ATA_SECTOR_SIZE 512u
+
+enum ata_result {
+    ATA_OK,
+    ATA_ABSENT,
+    ATA_UNSUPPORTED,
+    ATA_TIMEOUT,
+    ATA_IO_ERROR,
+    ATA_RANGE,
+    ATA_BUSY,
+    ATA_LOCKED,
+};
+
+/* Discover the primary master after PCI enumeration and timer setup. */
+enum ata_result ata_init(void);
+
+/* Number of 512-byte sectors addressable with LBA28, or zero before init. */
+uint32_t ata_sector_count(void);
+
+/* Read count consecutive sectors into a caller-owned buffer. A failed
+ * request may leave the buffer partially filled. Call from task context. */
+enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer);
+
+const char *ata_result_string(enum ata_result result);
+
+#endif

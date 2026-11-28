@@ -149,12 +149,18 @@ static void put_unsigned(uint32_t v, unsigned base, int upper, int width,
 
 void kprintf(const char *fmt, ...)
 {
+    va_list ap;
+    va_start(ap, fmt);
+    kvprintf(fmt, ap);
+    va_end(ap);
+}
+
+void kvprintf(const char *fmt, va_list ap)
+{
     /* One message at a time: no task switch mid-message, so lines from
      * different tasks never interleave. Interrupts stay on, so slow serial
      * output can't make the timer miss ticks. */
     sched_preempt_disable();
-    va_list ap;
-    va_start(ap, fmt);
 
     for (; *fmt; fmt++) {
         if (*fmt != '%') {
@@ -214,6 +220,5 @@ void kprintf(const char *fmt, ...)
         }
     }
 
-    va_end(ap);
     sched_preempt_enable();
 }
