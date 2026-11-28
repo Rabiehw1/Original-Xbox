@@ -24,6 +24,9 @@
  *  11. tasks            (preemptive scheduler, blocking waits, mutexes,
  *                        semaphores, events, heap; native title smoke test
  *                        and kernel self-tests)
+ *
+ * Milestone 5: storage demo.
+ *  12. storage          (ATA PIO, FATX file reads, homebrew XBE launch)
  */
 #include <stdint.h>
 
@@ -38,12 +41,13 @@
 #include "pci.h"
 #include "pic.h"
 #include "sched.h"
+#include "storage.h"
 #include "timer.h"
 #include "title.h"
 #include "video.h"
 
 #define FW_NAME    "Original-Xbox firmware"
-#define FW_VERSION "0.4.1"
+#define FW_VERSION "0.5.0"
 #define FRAMEBUFFER_RESERVE_MIB 4u
 
 #ifdef MEM_ALLOW_RAM_PROBE
@@ -298,6 +302,9 @@ void fw_main(uint32_t qualified_mib)
     }
     if (!ktest_start()) {
         boot_failure("could not start the kernel self-tests");
+    }
+    if (STORAGE_DEMO && !storage_start()) {
+        boot_failure("could not start the storage demo");
     }
     sched_run();
 }
