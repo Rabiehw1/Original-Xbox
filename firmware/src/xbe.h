@@ -4,7 +4,18 @@
 
 #include <stdint.h>
 
-struct fatx_file;
+enum xbe_read_result {
+    XBE_READ_OK,
+    XBE_READ_IO,
+    XBE_READ_CORRUPT,
+};
+
+struct xbe_source {
+    uint32_t size;
+    const void *context;
+    enum xbe_read_result (*read)(const void *context, uint32_t offset,
+                                 void *buffer, uint32_t size);
+};
 
 enum xbe_result {
     XBE_OK,
@@ -23,7 +34,7 @@ int xbe_reserve(void);
 
 /* Run a trusted XBE at 0x00010000 (retail/debug) or 0x01000000 (legacy)
  * in the current kernel task. On success, exit_code receives its return. */
-enum xbe_result xbe_launch(const struct fatx_file *file, uint32_t *exit_code);
+enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code);
 const char *xbe_result_string(enum xbe_result result);
 
 #endif

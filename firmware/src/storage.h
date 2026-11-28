@@ -4,7 +4,7 @@
 
 #include <stdbool.h>
 
-/* Queue the storage and XBE smoke test against the attached fixture disk. */
+/* Queue disc boot, with the HDD fixture as a fallback. */
 bool storage_start(void);
 
 #endif

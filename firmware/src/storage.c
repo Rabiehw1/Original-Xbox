@@ -7,6 +7,7 @@
 #include "sched.h"
 #include "storage.h"
 #include "xbe.h"
+#include "xdvdfs.h"
 
 #define XBOX_C_START    (0x8CA80000u / ATA_SECTOR_SIZE)
 #define XBOX_C_SECTORS  (0x1F400000u / ATA_SECTOR_SIZE)
@@ -60,9 +61,61 @@ static void concurrent_reader(void *arg)
     kapi_semaphore_release(&reader_done, 1);
 }
 
+static enum xbe_read_result read_fatx(const void *file, uint32_t offset,
+                                    void *buffer, uint32_t size)
+{
+    int result = fatx_read(file, offset, buffer, size);
+    if (result == FATX_OK) {
+        return XBE_READ_OK;
+    }
+    return result == FATX_CORRUPT ? XBE_READ_CORRUPT : XBE_READ_IO;
+}
+
+static void launch_title(const struct xbe_source *source, const char *media)
+{
+    uint32_t exit_code;
+    enum xbe_result result = xbe_launch(source, &exit_code);
+    if (result != XBE_OK) {
+        kprintf("  %s FAIL: XBE: %s\n", media, xbe_result_string(result));
+    } else if (exit_code != 0) {
+        kprintf("  %s FAIL: homebrew XBE returned %u\n", media, exit_code);
+    } else {
+        kprintf("  %s PASS: homebrew XBE returned 0\n", media);
+    }
+}
+
+static bool boot_disc(void)
+{
+    uint32_t blocks;
+    enum ata_result ata = atapi_capacity(&blocks);
+    if (ata != ATA_OK) {
+        if (ata != ATA_ABSENT) {
+            kprintf("  Disc: ATAPI probe failed (%s)\n", ata_result_string(ata));
+        }
+        return false;
+    }
+    kprintf("  ATAPI DVD: %u blocks (read-only PIO)\n", blocks);
+    struct xdvdfs_file file;
+    enum xdvdfs_result status = xdvdfs_open_default(blocks, &file);
+    if (status != XDVDFS_OK) {
+        const char *reason = status == XDVDFS_IO ? "disc read error" :
+                             status == XDVDFS_FORMAT ? "invalid XDVDFS image" :
+                             "no root default.xbe";
+        kprintf("  Disc: %s\n", reason);
+        return false;
+    }
+    kprintf("  XDVDFS PASS: opened /default.xbe (%u bytes)\n", file.size);
+    const struct xbe_source source = {file.size, &file, xdvdfs_read};
+    launch_title(&source, "Disc");
+    return true;
+}
+
 static void storage_demo(void *arg)
 {
     (void)arg;
+    if (boot_disc()) {
+        return;
+    }
     enum ata_result ata = ata_init();
     if (ata != ATA_OK) {
         kprintf("  Storage FAIL: ATA: %s\n", ata_result_string(ata));
@@ -98,15 +151,8 @@ static void storage_demo(void *arg)
     shared_volume = &volume;
     kapi_semaphore_init(&reader_done, 0, 1);
     bool reader_started = sched_create(concurrent_reader, 0) == 0;
-    uint32_t exit_code;
-    enum xbe_result result = xbe_launch(&file, &exit_code);
-    if (result != XBE_OK) {
-        kprintf("  Storage FAIL: XBE: %s\n", xbe_result_string(result));
-    } else if (exit_code != 0) {
-        kprintf("  Storage FAIL: homebrew XBE returned %u\n", exit_code);
-    } else {
-        kprintf("  Storage PASS: homebrew XBE returned 0\n");
-    }
+    const struct xbe_source source = {file.size, &file, read_fatx};
+    launch_title(&source, "Storage");
 
     if (!reader_started || !kapi_semaphore_wait(&reader_done, 5000) ||
         !reader_ok) {

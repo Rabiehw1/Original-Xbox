@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #define ATA_SECTOR_SIZE 512u
+#define ATAPI_BLOCK_SIZE 2048u
 
 enum ata_result {
     ATA_OK,
@@ -26,6 +27,10 @@ uint32_t ata_sector_count(void);
 /* Read count consecutive sectors into a caller-owned buffer. A failed
  * request may leave the buffer partially filled. Call from task context. */
 enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer);
+
+/* Probe the primary-slave optical drive and read 2048-byte blocks. */
+enum ata_result atapi_capacity(uint32_t *blocks);
+enum ata_result atapi_read_block(uint32_t lba, void *buffer);
 
 const char *ata_result_string(enum ata_result result);
 

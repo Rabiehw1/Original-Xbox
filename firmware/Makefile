@@ -56,7 +56,7 @@ EMU     ?= ../dist/coppermine
 hostpath = $(abspath $(1))
 endif
 
-.PHONY: all clean run run-qemu run-storage nxdk-kit flux-rail-kit FORCE
+.PHONY: all clean run run-qemu run-storage nxdk-kit nxdk-disc-kit flux-rail-kit FORCE
 
 all: $(TARGET)
 
@@ -139,6 +139,20 @@ nxdk-kit:
 		homebrew-nxdk/Run-NXDK-Test.cmd homebrew-nxdk/Run-NXDK-Test.ps1 \
 		homebrew-nxdk/README.md; \
 	mv "$$stage/Standard-XBE-Test.zip" build-nxdk/Standard-XBE-Test.zip
+
+nxdk-disc-kit:
+	@test -f "$(NXDK_XBE)" || { echo 'Set NXDK_XBE to the built default.xbe'; exit 1; }
+	$(MAKE) MEMPROFILE=emulator STORAGE_DEMO=1 BUILD=build-nxdk
+	@set -eu; \
+	stage=$$(mktemp -d build-nxdk/disc.XXXXXX); \
+	trap 'rm -rf "$$stage"' EXIT; \
+	cp build-nxdk/bios.bin "$$stage/nxdk-test-bios.bin"; \
+	$(PYTHON) tools/make-xdvdfs-image.py "$(NXDK_XBE)" "$$stage/nxdk-dpad.iso"; \
+	$(PYTHON) -m zipfile -c "$$stage/NXDK-Disc-Test.zip" \
+		"$$stage/nxdk-test-bios.bin" "$$stage/nxdk-dpad.iso" \
+		homebrew-nxdk/Run-NXDK-Disc.cmd homebrew-nxdk/Run-NXDK-Test.ps1 \
+		homebrew-nxdk/README.md; \
+	mv "$$stage/nxdk-dpad.iso" "$$stage/NXDK-Disc-Test.zip" build-nxdk/
 
 flux-rail-kit:
 	$(MAKE) MEMPROFILE=emulator STORAGE_DEMO=1 BUILD=build-flux-rail build-flux-rail/Flux-Rail.zip

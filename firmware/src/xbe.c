@@ -9,7 +9,6 @@
 #include <stdint.h>
 
 #include "console.h"
-#include "fatx.h"
 #include "homebrew.h"
 #include "mm.h"
 #include "xbe.h"
@@ -54,9 +53,9 @@ int xbe_reserve(void)
     return reserved_home_image ? 0 : -1;
 }
 
-static enum xbe_result read_error(int fatx_status)
+static enum xbe_result read_error(enum xbe_read_result status)
 {
-    return fatx_status == FATX_CORRUPT ? XBE_CORRUPT : XBE_IO;
+    return status == XBE_READ_CORRUPT ? XBE_CORRUPT : XBE_IO;
 }
 
 static uint32_t le32(const uint8_t *p)
@@ -129,7 +128,7 @@ static enum xbe_result bind_imports(const struct xbe_section *section,
     return XBE_OK;
 }
 
-static enum xbe_result load_sections(const struct fatx_file *file,
+static enum xbe_result load_sections(const struct xbe_source *file,
                                     uint8_t *image, uint32_t base,
                                     uint32_t headers_size, uint32_t image_size,
                                     uint32_t table_offset, uint32_t count,
@@ -197,25 +196,25 @@ static enum xbe_result load_sections(const struct fatx_file *file,
         if (!section->file_size) {
             continue;
         }
-        int status = fatx_read(file, section->file_offset,
+        enum xbe_read_result status = file->read(file->context, section->file_offset,
                                (void *)(uintptr_t)section->address,
                                section->file_size);
-        if (status != FATX_OK) {
+        if (status != XBE_READ_OK) {
             return read_error(status);
         }
     }
     return imports ? bind_imports(imports, thunk, entry) : XBE_OK;
 }
 
-enum xbe_result xbe_launch(const struct fatx_file *file, uint32_t *exit_code)
+enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
 {
     uint8_t header[XBE_MIN_HEADER];
 
-    if (!file || !exit_code || file->size < sizeof(header)) {
+    if (!file || !file->read || !exit_code || file->size < sizeof(header)) {
         return XBE_FORMAT;
     }
-    int status = fatx_read(file, 0, header, sizeof(header));
-    if (status != FATX_OK) {
+    enum xbe_read_result status = file->read(file->context, 0, header, sizeof(header));
+    if (status != XBE_READ_OK) {
         return read_error(status);
     }
 
@@ -265,9 +264,9 @@ enum xbe_result xbe_launch(const struct fatx_file *file, uint32_t *exit_code)
     uint32_t thunk = encoded_thunk ? encoded_thunk ^ thunk_key : 0;
 
     memset(image, 0, image_size);
-    status = fatx_read(file, 0, image, headers_size);
+    status = file->read(file->context, 0, image, headers_size);
     enum xbe_result result = read_error(status);
-    if (status == FATX_OK) {
+    if (status == XBE_READ_OK) {
         result = load_sections(file, image, base, headers_size, image_size,
                                section_table - base, count, entry, thunk);
         if (result == XBE_OK) {

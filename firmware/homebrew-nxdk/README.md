@@ -44,3 +44,25 @@ The title uses Xbox kernel ordinals for framebuffer setup, timing, PCI
 configuration reads and contiguous memory. The XID driver runs in the
 title. The current firmware implements the 640×480p scanout and the
 relative, nonalertable kernel delays exercised by this demo.
+
+## Boot the D-pad demo from disc
+
+Build the playable XBE as above, then run:
+
+```sh
+make -C firmware nxdk-disc-kit NXDK_XBE="$PWD/firmware/build/nxdk-playable/default.xbe"
+```
+
+Extract `firmware/build-nxdk/NXDK-Disc-Test.zip` beside the Windows
+`coppermine.exe` and run `Run-NXDK-Disc.cmd`. The launcher attaches
+`nxdk-dpad.iso` as a DVD and supplies the disc-capable firmware. It
+does not attach a hard disk. To set it up manually, use
+`nxdk-test-bios.bin` as the flash ROM, insert `nxdk-dpad.iso`, and
+reset. Boot should print `XDVDFS PASS`. Move the square with the arrow
+keys and press **B** to see `NXDK PLAYABLE PASS` and `Disc PASS`.
+
+The storage-demo firmware first tries the primary-slave ATAPI drive.
+It supports 2,048-byte blocks and standalone XDVDFS images with a root
+`default.xbe`. If no usable disc filesystem or root title is found, it
+tries the existing HDD fixture. The ISO contains an Xbox game partition
+starting at sector zero.

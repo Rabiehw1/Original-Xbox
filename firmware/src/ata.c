@@ -44,6 +44,9 @@
 
 #define ATA_CTL_NIEN 0x02
 #define ATA_DEVICE_MASTER 0xA0
+#define ATA_DEVICE_SLAVE 0xB0
+#define ATA_CMD_PACKET 0xA0
+#define ATA_CMD_IDENTIFY_PACKET 0xA1
 #define ATA_DEVICE_LBA 0x40
 #define ATA_CMD_READ 0x20
 #define ATA_CMD_IDENTIFY 0xEC
@@ -134,14 +137,16 @@ static enum ata_result wait_status(uint8_t set, uint8_t clear, bool check_error)
     return ATA_TIMEOUT;
 }
 
-static void read_sector(uint8_t *buffer)
+static void read_words(uint8_t *buffer, unsigned bytes)
 {
-    for (unsigned i = 0; i < ATA_SECTOR_SIZE; i += 2) {
+    for (unsigned i = 0; i < bytes; i += 2) {
         uint16_t data;
         __asm__ volatile("inw %1, %0"
                          : "=a"(data) : "Nd"((uint16_t)(command_port + ATA_DATA)));
         buffer[i] = data;
-        buffer[i + 1] = data >> 8;
+        if (i + 1 < bytes) {
+            buffer[i + 1] = data >> 8;
+        }
     }
     settle();
 }
@@ -180,7 +185,7 @@ static enum ata_result identify_drive(void)
     }
 
     uint16_t identify[ATA_SECTOR_SIZE / 2];
-    read_sector((uint8_t *)identify);
+    read_words((uint8_t *)identify, sizeof(identify));
     result = wait_status(0, ATA_SR_DRQ, true);
     if (result != ATA_OK) {
         return result;
@@ -245,7 +250,7 @@ static enum ata_result read_chunk(uint32_t lba, uint32_t count, uint8_t *buffer)
         if (result != ATA_OK) {
             return result;
         }
-        read_sector(buffer);
+        read_words(buffer, ATA_SECTOR_SIZE);
         buffer += ATA_SECTOR_SIZE;
     }
     return wait_status(0, ATA_SR_DRQ, true);
@@ -279,6 +284,133 @@ enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer)
             out += chunk * ATA_SECTOR_SIZE;
         }
     }
+    kapi_mutex_unlock(&channel_lock);
+    return result;
+}
+
+/* ATAPI PIO packet data-in on the Xbox primary slave. The task-file
+ * registers and channel lock are shared with the primary HDD. */
+static enum ata_result packet_read(const uint8_t packet[12], uint8_t *buffer,
+                                   unsigned bytes)
+{
+    outb(control_port, ATA_CTL_NIEN);
+    outb(command_port + ATA_DEVICE, ATA_DEVICE_SLAVE);
+    settle();
+    enum ata_result result = wait_status(0, ATA_SR_DRQ, false);
+    if (result != ATA_OK) {
+        return result;
+    }
+    outb(command_port + ATA_FEATURES, 0);
+    outb(command_port + ATA_LBA_MID, bytes);
+    outb(command_port + ATA_LBA_HIGH, bytes >> 8);
+    outb(command_port + ATA_COMMAND, ATA_CMD_PACKET);
+    settle();
+    result = wait_status(ATA_SR_DRQ, 0, true);
+    if (result != ATA_OK) {
+        return result;
+    }
+    if ((inb(command_port + ATA_COUNT) & 3) != 1) {
+        return ATA_IO_ERROR;
+    }
+    for (unsigned i = 0; i < 12; i += 2) {
+        uint16_t word = packet[i] | (uint16_t)packet[i + 1] << 8;
+        __asm__ volatile("outw %0, %1"
+                         :: "a"(word), "Nd"((uint16_t)(command_port + ATA_DATA)));
+    }
+    settle();
+
+    while (bytes) {
+        /* A command can terminate early with CHECK CONDITION or a short
+         * transfer. With BSY clear, the reason distinguishes each phase. */
+        result = wait_status(0, 0, true);
+        if (result != ATA_OK) {
+            return result;
+        }
+        if (!(inb(control_port) & ATA_SR_DRQ) ||
+            (inb(command_port + ATA_COUNT) & 3) != 2) {
+            return ATA_IO_ERROR;
+        }
+        unsigned chunk = inb(command_port + ATA_LBA_MID) |
+                         (unsigned)inb(command_port + ATA_LBA_HIGH) << 8;
+        if (!chunk || chunk > bytes) {
+            return ATA_IO_ERROR;
+        }
+        read_words(buffer, chunk);
+        buffer += chunk;
+        bytes -= chunk;
+    }
+    result = wait_status(0, ATA_SR_DRQ, true);
+    if (result == ATA_OK && (inb(command_port + ATA_COUNT) & 3) != 3) {
+        return ATA_IO_ERROR;
+    }
+    return result;
+}
+
+static uint32_t be32(const uint8_t *value)
+{
+    return (uint32_t)value[0] << 24 | (uint32_t)value[1] << 16 |
+           (uint32_t)value[2] << 8 | value[3];
+}
+
+enum ata_result atapi_capacity(uint32_t *blocks)
+{
+    static const uint8_t capacity[12] = {0x25};
+    static const uint8_t sense[12] = {0x03, 0, 0, 0, 18};
+    uint8_t response[18];
+    *blocks = 0;
+
+    kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+    enum ata_result result = configure_ports();
+    if (result == ATA_OK) {
+        outb(control_port, ATA_CTL_NIEN);
+        outb(command_port + ATA_DEVICE, ATA_DEVICE_SLAVE);
+        settle();
+        result = wait_status(0, ATA_SR_DRQ, false);
+    }
+    if (result == ATA_OK) {
+        outb(command_port + ATA_COMMAND, ATA_CMD_IDENTIFY_PACKET);
+        settle();
+        result = wait_status(ATA_SR_DRQ, 0, true);
+        if (result == ATA_OK) {
+            uint8_t identify[ATA_SECTOR_SIZE];
+            read_words(identify, sizeof(identify));
+            result = wait_status(0, ATA_SR_DRQ, true);
+            if (result == ATA_OK && ((identify[0] & 3) || !(identify[1] & 0x80))) {
+                result = ATA_UNSUPPORTED;
+            }
+        }
+    }
+    if (result == ATA_OK) {
+        result = packet_read(capacity, response, 8);
+        if (result == ATA_IO_ERROR &&
+            packet_read(sense, response, sizeof(response)) == ATA_OK) {
+            unsigned key = response[2] & 15;
+            if (key == 6) { /* Unit attention after disc insertion. */
+                result = packet_read(capacity, response, 8);
+            } else if (key == 2 && response[12] == 0x3A) {
+                result = ATA_ABSENT; /* No medium. */
+            }
+        }
+    }
+    if (result == ATA_OK) {
+        uint32_t last = be32(response);
+        if (last == UINT32_MAX || be32(response + 4) != ATAPI_BLOCK_SIZE) {
+            result = ATA_UNSUPPORTED;
+        } else {
+            *blocks = last + 1;
+        }
+    }
+    kapi_mutex_unlock(&channel_lock);
+    return result;
+}
+
+enum ata_result atapi_read_block(uint32_t lba, void *buffer)
+{
+    /* MMC READ(12), one logical block, using a 12-byte packet. */
+    uint8_t read[12] = {0xA8, 0, lba >> 24, lba >> 16, lba >> 8, lba,
+                        0, 0, 0, 1};
+    kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+    enum ata_result result = packet_read(read, buffer, ATAPI_BLOCK_SIZE);
     kapi_mutex_unlock(&channel_lock);
     return result;
 }
