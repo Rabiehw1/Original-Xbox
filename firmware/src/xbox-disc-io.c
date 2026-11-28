@@ -2,6 +2,7 @@
 /* Xbox NT file ABI from XboxDev/nxdk's xboxkrnl.h. */
 #include "xbox-disc-io.h"
 #include "xbox-thread.h"
+#include "xbox-sync.h"
 #include "xdvdfs.h"
 #include "kapi.h"
 #include <stddef.h>
@@ -147,7 +148,7 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
 static uint32_t close_file_locked(uint32_t handle)
 {
     uint32_t status;
-    if (xbox_thread_close(handle, &status)) {
+    if (xbox_thread_close(handle, &status) || xbox_sync_close(handle, &status)) {
         return status;
     }
     unsigned i = handle & 15;

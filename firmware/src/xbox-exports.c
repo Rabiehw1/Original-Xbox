@@ -2,6 +2,8 @@
 #include "xbox-exports.h"
 #include "xbox-disc-io.h"
 #include "xbox-thread.h"
+#include "xbox-sync.h"
+#include "xbox-memory.h"
 #include "fb.h"
 #include "homebrew.h"
 #include "kheap.h"
@@ -18,10 +20,6 @@
 #define MODE_640_480P 0x88070701u
 #define FORMAT_A8R8G8B8 0x12u
 
-static struct {
-    void *base;
-    uint32_t pages;
-} allocations[16];
 static uint32_t *boot_pixels;
 static void *saved_video_data;
 
@@ -172,42 +170,16 @@ static void restore_scanout(void)
 
 static void *STDCALL allocate_contiguous(uint32_t bytes)
 {
-    if (!bytes) {
-        return NULL;
-    }
-    uint32_t pages = (bytes - 1) / MM_PAGE_SIZE + 1;
-    sched_preempt_disable();
-    for (unsigned i = 0; i < sizeof(allocations) / sizeof(allocations[0]); i++) {
-        if (!allocations[i].base) {
-            void *base = mm_alloc_pages(pages);
-            if (base) {
-                allocations[i].base = base;
-                allocations[i].pages = pages;
-            }
-            sched_preempt_enable();
-            return base;
-        }
-    }
-    sched_preempt_enable();
-    return NULL;
+    return xbox_memory_allocate_contiguous(bytes);
 }
 
 static void STDCALL free_contiguous(void *base)
 {
-    if (!base) {
-        return;
-    }
     sched_preempt_disable();
-    for (unsigned i = 0; i < sizeof(allocations) / sizeof(allocations[0]); i++) {
-        if (allocations[i].base == base) {
-            if (boot_pixels && g_fb.pixels == base) {
-                restore_scanout();
-            }
-            mm_free_pages(base, allocations[i].pages);
-            allocations[i].base = NULL;
-            break;
-        }
+    if (boot_pixels && g_fb.pixels == base) {
+        restore_scanout();
     }
+    xbox_memory_free_contiguous(base);
     sched_preempt_enable();
 }
 
@@ -221,24 +193,20 @@ static uint32_t STDCALL set_display_mode(void *registers, uint32_t step,
         return UINT32_MAX;
     }
 
-    uint32_t pages = (pitch * g_fb.height + MM_PAGE_SIZE - 1) / MM_PAGE_SIZE;
     sched_preempt_disable();
-    for (unsigned i = 0; i < sizeof(allocations) / sizeof(allocations[0]); i++) {
-        if (frame && (uintptr_t)allocations[i].base == frame &&
-            allocations[i].pages >= pages) {
-            if (!boot_pixels) {
-                boot_pixels = g_fb.pixels;
-            }
-            fb_set_title_active(1);
-            g_fb.pixels = (uint32_t *)(uintptr_t)frame;
-            fb_flush();
-            video_set_scanout(frame);
-            sched_preempt_enable();
-            return 0;
-        }
+    if (!xbox_memory_has_framebuffer(frame, pitch * g_fb.height)) {
+        sched_preempt_enable();
+        return UINT32_MAX;
     }
+    if (!boot_pixels) {
+        boot_pixels = g_fb.pixels;
+    }
+    fb_set_title_active(1);
+    g_fb.pixels = (uint32_t *)(uintptr_t)frame;
+    fb_flush();
+    video_set_scanout(frame);
     sched_preempt_enable();
-    return UINT32_MAX;
+    return 0;
 }
 
 static void STDCALL pci_space(uint32_t bus, uint32_t slot, uint32_t reg,
@@ -299,19 +267,26 @@ uint32_t xbox_export_address(uint32_t ordinal)
     case 289: return (uintptr_t)init_ansi_string;
     default: {
         uint32_t thread = xbox_thread_export(ordinal);
-        return thread ? thread : xbox_disc_export(ordinal);
+        if (thread) {
+            return thread;
+        }
+        uint32_t sync = xbox_sync_export(ordinal);
+        if (sync) {
+            return sync;
+        }
+        uint32_t memory = xbox_memory_export(ordinal);
+        return memory ? memory : xbox_disc_export(ordinal);
     }
     }
 }
 
 void xbox_exports_finish(void)
 {
+    xbox_sync_finish();
     restore_scanout();
     saved_video_data = NULL;
     while (pool_blocks) {
         free_pool(pool_blocks->data);
     }
-    for (unsigned i = 0; i < sizeof(allocations) / sizeof(allocations[0]); i++) {
-        free_contiguous(allocations[i].base);
-    }
+    xbox_memory_finish();
 }

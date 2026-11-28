@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Xbox thread export signatures from XboxDev/nxdk's xboxkrnl.h. */
 #include "xbox-thread.h"
+#include "xbox-sync.h"
 #include "xbe-tls.h"
 #include "cpu.h"
 #include "mm.h"
@@ -70,6 +71,7 @@ static void run_worker(void *argument)
     xbe_call_on_stack((uintptr_t)worker_entry,
                       worker->stack + worker->pages * MM_PAGE_SIZE,
                       worker->tls.selector, &worker->kernel_stack, worker);
+    xbox_sync_thread_exit();
     xbe_tls_release(&worker->tls);
     mm_free_pages(worker->stack, worker->pages);
 
@@ -169,14 +171,18 @@ bool xbox_thread_close(uint32_t handle, uint32_t *status)
 static uint32_t STDCALL wait_thread(uint32_t handle, int8_t mode,
                                     uint8_t alertable, const int64_t *time)
 {
-    if (mode || alertable || (time && (*time > 0 || *time < -(int64_t)UINT32_MAX))) {
+    if (mode < 0 || mode > 1 || alertable || (time && (*time > 0 || *time < -(int64_t)UINT32_MAX))) {
         return STATUS_NOT_SUPPORTED;
+    }
+    uint32_t units = time ? (uint32_t)-*time : 0;
+    uint32_t ms = time ? units / 10000 + (units % 10000 != 0) : SCHED_FOREVER;
+    uint32_t status;
+    if (xbox_sync_wait(handle, ms, &status)) {
+        return status;
     }
     if ((handle & 0xff000008u) != THREAD_HANDLE) {
         return STATUS_INVALID_HANDLE;
     }
-    uint32_t units = time ? (uint32_t)-*time : 0;
-    uint32_t ms = time ? units / 10000 + (units % 10000 != 0) : SCHED_FOREVER;
 
     uint32_t flags = cpu_irq_save();
     struct worker *worker = &workers[handle & 7];
@@ -200,6 +206,7 @@ static uint32_t STDCALL wait_thread_default(uint32_t handle, uint8_t alertable,
 
 void xbox_threads_finish(void)
 {
+    xbox_sync_thread_exit();
     uint32_t flags = cpu_irq_save();
     closing = true;
     for (unsigned i = 0; i < sizeof(workers) / sizeof(workers[0]); i++) {

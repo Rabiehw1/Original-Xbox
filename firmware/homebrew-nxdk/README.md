@@ -78,3 +78,16 @@ using `PsCreateSystemThreadEx`, independent static TLS, thread-handle
 waits, and `PsTerminateSystemThread`. Title memory stays allocated
 until the workers exit. Suspended creation, TLS callbacks, alertable
 waits and thread extension data are outside this implementation.
+
+Title synchronization supports unnamed manual/auto-reset event and
+recursive mutant handles, in-place Xbox critical sections, and direct
+`KEVENT` initialization, signalling, and single-object waiting.
+Nonalertable waits support relative timeouts. Naming, APCs, waits on
+multiple objects and scheduler priority boosts are outside this implementation.
+
+Title memory supports page-granular reserve, commit, decommit, release,
+protection and queries for dynamic allocations. Contiguous allocations
+support inclusive physical bounds and power-of-two alignment. This
+identity-mapped build backs reserved space with physical pages. Read-only
+and no-access protections use the page table. The target CPU does not
+provide execute-disable paging.

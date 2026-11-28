@@ -10,7 +10,6 @@
 #include "sched.h"
 #include "timer.h"
 
-#define TASK_COUNT 16
 #define STACK_PAGES 2
 #define SLICE_MS 10
 #define KERNEL_CODE_SELECTOR 0x08
@@ -54,7 +53,7 @@ static const struct fp_state initial_fp = {
     },
 };
 
-static struct task tasks[TASK_COUNT];
+static struct task tasks[SCHED_TASK_COUNT];
 static unsigned current; /* slot zero is the boot stack and idle task */
 static uint32_t slice_end;
 static bool active;
@@ -80,7 +79,7 @@ static _Noreturn void task_start(void)
 
 static void reap_exited(void)
 {
-    for (unsigned i = 1; i < TASK_COUNT; i++) {
+    for (unsigned i = 1; i < SCHED_TASK_COUNT; i++) {
         struct task *task = &tasks[i];
         if (i != current && task->state == TASK_EXITED) {
             mm_free_pages(task->stack, STACK_PAGES);
@@ -98,10 +97,10 @@ int sched_create(void (*entry)(void *), void *arg)
     uint32_t flags = cpu_irq_save();
     reap_exited();
     unsigned slot = 1;
-    while (slot < TASK_COUNT && tasks[slot].state != TASK_FREE) {
+    while (slot < SCHED_TASK_COUNT && tasks[slot].state != TASK_FREE) {
         slot++;
     }
-    if (slot == TASK_COUNT) {
+    if (slot == SCHED_TASK_COUNT) {
         cpu_irq_restore(flags);
         return -1;
     }
@@ -209,7 +208,7 @@ unsigned sched_wake(const void *object, unsigned max)
 {
     unsigned woken = 0;
 
-    for (unsigned i = 1; i < TASK_COUNT && woken < max; i++) {
+    for (unsigned i = 1; i < SCHED_TASK_COUNT && woken < max; i++) {
         struct task *task = &tasks[i];
         if (task->state == TASK_BLOCKED && task->wait_object == object) {
             task->wait_object = 0;
@@ -258,8 +257,8 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
 
     reap_exited();
     unsigned next = 0;
-    for (unsigned offset = 1; offset <= TASK_COUNT; offset++) {
-        unsigned i = (current + offset) % TASK_COUNT;
+    for (unsigned offset = 1; offset <= SCHED_TASK_COUNT; offset++) {
+        unsigned i = (current + offset) % SCHED_TASK_COUNT;
         if (!i) {
             continue;
         }
