@@ -12,6 +12,7 @@
 #include "homebrew.h"
 #include "mm.h"
 #include "xbe.h"
+#include "xbe-tls.h"
 #include "xbox-exports.h"
 
 #define XBE_MAGIC               0x48454258u
@@ -44,7 +45,7 @@ struct xbe_section {
 void *memset(void *dst, int c, size_t n);
 
 extern uint8_t __firmware_ram_start[];
-extern uint32_t xbe_call_on_stack(uint32_t entry, void *top);
+extern uint32_t xbe_call_on_stack(uint32_t entry, void *top, uint32_t fs);
 static uint8_t *reserved_home_image;
 
 int xbe_reserve(void)
@@ -266,8 +267,7 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
     }
     bool unsupported = false;
     if (tls) {
-        kprintf("  XBE: thread-local storage required at %08x\n", tls);
-        unsupported = true;
+        kprintf("  XBE: TLS directory at %08x\n", tls);
     }
     if (other_imports) {
         kprintf("  XBE: non-kernel imports required at %08x\n", other_imports);
@@ -327,10 +327,16 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
                 kprintf("  XBE: could not allocate title stack\n");
                 result = XBE_NO_MEMORY;
             } else {
-                kprintf("  XBE: image loaded at %08x\n", base);
-                *exit_code = xbe_call_on_stack(entry, stack + stack_pages * MM_PAGE_SIZE);
-                xbox_exports_finish();
-                homebrew_finish();
+                uint8_t *top = stack + stack_pages * MM_PAGE_SIZE;
+                struct xbe_tls thread = {0};
+                result = xbe_tls_prepare(&thread, base, image_size, tls, stack, top);
+                if (result == XBE_OK) {
+                    kprintf("  XBE: image loaded at %08x\n", base);
+                    *exit_code = xbe_call_on_stack(entry, top, thread.selector);
+                    xbox_exports_finish();
+                    homebrew_finish();
+                    xbe_tls_release(&thread);
+                }
                 mm_free_pages(stack, stack_pages);
             }
         }
