@@ -4,6 +4,7 @@
 #include "cpu.h"
 #include "kapi.h"
 #include "sched.h"
+#include "xbox-kernel.h"
 #include <stddef.h>
 
 #define STDCALL __attribute__((stdcall))
@@ -248,6 +249,11 @@ static uint32_t STDCALL wait_dispatcher_event(struct dispatcher_event *event,
     if (wait_flags[task]) {
         flags = wait_flags[task];
         wait_flags[task] = 0;
+    }
+    if (event && !is_event(event)) {
+        /* Timers, semaphores and mutants: xbox-ke.c. */
+        cpu_irq_restore(flags);
+        return xbox_ke_wait(event, time);
     }
     if (is_event(event) && task && mode >= 0 && mode <= 1 && !alertable &&
         (!time || (*time <= 0 && *time >= -(int64_t)UINT32_MAX))) {

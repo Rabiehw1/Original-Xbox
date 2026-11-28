@@ -54,10 +54,10 @@ enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
                                uint32_t image_size, uint32_t directory,
                                void *stack, void *top, unsigned slot, uint32_t minimum)
 {
+    /* Every title gets a processor block at FS, even without TLS data:
+     * FS:[0] is its exception handler chain. */
+    (void)minimum;
     thread->selector = FLAT_SELECTOR;
-    if (!directory && !slot && !minimum) {
-        return XBE_OK;
-    }
     if (directory && !inside(base, image_size, directory, sizeof(struct tls_directory))) {
         return XBE_FORMAT;
     }

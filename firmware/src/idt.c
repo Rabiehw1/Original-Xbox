@@ -12,6 +12,7 @@
 #include "idt.h"
 #include "pic.h"
 #include "sched.h"
+#include "xbox-kernel.h"
 
 struct idt_gate {
     uint16_t offset_lo;
@@ -80,6 +81,10 @@ static void exception(struct isr_frame *f)
     /* Breakpoints are used as a self-test and are not fatal. */
     if (f->vector == 3) {
         kprintf("  #BP breakpoint at %08x handled, resuming\n", f->eip);
+        return;
+    }
+    /* A fault in title code goes to the title's exception handlers. */
+    if (xbox_seh_fault(f)) {
         return;
     }
 

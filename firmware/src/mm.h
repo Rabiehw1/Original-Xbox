@@ -2,8 +2,8 @@
 #ifndef FW_MM_H
 #define FW_MM_H
 
-#include <stdint.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 #define MM_PAGE_SIZE 4096u
 #define MM_MAX_RAM_BYTES (128u << 20)
@@ -39,5 +39,8 @@ uint32_t mm_free_bytes_at(uint32_t address);
 
 /* Exercise the allocator after paging is enabled. Run before scheduling. */
 int mm_self_test(void);
+
+/* RAM size given to mm_init. */
+uint32_t mm_ram_bytes(void);
 
 #endif

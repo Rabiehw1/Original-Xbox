@@ -12,6 +12,7 @@
 #include "homebrew.h"
 #include "mm.h"
 #include "xbe.h"
+#include "xbox-kernel.h"
 #include "xbe-tls.h"
 #include "xbox-thread.h"
 #include "xbox-exports.h"
@@ -148,7 +149,8 @@ static enum xbe_result load_sections(const struct xbe_source *file,
                                     uint8_t *image, uint32_t base,
                                     uint32_t headers_size, uint32_t image_size,
                                     uint32_t table_offset, uint32_t count,
-                                    uint32_t entry, uint32_t thunk)
+                                    uint32_t entry, uint32_t thunk,
+                                    uint32_t tls, uint8_t *loaded)
 {
     bool standard = base == XBE_STANDARD_BASE;
     struct xbe_section sections[XBE_MAX_SECTIONS];
@@ -207,9 +209,17 @@ static enum xbe_result load_sections(const struct xbe_source *file,
         return XBE_IMPORT;
     }
 
+    /* Sections without the preload flag are loaded on demand with
+     * XeLoadSection, except those the loader itself needs: the one with
+     * the entry point, the import thunks and the TLS directory. */
     for (uint32_t i = 0; i < count; i++) {
         const struct xbe_section *section = &sections[i];
-        if (!section->file_size) {
+        bool needed = xbox_section_is_loaded_at_start(section->flags) ||
+                      section == imports ||
+                      (entry - section->address < section->size) ||
+                      (tls && tls - section->address < section->size);
+        loaded[i] = needed;
+        if (!needed || !section->file_size) {
             continue;
         }
         enum xbe_read_result status = file->read(file->context, section->file_offset,
@@ -221,6 +231,8 @@ static enum xbe_result load_sections(const struct xbe_source *file,
     }
     return imports ? bind_imports(imports, thunk, entry) : XBE_OK;
 }
+
+static uint8_t section_loaded[XBE_MAX_SECTIONS];
 
 enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
 {
@@ -315,7 +327,8 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
     enum xbe_result result = read_error(status);
     if (status == XBE_READ_OK) {
         result = load_sections(file, image, base, headers_size, image_size,
-                               section_table - base, count, entry, thunk);
+                               section_table - base, count, entry, thunk,
+                               tls, section_loaded);
         if (result == XBE_OK && unsupported) {
             result = XBE_UNSUPPORTED;
         }
@@ -332,9 +345,12 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
                 result = xbe_tls_prepare(&thread, base, image_size, tls, stack, top, 0, 0);
                 if (result == XBE_OK) {
                     kprintf("  XBE: image loaded at %08x\n", base);
+                    xbox_kernel_begin(thread.selector, base, image_size, file,
+                                      section_table, count, section_loaded);
                     xbox_threads_begin(base, image_size, tls);
                     *exit_code = xbox_threads_run(entry, top, thread.selector);
                     xbox_threads_finish();
+                    xbox_kernel_finish();
                     xbox_exports_finish();
                     homebrew_finish();
                     xbe_tls_release(&thread);

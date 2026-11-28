@@ -4,6 +4,7 @@
 #include "xbox-thread.h"
 #include "xbox-sync.h"
 #include "xbox-memory.h"
+#include "xbox-kernel.h"
 #include "fb.h"
 #include "homebrew.h"
 #include "kheap.h"
@@ -275,7 +276,11 @@ uint32_t xbox_export_address(uint32_t ordinal)
             return sync;
         }
         uint32_t memory = xbox_memory_export(ordinal);
-        return memory ? memory : xbox_disc_export(ordinal);
+        if (memory) {
+            return memory;
+        }
+        uint32_t kernel = xbox_kernel_export(ordinal);
+        return kernel ? kernel : xbox_disc_export(ordinal);
     }
     }
 }

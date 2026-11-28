@@ -33,8 +33,9 @@ title=${NXDK_TITLE:-probe}
 case "$title" in
     probe) name="NXDK Homebrew Probe" ;;
     playable) name="NXDK D-pad Demo" ;;
+    kernel) name="NXDK Kernel Test" ;;
     *)
-        echo "NXDK_TITLE must be probe or playable." >&2
+        echo "NXDK_TITLE must be probe, playable or kernel." >&2
         exit 2
         ;;
 esac
@@ -63,4 +64,25 @@ fi
 "${PYTHON:-python3}" -c 'from pathlib import Path; Path("blank.pgm").write_bytes(b"P5\n100 17\n255\n" + bytes(100 * 17))'
 "$cxbe" "$title.exe" -OUT:default.xbe "-MODE:$mode" "-TITLE:$name" \
     -LOGO:blank.pgm -DUMPINFO:layout.txt
+if [ "$title" = kernel ]; then
+    # Start the .ondem section unloaded: clear its preload flag (0x02).
+    "${PYTHON:-python3}" - default.xbe <<'PY'
+import struct, sys
+path = sys.argv[1]
+data = bytearray(open(path, "rb").read())
+base, = struct.unpack_from("<I", data, 0x104)
+count, table = struct.unpack_from("<II", data, 0x11C)
+for i in range(count):
+    off = table - base + i * 0x38
+    name_va, = struct.unpack_from("<I", data, off + 0x14)
+    name = data[name_va - base:].split(b"\0", 1)[0]
+    if name == b".ondem":
+        flags, = struct.unpack_from("<I", data, off)
+        struct.pack_into("<I", data, off, flags & ~0x02)
+        open(path, "wb").write(data)
+        break
+else:
+    sys.exit("no .ondem section")
+PY
+fi
 printf 'Wrote %s/default.xbe\n' "$(pwd -P)"

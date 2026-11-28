@@ -115,6 +115,8 @@ static int map_identity(uint32_t start, uint32_t pages, uint32_t flags)
     return 0;
 }
 
+static uint32_t total_ram;
+
 int mm_init(uint32_t ram_bytes, uint32_t reserved_top_bytes)
 {
     uint32_t flags = cpu_irq_save();
@@ -160,6 +162,7 @@ int mm_init(uint32_t ram_bytes, uint32_t reserved_top_bytes)
     __asm__ volatile("mov %0, %%cr3" : : "r"(directory) : "memory");
     write_cr0(read_cr0() | CR0_PG | CR0_WP);
     initialized = 1;
+    total_ram = ram_bytes;
     result = 0;
 
 out:
@@ -340,4 +343,9 @@ int mm_self_test(void)
         return -1;
     }
     return result;
+}
+
+uint32_t mm_ram_bytes(void)
+{
+    return total_ram;
 }
