@@ -64,13 +64,15 @@ static uint32_t take_run(uint32_t count)
     if (count == 0 || count > available_pages) {
         return 0;
     }
-    for (uint32_t i = first_page; i < end_page; i++) {
+    for (uint32_t step = 0; step < end_page - first_page; step++) {
+        /* Keep the fixed-base title range clear in storage builds. */
+        uint32_t i = STORAGE_DEMO ? end_page - 1 - step : first_page + step;
         if (run_lengths[i]) {
             length = 0;
             continue;
         }
         if (++length == count) {
-            uint32_t first = i - (count - 1);
+            uint32_t first = STORAGE_DEMO ? i : i - (count - 1);
             mark_run(first, count);
             return first;
         }

@@ -20,6 +20,34 @@ static struct {
     uint32_t pages;
 } allocations[16];
 static uint32_t *boot_pixels;
+static void *saved_video_data;
+
+struct ansi_string {
+    uint16_t length, maximum_length;
+    const char *buffer;
+};
+
+static void STDCALL init_ansi_string(struct ansi_string *string, const char *source)
+{
+    uint16_t length = 0;
+    while (source && length < UINT16_MAX - 1 && source[length]) {
+        length++;
+    }
+    *string = (struct ansi_string){
+        length, source ? length + 1 : 0, source,
+    };
+}
+
+static void *STDCALL get_saved_video_data(void)
+{
+    return saved_video_data;
+}
+
+static void STDCALL set_saved_video_data(void *address)
+{
+    saved_video_data = address;
+}
+
 
 static void restore_scanout(void)
 {
@@ -138,13 +166,16 @@ static uintptr_t STDCALL physical_address(const void *address)
 uint32_t xbox_export_address(uint32_t ordinal)
 {
     switch (ordinal) {
+    case 1: return (uintptr_t)get_saved_video_data;
     case 3: return (uintptr_t)set_display_mode;
+    case 4: return (uintptr_t)set_saved_video_data;
     case 46: return (uintptr_t)pci_space;
     case 99: return (uintptr_t)delay_thread;
     case 156: return (uintptr_t)&fw_tick_count;
     case 165: return (uintptr_t)allocate_contiguous;
     case 171: return (uintptr_t)free_contiguous;
     case 173: return (uintptr_t)physical_address;
+    case 289: return (uintptr_t)init_ansi_string;
     default: return 0;
     }
 }
@@ -152,6 +183,7 @@ uint32_t xbox_export_address(uint32_t ordinal)
 void xbox_exports_finish(void)
 {
     restore_scanout();
+    saved_video_data = NULL;
     for (unsigned i = 0; i < sizeof(allocations) / sizeof(allocations[0]); i++) {
         free_contiguous(allocations[i].base);
     }

@@ -51,10 +51,13 @@ entry16:
     jmp dword CODE_SEL:entry32
 
 align 8
+%macro FLAT_GDT 0
+    dq 0x0000000000000000
+    dq 0x00CF9B000000FFFF           ; 0x08: flat code
+    dq 0x00CF93000000FFFF           ; 0x10: flat data
+%endmacro
 gdt:
-    dq 0x0000000000000000           ; null descriptor
-    dq 0x00CF9B000000FFFF           ; 0x08: code, base 0, limit 4 GiB, 32-bit
-    dq 0x00CF93000000FFFF           ; 0x10: data, base 0, limit 4 GiB, 32-bit
+    FLAT_GDT
 gdt_end:
 
 gdt_desc:
@@ -97,6 +100,8 @@ preram_done:
     sub ecx, edi
     rep stosb
 
+    lgdt [runtime_gdt_desc]
+
     push ebx                ; fw_main(uint32_t qualified_mib)
     call fw_main
 
@@ -120,6 +125,17 @@ reset_vector:
 ; address, which would make objcopy emit a 4 GiB image. This word keeps
 ; .data non-empty so its load address always lands in flash.
 section .data
+align 8
+runtime_gdt:
+    FLAT_GDT
+global xbe_fs_descriptor
+xbe_fs_descriptor:
+    dq 0                          ; 0x18: title FS, populated before entry
+runtime_gdt_end:
+runtime_gdt_desc:
+    dw runtime_gdt_end - runtime_gdt - 1
+    dd runtime_gdt
+
 global fw_data_marker
 fw_data_marker:
     dd 0x58424F58                   ; "XOBX"
