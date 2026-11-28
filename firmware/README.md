@@ -2,9 +2,9 @@
 
 A from-scratch replacement for the original Xbox flash BIOS. The long-term goal is a BIOS and kernel that can boot games with no Microsoft code, so users don't need to dump anything from their own console.
 
-## Status: milestone 3 — video, plus the pre-RAM memory stage
+## Status: milestone 4 — kernel core
 
-The image boots with **no MCPX boot ROM**, qualifies RAM before using it, brings up the core hardware and draws its own boot screen:
+The image boots with **no MCPX boot ROM**, qualifies RAM before using it, brings up the core hardware, draws its boot screen and starts a small kernel.
 
 ![Boot screen in the fork's emulator](docs/boot-screen.png)
 
@@ -21,8 +21,19 @@ The image boots with **no MCPX boot ROM**, qualifies RAM before using it, brings
 | GPU | Finds the NV2A on bus 1 and checks its registers respond |
 | Board | Talks to the SMBus controller; reads the system controller's version and which AV cable is plugged in; detects which video encoder is fitted |
 | Display | Programs the GPU's display controller for 640×480, 32 bits per pixel, scanning out from a framebuffer in the top 4 MiB of RAM; draws a header, a colour test strip and a scrolling text console that replays the boot log; keeps a live uptime clock |
+| Kernel memory | Enables supervisor-only identity paging and allocates zeroed, contiguous 4 KiB pages. Reserves low firmware RAM, page tables and the framebuffer. Leaves the null page unmapped |
+| Kernel tasks | Runs round-robin tasks with a 10 ms time slice, private stacks, floating-point context, timed sleep, yield and stack reclamation after a task returns |
+| Native test title | Exercises page allocation, timer preemption, timed sleep and manual-reset events using the same APIs available to linked firmware tasks |
 
-It does **not** load a kernel or run games yet.
+The kernel runs as part of the flash image. Loading Xbox executables and supporting their imported kernel APIs are later milestones.
+
+## Native task APIs
+
+- `mm_alloc_pages(count)` returns a zeroed, page-aligned run or NULL. Pass the original pointer and count to `mm_free_pages()`. Addresses are both virtual and physical in the current identity mapping.
+- `sched_create(entry, arg)` queues a kernel task. A task can call `sched_yield()` or `sched_sleep(ms)`. Returning from its entry point ends the task. Tasks share one supervisor address space.
+- `kapi_ticks_ms()` returns a wrapping 32-bit monotonic millisecond count. Use unsigned subtraction for elapsed time. `kapi_delay_ms()` sleeps the current task. A zero-initialized `struct kapi_event` supports signal, reset and timed wait. When signaled, it stays signaled until reset.
+
+See `src/title.c` for a linked example. Its result appears in the boot log as `Native title PASS` or `Native title FAIL`.
 
 ## Building
 
@@ -57,56 +68,27 @@ That writes a throwaway settings file into `build/` (your normal settings are un
 
 You can also pick `build/bios.bin` as the BIOS in the emulator's settings and leave the MCPX boot ROM path empty. The boot screen appears in the emulator window either way.
 
-For a quick check on a generic PC model, `make run-qemu` builds with the `qemu-pc` memory profile into `build-qemu/` and boots it in stock QEMU. The pre-RAM tests, CPU, interrupt and timer steps are meaningful there; the Xbox-specific steps report that their hardware is missing and are skipped. It's a useful second opinion: it caught a missing local-APIC setup that the Xbox emulator didn't.
+For a quick check on a generic PC model, `make run-qemu` builds with the `qemu-pc` memory profile into `build-qemu/` and boots it in stock QEMU. It checks pre-RAM qualification, CPU setup, interrupts, the timer and the kernel core. Look for `Native title PASS` on the debug console. Xbox-specific display hardware is unavailable in this test.
 
 ## Tested output
 
-Fork's emulator, no MCPX ROM, 64 MiB, `emulator` profile (serial log, abridged):
+xemu 0.8.139, 64 MiB, no MCPX boot ROM, `emulator` profile (abridged):
 
 ```
 pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
-pre-RAM: delay source = 8254 channel 2, polled
-pre-RAM: PCI route to NV2A
-  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
-  using BAR0 = 0xFD000000, size 0x01000000
-pre-RAM: NV2A chip ID = 0x02A000A3
-pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
-pre-RAM: controller table
-  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
-pre-RAM: data lines (walking 1 and 0)
-pre-RAM: address lines, markers up to 0x04000000
-pre-RAM: retention, waiting ms: 0x00000100
 pre-RAM: RAM qualified, MiB = 0x00000040
 
-Original-Xbox firmware 0.3.0
-
-[    0 ms] RAM
-  memory profile emulator: 64 MiB qualified before RAM use
-[    0 ms] CPU
-  GenuineIntel family 6 model 8 stepping 10
-  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
-[    0 ms] Interrupts
-  IDT loaded, PICs remapped to vectors 20-2f
-  local APIC: virtual-wire mode
-  #BP breakpoint at ... handled, resuming
-[    0 ms] Timers
-  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
-  ...
-[  362 ms] GPU
-  NV2A at 01:00.0, registers e1000000, framebuffer e4000000
-  chip ID register = 02a000a3
-  memory still good after PCI/GPU setup (6 addresses)
-[  364 ms] Board
-  system controller: version P01
-  AV cable: HDTV (component) (01)
-  video encoder: Conexant CX25871 at SMBus 45
-[  365 ms] Display
+Original-Xbox firmware 0.4.0
+...
+[  367 ms] Display
   640x480, 32 bpp, framebuffer at 03c00000
-
-[  422 ms] Bring-up finished. Idling.
+[  408 ms] Kernel memory
+  paging enabled, 14959 free pages
+[  412 ms] Kernel scheduler
+  Native title PASS: pages, preemption, sleep, event handoff
 ```
 
-The CPU clock figure reflects the emulator and its host, not a real console.
+Stock QEMU also passed the kernel smoke test with 64 MiB and 128 MiB.
 
 ## Memory bring-up
 
@@ -149,7 +131,8 @@ Tested in the emulator: the full emulator path, plus two deliberate failures (a 
 | `0x00000000`, `0x00001000` and every power of two up to the profile size | Pre-RAM test markers; cleared before handoff |
 | `0x00010000` | `.data`, `.bss` (including the IDT and the 8 KiB boot log) |
 | `0x00090000` | Top of stack |
-| top 4 MiB of RAM (`0x03C00000` with 64 MiB) | Framebuffer, 640×480×4 bytes. Later stages must treat it as reserved |
+| `0x00100000` to the framebuffer reservation | Page tables and allocatable 4 KiB pages |
+| top 4 MiB of RAM (`0x03C00000` with 64 MiB) | Reserved for the 640×480×4-byte framebuffer |
 | `0xE0000000–0xFDFFFFFF` | PCI memory BARs (assigned in C) |
 | `0xFD000000` | NV2A registers during the pre-RAM stage, if unassigned at reset; moved by PCI enumeration later |
 | `0xFF000000–0xFFFFFFFF` | Flash, mirrored; a 256 KiB image ends at `0xFFFFFFFF` |
@@ -161,7 +144,7 @@ Tested in the emulator: the full emulator path, plus two deliberate failures (a 
 
 - **Real hardware: memory controller.** The pre-RAM stage and its checks are in place, but the retail profile's controller operations are still open, so the firmware can't yet start RAM on a real console. Closing them needs the bench work in `docs/specs/memory-bring-up.txt` section 4.
 - **Real hardware: picture on a TV.** The display controller is programmed with standard VGA 640×480 timings, but the pixel clock (the GPU's video PLL) and the video encoder are not set up yet. The emulator shows the framebuffer without them; a real console needs both, and they have to be checked on real hardware. The CX25871's register set is in Conexant's public datasheet; the other two encoders still need sources.
-- **Real hardware: framebuffer caching.** The CPU draws through its write-back cache and flushes with `WBINVD` after each line. A write-combining mapping would be faster; that comes with the memory manager.
+- **Real hardware: framebuffer caching.** The CPU draws through its write-back cache and flushes with `WBINVD` after each line. The framebuffer still needs a write-combining mapping.
 - **Real hardware: timer clock.** The PIT is programmed for the standard PC input clock (1,193,182 Hz). The real console's clock should be measured before relying on it.
 - **Retail consoles** have no Super I/O chip, so there is no serial output there.
 - **Interrupt routing.** Only IRQ0 (timer) is enabled. Device IRQs need the MCPX's PCI interrupt routing set up, which comes with the drivers.
@@ -203,6 +186,9 @@ Record the public source for each piece as it's written.
 | `tools/psf2c.py` | PSF1/PSF2 font → C converter | PSF format as documented by the Linux kbd project |
 | `src/string.c` | `memcpy`, `memmove`, `memset` | Original |
 | `src/main.c` | Boot sequence, RAM probe, boot screen | Original |
+| `src/mm.c` | Identity paging and physical page allocation | Intel SDM Vol. 3A, Paging; project link layout, PCI BAR allocator and XboxDevWiki memory map |
+| `src/sched.c`, `src/isr.asm` | Task state and interrupt-driven context switches | Intel SDM Vol. 2 (IRET, FXSAVE/FXRSTOR, FNSAVE/FRSTOR); Vol. 3, Interrupt and Exception Handling |
+| `src/kapi.c`, `src/title.c` | Native timing and events, linked test title | Original |
 | `src/io.h` | Port I/O helpers | Intel SDM Vol. 2 (IN/OUT) |
 
 The fork's emulator was read to confirm which standard parts it emulates and how the display path works (`hw/display/vga.c` for which VGA registers drive scan-out): 8259 PICs and 8254 PIT (`hw/xbox/xbox.c`), the PCI-to-PCI bridge for the GPU (`hw/xbox/xbox_pci.c`) and the GPU's BARs (`hw/xbox/nv2a/nv2a.c`).
@@ -223,7 +209,7 @@ Spleen is at https://github.com/fcambus/spleen; on Debian and Ubuntu the `fonts-
 2. ~~Core hardware: CPU setup, interrupts, timers, PCI, GPU detection~~ ✔ (emulator)
    - Pre-RAM memory stage ✔ (emulator path tested; retail controller operations open pending bench evidence)
 3. ~~Video: framebuffer, boot screen, text console~~ ✔ (emulator; pixel clock and encoder for real TVs still open)
-4. Kernel core: paging, memory manager, threads and scheduler, synchronisation
+4. ~~Kernel core: paging, memory manager, threads and scheduler, synchronisation~~ ✔
 5. Drivers: IDE (hard drive and DVD), FATX filesystem, SMBus/SMC, USB controllers, interrupt routing
 6. XBE loader and the kernel's exported functions
 7. A minimal dashboard

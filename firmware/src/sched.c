@@ -1,0 +1,219 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Single-CPU kernel task scheduler. Interrupt return and FP context layout
+ * follow the Intel SDM, Vol. 2 (IRET, FXSAVE/FXRSTOR, FNSAVE/FRSTOR)
+ * and Vol. 3 (Interrupt and Exception Handling).
+ */
+#include "cpu.h"
+#include "idt.h"
+#include "mm.h"
+#include "sched.h"
+#include "timer.h"
+
+#define TASK_COUNT 16
+#define STACK_PAGES 2
+#define SLICE_MS 10
+#define KERNEL_CODE_SELECTOR 0x08
+#define KERNEL_DATA_SELECTOR 0x10
+#define INITIAL_EFLAGS 0x202 /* reserved bit 1 and IF */
+
+enum task_state {
+    TASK_FREE,
+    TASK_READY,
+    TASK_SLEEPING,
+    TASK_EXITED,
+};
+
+struct fp_state {
+    _Alignas(16) uint8_t bytes[512];
+};
+
+struct task {
+    enum task_state state;
+    struct isr_frame *frame;
+    void *stack;
+    void (*entry)(void *);
+    void *arg;
+    uint32_t wake_at;
+    bool fp_saved;
+    struct fp_state fp;
+};
+
+/* FXSAVE-format image with all registers clear, an empty x87 stack,
+ * and the architectural default x87 control word and MXCSR. */
+static const struct fp_state initial_fp = {
+    .bytes = {
+        [0] = 0x7f,
+        [1] = 0x03,
+        [24] = 0x80,
+        [25] = 0x1f,
+    },
+};
+
+static struct task tasks[TASK_COUNT];
+static unsigned current; /* slot zero is the boot stack and idle task */
+static uint32_t slice_end;
+static bool active;
+
+static void reschedule(void)
+{
+    __asm__ volatile("int %0" : : "i"(SCHED_VECTOR) : "memory");
+}
+
+static _Noreturn void task_start(void)
+{
+    struct task *task = &tasks[current];
+    task->entry(task->arg);
+    cpu_cli();
+    task->state = TASK_EXITED;
+    reschedule();
+    for (;;) {
+        cpu_hlt();
+    }
+}
+
+static void reap_exited(void)
+{
+    for (unsigned i = 1; i < TASK_COUNT; i++) {
+        struct task *task = &tasks[i];
+        if (i != current && task->state == TASK_EXITED) {
+            mm_free_pages(task->stack, STACK_PAGES);
+            task->state = TASK_FREE;
+        }
+    }
+}
+
+int sched_create(void (*entry)(void *), void *arg)
+{
+    if (!entry) {
+        return -1;
+    }
+
+    uint32_t flags = cpu_irq_save();
+    reap_exited();
+    unsigned slot = 1;
+    while (slot < TASK_COUNT && tasks[slot].state != TASK_FREE) {
+        slot++;
+    }
+    if (slot == TASK_COUNT) {
+        cpu_irq_restore(flags);
+        return -1;
+    }
+
+    void *stack = mm_alloc_pages(STACK_PAGES);
+    if (!stack) {
+        cpu_irq_restore(flags);
+        return -1;
+    }
+
+    /* After IRET the new stack looks like a cdecl function entry. */
+    uint32_t *sp = (uint32_t *)((uint8_t *)stack + STACK_PAGES * MM_PAGE_SIZE);
+    *--sp = 0;
+    struct isr_frame *frame = (struct isr_frame *)sp - 1;
+    frame->gs = frame->fs = frame->es = frame->ds = KERNEL_DATA_SELECTOR;
+    frame->eip = (uintptr_t)task_start;
+    frame->cs = KERNEL_CODE_SELECTOR;
+    frame->eflags = INITIAL_EFLAGS;
+
+    struct task *task = &tasks[slot];
+    task->frame = frame;
+    task->stack = stack;
+    task->entry = entry;
+    task->arg = arg;
+    task->fp_saved = false;
+    task->state = TASK_READY;
+    cpu_irq_restore(flags);
+    return 0;
+}
+
+void sched_yield(void)
+{
+    reschedule();
+}
+
+void sched_sleep(uint32_t ms)
+{
+    if (!ms) {
+        sched_yield();
+        return;
+    }
+    if (!active) {
+        sleep_ms(ms);
+        return;
+    }
+
+    /* Limit each deadline to half the wraparound interval. */
+    do {
+        uint32_t delay = ms > INT32_MAX ? INT32_MAX : ms;
+        uint32_t flags = cpu_irq_save();
+        tasks[current].wake_at = timer_ticks() + delay;
+        tasks[current].state = TASK_SLEEPING;
+        reschedule();
+        cpu_irq_restore(flags);
+        ms -= delay;
+    } while (ms);
+}
+
+static void switch_fp(struct task *from, struct task *to)
+{
+    if (g_cpu.has_fxsr) {
+        __asm__ volatile("fxsave %0" : "=m"(from->fp));
+        const struct fp_state *fp = to->fp_saved ? &to->fp : &initial_fp;
+        __asm__ volatile("fxrstor %0" : : "m"(*fp));
+    } else {
+        __asm__ volatile("fnsave %0" : "=m"(from->fp));
+        if (to->fp_saved) {
+            __asm__ volatile("frstor %0" : : "m"(to->fp));
+        }
+    }
+    from->fp_saved = true;
+}
+
+struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
+{
+    if (!active) {
+        return frame;
+    }
+
+    uint32_t now = timer_ticks();
+    if (!force && current && (int32_t)(now - slice_end) < 0) {
+        return frame;
+    }
+
+    reap_exited();
+    unsigned next = 0;
+    for (unsigned offset = 1; offset <= TASK_COUNT; offset++) {
+        unsigned i = (current + offset) % TASK_COUNT;
+        if (!i) {
+            continue;
+        }
+        struct task *task = &tasks[i];
+        if (task->state == TASK_SLEEPING && (int32_t)(now - task->wake_at) >= 0) {
+            task->state = TASK_READY;
+        }
+        if (task->state == TASK_READY) {
+            next = i;
+            break;
+        }
+    }
+
+    slice_end = now + SLICE_MS;
+    if (next == current) {
+        return frame;
+    }
+
+    tasks[current].frame = frame;
+    switch_fp(&tasks[current], &tasks[next]);
+    current = next;
+    return tasks[next].frame;
+}
+
+_Noreturn void sched_run(void)
+{
+    cpu_cli();
+    active = true;
+    reschedule();
+    for (;;) {
+        __asm__ volatile("sti; hlt" : : : "memory");
+    }
+}

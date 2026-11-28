@@ -18,6 +18,10 @@
  * Milestone 3: video.
  *   8. board            (SMBus: system controller, AV cable, encoder)
  *   9. display          (640x480x32 framebuffer, boot screen, text console)
+ *
+ * Milestone 4: kernel core.
+ *  10. memory           (paging and physical page allocation)
+ *  11. tasks            (preemptive scheduler and native title smoke test)
  */
 #include <stdint.h>
 
@@ -27,13 +31,17 @@
 #include "font.h"
 #include "gpu.h"
 #include "idt.h"
+#include "mm.h"
 #include "pci.h"
 #include "pic.h"
+#include "sched.h"
 #include "timer.h"
+#include "title.h"
 #include "video.h"
 
 #define FW_NAME    "Original-Xbox firmware"
-#define FW_VERSION "0.3.0"
+#define FW_VERSION "0.4.0"
+#define FRAMEBUFFER_RESERVE_MIB 4u
 
 #ifdef MEM_ALLOW_RAM_PROBE
 /* Find how much RAM responds, in MiB, by writing a distinct marker at the
@@ -170,6 +178,24 @@ static void draw_uptime(uint32_t secs)
     fb_flush();
 }
 
+static void display_uptime(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        draw_uptime(timer_ticks() / TIMER_HZ);
+        sched_sleep(TIMER_HZ);
+    }
+}
+
+static _Noreturn void boot_failure(const char *message)
+{
+    kprintf("  ERROR: %s. Halting.\n", message);
+    cpu_cli();
+    for (;;) {
+        cpu_hlt();
+    }
+}
+
 void fw_main(uint32_t qualified_mib)
 {
     console_init();
@@ -211,11 +237,7 @@ void fw_main(uint32_t qualified_mib)
     timer_init();
     cpu_sti();
     if (!timer_wait_first_tick()) {
-        kprintf("  ERROR: no timer interrupts arriving. Halting.\n");
-        for (;;) {
-            cpu_cli();
-            cpu_hlt();
-        }
+        boot_failure("no timer interrupts arriving");
     }
     uint32_t t0 = timer_ticks();
     sleep_ms(250);
@@ -235,7 +257,9 @@ void fw_main(uint32_t qualified_mib)
 
     step("GPU");
     gpu_init();
-    mem_recheck(ram_mib);
+    if (mem_recheck(ram_mib) != 0) {
+        boot_failure("RAM failed its post-PCI check");
+    }
 
     step("Board");
     video_detect_outputs();
@@ -243,7 +267,10 @@ void fw_main(uint32_t qualified_mib)
     step("Display");
     /* Framebuffer in the top 4 MiB of RAM. Later stages must treat this
      * range as reserved. */
-    uint32_t fb_phys = (ram_mib - 4) << 20;
+    if (ram_mib <= FRAMEBUFFER_RESERVE_MIB + 1u) {
+        boot_failure("insufficient RAM for the kernel and framebuffer");
+    }
+    uint32_t fb_phys = (ram_mib - FRAMEBUFFER_RESERVE_MIB) << 20;
     if (video_init(fb_phys) == 0) {
         kprintf("  %ux%u, 32 bpp, framebuffer at %08x\n", g_fb.width,
                 g_fb.height, fb_phys);
@@ -252,16 +279,19 @@ void fw_main(uint32_t qualified_mib)
         kprintf("  no display (GPU not available)\n");
     }
 
-    kprintf("\n");
-    step("Bring-up finished. Idling.");
-
-    uint32_t last = (uint32_t)-1;
-    for (;;) {
-        uint32_t secs = timer_ticks() / 1000;
-        if (secs != last) {
-            last = secs;
-            draw_uptime(secs);
-        }
-        cpu_hlt();
+    step("Kernel memory");
+    if (mm_init(ram_mib << 20, FRAMEBUFFER_RESERVE_MIB << 20) != 0 ||
+        mm_self_test() != 0) {
+        boot_failure("memory manager initialization or self-test failed");
     }
+    kprintf("  paging enabled, %u free pages\n", mm_free_page_count());
+
+    step("Kernel scheduler");
+    if (g_fb.pixels && sched_create(display_uptime, 0) != 0) {
+        boot_failure("could not start the uptime task");
+    }
+    if (!title_start()) {
+        boot_failure("could not start the native test title");
+    }
+    sched_run();
 }

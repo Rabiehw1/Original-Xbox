@@ -106,7 +106,7 @@ run: $(TARGET) $(BUILD)/xemu.toml
 	$(EMU) -config_path $(call hostpath,$(BUILD))/xemu.toml \
 		-device lpc47m157 -serial stdio
 
-# Generic PC smoke test: checks the reset path and the 0xE9 debug port only.
+# Generic PC smoke test: boots the kernel and logs the native title result.
 # Uses the qemu-pc memory profile (no Xbox GPU there).
 run-qemu:
 	$(MAKE) MEMPROFILE=qemu-pc BUILD=build-qemu build-qemu/bios.bin
