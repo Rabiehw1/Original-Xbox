@@ -68,7 +68,13 @@ tries the existing HDD fixture. The ISO contains an Xbox game partition
 starting at sector zero.
 
 When a disc title is running, the kernel supports synchronous,
-read-only `NtOpenFile`, `NtReadFile` and `NtClose` for files on
-`D:\` (including nested paths) and the CD-ROM device path. These
-exports do not provide directory enumeration, asynchronous completion
-or access to HDD files.
+read-only `NtOpenFile`, `NtReadFile`, `NtQueryDirectoryFile`, and
+`NtClose` on `D:\` and the CD-ROM device path. Directory queries
+return one ANSI-name entry per call, with wildcard filtering and
+restart. HDD and asynchronous I/O are outside this implementation.
+
+The title kernel also supports immediate creation of worker threads
+using `PsCreateSystemThreadEx`, independent static TLS, thread-handle
+waits, and `PsTerminateSystemThread`. Title memory stays allocated
+until the workers exit. Suspended creation, TLS callbacks, alertable
+waits and thread extension data are outside this implementation.

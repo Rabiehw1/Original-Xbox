@@ -2,24 +2,40 @@
 BITS 32
 section .text
 global xbe_call_on_stack
+global xbe_return_to_kernel
 
-; cdecl: uint32_t xbe_call_on_stack(uint32_t entry, void *stack_top, uint32_t fs)
-; The scheduler saves the active ESP on a context switch, so the title can
-; sleep on its own stack. Keep the caller's stack pointer in a cdecl-saved
-; register and restore it before the kernel frees the title stack.
+; cdecl: entry, stack_top, fs, address of saved stack, argument.
+; The saved kernel frame also lets PsTerminateSystemThread leave a title
+; stack without returning through frames owned by the title.
 xbe_call_on_stack:
+    push ebp
+    push edi
+    push esi
     push ebx
-    mov ebx, esp
-    mov eax, [ebx + 8]
     push fs
-    mov dx, [ebx + 16]
+    mov ebx, esp
+    mov eax, [ebx + 24]
+    mov edx, [ebx + 36]
+    mov [edx], ebx
+    mov dx, [ebx + 32]
     mov fs, dx
-    mov esp, [ebx + 12]
+    mov esp, [ebx + 28]
+    sub esp, 12
+    push dword [ebx + 40]
     call eax
-    lea esp, [ebx - 4]
-    pop fs
     mov esp, ebx
+.restore:
+    pop fs
     pop ebx
+    pop esi
+    pop edi
+    pop ebp
     ret
+
+; cdecl: saved kernel stack, title exit status.
+xbe_return_to_kernel:
+    mov eax, [esp + 8]
+    mov esp, [esp + 4]
+    jmp xbe_call_on_stack.restore
 
 section .note.GNU-stack noalloc noexec nowrite progbits
