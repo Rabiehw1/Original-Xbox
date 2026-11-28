@@ -45,6 +45,7 @@
 #include "xui/coppermine-hud.h"
 #include "coppermine-input.h"
 #include "coppermine-settings.h"
+#include "coppermine-log.h"
 #include "coppermine-snapshots.h"
 #include "coppermine-version.h"
 #include "coppermine-os-utils.h"
@@ -1347,19 +1348,13 @@ int main(int argc, char **argv)
         if (_fileno(stderr) == -2) {
             freopen("CONOUT$", "w+", stderr);
         }
-    } else {
-        // Launched without a console. Redirect stdout and stderr to a log file.
-        HANDLE logfile = CreateFileA("coppermine.log",
-            GENERIC_WRITE, FILE_SHARE_WRITE|FILE_SHARE_READ,
-            NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-        if (logfile != INVALID_HANDLE_VALUE) {
-            freopen("coppermine.log", "a", stdout);
-            freopen("coppermine.log", "a", stderr);
-        }
     }
+    // Without a console, coppermine_log_init() sends output to the log file.
 
     _set_error_mode(_OUT_TO_STDERR);
 #endif
+
+    coppermine_log_init();
 
     fprintf(stderr, "coppermine_version: %s\n", coppermine_version);
     fprintf(stderr, "coppermine_commit: %s\n", coppermine_commit);

@@ -94,6 +94,8 @@ static void exception(struct isr_frame *f)
         kprintf("    cr2=%08x\n", read_cr2());
     }
     kprintf("System halted.\n");
+    kprintf("[fw-status] crashed: CPU exception %u (%s) at %08x\n", f->vector,
+            exception_names[f->vector], f->eip);
     for (;;) {
         cpu_cli();
         cpu_hlt();

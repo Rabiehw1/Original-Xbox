@@ -26,6 +26,7 @@
 #include "debug.hh"
 #include "actions.hh"
 #include "compat.hh"
+#include "../coppermine-log.h"
 #include "github-issue.hh"
 #include "update.hh"
 #include "../coppermine-os-utils.h"
@@ -241,6 +242,14 @@ void ShowMainMenu()
             }
 
             ShowReportGitHubIssueMenuItem();
+
+            if (ImGui::MenuItem("Open Logs Folder") && coppermine_log_dir()) {
+                g_autofree char *uri = g_filename_to_uri(coppermine_log_dir(),
+                                                         NULL, NULL);
+                if (uri) {
+                    SDL_OpenURL(uri);
+                }
+            }
 #if defined(_WIN32)
             ImGui::MenuItem("Check for Updates...", NULL, &update_window.is_open);
 #endif

@@ -28,6 +28,7 @@ coppermine_ss.add(files(
   'coppermine-controllers.cc',
 
   'coppermine.c',
+  'coppermine-log.c',
   'coppermine-data.c',
   'coppermine-snapshots.c',
   'coppermine-thumbnail.cc',

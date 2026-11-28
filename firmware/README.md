@@ -95,6 +95,17 @@ Homebrew XBE PASS
 
 The launch path is enabled only in the storage demo build. Use it with trusted homebrew and the generated fixture. Titles run in the kernel address space, with retail-format address fields, a fixed base of `0x01000000`, up to 4 MiB of image memory, up to 4 KiB of requested stack reserve and `DbgPrint` as the sole supported import. The firmware does not authenticate images. Most Xbox titles are linked at `0x00010000` and need additional kernel imports. Disk access is serialised with a kernel mutex, so tasks that read at the same time queue rather than fail. The XBE load area is reserved when the storage demo starts. The ATA driver currently supports an unlocked primary master with 512-byte sectors and LBA28. DVD, disk writes and drive unlocking are outside this milestone.
 
+## Status lines
+
+Besides the boot log, the firmware writes machine-readable status lines. Coppermine saves them in `logs/firmware.log` and copies the last one into `logs/last-session.json` (see the top-level README, "Logs"):
+
+| Line | When |
+|------|------|
+| `[fw-status] ok: hardware and kernel started` | Bring-up finished; the scheduler is starting |
+| `[fw-status] warning: kernel self-test failed (N of M)` | A boot-time kernel self-test failed |
+| `[fw-status] failed: <reason>` | Boot stopped, e.g. `failed: pre-RAM stage 0x00000017: RAM test failed` |
+| `[fw-status] crashed: CPU exception <n> (<name>) at <address>` | The CPU hit a fault |
+
 ## Tested output
 
 Coppermine (based on xemu 0.8.139), 64 MiB, no MCPX boot ROM, `emulator` profile (abridged):

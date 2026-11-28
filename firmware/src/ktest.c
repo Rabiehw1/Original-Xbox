@@ -272,6 +272,8 @@ static void ktest_main(void *arg)
     if (failures) {
         kprintf("  Kernel self-test FAIL: %d of %d checks failed\n", failures,
                 checks);
+        kprintf("[fw-status] warning: kernel self-test failed (%d of %d)\n",
+                failures, checks);
     } else {
         kprintf("  Kernel self-test PASS: %d checks (heap, mutex, semaphore, "
                 "events) in %u ms\n",

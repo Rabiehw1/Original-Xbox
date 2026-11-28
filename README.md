@@ -50,6 +50,40 @@ Every push to `master` publishes a release on the [Releases page](https://github
 
 Compare `version` with the installed one, download the asset's `url` (a versioned link, so it never changes under you), and check its `sha256` before installing. Versions are `MAJOR.MINOR.PATCH` numbers; compare them numerically, not as text. Each zip holds `coppermine.exe` and its files at the top level. Coppermine's own updater (Help → Check for Updates..., and the "Check for updates" setting) uses the same releases.
 
+## Logs
+
+Coppermine writes logs to a `logs` folder inside its settings folder. On Windows that's normally `%APPDATA%\coppermine\coppermine\logs`, or a `logs` folder next to `coppermine.exe` in portable mode. **Help → Open Logs Folder** opens it.
+
+| File | Contents |
+|------|----------|
+| `coppermine.log` | Everything the emulator prints. If a console or a parent process's pipe is attached, output still goes there too. |
+| `firmware.log` | Everything the guest firmware writes to debug port `0xE9`. The Coppermine firmware writes its whole boot log there from the first instruction, so failures before the screen is set up are recorded too. |
+| `last-session.json` | How the current or most recent run went (below). |
+| `*.prev.log`, `last-session.prev.json` | The same files from the run before. |
+
+`last-session.json` (`schema` 1):
+
+```json
+{
+  "schema": 1,
+  "version": "0.1.7",
+  "commit": "<git SHA>",
+  "pid": 1234,
+  "started": "2026-11-28T05:04:36Z",
+  "ended": "2026-11-28T05:04:51Z",
+  "state": "exited",
+  "detail": "",
+  "firmware_status": "ok: hardware and kernel started",
+  "log": "coppermine.log",
+  "firmware_log": "firmware.log"
+}
+```
+
+- `state` is `running` while Coppermine runs, `exited` after a normal exit, or `crashed` with the reason in `detail` (e.g. `segmentation fault (signal 11)`, or a Windows exception code and address). If the process has gone and `state` still says `running`, it was killed or the PC lost power.
+- `firmware_status` is the firmware's last `[fw-status]` line (filled in on exit): `ok: ...`, `warning: ...`, `failed: ...` or `crashed: ...`. It's empty when the firmware wrote none, e.g. with a Microsoft BIOS.
+
+A launcher can read `last-session.json` after Coppermine exits to show what went wrong, and offer to attach the two `.log` files to a bug report.
+
 ## Settings
 
 Coppermine keeps its settings in its own folder (`coppermine.toml` under the `coppermine` app-data directory), separate from any xemu installation. Settings from xemu aren't imported automatically; copy `xemu.toml` over and rename it to `coppermine.toml` if you want to keep them. Save-state snapshots use the same format as xemu's.

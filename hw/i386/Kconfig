@@ -170,6 +170,7 @@ config XEN_EMU
 
 config XBOX
     bool
+    select ISA_DEBUG    # debug port 0xE9, captured to logs/firmware.log
     select PC_PCI
     select PC_ACPI
     select ACPI_SMBUS

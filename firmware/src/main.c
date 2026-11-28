@@ -197,6 +197,7 @@ static void display_uptime(void *arg)
 static _Noreturn void boot_failure(const char *message)
 {
     kprintf("  ERROR: %s. Halting.\n", message);
+    kprintf("[fw-status] failed: %s\n", message);
     cpu_cli();
     for (;;) {
         cpu_hlt();
@@ -306,5 +307,6 @@ void fw_main(uint32_t qualified_mib)
     if (STORAGE_DEMO && !storage_start()) {
         boot_failure("could not start the storage demo");
     }
+    kprintf("[fw-status] ok: hardware and kernel started\n");
     sched_run();
 }

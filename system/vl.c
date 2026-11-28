@@ -144,6 +144,7 @@
 #include "qemu/keyval.h"
 
 #include "ui/coppermine-settings.h"
+#include "ui/coppermine-log.h"
 #include "ui/coppermine-notifications.h"
 #include "ui/coppermine-net.h"
 #include "ui/coppermine-input.h"
@@ -3093,6 +3094,20 @@ void qemu_init(int argc, char **argv)
     fake_argv[fake_argc++] = g_strdup_printf("index=1,media=cdrom,file=%s",
         escaped_dvd_path);
     free(escaped_dvd_path);
+
+    // Capture everything the guest firmware writes to debug port 0xE9 in
+    // logs/firmware.log (see ui/coppermine-log.h).
+    const char *fw_log = coppermine_log_firmware_path();
+    if (fw_log) {
+        char *escaped_fw_log = strdup_double_commas(fw_log);
+        fake_argv[fake_argc++] = strdup("-chardev");
+        fake_argv[fake_argc++] = g_strdup_printf(
+            "file,id=coppermine-fwlog,path=%s", escaped_fw_log);
+        fake_argv[fake_argc++] = strdup("-device");
+        fake_argv[fake_argc++] = strdup(
+            "isa-debugcon,iobase=0xe9,chardev=coppermine-fwlog");
+        free(escaped_fw_log);
+    }
 
     fake_argv[fake_argc++] = strdup("-display");
     fake_argv[fake_argc++] = strdup("coppermine");

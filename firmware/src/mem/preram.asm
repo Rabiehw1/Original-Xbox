@@ -718,6 +718,13 @@ fail_common:
     movd esi, mm2
     LCALL dbg_str
     DBG `\nHalted.\n`
+    DBG "[fw-status] failed: pre-RAM stage "
+    movd eax, mm3
+    DBG_HEX
+    DBG ": "
+    movd esi, mm2
+    LCALL dbg_str
+    DBG `\n`
 .halt:
     cli
     hlt
