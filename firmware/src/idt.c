@@ -11,6 +11,7 @@
 #include "cpu.h"
 #include "idt.h"
 #include "pic.h"
+#include "sched.h"
 
 struct idt_gate {
     uint16_t offset_lo;
@@ -28,7 +29,7 @@ struct idt_ptr {
 #define CODE_SEL 0x08
 #define GATE_INT32 0x8E /* present, ring 0, 32-bit interrupt gate */
 
-extern const uint32_t isr_stub_table[48];
+extern const uint32_t isr_stub_table[49];
 
 static struct idt_gate idt[256];
 static irq_handler_t irq_handlers[16];
@@ -61,6 +62,7 @@ void idt_init(void)
     for (unsigned i = 0; i < 16; i++) {
         idt_set_gate(IRQ_BASE_VECTOR + i, isr_stub_table[32 + i]);
     }
+    idt_set_gate(SCHED_VECTOR, isr_stub_table[48]);
 
     struct idt_ptr p = { sizeof(idt) - 1, (uint32_t)idt };
     __asm__ volatile("lidt %0" : : "m"(p));
@@ -98,22 +100,23 @@ static void exception(struct isr_frame *f)
     }
 }
 
-void isr_dispatch(struct isr_frame *f)
+struct isr_frame *isr_dispatch(struct isr_frame *f)
 {
     if (f->vector < 32) {
         exception(f);
-        return;
+        return f;
+    }
+    if (f->vector == SCHED_VECTOR) {
+        return sched_switch(f, true);
     }
 
     unsigned irq = f->vector - IRQ_BASE_VECTOR;
-    if (irq >= 16) {
-        return;
-    }
-    if (pic_is_spurious(irq)) {
-        return;
+    if (irq >= 16 || pic_is_spurious(irq)) {
+        return f;
     }
     if (irq_handlers[irq]) {
         irq_handlers[irq](f);
     }
     pic_eoi(irq);
+    return irq == 0 ? sched_switch(f, false) : f;
 }

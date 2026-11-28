@@ -98,6 +98,20 @@ static inline void cpu_sti(void) { __asm__ volatile("sti" : : : "memory"); }
 static inline void cpu_cli(void) { __asm__ volatile("cli" : : : "memory"); }
 static inline void cpu_hlt(void) { __asm__ volatile("hlt" : : : "memory"); }
 
+static inline uint32_t cpu_irq_save(void)
+{
+    uint32_t flags;
+    __asm__ volatile("pushfl; popl %0; cli" : "=r"(flags) : : "memory");
+    return flags;
+}
+
+static inline void cpu_irq_restore(uint32_t flags)
+{
+    if (flags & (1u << 9)) {
+        cpu_sti();
+    }
+}
+
 struct cpu_info {
     char vendor[13];
     uint32_t family, model, stepping;

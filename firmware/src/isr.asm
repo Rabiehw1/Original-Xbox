@@ -5,7 +5,7 @@
 ; Written from the Intel SDM Vol. 3, "Interrupt and Exception Handling":
 ; which exceptions push an error code, the stack frame on entry, and IRET.
 ; Every stub leaves the same frame layout (struct isr_frame in idt.h) and
-; calls isr_dispatch(frame).
+; calls isr_dispatch(frame), which returns the frame to restore.
 
 extern isr_dispatch
 
@@ -47,6 +47,9 @@ isr_stub_%1:
   %assign v v+1
 %endrep
 
+; Software rescheduling gate (SCHED_VECTOR in sched.h).
+ISR_NOERR 48
+
 isr_common:
     pushad
     push ds
@@ -57,9 +60,12 @@ isr_common:
     mov ds, ax
     mov es, ax
     cld
-    push esp                ; struct isr_frame *
+    mov eax, esp
+    and esp, -16
+    sub esp, 12
+    push eax                ; struct isr_frame *
     call isr_dispatch
-    add esp, 4
+    mov esp, eax
     pop gs
     pop fs
     pop es
@@ -82,5 +88,6 @@ isr_stub_table:
     dd isr_stub_%+v
   %assign v v+1
 %endrep
+    dd isr_stub_48
 
 section .note.GNU-stack noalloc noexec nowrite progbits

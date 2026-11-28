@@ -1,0 +1,231 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Supervisor identity paging and contiguous page allocation.
+ * 32-bit page structure and protection bits: Intel SDM Vol. 3A, Paging.
+ * Address ranges: linker.ld, the PCI BAR allocator, and the XboxDevWiki
+ * memory map. The framebuffer remains at its existing physical address.
+ */
+#include <stddef.h>
+#include <stdint.h>
+
+#include "cpu.h"
+#include "mm.h"
+
+#define BOOT_RAM_BYTES   (1u << 20)
+#define MAX_RAM_BYTES    (128u << 20)
+#define MMIO_START       0xE0000000u
+#define FLASH_START      0xFF000000u
+#define FLASH_BYTES      (16u << 20)
+
+#define CR0_WP           (1u << 16)
+#define CR0_PG           (1u << 31)
+#define PTE_PRESENT      (1u << 0)
+#define PTE_WRITE        (1u << 1)
+#define PTE_PWT          (1u << 3)
+#define PTE_PCD          (1u << 4)
+#define TABLE_ENTRIES    1024u
+#define PAGE_MASK        (MM_PAGE_SIZE - 1u)
+
+/* A nonzero run length identifies its first page. The sentinel marks pages
+ * within a run and pages held permanently by the kernel page tables. */
+static uint16_t run_lengths[MAX_RAM_BYTES / MM_PAGE_SIZE];
+static uint32_t first_page;
+static uint32_t end_page;
+static uint32_t available_pages;
+static uint32_t *directory;
+static int initialized;
+
+static void zero_pages(void *address, uint32_t count)
+{
+    uint32_t *words = address;
+    uint32_t word_count = count * (MM_PAGE_SIZE / sizeof(*words));
+
+    for (uint32_t i = 0; i < word_count; i++) {
+        words[i] = 0;
+    }
+}
+
+static uint32_t take_run(uint32_t count)
+{
+    uint32_t length = 0;
+
+    if (count == 0 || count > available_pages) {
+        return 0;
+    }
+    for (uint32_t i = first_page; i < end_page; i++) {
+        if (run_lengths[i]) {
+            length = 0;
+            continue;
+        }
+        if (++length == count) {
+            uint32_t first = i - (count - 1);
+            run_lengths[first] = count;
+            for (uint32_t j = first + 1; j <= i; j++) {
+                run_lengths[j] = UINT16_MAX;
+            }
+            available_pages -= count;
+            return first;
+        }
+    }
+    return 0;
+}
+
+static uint32_t *allocate_table(void)
+{
+    uint32_t page = take_run(1);
+    if (page == 0) {
+        return NULL;
+    }
+
+    run_lengths[page] = UINT16_MAX;
+    uint32_t *table = (uint32_t *)(page * MM_PAGE_SIZE);
+    zero_pages(table, 1);
+    return table;
+}
+
+static int map_identity(uint32_t start, uint32_t pages, uint32_t flags)
+{
+    for (uint32_t i = 0; i < pages; i++) {
+        uint32_t address = start + i * MM_PAGE_SIZE;
+        uint32_t directory_index = address >> 22;
+        uint32_t *table;
+
+        if (directory[directory_index] & PTE_PRESENT) {
+            table = (uint32_t *)(directory[directory_index] & ~PAGE_MASK);
+        } else {
+            table = allocate_table();
+            if (!table) {
+                return -1;
+            }
+            directory[directory_index] = (uint32_t)table |
+                                         PTE_PRESENT | PTE_WRITE;
+        }
+        uint32_t table_index = (address / MM_PAGE_SIZE) % TABLE_ENTRIES;
+        table[table_index] = address | PTE_PRESENT | flags;
+    }
+    return 0;
+}
+
+int mm_init(uint32_t ram_bytes, uint32_t reserved_top_bytes)
+{
+    uint32_t flags = cpu_irq_save();
+    int result = -1;
+
+    if (initialized || ram_bytes <= BOOT_RAM_BYTES ||
+        ram_bytes > MAX_RAM_BYTES ||
+        ((ram_bytes | reserved_top_bytes) & PAGE_MASK) != 0 ||
+        reserved_top_bytes >= ram_bytes - BOOT_RAM_BYTES) {
+        goto out;
+    }
+
+    first_page = BOOT_RAM_BYTES / MM_PAGE_SIZE;
+    end_page = (ram_bytes - reserved_top_bytes) / MM_PAGE_SIZE;
+    available_pages = end_page - first_page;
+    directory = allocate_table();
+
+    if (!directory ||
+        map_identity(MM_PAGE_SIZE, ram_bytes / MM_PAGE_SIZE - 1,
+                     PTE_WRITE) != 0 ||
+        map_identity(MMIO_START, (FLASH_START - MMIO_START) / MM_PAGE_SIZE,
+                     PTE_WRITE | PTE_PWT | PTE_PCD) != 0 ||
+        map_identity(FLASH_START, FLASH_BYTES / MM_PAGE_SIZE, 0) != 0) {
+        /* A failed init never enables paging. Return the internal pages so
+         * the caller can retry with a corrected layout. */
+        for (uint32_t i = first_page; i < end_page; i++) {
+            run_lengths[i] = 0;
+        }
+        available_pages = 0;
+        directory = NULL;
+        goto out;
+    }
+
+    __asm__ volatile("mov %0, %%cr3" : : "r"(directory) : "memory");
+    write_cr0(read_cr0() | CR0_PG | CR0_WP);
+    initialized = 1;
+    result = 0;
+
+out:
+    cpu_irq_restore(flags);
+    return result;
+}
+
+void *mm_alloc_pages(uint32_t count)
+{
+    uint32_t flags = cpu_irq_save();
+    uint32_t page = take_run(count);
+    cpu_irq_restore(flags);
+
+    if (page == 0) {
+        return NULL;
+    }
+
+    void *address = (void *)(page * MM_PAGE_SIZE);
+    zero_pages(address, count);
+    return address;
+}
+
+int mm_free_pages(void *ptr, uint32_t count)
+{
+    uint32_t address = (uint32_t)ptr;
+    uint32_t first = address / MM_PAGE_SIZE;
+    uint32_t flags = cpu_irq_save();
+    int result = -1;
+
+    if (initialized && (address & PAGE_MASK) == 0 &&
+        first >= first_page && first < end_page &&
+        count > 0 && count <= end_page - first && run_lengths[first] == count) {
+        for (uint32_t i = first; i < first + count; i++) {
+            run_lengths[i] = 0;
+        }
+        available_pages += count;
+        result = 0;
+    }
+
+    cpu_irq_restore(flags);
+    return result;
+}
+
+uint32_t mm_free_page_count(void)
+{
+    uint32_t flags = cpu_irq_save();
+    uint32_t count = available_pages;
+    cpu_irq_restore(flags);
+    return count;
+}
+
+int mm_self_test(void)
+{
+    uint32_t before = mm_free_page_count();
+    uint32_t *pages = mm_alloc_pages(2);
+    if (!pages) {
+        return -1;
+    }
+
+    uint32_t words = 2 * MM_PAGE_SIZE / sizeof(*pages);
+    volatile uint32_t *memory = pages;
+    memory[0] = 0x5A5AA5A5u;
+    memory[words - 1] = 0xA5A55A5Au;
+    if (memory[0] != 0x5A5AA5A5u || memory[words - 1] != 0xA5A55A5Au ||
+        mm_free_pages(pages, 1) == 0 ||
+        mm_free_pages(pages + words / 2, 1) == 0 ||
+        mm_free_pages(pages, 2) != 0 ||
+        mm_free_pages(pages, 2) == 0) {
+        return -1;
+    }
+
+    pages = mm_alloc_pages(2);
+    if (!pages) {
+        return -1;
+    }
+    int result = 0;
+    for (uint32_t i = 0; i < words; i++) {
+        if (pages[i] != 0) {
+            result = -1;
+            break;
+        }
+    }
+    if (mm_free_pages(pages, 2) != 0 || mm_free_page_count() != before) {
+        return -1;
+    }
+    return result;
+}
