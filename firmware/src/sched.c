@@ -21,6 +21,7 @@ enum task_state {
     TASK_FREE,
     TASK_READY,
     TASK_SLEEPING,
+    TASK_BLOCKED,
     TASK_EXITED,
 };
 
@@ -35,6 +36,9 @@ struct task {
     void (*entry)(void *);
     void *arg;
     uint32_t wake_at;
+    const void *wait_object;    /* TASK_BLOCKED: what it waits for */
+    bool has_deadline;          /* TASK_BLOCKED: wake_at is valid */
+    int wake_result;            /* SCHED_WOKEN or SCHED_TIMED_OUT */
     bool fp_saved;
     struct fp_state fp;
 };
@@ -54,6 +58,8 @@ static struct task tasks[TASK_COUNT];
 static unsigned current; /* slot zero is the boot stack and idle task */
 static uint32_t slice_end;
 static bool active;
+static bool resched_pending;    /* a wake made a task ready: switch soon */
+static volatile uint32_t preempt_off; /* >0: no timer-driven task switch */
 
 static void reschedule(void)
 {
@@ -154,6 +160,70 @@ void sched_sleep(uint32_t ms)
     } while (ms);
 }
 
+void sched_preempt_disable(void)
+{
+    uint32_t flags = cpu_irq_save();
+    preempt_off++;
+    cpu_irq_restore(flags);
+}
+
+void sched_preempt_enable(void)
+{
+    uint32_t flags = cpu_irq_save();
+    if (preempt_off) {
+        preempt_off--;
+    }
+    cpu_irq_restore(flags);
+}
+
+bool sched_running(void)
+{
+    return active;
+}
+
+unsigned sched_current_id(void)
+{
+    return current;
+}
+
+int sched_block(const void *object, uint32_t timeout_ms)
+{
+    struct task *task = &tasks[current];
+
+    if (!active || current == 0) {
+        return SCHED_TIMED_OUT; /* the idle context must never block */
+    }
+    task->has_deadline = timeout_ms != SCHED_FOREVER;
+    if (timeout_ms > INT32_MAX) {
+        timeout_ms = INT32_MAX; /* keep deadlines within half a wrap */
+    }
+    task->wait_object = object;
+    task->wake_at = timer_ticks() + timeout_ms;
+    task->wake_result = SCHED_TIMED_OUT;
+    task->state = TASK_BLOCKED;
+    reschedule();
+    return task->wake_result;
+}
+
+unsigned sched_wake(const void *object, unsigned max)
+{
+    unsigned woken = 0;
+
+    for (unsigned i = 1; i < TASK_COUNT && woken < max; i++) {
+        struct task *task = &tasks[i];
+        if (task->state == TASK_BLOCKED && task->wait_object == object) {
+            task->wait_object = 0;
+            task->wake_result = SCHED_WOKEN;
+            task->state = TASK_READY;
+            woken++;
+        }
+    }
+    if (woken) {
+        resched_pending = true;
+    }
+    return woken;
+}
+
 static void switch_fp(struct task *from, struct task *to)
 {
     if (g_cpu.has_fxsr) {
@@ -175,10 +245,16 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
         return frame;
     }
 
-    uint32_t now = timer_ticks();
-    if (!force && current && (int32_t)(now - slice_end) < 0) {
+    if (!force && preempt_off) {
         return frame;
     }
+
+    uint32_t now = timer_ticks();
+    if (!force && !resched_pending && current &&
+        (int32_t)(now - slice_end) < 0) {
+        return frame;
+    }
+    resched_pending = false;
 
     reap_exited();
     unsigned next = 0;
@@ -189,6 +265,12 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
         }
         struct task *task = &tasks[i];
         if (task->state == TASK_SLEEPING && (int32_t)(now - task->wake_at) >= 0) {
+            task->state = TASK_READY;
+        }
+        if (task->state == TASK_BLOCKED && task->has_deadline &&
+            (int32_t)(now - task->wake_at) >= 0) {
+            task->wait_object = 0;
+            task->wake_result = SCHED_TIMED_OUT;
             task->state = TASK_READY;
         }
         if (task->state == TASK_READY) {

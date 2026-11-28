@@ -22,8 +22,10 @@ The image boots with **no MCPX boot ROM**, qualifies RAM before using it, brings
 | Board | Talks to the SMBus controller; reads the system controller's version and which AV cable is plugged in; detects which video encoder is fitted |
 | Display | Programs the GPU's display controller for 640×480, 32 bits per pixel, scanning out from a framebuffer in the top 4 MiB of RAM; draws a header, a colour test strip and a scrolling text console that replays the boot log; keeps a live uptime clock |
 | Kernel memory | Enables supervisor-only identity paging and allocates zeroed, contiguous 4 KiB pages. Reserves low firmware RAM, page tables and the framebuffer. Leaves the null page unmapped |
-| Kernel tasks | Runs round-robin tasks with a 10 ms time slice, private stacks, floating-point context, timed sleep, yield and stack reclamation after a task returns |
+| Kernel tasks | Runs round-robin tasks with a 10 ms time slice, private stacks, floating-point context, timed sleep, yield and stack reclamation after a task returns. Tasks that wait are blocked in the scheduler (no polling) and run again within about 1 ms of being woken |
+| Kernel sync and heap | Events (manual- and auto-reset), recursive mutexes, counting semaphores, all with timeouts; a 16-byte-aligned heap for small and large blocks; boot-log printing that never interleaves between tasks |
 | Native test title | Exercises page allocation, timer preemption, timed sleep and manual-reset events using the same APIs available to linked firmware tasks |
+| Kernel self-tests | 52 checks run at boot: heap layout and reuse, four tasks contending for a mutex across sleeps, a semaphore producer/consumer ring, auto-reset hand-off, timeout accuracy and wake latency |
 
 The kernel runs as part of the flash image. Loading Xbox executables and supporting their imported kernel APIs are later milestones.
 
@@ -31,9 +33,14 @@ The kernel runs as part of the flash image. Loading Xbox executables and support
 
 - `mm_alloc_pages(count)` returns a zeroed, page-aligned run or NULL. Pass the original pointer and count to `mm_free_pages()`. Addresses are both virtual and physical in the current identity mapping.
 - `sched_create(entry, arg)` queues a kernel task. A task can call `sched_yield()` or `sched_sleep(ms)`. Returning from its entry point ends the task. Tasks share one supervisor address space.
-- `kapi_ticks_ms()` returns a wrapping 32-bit monotonic millisecond count. Use unsigned subtraction for elapsed time. `kapi_delay_ms()` sleeps the current task. A zero-initialized `struct kapi_event` supports signal, reset and timed wait. When signaled, it stays signaled until reset.
+- `kapi_ticks_ms()` returns a wrapping 32-bit monotonic millisecond count. Use unsigned subtraction for elapsed time. `kapi_delay_ms()` sleeps the current task.
+- Every wait takes a timeout in milliseconds: `0` checks without waiting, `KAPI_WAIT_FOREVER` never times out. A waiting task is blocked in the scheduler. Don't wait from an interrupt handler.
+- **Events:** a zero-initialized `struct kapi_event` is manual-reset: once signaled it releases every waiter until reset. `kapi_event_init(&e, true)` makes an auto-reset event that releases one waiter per signal. Signal and reset are safe from interrupt handlers.
+- **Mutexes:** a zero-initialized `struct kapi_mutex` is unlocked. Locks are recursive; only the owner can unlock. Tasks only.
+- **Semaphores:** `kapi_semaphore_init(&s, initial, max)`; wait takes one unit; release adds units and fails if that would pass the maximum. Release is safe from interrupt handlers.
+- **Heap:** `kapi_alloc`, `kapi_alloc_zeroed` and `kapi_free` (16-byte aligned). Blocks up to 2 KiB come from shared slab pages; larger ones get their own pages.
 
-See `src/title.c` for a linked example. Its result appears in the boot log as `Native title PASS` or `Native title FAIL`.
+See `src/title.c` for a linked example and `src/ktest.c` for every primitive under contention. Their results appear in the boot log as `Native title PASS` and `Kernel self-test PASS`.
 
 ## Building
 
@@ -78,7 +85,7 @@ xemu 0.8.139, 64 MiB, no MCPX boot ROM, `emulator` profile (abridged):
 pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
 pre-RAM: RAM qualified, MiB = 0x00000040
 
-Original-Xbox firmware 0.4.0
+Original-Xbox firmware 0.4.1
 ...
 [  367 ms] Display
   640x480, 32 bpp, framebuffer at 03c00000
@@ -86,6 +93,7 @@ Original-Xbox firmware 0.4.0
   paging enabled, 14959 free pages
 [  412 ms] Kernel scheduler
   Native title PASS: pages, preemption, sleep, event handoff
+  Kernel self-test PASS: 52 checks (heap, mutex, semaphore, events) in 153 ms
 ```
 
 Stock QEMU also passed the kernel smoke test with 64 MiB and 128 MiB.
@@ -188,7 +196,9 @@ Record the public source for each piece as it's written.
 | `src/main.c` | Boot sequence, RAM probe, boot screen | Original |
 | `src/mm.c` | Identity paging and physical page allocation | Intel SDM Vol. 3A, Paging; project link layout, PCI BAR allocator and XboxDevWiki memory map |
 | `src/sched.c`, `src/isr.asm` | Task state and interrupt-driven context switches | Intel SDM Vol. 2 (IRET, FXSAVE/FXRSTOR, FNSAVE/FRSTOR); Vol. 3, Interrupt and Exception Handling |
-| `src/kapi.c`, `src/title.c` | Native timing and events, linked test title | Original |
+| `src/kapi.c`, `src/title.c` | Native timing, events, mutexes, semaphores; linked test title | Original (general operating-systems practice; not modelled on any Microsoft API) |
+| `src/kheap.c` | Kernel heap (size-class slabs plus page runs) | Original |
+| `src/ktest.c` | Kernel self-tests | Original |
 | `src/io.h` | Port I/O helpers | Intel SDM Vol. 2 (IN/OUT) |
 
 The fork's emulator was read to confirm which standard parts it emulates and how the display path works (`hw/display/vga.c` for which VGA registers drive scan-out): 8259 PICs and 8254 PIT (`hw/xbox/xbox.c`), the PCI-to-PCI bridge for the GPU (`hw/xbox/xbox_pci.c`) and the GPU's BARs (`hw/xbox/nv2a/nv2a.c`).

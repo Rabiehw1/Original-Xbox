@@ -21,7 +21,9 @@
  *
  * Milestone 4: kernel core.
  *  10. memory           (paging and physical page allocation)
- *  11. tasks            (preemptive scheduler and native title smoke test)
+ *  11. tasks            (preemptive scheduler, blocking waits, mutexes,
+ *                        semaphores, events, heap; native title smoke test
+ *                        and kernel self-tests)
  */
 #include <stdint.h>
 
@@ -31,6 +33,7 @@
 #include "font.h"
 #include "gpu.h"
 #include "idt.h"
+#include "ktest.h"
 #include "mm.h"
 #include "pci.h"
 #include "pic.h"
@@ -40,7 +43,7 @@
 #include "video.h"
 
 #define FW_NAME    "Original-Xbox firmware"
-#define FW_VERSION "0.4.0"
+#define FW_VERSION "0.4.1"
 #define FRAMEBUFFER_RESERVE_MIB 4u
 
 #ifdef MEM_ALLOW_RAM_PROBE
@@ -292,6 +295,9 @@ void fw_main(uint32_t qualified_mib)
     }
     if (!title_start()) {
         boot_failure("could not start the native test title");
+    }
+    if (!ktest_start()) {
+        boot_failure("could not start the kernel self-tests");
     }
     sched_run();
 }

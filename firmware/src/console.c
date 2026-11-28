@@ -17,6 +17,7 @@
 #include <stdint.h>
 
 #include "console.h"
+#include "sched.h"
 #include "fb.h"
 #include "io.h"
 
@@ -118,9 +119,11 @@ void console_putc(char c)
 
 void console_puts(const char *s)
 {
+    sched_preempt_disable();
     while (*s) {
         console_putc(*s++);
     }
+    sched_preempt_enable();
 }
 
 static void put_unsigned(uint32_t v, unsigned base, int upper, int width,
@@ -146,6 +149,10 @@ static void put_unsigned(uint32_t v, unsigned base, int upper, int width,
 
 void kprintf(const char *fmt, ...)
 {
+    /* One message at a time: no task switch mid-message, so lines from
+     * different tasks never interleave. Interrupts stay on, so slow serial
+     * output can't make the timer miss ticks. */
+    sched_preempt_disable();
     va_list ap;
     va_start(ap, fmt);
 
@@ -208,4 +215,5 @@ void kprintf(const char *fmt, ...)
     }
 
     va_end(ap);
+    sched_preempt_enable();
 }
