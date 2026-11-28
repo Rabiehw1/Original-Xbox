@@ -52,8 +52,8 @@
 
 #ifdef MEM_ALLOW_RAM_PROBE
 /* Find how much RAM responds, in MiB, by writing a distinct marker at the
- * start of each MiB and reading them all back. The first 1 MiB holds our
- * data and stack, so testing starts at 1 MiB. */
+ * start of each MiB and reading them all back. The firmware's writable
+ * region lies between MiB boundaries. Testing skips the low title area. */
 static uint32_t probe_ram_mib(uint32_t max_mib)
 {
     volatile uint32_t *p;
@@ -77,7 +77,7 @@ static uint32_t probe_ram_mib(uint32_t max_mib)
  * controller still works. Non-destructive: saves each word, writes a
  * marker at every power-of-two address from 1 MiB up (all before reading
  * any back), checks them, then restores the originals. Below 1 MiB is
- * skipped because it holds our data and stack. */
+ * skipped because it is reserved for boot scratch and title memory. */
 static int mem_recheck(uint32_t mib)
 {
     enum { MAX_POINTS = 8 };

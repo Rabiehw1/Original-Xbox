@@ -93,7 +93,24 @@ Homebrew XBE PASS
   Storage PASS: a second task read the disk concurrently
 ```
 
-The launch path is enabled only in the storage demo build. Use it with trusted homebrew and the generated fixture. Titles run in the kernel address space, with retail-format address fields, a fixed base of `0x01000000`, up to 4 MiB of image memory, up to 4 KiB of requested stack reserve and `DbgPrint` as the sole supported import. The firmware does not authenticate images. Most Xbox titles are linked at `0x00010000` and need additional kernel imports. Disk access is serialised with a kernel mutex, so tasks that read at the same time queue rather than fail. The XBE load area is reserved when the storage demo starts. The ATA driver currently supports an unlocked primary master with 512-byte sectors and LBA28. DVD, disk writes and drive unlocking are outside this milestone.
+The launch path is enabled only in the storage demo build. Use it with trusted homebrew. Titles run in the kernel address space, with up to 4 KiB of requested stack space and `DbgPrint` as the sole supported import. The previous `0x01000000` test layout still supports 4 MiB of image memory. A standard image can now load at `0x00010000` with up to 512 KiB of image memory and either retail or debug address encoding. Disk access is serialised with a kernel mutex. The ATA driver supports an unlocked primary master with 512-byte sectors and LBA28.
+
+## Running the nxdk XBE probe
+
+The [probe source and build instructions](homebrew-nxdk/README.md) produce
+an independently built `default.xbe` using nxdk's `cxbe`. Package it with
+the matching firmware and a FATX fixture using Python 3 and `qemu-img`:
+
+```sh
+make -C firmware nxdk-kit NXDK_XBE=/absolute/path/to/default.xbe
+```
+
+Extract `firmware/build-nxdk/Standard-XBE-Test.zip` next to
+`coppermine.exe` and open `Run-NXDK-Test.cmd`. A successful test prints
+`NXDK HOME BREW PASS` through the standard `DbgPrint` import and
+`Storage PASS: homebrew XBE returned 0`. The launcher uses its own
+temporary settings and disk copy. Builds with CopperMine session logging
+save the test logs under `%LOCALAPPDATA%\CopperMine\NXDK-Test` after exit.
 
 ## Status lines
 
@@ -166,8 +183,9 @@ Tested in the emulator: the full emulator path, plus two deliberate failures (a 
 | Address | Contents |
 |---------|----------|
 | `0x00000000`, `0x00001000` and every power of two up to the profile size | Pre-RAM test markers; cleared before handoff |
-| `0x00010000` | `.data`, `.bss` (including the IDT and the 8 KiB boot log) |
-| `0x00090000` | Top of stack |
+| `0x00010000–0x0008FFFF` | Reserved standard XBE image window |
+| `0x00810000–0x0088FFFF` | Firmware data, BSS and boot stack |
+| `0x00890000` | Top of boot stack |
 | `0x00100000` to the framebuffer reservation | Page tables and allocatable 4 KiB pages |
 | top 4 MiB of RAM (`0x03C00000` with 64 MiB) | Reserved for the 640×480×4-byte framebuffer |
 | `0xE0000000–0xFDFFFFFF` | PCI memory BARs (assigned in C) |

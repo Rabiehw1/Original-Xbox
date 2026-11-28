@@ -16,12 +16,13 @@ enum xbe_result {
     XBE_CORRUPT,
 };
 
-/* Reserve the fixed load area at boot, before other allocations can land
- * there. Returns 0 on success. Call once after mm_init(). */
+/* Reserve the legacy homebrew load area before other allocations can land
+ * there. The standard XBE area is already excluded by the page allocator.
+ * Returns 0 on success. Call once after mm_init(). */
 int xbe_reserve(void);
 
-/* Load and run a trusted native homebrew image in the current kernel task.
- * On success, exit_code receives the title's return value. */
+/* Run a trusted XBE at 0x00010000 (retail/debug) or 0x01000000 (legacy)
+ * in the current kernel task. On success, exit_code receives its return. */
 enum xbe_result xbe_launch(const struct fatx_file *file, uint32_t *exit_code);
 const char *xbe_result_string(enum xbe_result result);
 

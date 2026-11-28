@@ -7,7 +7,8 @@
 #define MM_PAGE_SIZE 4096u
 
 /* Enable supervisor-only identity paging and initialize the page allocator.
- * Reserve low firmware RAM and reserved_top_bytes at the top of RAM.
+ * Reserve the first MiB (including the standard XBE window), the linker
+ * firmware storage range, and reserved_top_bytes at the top of RAM.
  * Both byte counts must be page-aligned. Returns 0 on success. */
 int mm_init(uint32_t ram_bytes, uint32_t reserved_top_bytes);
 

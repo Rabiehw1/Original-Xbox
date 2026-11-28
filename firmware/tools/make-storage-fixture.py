@@ -24,9 +24,9 @@ DATA_OFFSET = PARTITION_START + FAT_OFFSET + FAT_BYTES
 
 ROOT_CLUSTER = 1
 HOMEBREW_CLUSTER = 2
-XBE_CLUSTERS = (3, 7)
 PROOF_CLUSTER = 4
 PROOF = b"Coppermine FATX fixture v1\n"
+MAX_XBE_BYTES = 4 * 1024 * 1024
 
 IMAGE_BASE = 0x01000000
 PAGE_SIZE = 0x1000
@@ -131,7 +131,12 @@ def mark_sparse(image):
         raise ctypes.WinError(ctypes.get_last_error())
 
 
-def write_fixture(image):
+def write_fixture(image, xbe=None):
+    if xbe is None:
+        xbe = make_xbe()
+    xbe_clusters = range(3, 3 + 4 * ((len(xbe) + CLUSTER_BYTES - 1) //
+                                      CLUSTER_BYTES), 4)
+
     mark_sparse(image)
     image.truncate(PARTITION_START + PARTITION_BYTES)
     superblock = struct.pack("<4sIII", b"FATX", 1, CLUSTER_SECTORS, ROOT_CLUSTER)
@@ -142,24 +147,24 @@ def write_fixture(image):
         0: 0xFFF8,
         ROOT_CLUSTER: 0xFFFF,
         HOMEBREW_CLUSTER: 0xFFFF,
-        XBE_CLUSTERS[0]: XBE_CLUSTERS[1],
-        XBE_CLUSTERS[1]: 0xFFFF,
         PROOF_CLUSTER: 0xFFFF,
     }
+    for cluster, following in zip(xbe_clusters, xbe_clusters[1:]):
+        chain[cluster] = following
+    chain[xbe_clusters[-1]] = 0xFFFF
     for cluster, next_cluster in chain.items():
         struct.pack_into("<H", fat, cluster * 2, next_cluster)
     write_at(image, PARTITION_START + FAT_OFFSET, fat)
 
-    xbe = make_xbe()
     root = directory_entry(b"homebrew", 0x10, HOMEBREW_CLUSTER, 0)
     homebrew = (
-        directory_entry(b"default.xbe", 0x20, XBE_CLUSTERS[0], len(xbe))
+        directory_entry(b"default.xbe", 0x20, xbe_clusters[0], len(xbe))
         + directory_entry(b"proof.txt", 0x20, PROOF_CLUSTER, len(PROOF))
     )
     write_cluster(image, ROOT_CLUSTER, root.ljust(CLUSTER_BYTES, b"\xff"))
     write_cluster(image, HOMEBREW_CLUSTER, homebrew.ljust(CLUSTER_BYTES, b"\xff"))
     write_cluster(image, PROOF_CLUSTER, PROOF)
-    for index, cluster in enumerate(XBE_CLUSTERS):
+    for index, cluster in enumerate(xbe_clusters):
         start = index * CLUSTER_BYTES
         write_cluster(image, cluster, xbe[start:start + CLUSTER_BYTES])
 
@@ -167,12 +172,20 @@ def write_fixture(image):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("image", type=Path, help="new raw disk image path")
+    parser.add_argument("--input-xbe", type=Path,
+                        help="use a built XBE as /homebrew/default.xbe")
     args = parser.parse_args()
     try:
+        xbe = None
+        if args.input_xbe is not None:
+            with args.input_xbe.open("rb") as source:
+                xbe = source.read(MAX_XBE_BYTES + 1)
+            if not xbe.startswith(b"XBEH") or len(xbe) > MAX_XBE_BYTES:
+                parser.error("--input-xbe must be an XBE of at most 4 MiB")
         image = args.image.open("xb")
         try:
             with image:
-                write_fixture(image)
+                write_fixture(image, xbe)
         except BaseException:
             args.image.unlink(missing_ok=True)
             raise
