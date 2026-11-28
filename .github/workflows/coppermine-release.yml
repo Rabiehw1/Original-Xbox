@@ -38,8 +38,11 @@ jobs:
         version="${series}.${{ github.run_number }}"
         tag="v${version}"
         # A re-run of the same workflow run finds its tag already in place.
-        existing=$(gh api "repos/${{ github.repository }}/git/ref/tags/${tag}" \
-                     --jq .object.sha 2>/dev/null || true)
+        # (gh prints the error body on a 404, so trust only its exit status.)
+        if ! existing=$(gh api "repos/${{ github.repository }}/git/ref/tags/${tag}" \
+                          --jq .object.sha 2>/dev/null); then
+          existing=""
+        fi
         if [ -z "$existing" ]; then
           gh api "repos/${{ github.repository }}/git/refs" \
             -f ref="refs/tags/${tag}" -f sha="${{ github.sha }}" > /dev/null
