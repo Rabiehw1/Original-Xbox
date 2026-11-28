@@ -19,6 +19,7 @@ void xbox_kernel_begin(uint16_t fs, uint32_t image_base, uint32_t image_size,
     xbox_sections_begin(file, image_base, image_size, section_table,
                         section_count, loaded);
     xbox_ke_begin();
+    xbox_system_begin();
     title_running = true;
 }
 
@@ -28,6 +29,7 @@ void xbox_kernel_finish(void)
     xbox_ke_finish();
     xbox_io_finish();
     xbox_gpu_finish();
+    xbox_system_finish();
     xbox_sections_finish();
 }
 
@@ -45,7 +47,7 @@ uint32_t xbox_kernel_export(uint32_t ordinal)
 {
     uint32_t (*const tables[])(uint32_t) = {
         xbox_seh_export, xbox_section_export, xbox_ke_export,
-        xbox_io_export, xbox_gpu_export,
+        xbox_io_export, xbox_gpu_export, xbox_system_export,
     };
     for (unsigned i = 0; i < sizeof(tables) / sizeof(tables[0]); i++) {
         uint32_t address = tables[i](ordinal);

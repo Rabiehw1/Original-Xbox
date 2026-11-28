@@ -58,5 +58,8 @@ uint32_t xbox_section_export(uint32_t ordinal);
 uint32_t xbox_ke_export(uint32_t ordinal);
 uint32_t xbox_io_export(uint32_t ordinal);
 uint32_t xbox_gpu_export(uint32_t ordinal);
+uint32_t xbox_system_export(uint32_t ordinal);
+void xbox_system_begin(void);
+void xbox_system_finish(void);
 
 #endif

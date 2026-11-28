@@ -119,6 +119,13 @@ static unsigned drive_prefix(const struct ansi_string *name)
     return count ? count : device_prefix(name, "d:");
 }
 
+static struct disc_handle *get_file(uint32_t handle);
+
+bool xbox_disc_is_handle(uint32_t handle)
+{
+    return get_file(handle) != NULL;
+}
+
 static struct disc_handle *get_file(uint32_t handle)
 {
     struct disc_handle *file = &files[handle & 15];

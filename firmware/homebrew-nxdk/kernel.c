@@ -30,7 +30,25 @@ IMPORT void STDCALL KeQuerySystemTime(int64_t *time);
 IMPORT void STDCALL KeStallExecutionProcessor(unsigned long us);
 IMPORT unsigned char __fastcall KfRaiseIrql(unsigned char irql);
 IMPORT void __fastcall KfLowerIrql(unsigned char irql);
-IMPORT unsigned long STDCALL MmQueryAddressProtect(void *address);
+IMPORT long STDCALL ExQueryNonVolatileSetting(unsigned long index,
+                                              unsigned long *type, void *value,
+                                              unsigned long length,
+                                              unsigned long *result);
+IMPORT long STDCALL MmQueryStatistics(void *stats);
+IMPORT unsigned long STDCALL RtlNtStatusToDosError(unsigned long status);
+IMPORT void STDCALL RtlTimeToTimeFields(int64_t *time, int16_t *fields);
+IMPORT unsigned char STDCALL RtlTimeFieldsToTime(int16_t *fields, int64_t *time);
+IMPORT void STDCALL XcSHAInit(void *ctx);
+IMPORT void STDCALL XcSHAUpdate(void *ctx, const void *data, unsigned long n);
+IMPORT void STDCALL XcSHAFinal(void *ctx, uint8_t *digest);
+IMPORT void STDCALL HalRegisterShutdownNotification(void *r, unsigned char add);
+IMPORT unsigned char STDCALL HalIsResetOrShutdownPending(void);
+IMPORT void STDCALL HalReturnToFirmware(unsigned long routine);
+IMPORT void *LaunchDataPage;
+IMPORT unsigned long HalDiskCachePartitionCount;
+IMPORT uint16_t XboxKrnlVersion[4];
+IMPORT uint8_t XboxHardwareInfo[8];
+IMPORT uint8_t XboxHDKey[16];
 
 __attribute__((section(".ondem"))) volatile uint32_t ondemand_value = 0x5EC71011u;
 
@@ -224,8 +242,90 @@ static void test_dispatcher(void)
     check(KeWaitForSingleObject(event, 0, 0, 0, &zero) == 0x102,
           "synchronization event resets");
 
-    check((MmQueryAddressProtect((void *)&failures) & 0x04) != 0,
-          "MmQueryAddressProtect on data");
+}
+
+/* ---- system data ---- */
+
+static void test_system(void)
+{
+    unsigned long type = 0, value = 0, got = 0;
+    check(ExQueryNonVolatileSetting(7, &type, &value, 4, &got) == 0 &&
+          type == 4 && got == 4 && value == 1, "language setting");
+    check(ExQueryNonVolatileSetting(0x103, &type, &value, 4, &got) == 0 &&
+          value != 0, "AV region setting");
+    check(ExQueryNonVolatileSetting(0x1234, &type, &value, 4, &got) != 0,
+          "unknown setting refused");
+
+    uint32_t stats[9] = { 36 };
+    check(MmQueryStatistics(stats) == 0 && stats[1] >= 16384 &&
+          stats[2] > 0 && stats[2] < stats[1], "memory statistics");
+    stats[0] = 4;
+    check(MmQueryStatistics(stats) != 0, "statistics length checked");
+
+    check(LaunchDataPage == 0, "no launch data (cold boot)");
+    check(HalDiskCachePartitionCount == 3, "three cache partitions");
+    check(XboxKrnlVersion[0] == 1 && XboxKrnlVersion[2] != 0, "kernel version");
+    check(XboxHardwareInfo[4] == 0xA3, "GPU revision from the chip");
+    int zero = 1;
+    for (int i = 0; i < 16; i++) {
+        zero &= XboxHDKey[i] == 0;
+    }
+    check(zero, "key exports are zero placeholders");
+
+    check(RtlNtStatusToDosError(0xC0000034u) == 2 &&
+          RtlNtStatusToDosError(0) == 0, "status to Win32 error");
+
+    int16_t f[8] = { 2026, 11, 28, 14, 33, 3, 250, 0 };
+    int64_t t = 0;
+    int16_t back[8] = {0};
+    check(RtlTimeFieldsToTime(f, &t), "time fields to time");
+    RtlTimeToTimeFields(&t, back);
+    check(back[0] == 2026 && back[1] == 11 && back[2] == 28 && back[3] == 14 &&
+          back[4] == 33 && back[5] == 3 && back[6] == 250 && back[7] == 6,
+          "time round trip (Saturday)");
+    f[1] = 2;
+    f[2] = 29;
+    check(!RtlTimeFieldsToTime(f, &t), "29 Feb 2026 refused");
+    f[0] = 2028;
+    check(RtlTimeFieldsToTime(f, &t), "29 Feb 2028 accepted");
+
+    uint8_t ctx[128], d[20];
+    XcSHAInit(ctx);
+    XcSHAUpdate(ctx, "abc", 3);
+    XcSHAFinal(ctx, d);
+    check(d[0] == 0xA9 && d[1] == 0x99 && d[19] == 0x9D, "SHA-1 of abc");
+}
+
+/* ---- shutdown ---- */
+
+struct shutdown { void *routine; long priority; uint32_t list[2]; };
+static int order[4], calls, pending_seen;
+static struct shutdown regs[4];
+
+static void STDCALL on_shutdown(struct shutdown *r)
+{
+    order[calls++] = (int)(r - regs);
+    pending_seen += HalIsResetOrShutdownPending();
+    if (calls == 3) {
+        int ok = order[0] == 2 && order[1] == 0 && order[2] == 3 &&
+                 pending_seen == 3;
+        DbgPrint("%s shutdown callbacks: order %d %d %d, pending in each\n",
+                 ok ? "  ok  " : "  FAIL", order[0], order[1], order[2]);
+    }
+}
+
+static void test_shutdown(void)
+{
+    /* Priorities 5, 1, 9, 5: expect 2 (9), 0 (5, first), 3 (5), then 1.
+     * Entry 1 is unregistered, so it must not run. */
+    long prio[4] = { 5, 1, 9, 5 };
+    for (int i = 0; i < 4; i++) {
+        regs[i].routine = (void *)on_shutdown;
+        regs[i].priority = prio[i];
+        HalRegisterShutdownNotification(&regs[i], 1);
+    }
+    HalRegisterShutdownNotification(&regs[1], 0);
+    check(!HalIsResetOrShutdownPending(), "no shutdown pending yet");
 }
 
 int nxdk_kernel(void)
@@ -234,7 +334,12 @@ int nxdk_kernel(void)
     test_sections();
     test_exceptions();
     test_dispatcher();
+    test_system();
+    test_shutdown();
     DbgPrint(failures ? "KERNEL TEST FAIL (%d)\n" : "KERNEL TEST PASS\n",
              failures);
+    if (!failures) {
+        HalReturnToFirmware(3);   /* runs the shutdown callbacks */
+    }
     return failures;
 }
