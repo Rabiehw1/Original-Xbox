@@ -10,13 +10,11 @@
 #include "xbox-disc-io.h"
 #include "xdvdfs.h"
 
-#define XBOX_C_START    (0x8CA80000u / ATA_SECTOR_SIZE)
-#define XBOX_C_SECTORS  (0x1F400000u / ATA_SECTOR_SIZE)
 
 static int read_c_sector(void *context, uint32_t lba, void *buffer)
 {
     (void)context;
-    return ata_read_sectors(XBOX_C_START + lba, 1, buffer) == ATA_OK ? 0 : -1;
+    return ata_read_sectors(FATX_XBOX_C_START + lba, 1, buffer) == ATA_OK ? 0 : -1;
 }
 
 static bool verify_fixture(const struct fatx_volume *volume)
@@ -126,13 +124,13 @@ static void storage_demo(void *arg)
     }
     uint32_t sectors = ata_sector_count();
     kprintf("  ATA primary HDD: %u sectors (read-only PIO)\n", sectors);
-    if (sectors < XBOX_C_START + XBOX_C_SECTORS) {
+    if (sectors < FATX_XBOX_C_START + FATX_XBOX_C_SECTORS) {
         kprintf("  Storage FAIL: disk does not contain the Xbox system partition\n");
         return;
     }
 
     struct fatx_volume volume;
-    int status = fatx_mount(&volume, XBOX_C_SECTORS, read_c_sector, 0);
+    int status = fatx_mount(&volume, FATX_XBOX_C_SECTORS, read_c_sector, 0);
     if (status != FATX_OK) {
         kprintf("  Storage FAIL: FATX mount (%d)\n", status);
         return;
@@ -156,6 +154,7 @@ static void storage_demo(void *arg)
     bool reader_started = sched_create(concurrent_reader, 0) == 0;
     const struct xbe_source source = {file.size, &file, read_fatx};
     launch_title(&source, "Storage");
+    xbox_disc_set_media(0);
 
     if (!reader_started || !kapi_semaphore_wait(&reader_done, 5000) ||
         !reader_ok) {

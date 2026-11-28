@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Read-only primary-master ATA PIO.
+ * Primary-master ATA PIO and read-only ATAPI PIO.
  * T13 ATA/ATAPI-6 (1410D rev. 3a) specifies the task file, PIO data-in,
  * IDENTIFY DEVICE, and READ SECTORS. ATA8-ACS defines IDENTIFY words
  * 106 and 117–118 for the logical sector size. The PCI IDE Controller
@@ -49,6 +49,8 @@
 #define ATA_CMD_IDENTIFY_PACKET 0xA1
 #define ATA_DEVICE_LBA 0x40
 #define ATA_CMD_READ 0x20
+#define ATA_CMD_WRITE 0x30
+#define ATA_CMD_FLUSH 0xE7
 #define ATA_CMD_IDENTIFY 0xEC
 
 #define ATA_LBA28_SECTORS (1u << 28)
@@ -227,7 +229,7 @@ uint32_t ata_sector_count(void)
     return __atomic_load_n(&sectors, __ATOMIC_ACQUIRE);
 }
 
-static enum ata_result read_chunk(uint32_t lba, uint32_t count, uint8_t *buffer)
+static enum ata_result issue_lba(uint32_t lba, uint32_t count, uint8_t command)
 {
     outb(command_port + ATA_DEVICE,
          ATA_DEVICE_MASTER | ATA_DEVICE_LBA | (lba >> 24));
@@ -242,9 +244,17 @@ static enum ata_result read_chunk(uint32_t lba, uint32_t count, uint8_t *buffer)
     outb(command_port + ATA_LBA_LOW, lba);
     outb(command_port + ATA_LBA_MID, lba >> 8);
     outb(command_port + ATA_LBA_HIGH, lba >> 16);
-    outb(command_port + ATA_COMMAND, ATA_CMD_READ);
+    outb(command_port + ATA_COMMAND, command);
     settle();
+    return ATA_OK;
+}
 
+static enum ata_result read_chunk(uint32_t lba, uint32_t count, uint8_t *buffer)
+{
+    enum ata_result result = issue_lba(lba, count, ATA_CMD_READ);
+    if (result != ATA_OK) {
+        return result;
+    }
     for (uint32_t i = 0; i < count; i++) {
         result = wait_status(ATA_SR_DRQ, 0, true);
         if (result != ATA_OK) {
@@ -282,6 +292,49 @@ enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer)
             lba += chunk;
             count -= chunk;
             out += chunk * ATA_SECTOR_SIZE;
+        }
+    }
+    kapi_mutex_unlock(&channel_lock);
+    return result;
+}
+
+enum ata_result ata_write_sector(uint32_t lba, const void *buffer)
+{
+    if (!buffer) {
+        return ATA_RANGE;
+    }
+    kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+    uint32_t capacity = ata_sector_count();
+    enum ata_result result = !capacity ? ATA_ABSENT : lba >= capacity ?
+                             ATA_RANGE : issue_lba(lba, 1, ATA_CMD_WRITE);
+    if (result == ATA_OK) {
+        result = wait_status(ATA_SR_DRQ, 0, true);
+        if (result == ATA_OK) {
+            const uint8_t *bytes = buffer;
+            for (unsigned i = 0; i < ATA_SECTOR_SIZE; i += 2) {
+                uint16_t word = bytes[i] | (uint16_t)bytes[i + 1] << 8;
+                __asm__ volatile("outw %0, %1" :: "a"(word), "Nd"(command_port));
+            }
+            settle();
+            result = wait_status(0, ATA_SR_DRQ, true);
+        }
+    }
+    kapi_mutex_unlock(&channel_lock);
+    return result;
+}
+
+enum ata_result ata_flush(void)
+{
+    kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+    enum ata_result result = ATA_ABSENT;
+    if (ata_sector_count()) {
+        outb(command_port + ATA_DEVICE, ATA_DEVICE_MASTER | ATA_DEVICE_LBA);
+        settle();
+        result = wait_status(ATA_SR_DRDY, ATA_SR_DRQ, false);
+        if (result == ATA_OK) {
+            outb(command_port + ATA_COMMAND, ATA_CMD_FLUSH);
+            settle();
+            result = wait_status(0, ATA_SR_DRQ, true);
         }
     }
     kapi_mutex_unlock(&channel_lock);

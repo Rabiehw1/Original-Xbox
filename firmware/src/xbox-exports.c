@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "xbox-exports.h"
+#include "xbox-apc.h"
+#include "cpu.h"
 #include "xbox-disc-io.h"
 #include "xbox-thread.h"
 #include "xbox-sync.h"
@@ -232,12 +234,26 @@ static void STDCALL pci_space(uint32_t bus, uint32_t slot, uint32_t reg,
 static uint32_t STDCALL delay_thread(int8_t mode, uint8_t alertable,
                                     const int64_t *interval)
 {
-    if (mode || alertable || !interval ||
+    if (mode < 0 || mode > 1 || !interval ||
         *interval < -(int64_t)UINT32_MAX || *interval > 0) {
         return STATUS_NOT_SUPPORTED;
     }
     uint32_t units = (uint32_t)-*interval;
-    sched_sleep(units / 10000u + (units % 10000u != 0));
+    uint32_t ms = units / 10000u + (units % 10000u != 0);
+    if (!alertable) {
+        sched_sleep(ms);
+        return 0;
+    }
+    uint32_t flags = cpu_irq_save();
+    int result = xbox_apc_block(&ms, ms, true);
+    cpu_irq_restore(flags);
+    if (result == SCHED_INTERRUPTED) {
+        xbox_apc_deliver();
+        return XBOX_STATUS_USER_APC;
+    }
+    if (!ms) {
+        sched_yield();
+    }
     return 0;
 }
 

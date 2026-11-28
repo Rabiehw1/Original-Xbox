@@ -5,6 +5,10 @@
 #include "xbox-sync.h"
 #include "xdvdfs.h"
 #include "ata.h"
+#include "fatx.h"
+#include "xbox-apc.h"
+#include "sched.h"
+#include "cpu.h"
 #include "kapi.h"
 #include <stddef.h>
 
@@ -26,6 +30,10 @@
 #define STATUS_MEDIA_WRITE_PROTECTED 0xc00000a2u
 #define STATUS_OBJECT_NAME_COLLISION 0xc0000035u
 #define STATUS_SHARING_VIOLATION 0xc0000043u
+#define STATUS_DISK_FULL 0xc000007fu
+#define STATUS_DEVICE_BUSY 0x80000011u
+#define STATUS_INSUFFICIENT_RESOURCES 0xc000009au
+#define WRITE_ACCESS 0x40000116u
 #define READ_ACCESS 0x801200a9u
 #define DISC_OPEN_OPTIONS 0x4077u
 #define LINK_HANDLE_BASE 0x44440000u
@@ -47,15 +55,18 @@ struct io_status {
 };
 
 static uint32_t disc_blocks;
+static struct fatx_volume hdd_volume;
+static bool hdd_mounted, dvd_mounted;
 static struct kapi_mutex disc_handles_lock;
 struct disc_handle {
     uint32_t handle, access, share, options;
     uint64_t position;
-    bool directory;
+    bool directory, hard_disk;
     uint32_t entries_seen;
     unsigned pending;
     uint16_t nodes[64];
     struct xdvdfs_file file;
+    struct fatx_file hdd_file;
 };
 static struct disc_handle files[16];
 static uint16_t next_handle;
@@ -67,6 +78,8 @@ static const char disc_target[] = "\\Device\\CdRom0";
 void xbox_disc_set_media(uint32_t blocks)
 {
     disc_blocks = blocks;
+    dvd_mounted = blocks != 0;
+    hdd_mounted = false;
     drive_link = blocks != 0;
     for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
         link_handles[i] = 0;
@@ -119,6 +132,62 @@ static unsigned drive_prefix(const struct ansi_string *name)
     return count ? count : device_prefix(name, "d:");
 }
 
+static unsigned hard_disk_prefix(const struct ansi_string *name)
+{
+    unsigned skip = device_prefix(name, "\\device\\harddisk0\\partition2");
+    if (!skip) {
+        skip = device_prefix(name, "\\??\\c:");
+    }
+    if (!skip) {
+        skip = device_prefix(name, "\\dosdevices\\c:");
+    }
+    return skip ? skip : device_prefix(name, "c:");
+}
+
+static int read_hdd_sector(void *context, uint32_t lba, void *buffer)
+{
+    (void)context;
+    return ata_read_sectors(FATX_XBOX_C_START + lba, 1, buffer) == ATA_OK ? 0 : -1;
+}
+
+static int write_hdd_sector(void *context, uint32_t lba, const void *buffer)
+{
+    (void)context;
+    return ata_write_sector(FATX_XBOX_C_START + lba, buffer) == ATA_OK ? 0 : -1;
+}
+
+static uint32_t open_hdd(struct disc_handle *file, const char *path, unsigned length)
+{
+    if (length >= 260) {
+        return STATUS_NOT_SUPPORTED;
+    }
+    if (!hdd_mounted) {
+        if ((!ata_sector_count() && ata_init() != ATA_OK) ||
+            ata_sector_count() < FATX_XBOX_C_START + FATX_XBOX_C_SECTORS) {
+            return STATUS_NO_MEDIA_IN_DEVICE;
+        }
+        if (fatx_mount(&hdd_volume, FATX_XBOX_C_SECTORS, read_hdd_sector, NULL) != FATX_OK) {
+            return STATUS_IO_DEVICE_ERROR;
+        }
+        hdd_mounted = true;
+    }
+    char name[260];
+    for (unsigned i = 0; i < length; i++) {
+        if (!path[i]) {
+            return STATUS_INVALID_PARAMETER;
+        }
+        name[i] = path[i];
+    }
+    name[length] = 0;
+    int result = fatx_open(&hdd_volume, name, &file->hdd_file);
+    if (result != FATX_OK) {
+        return result == FATX_NOT_FOUND ? STATUS_OBJECT_NAME_NOT_FOUND : STATUS_IO_DEVICE_ERROR;
+    }
+    file->directory = false;
+    file->file = (struct xdvdfs_file){file->hdd_file.first_cluster, file->hdd_file.size};
+    return 0;
+}
+
 static struct disc_handle *get_file(uint32_t handle)
 {
     struct disc_handle *file = &files[handle & 15];
@@ -143,19 +212,13 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
         (share & ~7u) || (options & 0x41u) == 0x41u) {
         return finish_io(io, STATUS_INVALID_PARAMETER, 0);
     }
-    /* Read attributes/data, read control, synchronize and generic read. */
-    if (access & (0x500d0116u)) {
-        return finish_io(io, STATUS_MEDIA_WRITE_PROTECTED, 0);
-    }
-    if ((access & ~READ_ACCESS) || (options & ~DISC_OPEN_OPTIONS)) {
+    if (options & ~DISC_OPEN_OPTIONS) {
         return finish_io(io, STATUS_NOT_SUPPORTED, 0);
-    }
-    if (!disc_blocks) {
-        return finish_io(io, STATUS_NO_MEDIA_IN_DEVICE, 0);
     }
     const struct ansi_string *name = object->name;
     unsigned skip = 0;
     struct disc_handle *root = NULL;
+    bool hard_disk = false;
     if (object->root) {
         root = get_file(object->root);
         if (!root) {
@@ -168,13 +231,27 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
             return finish_io(io, STATUS_INVALID_PARAMETER, 0);
         }
     } else {
-        skip = device_prefix(name, "\\device\\cdrom0");
+        skip = hard_disk_prefix(name);
+        hard_disk = skip != 0;
+        if (!skip) {
+            skip = device_prefix(name, "\\device\\cdrom0");
+        }
         if (!skip && drive_link) {
             skip = drive_prefix(name);
         }
         if (!skip) {
             return finish_io(io, STATUS_OBJECT_NAME_NOT_FOUND, 0);
         }
+    }
+
+    if (!hard_disk && (access & (WRITE_ACCESS | 0x100d0000u))) {
+        return finish_io(io, STATUS_MEDIA_WRITE_PROTECTED, 0);
+    }
+    if (access & ~(READ_ACCESS | (hard_disk ? WRITE_ACCESS : 0))) {
+        return finish_io(io, STATUS_NOT_SUPPORTED, 0);
+    }
+    if (!hard_disk && !disc_blocks) {
+        return finish_io(io, STATUS_NO_MEDIA_IN_DEVICE, 0);
     }
 
     unsigned i = 0;
@@ -185,15 +262,24 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
         return finish_io(io, STATUS_TOO_MANY_OPENED_FILES, 0);
     }
     struct disc_handle *file = &files[i];
-    enum xdvdfs_result result =
-        root ? xdvdfs_lookup_at(disc_blocks, &root->file, name->buffer, name->length,
-                                &file->file, &file->directory) :
-               xdvdfs_lookup(disc_blocks, name->buffer + skip, name->length - skip,
-                             &file->file, &file->directory);
-    if (result != XDVDFS_OK) {
-        uint32_t code = result == XDVDFS_NO_TITLE ? STATUS_OBJECT_NAME_NOT_FOUND :
-                                                   STATUS_IO_DEVICE_ERROR;
-        return finish_io(io, code, 0);
+    file->hard_disk = hard_disk;
+    if (hard_disk) {
+        uint32_t status = open_hdd(file, name->buffer + skip, name->length - skip);
+        if (status) {
+            return finish_io(io, status, 0);
+        }
+    } else {
+        enum xdvdfs_result result =
+            root ? xdvdfs_lookup_at(disc_blocks, &root->file, name->buffer, name->length,
+                                    &file->file, &file->directory) :
+                   xdvdfs_lookup(disc_blocks, name->buffer + skip, name->length - skip,
+                                 &file->file, &file->directory);
+        if (result != XDVDFS_OK) {
+            uint32_t code = result == XDVDFS_NO_TITLE ? STATUS_OBJECT_NAME_NOT_FOUND :
+                                                       STATUS_IO_DEVICE_ERROR;
+            return finish_io(io, code, 0);
+        }
+        dvd_mounted = true;
     }
     if ((options & 1) && !file->directory) {
         return finish_io(io, STATUS_NOT_A_DIRECTORY, 0);
@@ -208,10 +294,13 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
      * files can share an extent, so avoid conflating their share modes. */
     for (unsigned j = 0; file->file.size && j < sizeof(files) / sizeof(files[0]); j++) {
         const struct disc_handle *other = &files[j];
-        if (other->handle && other->directory == file->directory &&
+        if (other->handle && other->hard_disk == hard_disk &&
+            other->directory == file->directory &&
             file->file.lba == other->file.lba && file->file.size == other->file.size &&
             (((access & 0x80000021u) && !(other->share & 1)) ||
-             ((other->access & 0x80000021u) && !(share & 1)))) {
+             ((other->access & 0x80000021u) && !(share & 1)) ||
+             ((access & 0x40000006u) && !(other->share & 2)) ||
+             ((other->access & 0x40000006u) && !(share & 2)))) {
             return finish_io(io, STATUS_SHARING_VIOLATION, 0);
         }
     }
@@ -279,7 +368,10 @@ static uint32_t read_file_locked(uint32_t handle, uint32_t event, void *apc,
     if (size > left) {
         size = left;
     }
-    if (xdvdfs_read(&files[i].file, pos, out, size) != XBE_READ_OK) {
+    bool read_ok = files[i].hard_disk ?
+                   fatx_read(&files[i].hdd_file, pos, out, size) == FATX_OK :
+                   xdvdfs_read(&files[i].file, pos, out, size) == XBE_READ_OK;
+    if (!read_ok) {
         return finish_io(io, STATUS_IO_DEVICE_ERROR, 0);
     }
     files[i].position = pos + size;
@@ -416,14 +508,144 @@ static uint32_t STDCALL close_file(uint32_t handle)
     return result;
 }
 
-static uint32_t STDCALL read_file(uint32_t handle, uint32_t event, void *apc,
+/* Disc/HDD transfers complete in the caller. Optional notifications
+ * still follow the event/APC ABI and APCs run only at an alertable wait. */
+static uint32_t begin_completion(uint32_t event, xbox_apc_fn apc,
+                                 void *context, struct io_status *io)
+{
+    if (!io) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    if (event && !xbox_sync_event_valid(event)) {
+        return STATUS_INVALID_HANDLE;
+    }
+    if (apc) {
+        uint32_t flags = cpu_irq_save();
+        bool queued = xbox_apc_enqueue(sched_current_id(), apc, context, io, NULL);
+        cpu_irq_restore(flags);
+        if (!queued) {
+            return STATUS_INSUFFICIENT_RESOURCES;
+        }
+    }
+    return 0;
+}
+
+static uint32_t STDCALL read_file(uint32_t handle, uint32_t event, xbox_apc_fn apc,
     void *context, struct io_status *io, void *out, uint32_t size,
     const int64_t *offset)
 {
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
-    uint32_t result = read_file_locked(handle, event, apc, context, io, out, size, offset);
+    uint32_t result = get_file(handle) ? begin_completion(event, apc, context, io) :
+                                       STATUS_INVALID_HANDLE;
+    if (result) {
+        finish_io(io, result, 0);
+    } else {
+        result = read_file_locked(handle, 0, NULL, NULL, io, out, size, offset);
+        if (event) {
+            xbox_sync_signal_handle(event);
+        }
+    }
     kapi_mutex_unlock(&disc_handles_lock);
     return result;
+}
+
+static uint32_t write_locked(struct disc_handle *file, struct io_status *io,
+                             const void *data, uint32_t size, const int64_t *offset)
+{
+    if (file->directory) {
+        return finish_io(io, STATUS_FILE_IS_A_DIRECTORY, 0);
+    }
+    if (!file->hard_disk) {
+        return finish_io(io, STATUS_MEDIA_WRITE_PROTECTED, 0);
+    }
+    if (!(file->access & 0x40000002u)) {
+        return finish_io(io, STATUS_ACCESS_DENIED, 0);
+    }
+    if ((!data && size) || (offset && *offset < -2)) {
+        return finish_io(io, STATUS_INVALID_PARAMETER, 0);
+    }
+    uint64_t pos = file->position;
+    if (offset && *offset != -2) {
+        pos = *offset == -1 ? file->file.size : (uint64_t)*offset;
+    }
+    if (!size) {
+        return finish_io(io, 0, 0);
+    }
+    if (pos > file->file.size || size > file->file.size - pos) {
+        return finish_io(io, STATUS_DISK_FULL, 0);
+    }
+    uint32_t written;
+    int result = fatx_overwrite(&file->hdd_file, pos, data, size,
+                                write_hdd_sector, &written);
+    file->position = pos + written;
+    if (result == FATX_OK && (file->options & 2) && ata_flush() != ATA_OK) {
+        result = FATX_IO;
+    }
+    return finish_io(io, result == FATX_OK ? 0 : STATUS_IO_DEVICE_ERROR, written);
+}
+
+static uint32_t STDCALL write_file(uint32_t handle, uint32_t event, xbox_apc_fn apc,
+    void *context, struct io_status *io, const void *data, uint32_t size,
+    const int64_t *offset)
+{
+    kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
+    struct disc_handle *file = get_file(handle);
+    uint32_t result = file ? begin_completion(event, apc, context, io) :
+                             STATUS_INVALID_HANDLE;
+    if (result) {
+        finish_io(io, result, 0);
+    } else {
+        result = write_locked(file, io, data, size, offset);
+        if (event) {
+            xbox_sync_signal_handle(event);
+        }
+    }
+    kapi_mutex_unlock(&disc_handles_lock);
+    return result;
+}
+
+static uint32_t STDCALL flush_file(uint32_t handle, struct io_status *io)
+{
+    kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
+    const struct disc_handle *file = get_file(handle);
+    uint32_t status = !io ? STATUS_INVALID_PARAMETER : !file ? STATUS_INVALID_HANDLE :
+                      file->hard_disk && ata_flush() != ATA_OK ? STATUS_IO_DEVICE_ERROR : 0;
+    kapi_mutex_unlock(&disc_handles_lock);
+    return finish_io(io, status, 0);
+}
+
+static uint32_t STDCALL dismount_volume(const struct ansi_string *name)
+{
+    if (!valid_name(name) || !name->length) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    bool hdd = hard_disk_prefix(name) == name->length;
+    bool dvd = device_prefix(name, "\\device\\cdrom0") == name->length;
+    kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
+    dvd = dvd || (drive_link && drive_prefix(name) == name->length);
+    uint32_t status = STATUS_OBJECT_NAME_NOT_FOUND;
+    if (hdd ? hdd_mounted : dvd && dvd_mounted) {
+        status = 0;
+        for (unsigned i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
+            if (files[i].handle && files[i].hard_disk == hdd) {
+                status = STATUS_DEVICE_BUSY;
+                break;
+            }
+        }
+        if (!status) {
+            if (hdd) {
+                if (ata_flush() == ATA_OK) {
+                    hdd_mounted = false;
+                } else {
+                    status = STATUS_IO_DEVICE_ERROR;
+                }
+            } else {
+                dvd_mounted = false;
+            }
+        }
+    }
+    kapi_mutex_unlock(&disc_handles_lock);
+    return status;
 }
 
 static uint32_t STDCALL query_directory(uint32_t handle, uint32_t event, void *apc,
@@ -447,12 +669,16 @@ static uint32_t STDCALL create_file(uint32_t *handle, uint32_t access,
     if (disposition > 5 || (allocation && *allocation < 0)) {
         return finish_io(io, STATUS_INVALID_PARAMETER, 0);
     }
+    bool writable_volume = object && !object->root && valid_name(object->name) &&
+                           hard_disk_prefix(object->name) != 0;
+    uint32_t create_error = writable_volume ? STATUS_NOT_SUPPORTED :
+                                              STATUS_MEDIA_WRITE_PROTECTED;
     if ((disposition != 1 && disposition != 3) || (options & 0x1000u)) {
-        return finish_io(io, STATUS_MEDIA_WRITE_PROTECTED, 0);
+        return finish_io(io, create_error, 0);
     }
     uint32_t status = open_file(handle, access, object, io, share, options);
     return status == STATUS_OBJECT_NAME_NOT_FOUND && disposition == 3 ?
-           finish_io(io, STATUS_MEDIA_WRITE_PROTECTED, 0) : status;
+           finish_io(io, create_error, 0) : status;
 }
 
 struct file_standard {
@@ -495,7 +721,7 @@ static uint32_t STDCALL query_information(uint32_t handle, struct io_status *io,
     } else {
         switch (kind) {
         case 4: { /* FileBasicInformation */
-            struct file_basic basic = {.attributes = file->directory ? 0x11 : 0x21};
+            struct file_basic basic = {.attributes = file->directory ? 0x11 : file->hard_disk ? 0x20 : 0x21};
             status = copy_information(io, out, room, &basic, sizeof(basic));
             break;
         }
@@ -542,7 +768,7 @@ static uint32_t STDCALL set_information(uint32_t handle, struct io_status *io,
     if (!file) {
         status = STATUS_INVALID_HANDLE;
     } else if (kind == 10 || kind == 13 || kind == 19 || kind == 20 || kind == 4) {
-        status = STATUS_MEDIA_WRITE_PROTECTED;
+        status = file->hard_disk ? STATUS_NOT_SUPPORTED : STATUS_MEDIA_WRITE_PROTECTED;
     } else if (kind != 14) {
         status = STATUS_INVALID_INFO_CLASS;
     } else if (file->directory) {
@@ -562,8 +788,11 @@ static uint32_t STDCALL query_volume(uint32_t handle, struct io_status *io,
 {
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
     uint32_t status;
-    if (!get_file(handle)) {
+    const struct disc_handle *file = get_file(handle);
+    if (!file) {
         status = finish_io(io, STATUS_INVALID_HANDLE, 0);
+    } else if (file->hard_disk) {
+        status = finish_io(io, STATUS_NOT_SUPPORTED, 0);
     } else {
         switch (kind) {
         case 1: { /* FileFsVolumeInformation, with an empty label. */
@@ -707,8 +936,10 @@ uint32_t xbox_disc_export(uint32_t ordinal)
     switch (ordinal) {
     case 67: return (uintptr_t)create_link;
     case 69: return (uintptr_t)delete_link;
+    case 91: return (uintptr_t)dismount_volume;
     case 187: return (uintptr_t)close_file;
     case 190: return (uintptr_t)create_file;
+    case 198: return (uintptr_t)flush_file;
     case 202: return (uintptr_t)open_file;
     case 203: return (uintptr_t)open_link;
     case 207: return (uintptr_t)query_directory;
@@ -717,6 +948,7 @@ uint32_t xbox_disc_export(uint32_t ordinal)
     case 218: return (uintptr_t)query_volume;
     case 219: return (uintptr_t)read_file;
     case 226: return (uintptr_t)set_information;
+    case 236: return (uintptr_t)write_file;
     default: return 0;
     }
 }

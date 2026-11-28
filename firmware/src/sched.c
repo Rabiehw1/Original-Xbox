@@ -88,7 +88,7 @@ static void reap_exited(void)
     }
 }
 
-int sched_create(void (*entry)(void *), void *arg)
+int sched_create_slot(void (*entry)(void *), void *arg)
 {
     if (!entry) {
         return -1;
@@ -128,7 +128,23 @@ int sched_create(void (*entry)(void *), void *arg)
     task->fp_saved = false;
     task->state = TASK_READY;
     cpu_irq_restore(flags);
-    return 0;
+    return slot;
+}
+
+int sched_create(void (*entry)(void *), void *arg)
+{
+    return sched_create_slot(entry, arg) < 0 ? -1 : 0;
+}
+
+void sched_interrupt_wait(unsigned slot)
+{
+    struct task *task = &tasks[slot];
+    if (task->state == TASK_BLOCKED) {
+        task->wait_object = 0;
+        task->wake_result = SCHED_INTERRUPTED;
+        task->state = TASK_READY;
+        resched_pending = true;
+    }
 }
 
 void sched_yield(void)

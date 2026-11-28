@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Xbox thread export signatures from XboxDev/nxdk's xboxkrnl.h. */
 #include "xbox-thread.h"
+#include "xbox-apc.h"
 #include "xbox-sync.h"
 #include "xbe-tls.h"
 #include "cpu.h"
@@ -26,7 +27,7 @@ extern _Noreturn void xbe_return_to_kernel(void *saved_stack, uint32_t status);
 
 static struct worker {
     uint32_t handle, pages, task;
-    bool running;
+    bool running, accepting_apc;
     uint8_t *stack;
     void *kernel_stack;
     struct xbe_tls tls;
@@ -67,15 +68,18 @@ static uint32_t worker_entry(struct worker *worker)
 static void run_worker(void *argument)
 {
     struct worker *worker = argument;
-    worker->task = sched_current_id();
     xbe_call_on_stack((uintptr_t)worker_entry,
                       worker->stack + worker->pages * MM_PAGE_SIZE,
                       worker->tls.selector, &worker->kernel_stack, worker);
+    uint32_t flags = cpu_irq_save();
+    worker->accepting_apc = false;
+    xbox_apc_clear(sched_current_id());
+    cpu_irq_restore(flags);
     xbox_sync_thread_exit();
     xbe_tls_release(&worker->tls);
     mm_free_pages(worker->stack, worker->pages);
 
-    uint32_t flags = cpu_irq_save();
+    flags = cpu_irq_save();
     worker->running = false;
     sched_wake(worker, UINT32_MAX);
     cpu_irq_restore(flags);
@@ -115,9 +119,16 @@ static uint32_t STDCALL create_thread(uint32_t *handle, uint32_t extension,
                 .stack = stack, .pages = pages, .start = start, .system = system,
                 .argument = arg, .running = true,
             };
+            int task = -1;
             if (xbe_tls_prepare(&worker->tls, image_base, image_size, tls_directory,
                                 stack, stack + pages * MM_PAGE_SIZE, slot + 1,
-                                tls_size) == XBE_OK && sched_create(run_worker, worker) == 0) {
+                                tls_size) == XBE_OK) {
+                task = sched_create_slot(run_worker, worker);
+            }
+            if (task > 0) {
+                worker->task = task;
+                worker->accepting_apc = true;
+                xbox_apc_clear(task);
                 worker->handle = THREAD_HANDLE | ((++generation & 0xfffffu) << 4) | slot;
                 *handle = worker->handle;
                 if (id) {
@@ -168,16 +179,31 @@ bool xbox_thread_close(uint32_t handle, uint32_t *status)
     return true;
 }
 
+unsigned xbox_thread_apc_target(uint32_t handle)
+{
+    if (handle == 0xfffffffeu && active) {
+        return sched_current_id();
+    }
+    if ((handle & 0xff000008u) != THREAD_HANDLE) {
+        return 0;
+    }
+    struct worker *worker = &workers[handle & 7];
+    return worker->handle == handle && worker->accepting_apc ? worker->task : 0;
+}
+
 static uint32_t STDCALL wait_thread(uint32_t handle, int8_t mode,
                                     uint8_t alertable, const int64_t *time)
 {
-    if (mode < 0 || mode > 1 || alertable || (time && (*time > 0 || *time < -(int64_t)UINT32_MAX))) {
+    if (mode < 0 || mode > 1 || (time && (*time > 0 || *time < -(int64_t)UINT32_MAX))) {
         return STATUS_NOT_SUPPORTED;
     }
     uint32_t units = time ? (uint32_t)-*time : 0;
     uint32_t ms = time ? units / 10000 + (units % 10000 != 0) : SCHED_FOREVER;
     uint32_t status;
-    if (xbox_sync_wait(handle, ms, &status)) {
+    if (xbox_sync_wait(handle, ms, alertable, &status)) {
+        if (status == XBOX_STATUS_USER_APC) {
+            xbox_apc_deliver();
+        }
         return status;
     }
     if ((handle & 0xff000008u) != THREAD_HANDLE) {
@@ -189,12 +215,18 @@ static uint32_t STDCALL wait_thread(uint32_t handle, int8_t mode,
     uint32_t result = STATUS_INVALID_HANDLE;
     if (worker->handle == handle) {
         result = 0;
-        if (worker->running &&
-            (!ms || sched_block(worker, ms) == SCHED_TIMED_OUT)) {
-            result = STATUS_TIMEOUT;
+        if (alertable && xbox_apc_pending()) {
+            result = XBOX_STATUS_USER_APC;
+        } else if (worker->running) {
+            int wait = xbox_apc_block(worker, ms, alertable);
+            result = wait == SCHED_INTERRUPTED ? XBOX_STATUS_USER_APC :
+                     wait == SCHED_TIMED_OUT ? STATUS_TIMEOUT : 0;
         }
     }
     cpu_irq_restore(flags);
+    if (result == XBOX_STATUS_USER_APC) {
+        xbox_apc_deliver();
+    }
     return result;
 }
 
@@ -206,6 +238,7 @@ static uint32_t STDCALL wait_thread_default(uint32_t handle, uint8_t alertable,
 
 void xbox_threads_finish(void)
 {
+    xbox_apc_clear(sched_current_id());
     xbox_sync_thread_exit();
     uint32_t flags = cpu_irq_save();
     closing = true;

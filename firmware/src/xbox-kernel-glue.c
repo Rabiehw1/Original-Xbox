@@ -4,6 +4,9 @@
 #include <stdint.h>
 
 #include "xbox-kernel.h"
+#include "xbox-apc.h"
+
+uint32_t xbox_runtime_export(uint32_t ordinal);
 
 static uint16_t title_fs;
 static uint32_t title_base, title_end;
@@ -45,7 +48,7 @@ uint32_t xbox_kernel_export(uint32_t ordinal)
 {
     uint32_t (*const tables[])(uint32_t) = {
         xbox_seh_export, xbox_section_export, xbox_ke_export,
-        xbox_io_export, xbox_gpu_export,
+        xbox_io_export, xbox_gpu_export, xbox_runtime_export, xbox_apc_export,
     };
     for (unsigned i = 0; i < sizeof(tables) / sizeof(tables[0]); i++) {
         uint32_t address = tables[i](ordinal);

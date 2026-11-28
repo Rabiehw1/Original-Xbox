@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Xbox dispatcher and critical section ABI from nxdk xboxkrnl.h/xboxdef.h. */
 #include "xbox-sync.h"
+#include "xbox-apc.h"
+#include "timer.h"
 #include "cpu.h"
 #include "kapi.h"
 #include "sched.h"
@@ -23,6 +25,37 @@ struct object_attributes {
     uint32_t flags;
 };
 
+/* Public KEVENT is a dispatcher header. Keep its wait state in the
+ * caller's object and let the existing scheduler hold the waiter list. */
+struct dispatcher_event {
+    uint8_t type, absolute, size, inserted;
+    int32_t signal;
+    uintptr_t wait_next, wait_prev;
+};
+
+_Static_assert(sizeof(struct dispatcher_event) == 16, "Xbox KEVENT ABI");
+
+static bool is_event(const struct dispatcher_event *event)
+{
+    return event && event->type <= 1 && event->size == sizeof(*event) / 4;
+}
+
+static void STDCALL initialize_event(struct dispatcher_event *event,
+                                      uint32_t type, uint8_t initial)
+{
+    *event = (struct dispatcher_event){
+        .type = type, .size = sizeof(*event) / 4, .signal = initial != 0,
+        .wait_next = (uintptr_t)&event->wait_next,
+        .wait_prev = (uintptr_t)&event->wait_next,
+    };
+}
+
+/* Xbox OBJECT_TYPE layout from nxdk. Accessors identify this type by address. */
+static const struct {
+    uintptr_t procedures[6];
+    uint32_t tag;
+} event_type = {.tag = 0x746e7645}; /* Evnt */
+
 enum sync_type { SYNC_EVENT, SYNC_MUTANT };
 
 static struct sync_object {
@@ -30,7 +63,7 @@ static struct sync_object {
     enum sync_type type;
     bool abandoned;
     union {
-        struct kapi_event event;
+        struct dispatcher_event event;
         struct kapi_mutex mutant;
     };
 } objects[32];
@@ -64,8 +97,7 @@ static uint32_t create_object(uint32_t *handle, const struct object_attributes *
             .type = type,
         };
         if (type == SYNC_EVENT) {
-            kapi_event_init(&object->event, automatic);
-            object->event.signaled = initial;
+            initialize_event(&object->event, automatic, initial);
         } else if (initial) {
             kapi_mutex_lock(&object->mutant, 0);
         }
@@ -98,11 +130,11 @@ static uint32_t STDCALL set_event(uint32_t handle, int32_t *previous)
     struct sync_object *object = find_object(handle);
     if (object && object->type == SYNC_EVENT) {
         if (previous) {
-            *previous = object->event.signaled;
+            *previous = object->event.signal;
         }
         unsigned woken = sched_wake(&object->event,
-                                    object->event.auto_reset ? 1 : UINT32_MAX);
-        object->event.signaled = !object->event.auto_reset || !woken;
+                                    object->event.type ? 1 : UINT32_MAX);
+        object->event.signal = !object->event.type || !woken;
         result = 0;
     }
     cpu_irq_restore(flags);
@@ -114,7 +146,7 @@ static uint32_t STDCALL clear_event(uint32_t handle)
     uint32_t flags = cpu_irq_save(), result = STATUS_INVALID_HANDLE;
     struct sync_object *object = find_object(handle);
     if (object && object->type == SYNC_EVENT) {
-        kapi_event_reset(&object->event);
+        object->event.signal = 0;
         result = 0;
     }
     cpu_irq_restore(flags);
@@ -155,7 +187,63 @@ bool xbox_sync_close(uint32_t handle, uint32_t *status)
     return true;
 }
 
-bool xbox_sync_wait(uint32_t handle, uint32_t timeout, uint32_t *status)
+bool xbox_sync_event_valid(uint32_t handle)
+{
+    uint32_t flags = cpu_irq_save();
+    struct sync_object *object = find_object(handle);
+    bool valid = object && object->type == SYNC_EVENT;
+    cpu_irq_restore(flags);
+    return valid;
+}
+
+uint32_t xbox_sync_signal_handle(uint32_t handle)
+{
+    return set_event(handle, NULL);
+}
+
+static uint32_t wait_event_locked(struct dispatcher_event *event, uint32_t timeout,
+                                  bool alertable)
+{
+    if (alertable && xbox_apc_pending()) {
+        return XBOX_STATUS_USER_APC;
+    }
+    if (event->signal) {
+        if (event->type) {
+            event->signal = 0;
+        }
+        return 0;
+    }
+    int result = xbox_apc_block(event, timeout, alertable);
+    return result == SCHED_INTERRUPTED ? XBOX_STATUS_USER_APC :
+           result == SCHED_TIMED_OUT ? STATUS_TIMEOUT : 0;
+}
+
+static uint32_t wait_mutant_locked(struct sync_object *object, uint32_t timeout,
+                                   bool alertable)
+{
+    uint32_t start = timer_ticks();
+    for (;;) {
+        if (alertable && xbox_apc_pending()) {
+            return XBOX_STATUS_USER_APC;
+        }
+        if (kapi_mutex_lock(&object->mutant, 0)) {
+            uint32_t result = object->abandoned ? STATUS_ABANDONED : 0;
+            object->abandoned = false;
+            return result;
+        }
+        uint32_t elapsed = timer_ticks() - start;
+        if (timeout != SCHED_FOREVER && elapsed >= timeout) {
+            return STATUS_TIMEOUT;
+        }
+        uint32_t remaining = timeout == SCHED_FOREVER ? timeout : timeout - elapsed;
+        int result = xbox_apc_block(&object->mutant, remaining, alertable);
+        if (result == SCHED_INTERRUPTED) {
+            return XBOX_STATUS_USER_APC;
+        }
+    }
+}
+
+bool xbox_sync_wait(uint32_t handle, uint32_t timeout, bool alertable, uint32_t *status)
 {
     if ((handle & 0xff000000u) != SYNC_HANDLE) {
         return false;
@@ -165,52 +253,47 @@ bool xbox_sync_wait(uint32_t handle, uint32_t timeout, uint32_t *status)
     *status = STATUS_INVALID_HANDLE;
     if (object) {
         object->references++;
-        if (object->type == SYNC_EVENT) {
-            struct kapi_event *event = &object->event;
-            if (event->signaled) {
-                if (event->auto_reset) {
-                    event->signaled = 0;
-                }
-                *status = 0;
-            } else {
-                *status = timeout && sched_block(event, timeout) == SCHED_WOKEN ?
-                          0 : STATUS_TIMEOUT;
-            }
-        } else if (!kapi_mutex_lock(&object->mutant, timeout)) {
-            *status = STATUS_TIMEOUT;
-        } else {
-            *status = object->abandoned ? STATUS_ABANDONED : 0;
-            object->abandoned = false;
-        }
+        *status = object->type == SYNC_EVENT ?
+                  wait_event_locked(&object->event, timeout, alertable) :
+                  wait_mutant_locked(object, timeout, alertable);
         object->references--;
     }
     cpu_irq_restore(flags);
     return true;
 }
 
-/* Public KEVENT is a dispatcher header. Keep its wait state in the
- * caller's object and let the existing scheduler hold the waiter list. */
-struct dispatcher_event {
-    uint8_t type, absolute, size, inserted;
-    int32_t signal;
-    uintptr_t wait_next, wait_prev;
-};
-
-_Static_assert(sizeof(struct dispatcher_event) == 16, "Xbox KEVENT ABI");
-
-static bool is_event(const struct dispatcher_event *event)
+static uint32_t STDCALL reference_by_handle(uint32_t handle, const void *type, void **out)
 {
-    return event && event->type <= 1 && event->size == sizeof(*event) / 4;
+    if (!out) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    *out = NULL;
+    uint32_t flags = cpu_irq_save();
+    struct sync_object *object = find_object(handle);
+    uint32_t status = STATUS_INVALID_HANDLE;
+    if (object) {
+        status = 0xc0000024u; /* STATUS_OBJECT_TYPE_MISMATCH */
+        if (object->type == SYNC_EVENT && (!type || type == &event_type)) {
+            object->references++;
+            *out = &object->event;
+            status = 0;
+        }
+    }
+    cpu_irq_restore(flags);
+    return status;
 }
 
-static void STDCALL initialize_event(struct dispatcher_event *event,
-                                      uint32_t type, uint8_t initial)
+static void __attribute__((fastcall)) dereference(void *address)
 {
-    *event = (struct dispatcher_event){
-        .type = type, .size = sizeof(*event) / 4, .signal = initial != 0,
-        .wait_next = (uintptr_t)&event->wait_next,
-        .wait_prev = (uintptr_t)&event->wait_next,
-    };
+    uint32_t flags = cpu_irq_save();
+    for (unsigned i = 0; i < sizeof(objects) / sizeof(objects[0]); i++) {
+        if (&objects[i].event == address && objects[i].type == SYNC_EVENT &&
+            objects[i].references) {
+            objects[i].references--;
+            break;
+        }
+    }
+    cpu_irq_restore(flags);
 }
 
 static int32_t STDCALL signal_event(struct dispatcher_event *event,
@@ -255,22 +338,17 @@ static uint32_t STDCALL wait_dispatcher_event(struct dispatcher_event *event,
         cpu_irq_restore(flags);
         return xbox_ke_wait(event, time);
     }
-    if (is_event(event) && task && mode >= 0 && mode <= 1 && !alertable &&
+    if (is_event(event) && task && mode >= 0 && mode <= 1 &&
         (!time || (*time <= 0 && *time >= -(int64_t)UINT32_MAX))) {
-        if (event->signal) {
-            if (event->type) {
-                event->signal = 0;
-            }
-            result = 0;
-        } else {
-            uint32_t units = time ? (uint32_t)-*time : 0;
-            uint32_t ms = time ? units / 10000 + (units % 10000 != 0) :
-                                 SCHED_FOREVER;
-            result = ms && sched_block(event, ms) == SCHED_WOKEN ?
-                     0 : STATUS_TIMEOUT;
-        }
+        uint32_t units = time ? (uint32_t)-*time : 0;
+        uint32_t ms = time ? units / 10000 + (units % 10000 != 0) :
+                             SCHED_FOREVER;
+        result = wait_event_locked(event, ms, alertable);
     }
     cpu_irq_restore(flags);
+    if (result == XBOX_STATUS_USER_APC) {
+        xbox_apc_deliver();
+    }
     return result;
 }
 
@@ -299,6 +377,7 @@ void xbox_sync_finish(void)
 {
     for (unsigned i = 0; i < sizeof(objects) / sizeof(objects[0]); i++) {
         objects[i].handle = 0;
+        objects[i].references = 0;
     }
 }
 
@@ -364,6 +443,7 @@ static void STDCALL leave_critical(struct critical_section *section)
 uint32_t xbox_sync_export(uint32_t ordinal)
 {
     switch (ordinal) {
+    case 16: return (uintptr_t)&event_type;
     case 108: return (uintptr_t)initialize_event;
     case 145: return (uintptr_t)signal_event;
     case 159: return (uintptr_t)wait_dispatcher_event;
@@ -372,6 +452,8 @@ uint32_t xbox_sync_export(uint32_t ordinal)
     case 192: return (uintptr_t)create_mutant;
     case 221: return (uintptr_t)release_mutant;
     case 225: return (uintptr_t)set_event;
+    case 246: return (uintptr_t)reference_by_handle;
+    case 250: return (uintptr_t)dereference;
     case 277: return (uintptr_t)enter_critical;
     case 291: return (uintptr_t)initialize_critical;
     case 294: return (uintptr_t)leave_critical;

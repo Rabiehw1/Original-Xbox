@@ -5,6 +5,8 @@
 #include <stdint.h>
 
 #define FATX_SECTOR_SIZE 512u
+#define FATX_XBOX_C_START (0x8CA80000u / FATX_SECTOR_SIZE)
+#define FATX_XBOX_C_SECTORS (0x1F400000u / FATX_SECTOR_SIZE)
 
 enum fatx_status {
     FATX_OK = 0,
@@ -16,6 +18,8 @@ enum fatx_status {
 
 /* Read one 512-byte partition-relative sector. Return 0 on success. */
 typedef int (*fatx_read_sector_fn)(void *context, uint32_t lba, void *buffer);
+
+typedef int (*fatx_write_sector_fn)(void *context, uint32_t lba, const void *data);
 
 struct fatx_volume {
     fatx_read_sector_fn read_sector;
@@ -48,5 +52,10 @@ int fatx_open(const struct fatx_volume *volume, const char *path,
  * filesystem error, the caller must discard any bytes already copied. */
 int fatx_read(const struct fatx_file *file, uint32_t offset, void *buffer,
               uint32_t size);
+
+/* Overwrite bytes in an existing extent without changing its FAT or size.
+ * The caller must serialize filesystem writes. */
+int fatx_overwrite(const struct fatx_file *file, uint32_t offset, const void *data,
+                   uint32_t size, fatx_write_sector_fn writer, uint32_t *written);
 
 #endif

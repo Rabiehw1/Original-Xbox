@@ -274,11 +274,12 @@ int fatx_open(const struct fatx_volume *volume, const char *path,
     }
 }
 
-int fatx_read(const struct fatx_file *file, uint32_t offset, void *buffer,
-              uint32_t size)
+static int transfer(const struct fatx_file *file, uint32_t offset, void *output,
+                    const void *input, uint32_t size, fatx_write_sector_fn writer,
+                    uint32_t *written)
 {
     if (!file || !file->volume || !file->volume->read_sector ||
-        (!buffer && size != 0) || offset > file->size ||
+        offset > file->size ||
         size > file->size - offset) {
         return FATX_INVALID;
     }
@@ -304,7 +305,8 @@ int fatx_read(const struct fatx_file *file, uint32_t offset, void *buffer,
         }
     }
 
-    uint8_t *output = buffer;
+    uint8_t *destination = output;
+    const uint8_t *source = input;
     while (size != 0) {
         uint32_t lba = cluster_sector(volume, chain.cluster) +
                        offset / FATX_SECTOR_SIZE;
@@ -313,14 +315,28 @@ int fatx_read(const struct fatx_file *file, uint32_t offset, void *buffer,
         if (bytes > size) {
             bytes = size;
         }
-        int status = read_sector(volume, lba, sector);
-        if (status != FATX_OK) {
-            return status;
+        int status = FATX_OK;
+        if (destination || writer) {
+            status = read_sector(volume, lba, sector);
+            if (status != FATX_OK) {
+                return status;
+            }
         }
-        for (uint32_t i = 0; i < bytes; i++) {
-            output[i] = sector[start + i];
+        if (writer) {
+            for (uint32_t i = 0; i < bytes; i++) {
+                sector[start + i] = source[i];
+            }
+            if (writer(volume->context, lba, sector) != 0) {
+                return FATX_IO;
+            }
+            source += bytes;
+            *written += bytes;
+        } else if (destination) {
+            for (uint32_t i = 0; i < bytes; i++) {
+                destination[i] = sector[start + i];
+            }
+            destination += bytes;
         }
-        output += bytes;
         size -= bytes;
         offset += bytes;
         if (size != 0 && offset == cluster_bytes) {
@@ -339,4 +355,24 @@ int fatx_read(const struct fatx_file *file, uint32_t offset, void *buffer,
         return FATX_OK;
     }
     return status == FATX_OK ? FATX_CORRUPT : status;
+}
+
+
+int fatx_read(const struct fatx_file *file, uint32_t offset, void *buffer, uint32_t size)
+{
+    return !buffer && size ? FATX_INVALID :
+           transfer(file, offset, buffer, 0, size, 0, 0);
+}
+
+int fatx_overwrite(const struct fatx_file *file, uint32_t offset, const void *data,
+                   uint32_t size, fatx_write_sector_fn writer, uint32_t *written)
+{
+    if (!writer || !written || (!data && size)) {
+        return FATX_INVALID;
+    }
+    *written = 0;
+    /* Check the chain before changing any sector. */
+    int status = transfer(file, offset, 0, 0, size, 0, 0);
+    return status == FATX_OK ?
+           transfer(file, offset, 0, data, size, writer, written) : status;
 }

@@ -28,6 +28,9 @@ uint32_t ata_sector_count(void);
  * request may leave the buffer partially filled. Call from task context. */
 enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer);
 
+enum ata_result ata_write_sector(uint32_t lba, const void *buffer);
+enum ata_result ata_flush(void);
+
 /* Probe the primary-slave optical drive and read 2048-byte blocks. */
 enum ata_result atapi_capacity(uint32_t *blocks);
 enum ata_result atapi_read_block(uint32_t lba, void *buffer);

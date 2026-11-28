@@ -71,7 +71,7 @@ When a disc title is running, the kernel supports synchronous,
 read-only `NtOpenFile`, `NtReadFile`, `NtQueryDirectoryFile`, and
 `NtClose` on `D:\` and the CD-ROM device path. Directory queries
 return one ANSI-name entry per call, with wildcard filtering and
-restart. HDD and asynchronous I/O are outside this implementation.
+restart. Directory enumeration covers DVD paths.
 
 The title kernel also supports immediate creation of worker threads
 using `PsCreateSystemThreadEx`, independent static TLS, thread-handle
@@ -82,7 +82,7 @@ waits and thread extension data are outside this implementation.
 Title synchronization supports unnamed manual/auto-reset event and
 recursive mutant handles, in-place Xbox critical sections, and direct
 `KEVENT` initialization, signalling, and single-object waiting.
-Nonalertable waits support relative timeouts. Naming, APCs, waits on
+Nonalertable waits support relative timeouts. Naming, waits on
 multiple objects and scheduler priority boosts are outside this implementation.
 
 Title memory supports page-granular reserve, commit, decommit, release,
@@ -97,4 +97,22 @@ directory-relative paths, file and volume information queries, and
 64-bit seek through `FilePositionInformation`. Disc startup assigns
 `D:` to `\Device\CdRom0`; the symbolic-link exports allow the title
 to query, remove, and recreate that link. Timestamps and a volume
-label are unavailable. HDD paths and disc writes remain unsupported.
+label are unavailable. The DVD remains read-only.
+
+
+The object manager can reference an event by handle. The pointer remains
+valid after closing the handle and can be used with dispatcher event
+calls until dereferenced. Thread APCs are queued to the target worker or
+the current-thread pseudo-handle. The scheduler delivers them during
+supported alertable waits or delays. File transfers run in the caller
+and may signal an event or queue a completion APC.
+
+Titles can open existing files on the HDD FATX C partition and overwrite
+bytes within their existing size. Creating, extending, or truncating
+HDD files requires a FAT and directory writer. ATA cache flushes
+persist HDD writes. Volume dismount refuses open file handles and
+flushes a mounted writable volume before it is released.
+
+The runtime exports include system time and calendar conversion,
+status conversion for firmware I/O and synchronization statuses, and
+the Xbox SHA-1 init, update and final routines.
