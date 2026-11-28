@@ -1,0 +1,244 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/*
+ * Minimal fixed-base XBE loader. Layout and build-type address encodings
+ * from https://xboxdevwiki.net/XBE; kernel ordinals from its Kernel page.
+ * The title executes in the shared supervisor address space.
+ */
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "console.h"
+#include "fatx.h"
+#include "mm.h"
+#include "xbe.h"
+
+#define XBE_MAGIC               0x48454258u
+#define XBE_MIN_HEADER          0x178u
+#define XBE_SECTION_SIZE        0x38u
+#define XBE_SECTION_EXECUTABLE  0x04u
+#define XBE_RETAIL_ENTRY        0xA8FC57ABu
+#define XBE_RETAIL_THUNK        0x5B6D40B6u
+#define XBE_MAX_SECTIONS        16u
+#define XBE_MAX_IMPORTS         366u
+#define XBE_HOME_BASE           0x01000000u
+#define XBE_MAX_IMAGE           (4u << 20)
+#define XBE_MAX_STACK_RESERVE   4096u
+#define XBE_ORDINAL_DBG_PRINT   0x80000008u
+
+struct xbe_section {
+    uint32_t flags;
+    uint32_t address;
+    uint32_t size;
+    uint32_t file_offset;
+    uint32_t file_size;
+};
+
+void *memset(void *dst, int c, size_t n);
+
+static uint8_t *reserved_image;
+
+int xbe_reserve(void)
+{
+    if (!reserved_image) {
+        reserved_image = mm_alloc_pages_at(XBE_HOME_BASE,
+                                           XBE_MAX_IMAGE / MM_PAGE_SIZE);
+    }
+    return reserved_image ? 0 : -1;
+}
+
+static enum xbe_result read_error(int fatx_status)
+{
+    return fatx_status == FATX_CORRUPT ? XBE_CORRUPT : XBE_IO;
+}
+
+static uint32_t le32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 |
+           (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+static bool fits(uint32_t offset, uint32_t size, uint32_t extent)
+{
+    return offset <= extent && size <= extent - offset;
+}
+
+static bool overlaps(uint32_t start, uint32_t size, uint32_t other,
+                     uint32_t other_size)
+{
+    return size && other_size && start < other + other_size &&
+           other < start + size;
+}
+
+static uint32_t __attribute__((cdecl)) dbg_print(const char *format, ...)
+{
+    va_list args;
+    va_start(args, format);
+    kvprintf(format, args);
+    va_end(args);
+    return 0;
+}
+
+static enum xbe_result bind_imports(const struct xbe_section *section,
+                                   uint32_t table_address)
+{
+    uint32_t *table = (uint32_t *)(uintptr_t)table_address;
+    uint32_t available =
+        (section->file_size - (table_address - section->address)) /
+        sizeof(*table);
+
+    /* A zero terminator must be present in the file-backed part of the
+     * table. Accept only the ordinals this firmware implements. */
+    for (uint32_t i = 0; i < available && i <= XBE_MAX_IMPORTS; i++) {
+        if (table[i] == 0) {
+            return XBE_OK;
+        }
+        if (i == XBE_MAX_IMPORTS || table[i] != XBE_ORDINAL_DBG_PRINT) {
+            return XBE_IMPORT;
+        }
+        table[i] = (uint32_t)(uintptr_t)dbg_print;
+    }
+    return XBE_IMPORT;
+}
+
+static enum xbe_result load_sections(const struct fatx_file *file,
+                                     uint8_t *image, uint32_t headers_size,
+                                     uint32_t image_size, uint32_t table_offset,
+                                     uint32_t count, uint32_t entry,
+                                     uint32_t thunk)
+{
+    struct xbe_section sections[XBE_MAX_SECTIONS];
+    const struct xbe_section *imports = NULL;
+    bool entry_found = false;
+
+    for (uint32_t i = 0; i < count; i++) {
+        const uint8_t *header = image + table_offset + i * XBE_SECTION_SIZE;
+        struct xbe_section *section = &sections[i];
+        *section = (struct xbe_section){
+            le32(header), le32(header + 4), le32(header + 8),
+            le32(header + 12), le32(header + 16),
+        };
+        if (section->address < XBE_HOME_BASE ||
+            section->address - XBE_HOME_BASE < headers_size ||
+            !section->size || section->file_size > section->size ||
+            !fits(section->address - XBE_HOME_BASE, section->size, image_size) ||
+            !fits(section->file_offset, section->file_size, file->size) ||
+            (section->file_size && section->file_offset < headers_size)) {
+            return XBE_FORMAT;
+        }
+
+        for (uint32_t j = 0; j < i; j++) {
+            const struct xbe_section *other = &sections[j];
+            if (overlaps(section->address, section->size,
+                         other->address, other->size)) {
+                return XBE_FORMAT;
+            }
+        }
+
+        if (section->flags & XBE_SECTION_EXECUTABLE) {
+            if (entry >= section->address &&
+                entry - section->address < section->file_size) {
+                entry_found = true;
+            }
+        } else if (thunk != 0 && thunk % sizeof(uint32_t) == 0 &&
+                   thunk >= section->address &&
+                   fits(thunk - section->address, sizeof(uint32_t),
+                        section->file_size)) {
+            imports = section;
+        }
+    }
+
+    if (!entry_found) {
+        return XBE_FORMAT;
+    }
+    if (thunk && !imports) {
+        return XBE_IMPORT;
+    }
+
+    for (uint32_t i = 0; i < count; i++) {
+        const struct xbe_section *section = &sections[i];
+        if (!section->file_size) {
+            continue;
+        }
+        int status = fatx_read(file, section->file_offset,
+                               (void *)(uintptr_t)section->address,
+                               section->file_size);
+        if (status != FATX_OK) {
+            return read_error(status);
+        }
+    }
+    return imports ? bind_imports(imports, thunk) : XBE_OK;
+}
+
+enum xbe_result xbe_launch(const struct fatx_file *file, uint32_t *exit_code)
+{
+    uint8_t header[XBE_MIN_HEADER];
+
+    if (!file || !exit_code || file->size < sizeof(header)) {
+        return XBE_FORMAT;
+    }
+    int status = fatx_read(file, 0, header, sizeof(header));
+    if (status != FATX_OK) {
+        return read_error(status);
+    }
+
+    uint32_t base = le32(header + 0x104);
+    uint32_t headers_size = le32(header + 0x108);
+    uint32_t image_size = le32(header + 0x10c);
+    uint32_t fixed_header_size = le32(header + 0x110);
+    uint32_t count = le32(header + 0x11c);
+    uint32_t section_table = le32(header + 0x120);
+    if (le32(header) != XBE_MAGIC || fixed_header_size < XBE_MIN_HEADER ||
+        fixed_header_size > headers_size || headers_size > file->size ||
+        headers_size > image_size || !count || count > XBE_MAX_SECTIONS ||
+        section_table < base || section_table - base < fixed_header_size ||
+        !fits(section_table - base, count * XBE_SECTION_SIZE, headers_size)) {
+        return XBE_FORMAT;
+    }
+
+    /* The first milestone uses one trusted fixed-base layout. The
+     * scheduler provides an 8 KiB task stack, including kernel frames. */
+    if (base != XBE_HOME_BASE || image_size > XBE_MAX_IMAGE ||
+        le32(header + 0x12c) != 0 || le32(header + 0x15c) != 0 ||
+        le32(header + 0x130) > XBE_MAX_STACK_RESERVE) {
+        return XBE_UNSUPPORTED;
+    }
+
+    /* The load area is reserved at boot (xbe_reserve) so nothing else
+     * can occupy it. Clear what this image will use. */
+    if (!reserved_image) {
+        return XBE_NO_MEMORY;
+    }
+    uint8_t *image = reserved_image;
+    memset(image, 0, image_size);
+
+    uint32_t entry = le32(header + 0x128) ^ XBE_RETAIL_ENTRY;
+    uint32_t encoded_thunk = le32(header + 0x158);
+    uint32_t thunk = encoded_thunk ? encoded_thunk ^ XBE_RETAIL_THUNK : 0;
+    status = fatx_read(file, 0, image, headers_size);
+    enum xbe_result result = read_error(status);
+    if (status == FATX_OK) {
+        result = load_sections(file, image, headers_size, image_size,
+                               section_table - base, count, entry, thunk);
+        if (result == XBE_OK) {
+            uint32_t (*entry_point)(void) = (uint32_t (*)(void))(uintptr_t)entry;
+            *exit_code = entry_point();
+        }
+    }
+
+    return result;
+}
+
+const char *xbe_result_string(enum xbe_result result)
+{
+    switch (result) {
+    case XBE_OK: return "success";
+    case XBE_IO: return "file read failed";
+    case XBE_FORMAT: return "invalid image layout";
+    case XBE_UNSUPPORTED: return "unsupported image features";
+    case XBE_NO_MEMORY: return "image address unavailable";
+    case XBE_IMPORT: return "invalid or unsupported kernel import";
+    case XBE_CORRUPT: return "file system is damaged (bad cluster chain)";
+    }
+    return "unknown error";
+}

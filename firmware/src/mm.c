@@ -45,6 +45,15 @@ static void zero_pages(void *address, uint32_t count)
     }
 }
 
+static void mark_run(uint32_t first, uint32_t count)
+{
+    run_lengths[first] = count;
+    for (uint32_t i = first + 1; i < first + count; i++) {
+        run_lengths[i] = UINT16_MAX;
+    }
+    available_pages -= count;
+}
+
 static uint32_t take_run(uint32_t count)
 {
     uint32_t length = 0;
@@ -59,11 +68,7 @@ static uint32_t take_run(uint32_t count)
         }
         if (++length == count) {
             uint32_t first = i - (count - 1);
-            run_lengths[first] = count;
-            for (uint32_t j = first + 1; j <= i; j++) {
-                run_lengths[j] = UINT16_MAX;
-            }
-            available_pages -= count;
+            mark_run(first, count);
             return first;
         }
     }
@@ -164,6 +169,33 @@ void *mm_alloc_pages(uint32_t count)
     return address;
 }
 
+void *mm_alloc_pages_at(uint32_t address, uint32_t count)
+{
+    void *pages = NULL;
+    uint32_t first = address / MM_PAGE_SIZE;
+    uint32_t flags = cpu_irq_save();
+
+    if (!initialized || (address & PAGE_MASK) != 0 || !count ||
+        first < first_page || first >= end_page || count > end_page - first ||
+        count > available_pages) {
+        goto out;
+    }
+    for (uint32_t i = first; i < first + count; i++) {
+        if (run_lengths[i]) {
+            goto out;
+        }
+    }
+    mark_run(first, count);
+    pages = (void *)address;
+
+out:
+    cpu_irq_restore(flags);
+    if (pages) {
+        zero_pages(pages, count);
+    }
+    return pages;
+}
+
 int mm_free_pages(void *ptr, uint32_t count)
 {
     uint32_t address = (uint32_t)ptr;
@@ -206,6 +238,7 @@ int mm_self_test(void)
     memory[0] = 0x5A5AA5A5u;
     memory[words - 1] = 0xA5A55A5Au;
     if (memory[0] != 0x5A5AA5A5u || memory[words - 1] != 0xA5A55A5Au ||
+        mm_alloc_pages_at((uint32_t)pages, 1) != NULL ||
         mm_free_pages(pages, 1) == 0 ||
         mm_free_pages(pages + words / 2, 1) == 0 ||
         mm_free_pages(pages, 2) != 0 ||
@@ -213,7 +246,7 @@ int mm_self_test(void)
         return -1;
     }
 
-    pages = mm_alloc_pages(2);
+    pages = mm_alloc_pages_at((uint32_t)pages, 2);
     if (!pages) {
         return -1;
     }

@@ -2,6 +2,8 @@
 #ifndef FW_CONSOLE_H
 #define FW_CONSOLE_H
 
+#include <stdarg.h>
+
 void console_init(void);
 void console_putc(char c);
 void console_puts(const char *s);
@@ -12,5 +14,6 @@ void console_replay(void (*out)(char c));
 /* Minimal printf: supports %s %c %d %u %x %X and %%, with optional
  * zero-padding and width for numbers (e.g. %08x). */
 void kprintf(const char *fmt, ...);
+void kvprintf(const char *fmt, va_list ap);
 
 #endif

@@ -1,0 +1,126 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Stock Xbox system partition boundaries from xboxdevwiki.net/Hard_Drive. */
+#include "ata.h"
+#include "console.h"
+#include "fatx.h"
+#include "kapi.h"
+#include "sched.h"
+#include "storage.h"
+#include "xbe.h"
+
+#define XBOX_C_START    (0x8CA80000u / ATA_SECTOR_SIZE)
+#define XBOX_C_SECTORS  (0x1F400000u / ATA_SECTOR_SIZE)
+
+static int read_c_sector(void *context, uint32_t lba, void *buffer)
+{
+    (void)context;
+    return ata_read_sectors(XBOX_C_START + lba, 1, buffer) == ATA_OK ? 0 : -1;
+}
+
+static bool verify_fixture(const struct fatx_volume *volume)
+{
+    static const char expected[] = "Coppermine FATX fixture v1\n";
+    struct fatx_file file;
+    char proof[sizeof(expected)];
+
+    if (fatx_open(volume, "/homebrew/proof.txt", &file) != FATX_OK ||
+        file.size != sizeof(proof) - 1 ||
+        fatx_read(&file, 0, proof, sizeof(proof) - 1) != FATX_OK) {
+        return false;
+    }
+    for (unsigned i = 0; i < sizeof(proof) - 1; i++) {
+        if (proof[i] != expected[i]) {
+            return false;
+        }
+    }
+    proof[sizeof(proof) - 1] = '\0';
+    kprintf("  FATX PASS: %s", proof);
+    return true;
+}
+
+/* A second task reads the disk while the XBE loads, to check that
+ * concurrent callers queue for the ATA channel instead of failing. */
+static const struct fatx_volume *shared_volume;
+static struct kapi_semaphore reader_done;
+static volatile bool reader_ok;
+
+static void concurrent_reader(void *arg)
+{
+    (void)arg;
+    bool ok = true;
+    for (int i = 0; i < 8 && ok; i++) {
+        struct fatx_file file;
+        char buf[16];
+        ok = fatx_open(shared_volume, "/homebrew/proof.txt", &file) ==
+                 FATX_OK &&
+             fatx_read(&file, 0, buf, sizeof(buf)) == FATX_OK &&
+             buf[0] == 'C';
+    }
+    reader_ok = ok;
+    kapi_semaphore_release(&reader_done, 1);
+}
+
+static void storage_demo(void *arg)
+{
+    (void)arg;
+    enum ata_result ata = ata_init();
+    if (ata != ATA_OK) {
+        kprintf("  Storage FAIL: ATA: %s\n", ata_result_string(ata));
+        return;
+    }
+    uint32_t sectors = ata_sector_count();
+    kprintf("  ATA primary HDD: %u sectors (read-only PIO)\n", sectors);
+    if (sectors < XBOX_C_START + XBOX_C_SECTORS) {
+        kprintf("  Storage FAIL: disk does not contain the Xbox system partition\n");
+        return;
+    }
+
+    struct fatx_volume volume;
+    int status = fatx_mount(&volume, XBOX_C_SECTORS, read_c_sector, 0);
+    if (status != FATX_OK) {
+        kprintf("  Storage FAIL: FATX mount (%d)\n", status);
+        return;
+    }
+    if (!verify_fixture(&volume)) {
+        kprintf("  Storage FAIL: unexpected FATX proof file\n");
+        return;
+    }
+
+    struct fatx_file file;
+    status = fatx_open(&volume, "/homebrew/default.xbe", &file);
+    if (status != FATX_OK) {
+        kprintf("  Storage FAIL: could not open homebrew XBE (%d)\n", status);
+        return;
+    }
+
+    /* From here on this function always waits for the reader before
+     * returning, because it uses `volume` on this stack. */
+    shared_volume = &volume;
+    kapi_semaphore_init(&reader_done, 0, 1);
+    bool reader_started = sched_create(concurrent_reader, 0) == 0;
+    uint32_t exit_code;
+    enum xbe_result result = xbe_launch(&file, &exit_code);
+    if (result != XBE_OK) {
+        kprintf("  Storage FAIL: XBE: %s\n", xbe_result_string(result));
+    } else if (exit_code != 0) {
+        kprintf("  Storage FAIL: homebrew XBE returned %u\n", exit_code);
+    } else {
+        kprintf("  Storage PASS: homebrew XBE returned 0\n");
+    }
+
+    if (!reader_started || !kapi_semaphore_wait(&reader_done, 5000) ||
+        !reader_ok) {
+        kprintf("  Storage FAIL: concurrent reads from a second task\n");
+    } else {
+        kprintf("  Storage PASS: a second task read the disk concurrently\n");
+    }
+}
+
+bool storage_start(void)
+{
+    if (xbe_reserve() != 0) {
+        kprintf("  Storage FAIL: could not reserve the XBE load area\n");
+        return false;
+    }
+    return sched_create(storage_demo, 0) == 0;
+}
