@@ -6,6 +6,9 @@ void console_init(void);
 void console_putc(char c);
 void console_puts(const char *s);
 
+/* Send everything printed so far to another output (e.g. the screen). */
+void console_replay(void (*out)(char c));
+
 /* Minimal printf: supports %s %c %d %u %x %X and %%, with optional
  * zero-padding and width for numbers (e.g. %08x). */
 void kprintf(const char *fmt, ...);

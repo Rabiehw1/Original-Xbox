@@ -55,8 +55,7 @@ SECTIONS
 
     .reset 0xFFFFFFF0 :
     {
-        KEEP(*(.reset))
-        . = 16;
+        KEEP(*(.reset))     /* padded to 16 bytes in entry.asm */
     } > FLASH =0xFF
 
     __stack_top = STACK_TOP;

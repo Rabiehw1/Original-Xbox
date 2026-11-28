@@ -17,6 +17,7 @@
 #include <stdint.h>
 
 #include "console.h"
+#include "fb.h"
 #include "io.h"
 
 #define SUPERIO_PORT        0x2E
@@ -76,8 +77,28 @@ void console_init(void)
     uart_init();
 }
 
+/* Everything printed is also kept here so it can be replayed onto the
+ * screen once video is up. */
+#define LOG_SIZE 8192
+static char log_buf[LOG_SIZE];
+static uint32_t log_len;
+
+void console_replay(void (*out)(char c))
+{
+    for (uint32_t i = 0; i < log_len; i++) {
+        out(log_buf[i]);
+    }
+}
+
 void console_putc(char c)
 {
+    if (c != '\r') {
+        if (log_len < LOG_SIZE) {
+            log_buf[log_len++] = c;
+        }
+        fbcon_putc(c);
+    }
+
     if (c == '\n') {
         console_putc('\r');
     }

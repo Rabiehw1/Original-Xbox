@@ -103,6 +103,7 @@ bits 16
 global reset_vector
 reset_vector:
     jmp near entry16
+    times 16 - ($ - reset_vector) db 0xFF   ; fill to the end of the address space
 
 ; GNU ld gives an empty output section a load address equal to its RAM
 ; address, which would make objcopy emit a 4 GiB image. This word keeps
