@@ -415,6 +415,26 @@ enum ata_result atapi_read_block(uint32_t lba, void *buffer)
     return result;
 }
 
+enum ata_result atapi_read_dvd_auth(void *buffer, uint8_t sense[3])
+{
+    static const uint8_t mode_sense[12] = {0x5A, 0, 0x3E, 0, 0, 0, 0, 0,
+                                           ATAPI_DVD_AUTH_BYTES};
+    static const uint8_t request_sense[12] = {0x03, 0, 0, 0, 18};
+    uint8_t response[18];
+    sense[0] = sense[1] = sense[2] = 0;
+    kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+    enum ata_result result = packet_read(mode_sense, buffer, ATAPI_DVD_AUTH_BYTES);
+    if (result == ATA_IO_ERROR &&
+        packet_read(request_sense, response, sizeof(response)) == ATA_OK &&
+        ((response[0] & 0x7f) == 0x70 || (response[0] & 0x7f) == 0x71)) {
+        sense[0] = response[2] & 15;
+        sense[1] = response[12];
+        sense[2] = response[13];
+    }
+    kapi_mutex_unlock(&channel_lock);
+    return result;
+}
+
 const char *ata_result_string(enum ata_result result)
 {
     switch (result) {

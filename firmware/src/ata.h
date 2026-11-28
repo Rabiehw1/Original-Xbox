@@ -6,6 +6,7 @@
 
 #define ATA_SECTOR_SIZE 512u
 #define ATAPI_BLOCK_SIZE 2048u
+#define ATAPI_DVD_AUTH_BYTES 28u
 
 enum ata_result {
     ATA_OK,
@@ -31,6 +32,8 @@ enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer);
 /* Probe the primary-slave optical drive and read 2048-byte blocks. */
 enum ata_result atapi_capacity(uint32_t *blocks);
 enum ata_result atapi_read_block(uint32_t lba, void *buffer);
+/* Read the drive-provided DVD authentication mode page, with optional sense. */
+enum ata_result atapi_read_dvd_auth(void *buffer, uint8_t sense[3]);
 
 const char *ata_result_string(enum ata_result result);
 

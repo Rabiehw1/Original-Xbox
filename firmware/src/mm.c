@@ -285,7 +285,7 @@ int mm_free_pages(void *ptr, uint32_t count)
     return result;
 }
 
-bool mm_ram_range_present(uint32_t address, uint32_t size)
+static bool ram_range_access(uint32_t address, uint32_t size, uint32_t mask)
 {
     uint32_t limit = end_page * MM_PAGE_SIZE;
     if (!initialized || !size || address < MM_PAGE_SIZE ||
@@ -300,11 +300,21 @@ bool mm_ram_range_present(uint32_t address, uint32_t size)
             return false;
         }
         const uint32_t *table = (const uint32_t *)(pde & ~PAGE_MASK);
-        if (!(table[page % TABLE_ENTRIES] & PTE_PRESENT)) {
+        if ((table[page % TABLE_ENTRIES] & mask) != mask) {
             return false;
         }
     }
     return true;
+}
+
+bool mm_ram_range_present(uint32_t address, uint32_t size)
+{
+    return ram_range_access(address, size, PTE_PRESENT);
+}
+
+bool mm_ram_range_writable(uint32_t address, uint32_t size)
+{
+    return ram_range_access(address, size, PTE_PRESENT | PTE_WRITE);
 }
 
 uint32_t mm_free_page_count(void)
