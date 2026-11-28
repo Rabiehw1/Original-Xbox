@@ -89,7 +89,7 @@ Build the kit from source with `make flux-rail-kit` (also needs Python 3 and
 included firmware's private versioned ABI for double-buffered video,
 timing and controller input. The firmware polls Xbox XID reports through
 the MCPX USB OHCI controller. The kit boots its own FATX disk with a
-disposable overlay and temporary settings.
+disposable disk copy and temporary settings.
 
 ## Running the storage and XBE smoke test
 

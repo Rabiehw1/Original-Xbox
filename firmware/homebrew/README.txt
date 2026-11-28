@@ -14,6 +14,5 @@ Controller A switches rails, Start starts or replays, and B or Back exits.
 Survive by switching tracks before the oncoming barriers reach your ship.
 Your best score stays on the screen for this session.
 
-The launcher uses its own temporary settings and EEPROM and a disposable
-disk overlay. The included BIOS and default.xbe are built for CopperMine's
+The launcher uses its own temporary settings, EEPROM and disk copy. The included BIOS and default.xbe are built for CopperMine's
 test firmware and graphics/controller API.
