@@ -10,6 +10,15 @@
 #include "sched.h"
 #include "timer.h"
 
+#ifdef PAD_XBE
+uintptr_t pad_physical(const volatile void *address);
+#else
+static uintptr_t pad_physical(const volatile void *address)
+{
+    return (uintptr_t)address;
+}
+#endif
+
 #define NVIDIA_VENDOR 0x10DE
 #define MCPX_OHCI_DEVICE 0x01C2
 #define MCPX_OHCI_FIRST 2
@@ -130,9 +139,9 @@ static void td_set(unsigned index, uint32_t flags, const volatile uint8_t *buf,
                    uint8_t len)
 {
     dma.td[index].control = TD_NOT_ACCESSED | flags;
-    dma.td[index].buffer = len ? (uintptr_t)buf : 0;
-    dma.td[index].next = (uintptr_t)&dma.td[index + 1];
-    dma.td[index].end = len ? (uintptr_t)(buf + len - 1) : 0;
+    dma.td[index].buffer = len ? pad_physical(buf) : 0;
+    dma.td[index].next = pad_physical(&dma.td[index + 1]);
+    dma.td[index].end = len ? pad_physical(buf + len - 1) : 0;
 }
 
 /* Length zero for an OUT request, otherwise the returned byte count. */
@@ -161,12 +170,12 @@ static int control(struct usb_device dev, uint8_t type, uint8_t request,
     td_set(status_td, TD_DATA1 | (type & 0x80 ? TD_OUT : TD_IN), 0, 0);
     dma.ep.control = dev.address | ((uint32_t)dev.packet_size << 16) |
                      (dev.low_speed ? ED_LOW_SPEED : 0);
-    dma.ep.tail = (uintptr_t)&dma.td[status_td + 1];
-    dma.ep.head = (uintptr_t)&dma.td[0];
+    dma.ep.tail = pad_physical(&dma.td[status_td + 1]);
+    dma.ep.head = pad_physical(&dma.td[0]);
     dma.ep.next = 0;
 
     wr(OHCI_IRQ_STATUS, OHCI_IRQ_WRITEBACK);
-    wr(OHCI_CONTROL_HEAD, (uintptr_t)&dma.ep);
+    wr(OHCI_CONTROL_HEAD, pad_physical(&dma.ep));
     wr(OHCI_CONTROL_CURRENT, 0);
     wr(OHCI_CONTROL, OHCI_OPERATIONAL | OHCI_CONTROL_ENABLE);
     wr(OHCI_COMMAND, OHCI_CONTROL_FILLED);
@@ -187,7 +196,7 @@ static int control(struct usb_device dev, uint8_t type, uint8_t request,
                 return length;
             }
             uintptr_t next = dma.td[1].buffer;
-            uintptr_t first = (uintptr_t)dma.data;
+            uintptr_t first = pad_physical(dma.data);
             return next >= first && next - first < length ? (int)(next - first) : -1;
         }
         sched_sleep(1);
@@ -322,7 +331,7 @@ static bool host_start(void)
     uint32_t max_packet = (fi - 210) * 6 / 7;
     wr(OHCI_IRQ_DISABLE, UINT32_MAX);
     wr(OHCI_IRQ_STATUS, UINT32_MAX);
-    wr(OHCI_HCCA, (uintptr_t)dma.hcca);
+    wr(OHCI_HCCA, pad_physical(dma.hcca));
     wr(OHCI_FRAME_INTERVAL, ((interval ^ OHCI_FRAME_TOGGLE) & OHCI_FRAME_TOGGLE) |
                             (max_packet << 16) | fi);
     wr(OHCI_PERIODIC_START, fi * 9 / 10);
@@ -374,13 +383,19 @@ static bool scan_root(void)
     return false;
 }
 
-int pad_init(void)
+void pad_shutdown(void)
 {
     controller.address = 0;
     if (ohci) {
         wr(OHCI_CONTROL, OHCI_SUSPEND);
+        wr(OHCI_HCCA, 0);
         ohci = 0;
     }
+}
+
+int pad_init(void)
+{
+    pad_shutdown();
     for (unsigned dev = MCPX_OHCI_FIRST; dev <= MCPX_OHCI_LAST; dev++) {
         uint32_t id = pci_read32(0, dev, 0, PCI_VENDOR_ID);
         if (id != ((MCPX_OHCI_DEVICE << 16) | NVIDIA_VENDOR)) {
@@ -395,9 +410,8 @@ int pad_init(void)
             if (scan_root()) {
                 return 0;
             }
-            wr(OHCI_CONTROL, OHCI_SUSPEND);
         }
-        ohci = 0;
+        pad_shutdown();
     }
     return -1;
 }

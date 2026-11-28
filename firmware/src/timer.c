@@ -24,12 +24,12 @@
 #define PIT_CMD  0x43
 #define PIT_CH0_MODE2_LOHI 0x34  /* channel 0, lo/hi byte, mode 2, binary */
 
-static volatile uint32_t ticks;
+volatile uint32_t fw_tick_count;
 
 static void timer_irq(struct isr_frame *f)
 {
     (void)f;
-    ticks++;
+    fw_tick_count++;
 }
 
 void timer_init(void)
@@ -46,22 +46,22 @@ void timer_init(void)
 
 uint32_t timer_ticks(void)
 {
-    return ticks;
+    return fw_tick_count;
 }
 
 void sleep_ms(uint32_t ms)
 {
-    uint32_t start = ticks;
-    while ((uint32_t)(ticks - start) < ms) {
+    uint32_t start = fw_tick_count;
+    while ((uint32_t)(fw_tick_count - start) < ms) {
         cpu_hlt();
     }
 }
 
 int timer_wait_first_tick(void)
 {
-    uint32_t start = ticks;
+    uint32_t start = fw_tick_count;
     for (uint32_t i = 0; i < 200000000u; i++) {
-        if (ticks != start) {
+        if (fw_tick_count != start) {
             return 1;
         }
         __asm__ volatile("pause");
@@ -76,8 +76,8 @@ uint32_t timer_measure_cpu_mhz(void)
     }
 
     /* Line up with a tick edge, then count TSC cycles over 100 ms. */
-    uint32_t t = ticks;
-    while (ticks == t) {
+    uint32_t t = fw_tick_count;
+    while (fw_tick_count == t) {
         cpu_hlt();
     }
     uint64_t start = rdtsc();

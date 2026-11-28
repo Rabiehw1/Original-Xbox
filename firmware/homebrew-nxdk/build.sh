@@ -29,20 +29,38 @@ case "$mode" in
         ;;
 esac
 
-output=${1:-"$source_dir/../build/nxdk-probe"}
+title=${NXDK_TITLE:-probe}
+case "$title" in
+    probe) name="NXDK Homebrew Probe" ;;
+    playable) name="NXDK D-pad Demo" ;;
+    *)
+        echo "NXDK_TITLE must be probe or playable." >&2
+        exit 2
+        ;;
+esac
+
+output=${1:-"$source_dir/../build/nxdk-$title"}
 mkdir -p -- "$output"
 cd -- "$output"
 
 "${LLVM_DLLTOOL:-llvm-dlltool}" -m i386 -k -d "$exports" -l xboxkrnl.lib
-"${CLANG:-clang}" --target=i386-pc-win32 -march=pentium3 -ffreestanding \
-    -fno-stack-protector -fno-builtin -Os -Wall -Wextra -Werror \
-    -c "$source_dir/probe.c" -o probe.obj
-"${LLD_LINK:-lld-link}" -nodefaultlib -entry:nxdk_probe -base:0x00010000 \
+compile() {
+    "${CLANG:-clang}" --target=i386-pc-win32 -march=pentium3 -ffreestanding \
+        -fno-stack-protector -fno-builtin -mgeneral-regs-only -Os -Wall -Wextra -Werror \
+        -I "$source_dir/../src" "$@"
+}
+compile -c "$source_dir/$title.c" -o "$title.obj"
+set -- "$title.obj"
+if [ "$title" = playable ]; then
+    compile -DPAD_XBE -c "$source_dir/../src/pad.c" -o pad.obj
+    set -- "$@" pad.obj
+fi
+"${LLD_LINK:-lld-link}" -nodefaultlib "-entry:nxdk_$title" -base:0x00010000 \
     -stack:4096,4096 -fixed -safeseh:no -subsystem:windows -timestamp:0 \
-    -out:probe.exe probe.obj xboxkrnl.lib
+    "-out:$title.exe" "$@" xboxkrnl.lib
 
 # An original blank logo. PGM dimensions are required by cxbe.
 "${PYTHON:-python3}" -c 'from pathlib import Path; Path("blank.pgm").write_bytes(b"P5\n100 17\n255\n" + bytes(100 * 17))'
-"$cxbe" probe.exe -OUT:default.xbe "-MODE:$mode" "-TITLE:NXDK Homebrew Probe" \
+"$cxbe" "$title.exe" -OUT:default.xbe "-MODE:$mode" "-TITLE:$name" \
     -LOGO:blank.pgm -DUMPINFO:layout.txt
 printf 'Wrote %s/default.xbe\n' "$(pwd -P)"

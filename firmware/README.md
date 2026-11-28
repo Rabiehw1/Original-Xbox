@@ -107,7 +107,7 @@ Homebrew XBE PASS
   Storage PASS: a second task read the disk concurrently
 ```
 
-The launch path is enabled only in the storage demo build. Use it with trusted homebrew. Titles run in the kernel address space, with up to 4 KiB of requested stack space and a small import table. Flux Rail uses the private CopperMine test API and the independently built probe uses `DbgPrint`. The previous `0x01000000` test layout still supports 4 MiB of image memory. A standard image can now load at `0x00010000` with up to 512 KiB of image memory and either retail or debug address encoding. Disk access is serialised with a kernel mutex. The ATA driver supports an unlocked primary master with 512-byte sectors and LBA28.
+The launch path is enabled only in the storage demo build. Use it with trusted homebrew. Titles run in the kernel address space, with up to 4 KiB of requested stack space and a small import table. Flux Rail uses the private CopperMine test API. The independently built probe and D-pad demo exercise standard kernel imports. The previous `0x01000000` test layout still supports 4 MiB of image memory. A standard image can now load at `0x00010000` with up to 512 KiB of image memory and either retail or debug address encoding. Disk access is serialised with a kernel mutex. The ATA driver supports an unlocked primary master with 512-byte sectors and LBA28.
 
 ## Running the nxdk XBE probe
 
@@ -287,5 +287,5 @@ Spleen is at https://github.com/fcambus/spleen; on Debian and Ubuntu the `fonts-
 3. ~~Video: framebuffer, boot screen, text console~~ ✔ (emulator; pixel clock and encoder for real TVs still open)
 4. ~~Kernel core: paging, memory manager, threads and scheduler, synchronisation~~ ✔
 5. Drivers: read-only IDE hard drive and FATX ✔. DVD, USB controllers and interrupt routing are still open.
-6. XBE loader: fixed-base homebrew launch and `DbgPrint` ✔. Standard load address and broader kernel exports are still open.
+6. XBE loader: fixed-base homebrew launch, the standard load address and the kernel exports exercised by the D-pad demo ✔. Additional Xbox kernel exports remain open.
 7. A minimal dashboard

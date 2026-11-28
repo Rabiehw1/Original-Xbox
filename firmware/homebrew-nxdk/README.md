@@ -22,3 +22,25 @@ and choose a separate directory to test the debug address encoding.
 The build uses nxdk's unmodified `cxbe` converter and
 `lib/xboxkrnl/xboxkrnl.exe.def`. Verified with nxdk commit
 [`fafbe41`](https://github.com/XboxDev/nxdk/commit/fafbe41b48fa00a31b79dd49ad1f86a30adcdd9e).
+
+## D-pad demo
+
+Build and package the playable title from the repository root.
+
+```sh
+NXDK_TITLE=playable sh firmware/homebrew-nxdk/build.sh
+make -C firmware nxdk-kit NXDK_XBE="$PWD/firmware/build/nxdk-playable/default.xbe"
+```
+
+Extract the kit alongside your CopperMine Windows executable and DLLs.
+Run `Run-NXDK-Test.cmd`. The launcher attaches the included FATX disk as
+an IDE hard disk and starts the supplied firmware. Use the arrow keys to
+move the square and press **B** to return to the firmware screen. The
+console prints `NXDK PLAYABLE INPUT` after movement and
+`NXDK PLAYABLE PASS` after exiting. A gamepad can also be assigned to
+port 1 in the emulator's input settings.
+
+The title uses Xbox kernel ordinals for framebuffer setup, timing, PCI
+configuration reads and contiguous memory. The XID driver runs in the
+title. The current firmware implements the 640×480p scanout and the
+relative, nonalertable kernel delays exercised by this demo.

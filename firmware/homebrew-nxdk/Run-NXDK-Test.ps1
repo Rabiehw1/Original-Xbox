@@ -25,13 +25,18 @@ show_welcome = false
 [general.updates]
 check = false
 
+[input.bindings]
+port1 = "keyboard"
+
 [sys.files]
 bootrom_path = ''
 flashrom_path = 'nxdk-test-bios.bin'
 eeprom_path = 'eeprom.bin'
 '@ | Set-Content -LiteralPath (Join-Path $session 'coppermine.toml') -Encoding Ascii
 
-    Write-Host 'Look for NXDK HOME BREW PASS on the firmware screen.'
+    Write-Host 'D-pad demo: move with the arrow keys and press B to exit.'
+    Write-Host 'Look for NXDK PLAYABLE PASS in this console after moving and exiting.'
+    Write-Host 'The original probe instead prints NXDK HOME BREW PASS automatically.'
     $launchArguments = '-device lpc47m157 -serial stdio -drive if=ide,index=0,media=disk,format=qcow2,file=nxdk-test.qcow2'
     $process = Start-Process -FilePath (Join-Path $session 'coppermine.exe') `
         -ArgumentList $launchArguments -WorkingDirectory $session -NoNewWindow -Wait -PassThru

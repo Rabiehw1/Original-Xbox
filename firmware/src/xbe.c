@@ -13,6 +13,7 @@
 #include "homebrew.h"
 #include "mm.h"
 #include "xbe.h"
+#include "xbox-exports.h"
 
 #define XBE_MAGIC               0x48454258u
 #define XBE_MIN_HEADER          0x178u
@@ -93,7 +94,7 @@ static uint32_t resolve_import(uint32_t ordinal)
     case XBE_ORDINAL_HOMEBREW:
         return (uint32_t)(uintptr_t)homebrew_get_api;
     default:
-        return 0;
+        return ordinal & 0x80000000u ? xbox_export_address(ordinal & 0x7fffffffu) : 0;
     }
 }
 
@@ -109,7 +110,11 @@ static enum xbe_result bind_imports(const struct xbe_section *section,
      * table. Accept only the ordinals this firmware implements. */
     uint32_t count = 0;
     while (count < available && table[count] != 0) {
-        if (count == XBE_MAX_IMPORTS || !resolve_import(table[count])) {
+        if (count == XBE_MAX_IMPORTS) {
+            return XBE_IMPORT;
+        }
+        if (!resolve_import(table[count])) {
+            kprintf("  XBE: unsupported import thunk %08x\n", table[count]);
             return XBE_IMPORT;
         }
         count++;
@@ -269,6 +274,7 @@ enum xbe_result xbe_launch(const struct fatx_file *file, uint32_t *exit_code)
             kprintf("  XBE: image loaded at %08x\n", base);
             uint32_t (*entry_point)(void) = (uint32_t (*)(void))(uintptr_t)entry;
             *exit_code = entry_point();
+            xbox_exports_finish();
             homebrew_finish();
         }
     }

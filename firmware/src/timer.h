@@ -8,6 +8,7 @@
 
 void timer_init(void);
 uint32_t timer_ticks(void);     /* milliseconds since timer_init */
+extern volatile uint32_t fw_tick_count;
 void sleep_ms(uint32_t ms);
 
 /* Busy-wait (no HLT) for the first tick. Returns 0 if none arrives, so a

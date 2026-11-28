@@ -31,6 +31,7 @@ struct pad_state {
 /* Call from one task after PCI enumeration and timer initialization.
  * Returns 0 if a controller was found. Retry after a failed poll. */
 int pad_init(void);
+void pad_shutdown(void);
 
 /* Read one snapshot. Returns false and clears the state on disconnect. */
 bool pad_poll(struct pad_state *state);
