@@ -1,0 +1,35 @@
+name: Publish Flux Rail test downloads
+on:
+  push:
+    branches: [codex/publish-flux-rail]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - run: |
+        sudo apt-get update
+        sudo apt-get install -qy clang lld llvm nasm qemu-utils zip
+        make -C firmware flux-rail-kit
+        cp firmware/build-flux-rail/Flux-Rail.zip .
+        mkdir bundle
+        gh release download v0.1.2 --pattern coppermine-windows-x86_64.zip
+        unzip -q coppermine-windows-x86_64.zip -d bundle
+        unzip -q Flux-Rail.zip -d bundle
+        (cd bundle && zip -q -r ../Flux-Rail-Windows-x86_64.zip .)
+        cat > notes.md <<'EOF'
+        Extract the Windows x86-64 bundle and open Play-Flux-Rail.cmd.
+        The smaller Flux-Rail.zip is for an existing CopperMine installation.
+
+        Game and firmware source: https://github.com/Rabiehw1/Original-Xbox/tree/f2870f2ad8395df177e2e4514440bdfc6690c2da
+        Bundled emulator source: https://github.com/Rabiehw1/Original-Xbox/tree/4bb036bd504f856d4e561c694d11a5b8a36adb74
+        EOF
+        gh release create flux-rail-test-1 Flux-Rail-Windows-x86_64.zip Flux-Rail.zip \
+          --target f2870f2ad8395df177e2e4514440bdfc6690c2da --title 'Flux Rail Windows test build' \
+          --prerelease --latest=false --notes-file notes.md
