@@ -10,6 +10,7 @@
 
 #include "console.h"
 #include "fatx.h"
+#include "homebrew.h"
 #include "mm.h"
 #include "xbe.h"
 
@@ -29,6 +30,7 @@
 #define XBE_HOME_CAPACITY       (4u << 20)
 #define XBE_MAX_STACK_RESERVE   4096u
 #define XBE_ORDINAL_DBG_PRINT   0x80000008u
+#define XBE_ORDINAL_HOMEBREW    0x80007f00u
 
 struct xbe_section {
     uint32_t flags;
@@ -83,6 +85,18 @@ static uint32_t __attribute__((cdecl)) dbg_print(const char *format, ...)
     return 0;
 }
 
+static uint32_t resolve_import(uint32_t ordinal)
+{
+    switch (ordinal) {
+    case XBE_ORDINAL_DBG_PRINT:
+        return (uint32_t)(uintptr_t)dbg_print;
+    case XBE_ORDINAL_HOMEBREW:
+        return (uint32_t)(uintptr_t)homebrew_get_api;
+    default:
+        return 0;
+    }
+}
+
 static enum xbe_result bind_imports(const struct xbe_section *section,
                                     uint32_t table_address, uint32_t entry)
 {
@@ -95,7 +109,7 @@ static enum xbe_result bind_imports(const struct xbe_section *section,
      * table. Accept only the ordinals this firmware implements. */
     uint32_t count = 0;
     while (count < available && table[count] != 0) {
-        if (count == XBE_MAX_IMPORTS || table[count] != XBE_ORDINAL_DBG_PRINT) {
+        if (count == XBE_MAX_IMPORTS || !resolve_import(table[count])) {
             return XBE_IMPORT;
         }
         count++;
@@ -105,7 +119,7 @@ static enum xbe_result bind_imports(const struct xbe_section *section,
         return XBE_IMPORT;
     }
     for (uint32_t i = 0; i < count; i++) {
-        table[i] = (uint32_t)(uintptr_t)dbg_print;
+        table[i] = resolve_import(table[i]);
     }
     return XBE_OK;
 }
@@ -255,6 +269,7 @@ enum xbe_result xbe_launch(const struct fatx_file *file, uint32_t *exit_code)
             kprintf("  XBE: image loaded at %08x\n", base);
             uint32_t (*entry_point)(void) = (uint32_t (*)(void))(uintptr_t)entry;
             *exit_code = entry_point();
+            homebrew_finish();
         }
     }
 

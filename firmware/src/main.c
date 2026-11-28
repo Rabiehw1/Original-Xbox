@@ -35,6 +35,7 @@
 #include "fb.h"
 #include "font.h"
 #include "gpu.h"
+#include "homebrew.h"
 #include "idt.h"
 #include "ktest.h"
 #include "mm.h"
@@ -48,7 +49,6 @@
 
 #define FW_NAME    "Coppermine firmware"
 #define FW_VERSION "0.5.0"
-#define FRAMEBUFFER_RESERVE_MIB 4u
 
 #ifdef MEM_ALLOW_RAM_PROBE
 /* Find how much RAM responds, in MiB, by writing a distinct marker at the
@@ -136,7 +136,7 @@ static void step(const char *name)
 #define HEADER_H      56
 #define MARGIN        16
 
-static void boot_screen(void)
+void boot_screen_restore(void)
 {
     fb_fill_rect(0, 0, g_fb.width, g_fb.height, COLOR_BG);
     fb_fill_rect(0, 0, g_fb.width, HEADER_H, COLOR_BAR);
@@ -189,7 +189,11 @@ static void display_uptime(void *arg)
 {
     (void)arg;
     for (;;) {
-        draw_uptime(timer_ticks() / TIMER_HZ);
+        sched_preempt_disable();
+        if (!fb_title_active()) {
+            draw_uptime(timer_ticks() / TIMER_HZ);
+        }
+        sched_preempt_enable();
         sched_sleep(TIMER_HZ);
     }
 }
@@ -275,20 +279,20 @@ void fw_main(uint32_t qualified_mib)
     step("Display");
     /* Framebuffer in the top 4 MiB of RAM. Later stages must treat this
      * range as reserved. */
-    if (ram_mib <= FRAMEBUFFER_RESERVE_MIB + 1u) {
+    if (ram_mib <= VIDEO_FRAMEBUFFER_RESERVE_MIB + 1u) {
         boot_failure("insufficient RAM for the kernel and framebuffer");
     }
-    uint32_t fb_phys = (ram_mib - FRAMEBUFFER_RESERVE_MIB) << 20;
+    uint32_t fb_phys = (ram_mib - VIDEO_FRAMEBUFFER_RESERVE_MIB) << 20;
     if (video_init(fb_phys) == 0) {
         kprintf("  %ux%u, 32 bpp, framebuffer at %08x\n", g_fb.width,
                 g_fb.height, fb_phys);
-        boot_screen();
+        boot_screen_restore();
     } else {
         kprintf("  no display (GPU not available)\n");
     }
 
     step("Kernel memory");
-    if (mm_init(ram_mib << 20, FRAMEBUFFER_RESERVE_MIB << 20) != 0 ||
+    if (mm_init(ram_mib << 20, VIDEO_FRAMEBUFFER_RESERVE_MIB << 20) != 0 ||
         mm_self_test() != 0) {
         boot_failure("memory manager initialization or self-test failed");
     }

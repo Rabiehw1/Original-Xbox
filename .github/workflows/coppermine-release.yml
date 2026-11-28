@@ -74,16 +74,20 @@ jobs:
     - name: Install toolchain
       run: |
         sudo apt-get update
-        sudo apt-get install -qy clang lld llvm nasm
+        sudo apt-get install -qy clang lld llvm nasm qemu-utils
     - name: Build
       run: |
         make -C firmware
+        make -C firmware flux-rail-kit
         cp firmware/build/bios.bin "coppermine-firmware-${{ needs.tag.outputs.version }}.bin"
+        cp firmware/build-flux-rail/Flux-Rail.zip Flux-Rail.zip
     - name: Upload firmware
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
       with:
         name: coppermine-firmware
-        path: coppermine-firmware-${{ needs.tag.outputs.version }}.bin
+        path: |
+          coppermine-firmware-${{ needs.tag.outputs.version }}.bin
+          Flux-Rail.zip
 
   publish:
     name: Publish release
@@ -122,6 +126,7 @@ jobs:
         done
         cp "dist/coppermine-firmware-${VERSION}.bin" release/
         cp "dist/coppermine-firmware-${VERSION}.bin" release/coppermine-firmware.bin
+        cp "dist/Flux-Rail.zip" release/
         python3 .github/scripts/coppermine-manifest.py release \
           "${{ github.repository }}" "$TAG" "$VERSION" "${{ github.sha }}"
         ls -l release
