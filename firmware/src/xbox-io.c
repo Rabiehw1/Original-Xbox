@@ -441,6 +441,24 @@ static uint32_t read_dvd_auth_page(uint32_t destination)
     return writable ? STATUS_SUCCESS : STATUS_INVALID_PARAMETER;
 }
 
+/* Report the result in the caller's SCSI_PASS_THROUGH_DIRECT header the
+ * way a Windows-style port driver does: ScsiStatus (offset 2) is 0 for
+ * GOOD or 2 for CHECK CONDITION, and DataTransferLength (offset 12) is
+ * the number of bytes actually transferred. */
+static void complete_scsi_direct(uint32_t in, bool ok, uint32_t bytes)
+{
+    uint32_t flags = cpu_irq_save();
+    if (mm_ram_range_writable(in, SCSI_DIRECT_HEADER_BYTES)) {
+        uint8_t *p = (uint8_t *)in;
+        p[2] = ok ? 0x00 : 0x02;
+        p[12] = (uint8_t)bytes;
+        p[13] = (uint8_t)(bytes >> 8);
+        p[14] = (uint8_t)(bytes >> 16);
+        p[15] = (uint8_t)(bytes >> 24);
+    }
+    cpu_irq_restore(flags);
+}
+
 static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
                                                   uint32_t apc, uint32_t apc_ctx,
                                                   struct io_status_block *iosb,
@@ -455,6 +473,13 @@ static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
         trace_scsi_direct(file, in, in_len, out_len);
         if (!event && !apc && !out_len && dvd_auth_request(in, in_len, file, &destination)) {
             status = read_dvd_auth_page(destination);
+            complete_scsi_direct(in, status == STATUS_SUCCESS,
+                                 status == STATUS_SUCCESS ?
+                                 ATAPI_DVD_AUTH_BYTES : 0);
+            kprintf("  [kernel] SCSI direct completed: scsi-status=%02x "
+                    "transferred=%u status=%08x\n",
+                    status == STATUS_SUCCESS ? 0 : 2,
+                    status == STATUS_SUCCESS ? ATAPI_DVD_AUTH_BYTES : 0, status);
         }
     }
     if (status == STATUS_INVALID_DEVICE_REQUEST) {
