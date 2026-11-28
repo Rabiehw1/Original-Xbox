@@ -587,10 +587,10 @@ static uint32_t STDCALL query_volume(uint32_t handle, struct io_status *io,
         case 5: { /* FileFsAttributeInformation */
             const struct {
                 uint32_t flags, max_component, name_length;
-                char name[6];
-            } fs = {0x80002, 255, 6, "XDVDFS"};
+                char name[sizeof("XDVDFS")];
+            } fs = {0x80002, 255, sizeof("XDVDFS") - 1, "XDVDFS"};
             status = copy_information(io, out, room, &fs,
-                                      3 * sizeof(uint32_t) + sizeof(fs.name));
+                                      3 * sizeof(uint32_t) + fs.name_length);
             break;
         }
         case 7: { /* FileFsFullSizeInformation */
