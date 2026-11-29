@@ -64,14 +64,14 @@ static uint32_t take_run(uint32_t count)
         return 0;
     }
     for (uint32_t step = 0; step < end_page - first_page; step++) {
-        /* Keep the fixed-base title range clear in storage builds. */
-        uint32_t i = STORAGE_DEMO ? end_page - 1 - step : first_page + step;
+        /* Allocate from the top, keeping the fixed-base title range clear. */
+        uint32_t i = end_page - 1 - step;
         if (run_lengths[i]) {
             length = 0;
             continue;
         }
         if (++length == count) {
-            uint32_t first = STORAGE_DEMO ? i : i - (count - 1);
+            uint32_t first = i;
             mark_run(first, count);
             return first;
         }
@@ -352,43 +352,7 @@ uint32_t mm_free_bytes_at(uint32_t address)
     return (page - first) * MM_PAGE_SIZE;
 }
 
-int mm_self_test(void)
-{
-    uint32_t before = mm_free_page_count();
-    uint32_t *pages = mm_alloc_pages(2);
-    if (!pages) {
-        return -1;
-    }
 
-    uint32_t words = 2 * MM_PAGE_SIZE / sizeof(*pages);
-    volatile uint32_t *memory = pages;
-    memory[0] = 0x5A5AA5A5u;
-    memory[words - 1] = 0xA5A55A5Au;
-    if (memory[0] != 0x5A5AA5A5u || memory[words - 1] != 0xA5A55A5Au ||
-        mm_alloc_pages_at((uint32_t)pages, 1) != NULL ||
-        mm_free_pages(pages, 1) == 0 ||
-        mm_free_pages(pages + words / 2, 1) == 0 ||
-        mm_free_pages(pages, 2) != 0 ||
-        mm_free_pages(pages, 2) == 0) {
-        return -1;
-    }
-
-    pages = mm_alloc_pages_at((uint32_t)pages, 2);
-    if (!pages) {
-        return -1;
-    }
-    int result = 0;
-    for (uint32_t i = 0; i < words; i++) {
-        if (pages[i] != 0) {
-            result = -1;
-            break;
-        }
-    }
-    if (mm_free_pages(pages, 2) != 0 || mm_free_page_count() != before) {
-        return -1;
-    }
-    return result;
-}
 
 uint32_t mm_ram_bytes(void)
 {

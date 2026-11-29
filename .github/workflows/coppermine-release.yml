@@ -74,20 +74,17 @@ jobs:
     - name: Install toolchain
       run: |
         sudo apt-get update
-        sudo apt-get install -qy clang lld llvm nasm qemu-utils
+        sudo apt-get install -qy clang lld llvm nasm
     - name: Build
       run: |
         make -C firmware
-        make -C firmware flux-rail-kit
         cp firmware/build/bios.bin "coppermine-firmware-${{ needs.tag.outputs.version }}.bin"
-        cp firmware/build-flux-rail/Flux-Rail.zip Flux-Rail.zip
     - name: Upload firmware
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
       with:
         name: coppermine-firmware
         path: |
           coppermine-firmware-${{ needs.tag.outputs.version }}.bin
-          Flux-Rail.zip
 
   publish:
     name: Publish release
@@ -117,6 +114,13 @@ jobs:
     - name: Assemble release files
       run: |
         mkdir release
+        # Put the firmware inside each Windows package, so the in-app
+        # updater installs it next to coppermine.exe, where Coppermine
+        # picks it up as coppermine-firmware.bin.
+        cp "dist/coppermine-firmware-${VERSION}.bin" coppermine-firmware.bin
+        for arch in x86_64 arm64; do
+          zip -j "dist/coppermine-${VERSION}-windows-${arch}.zip" coppermine-firmware.bin
+        done
         for arch in x86_64 arm64; do
           cp "dist/coppermine-${VERSION}-windows-${arch}.zip" release/
           cp "dist/coppermine-${VERSION}-windows-${arch}-pdb.zip" release/
@@ -126,7 +130,6 @@ jobs:
         done
         cp "dist/coppermine-firmware-${VERSION}.bin" release/
         cp "dist/coppermine-firmware-${VERSION}.bin" release/coppermine-firmware.bin
-        cp "dist/Flux-Rail.zip" release/
         python3 .github/scripts/coppermine-manifest.py release \
           "${{ github.repository }}" "$TAG" "$VERSION" "${{ github.sha }}"
         ls -l release
@@ -139,7 +142,7 @@ jobs:
           echo "Automated build of ${GITHUB_SHA::7} on \`master\`."
           echo
           echo "- **Windows:** \`coppermine-${VERSION}-windows-x86_64.zip\` (most PCs) or \`-arm64.zip\`"
-          echo "- **Clean-room firmware:** \`coppermine-firmware-${VERSION}.bin\` (load it as the BIOS and leave the MCPX boot ROM empty)"
+          echo "- **Clean-room firmware:** included in the Windows package as \`coppermine-firmware.bin\` and used automatically; also attached as \`coppermine-firmware-${VERSION}.bin\`"
           echo "- **Launchers:** \`manifest.json\` lists the files with hashes; \`SHA256SUMS\` covers everything"
           echo
           echo "### Changes"

@@ -9,7 +9,6 @@
 #include <stdint.h>
 
 #include "console.h"
-#include "homebrew.h"
 #include "mm.h"
 #include "xbe.h"
 #include "xbox-calltrace.h"
@@ -35,7 +34,6 @@
 #define XBE_HOME_BASE           0x01000000u
 #define XBE_HOME_CAPACITY       (4u << 20)
 #define XBE_ORDINAL_DBG_PRINT   0x80000008u
-#define XBE_ORDINAL_HOMEBREW    0x80007f00u
 
 struct xbe_section {
     uint32_t flags;
@@ -96,8 +94,6 @@ static uint32_t resolve_import(uint32_t ordinal)
     switch (ordinal) {
     case XBE_ORDINAL_DBG_PRINT:
         return (uint32_t)(uintptr_t)dbg_print;
-    case XBE_ORDINAL_HOMEBREW:
-        return (uint32_t)(uintptr_t)homebrew_get_api;
     default:
         return ordinal & 0x80000000u ? xbox_export_address(ordinal & 0x7fffffffu) : 0;
     }
@@ -355,7 +351,6 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
                     xbox_threads_finish();
                     xbox_kernel_finish();
                     xbox_exports_finish();
-                    homebrew_finish();
                     xbe_tls_release(&thread);
                 }
                 mm_free_pages(stack, stack_pages);

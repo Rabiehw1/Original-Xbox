@@ -7,7 +7,6 @@
 #include "xbox-memory.h"
 #include "xbox-kernel.h"
 #include "fb.h"
-#include "homebrew.h"
 #include "kheap.h"
 #include "mm.h"
 #include "pci.h"

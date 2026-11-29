@@ -23,7 +23,7 @@ coppermine_ss.add(files(
   'widgets.cc',
 ))
 
-coppermine_ss.add([curl, files('github-issue.cc')])
+coppermine_ss.add([curl, files('github-issue.cc', 'log-upload.cc')])
 
 if host_os == 'windows'
   coppermine_ss.add(files('update.cc', 'win32-dxgi-present.cc'))

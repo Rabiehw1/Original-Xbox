@@ -16,4 +16,7 @@ void console_replay(void (*out)(char c));
 void kprintf(const char *fmt, ...);
 void kvprintf(const char *fmt, va_list ap);
 
+/* Restore the firmware's header and text console after a title exits. */
+void boot_screen_restore(void);
+
 #endif

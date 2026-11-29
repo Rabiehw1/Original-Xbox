@@ -39,6 +39,7 @@
 #include "../coppermine-net.h"
 #include "../coppermine-os-utils.h"
 #include "../coppermine-xbe.h"
+#include "log-upload.hh"
 
 #include "../thirdparty/fatx/fatx.h"
 
@@ -58,6 +59,37 @@ void MainMenuGeneralView::Draw()
     Toggle("Check for updates", &g_config.general.updates.check,
            "Check for updates whenever coppermine is opened");
 #endif
+
+    SectionTitle("Log upload");
+    Toggle("Upload logs to GitHub", &g_config.general.log_upload.enabled,
+           "After each session, send its logs to the project's logs branch");
+    {
+        static char token[256];
+        static bool loaded = false;
+        if (!loaded) {
+            strncpy(token, g_config.general.log_upload.token ?
+                           g_config.general.log_upload.token : "",
+                    sizeof(token) - 1);
+            loaded = true;
+        }
+        float size_ratio = 0.5;
+        ImGui::PushFont(g_font_mgr.m_menu_font_small);
+        PrepareComboTitleDescription(
+            "GitHub token",
+            "Fine-grained token with Contents: read and write on the repo",
+            size_ratio);
+        ImGui::SetNextItemWidth(ImGui::GetColumnWidth() * size_ratio);
+        if (ImGui::InputText("###log_upload_token", token, sizeof(token),
+                             ImGuiInputTextFlags_Password)) {
+            coppermine_settings_set_string(&g_config.general.log_upload.token,
+                                           token);
+        }
+        std::string status = g_log_uploader.Status();
+        if (!status.empty()) {
+            ImGui::TextWrapped("%s", status.c_str());
+        }
+        ImGui::PopFont();
+    }
 
 #if defined(__x86_64__)
     SectionTitle("Performance");

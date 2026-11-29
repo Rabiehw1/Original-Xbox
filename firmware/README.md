@@ -2,7 +2,7 @@
 
 A from-scratch replacement for the original Xbox flash BIOS. The long-term goal is a BIOS and kernel that can boot games with no Microsoft code, so users don't need to dump anything from their own console.
 
-## Status: milestone 5 — read-only storage and homebrew launch
+## Status: boots retail discs (in progress)
 
 The image boots with **no MCPX boot ROM**, qualifies RAM before using it, brings up the core hardware, draws its boot screen and starts a small kernel.
 
@@ -24,10 +24,8 @@ The image boots with **no MCPX boot ROM**, qualifies RAM before using it, brings
 | Kernel memory | Enables supervisor-only identity paging and allocates zeroed, contiguous 4 KiB pages. Reserves low firmware RAM, page tables and the framebuffer. Leaves the null page unmapped |
 | Kernel tasks | Runs round-robin tasks with a 10 ms time slice, private stacks, floating-point context, timed sleep, yield and stack reclamation after a task returns. Tasks that wait are blocked in the scheduler (no polling) and run again within about 1 ms of being woken |
 | Kernel sync and heap | Events (manual- and auto-reset), recursive mutexes, counting semaphores, all with timeouts; a 16-byte-aligned heap for small and large blocks; boot-log printing that never interleaves between tasks |
-| Native test title | Exercises page allocation, timer preemption, timed sleep and manual-reset events using the same APIs available to linked firmware tasks |
-| Kernel self-tests | 52 checks run at boot: heap layout and reuse, four tasks contending for a mutex across sleeps, a semaphore producer/consumer ring, auto-reset hand-off, timeout accuracy and wake latency |
 
-The kernel runs as part of the flash image. The opt-in storage demo reads a file from a stock-layout FATX partition and launches a small, source-built homebrew XBE.
+The kernel runs as part of the flash image. After boot it looks for a game disc, reads `default.xbe` from it (XDVDFS) and starts it, with the hard disk available for saves (FATX, read/write).
 
 ## Native task APIs
 
@@ -39,8 +37,6 @@ The kernel runs as part of the flash image. The opt-in storage demo reads a file
 - **Mutexes:** a zero-initialized `struct kapi_mutex` is unlocked. Locks are recursive; only the owner can unlock. Tasks only.
 - **Semaphores:** `kapi_semaphore_init(&s, initial, max)`; wait takes one unit; release adds units and fails if that would pass the maximum. Release is safe from interrupt handlers.
 - **Heap:** `kapi_alloc`, `kapi_alloc_zeroed` and `kapi_free` (16-byte aligned). Blocks up to 2 KiB come from shared slab pages; larger ones get their own pages.
-
-See `src/title.c` for a linked example and `src/ktest.c` for every primitive under contention. Their results appear in the boot log as `Native title PASS` and `Kernel self-test PASS`.
 
 ## Building
 
@@ -75,56 +71,7 @@ That writes a throwaway settings file into `build/` (your normal settings are un
 
 You can also pick `build/bios.bin` as the BIOS in the emulator's settings and leave the MCPX boot ROM path empty. The boot screen appears in the emulator window either way.
 
-For a quick check on a generic PC model, `make run-qemu` builds with the `qemu-pc` memory profile into `build-qemu/` and boots it in stock QEMU. It checks pre-RAM qualification, CPU setup, interrupts, the timer and the kernel core. Look for `Native title PASS` on the debug console. Xbox-specific display hardware is unavailable in this test.
-
-## Playing Flux Rail
-
-Extract `Flux-Rail.zip` next to `coppermine.exe` and double-click
-`Play-Flux-Rail.cmd`. Press A or Enter to start or replay, A to switch tracks,
-and B or Backspace to return to the firmware screen. For a gamepad, bind it
-to Port 1 in CopperMine and use A, Start, B or Back.
-
-Build the kit from source with `make flux-rail-kit` (also needs Python 3 and
-`qemu-img`). The game is an original freestanding i386 XBE. It uses the
-included firmware's private versioned ABI for double-buffered video,
-timing and controller input. The firmware polls Xbox XID reports through
-the MCPX USB OHCI controller. The kit boots its own FATX disk with a
-disposable disk copy and temporary settings.
-
-## Running the storage and XBE smoke test
-
-From `firmware/`, run `make run-storage` in the same MSYS2 environment used to build the emulator. To use another emulator binary, pass `EMU=/path/to/coppermine.exe`.
-
-This builds a separate BIOS in `build-storage/` and generates a sparse raw disk image with the standard Xbox C: partition. Use an NTFS workspace on Windows. The emulator attaches the fixture as the primary IDE disk with snapshot mode enabled and uses a separate settings file. The fixture generator never overwrites an existing image. Run `make clean` to regenerate the demo with a fresh image.
-
-The firmware identifies the drive with ATA PIO, mounts FATX read-only, verifies `/homebrew/proof.txt` and loads the fragmented `/homebrew/default.xbe`. The expected output includes:
-
-```
-  ATA primary HDD: 5633024 sectors (read-only PIO)
-  FATX PASS: Coppermine FATX fixture v1
-Homebrew XBE PASS
-  Storage PASS: homebrew XBE returned 0
-  Storage PASS: a second task read the disk concurrently
-```
-
-The launch path is enabled only in the storage demo build. Use it with trusted homebrew. Titles run in the kernel address space, with a separate stack supporting up to 1 MiB of requested stack space. Flux Rail uses the private CopperMine test API. The independently built probe and D-pad demo exercise standard kernel imports. The previous `0x01000000` test layout still supports 4 MiB of image memory. A standard image can load at `0x00010000` with up to 8 MiB of image memory and either retail or debug address encoding. The initial title thread supports a static TLS template, zero-fill and a TLS index. The loader reports unsupported TLS callbacks, non-kernel import tables, and unresolved kernel ordinals before executing a title. Disk access is serialised with a kernel mutex. The ATA driver supports an unlocked primary master with 512-byte sectors and LBA28.
-
-## Running the nxdk XBE probe
-
-The [probe source and build instructions](homebrew-nxdk/README.md) produce
-an independently built `default.xbe` using nxdk's `cxbe`. Package it with
-the matching firmware and a FATX fixture using Python 3 and `qemu-img`:
-
-```sh
-make -C firmware nxdk-kit NXDK_XBE=/absolute/path/to/default.xbe
-```
-
-Extract `firmware/build-nxdk/Standard-XBE-Test.zip` next to
-`coppermine.exe` and open `Run-NXDK-Test.cmd`. A successful test prints
-`NXDK HOME BREW PASS` through the standard `DbgPrint` import and
-`Storage PASS: homebrew XBE returned 0`. The launcher uses its own
-temporary settings and disk copy. Builds with CopperMine session logging
-save the test logs under `%LOCALAPPDATA%\CopperMine\NXDK-Test` after exit.
+For a quick check on a generic PC model, `make run-qemu` builds with the `qemu-pc` memory profile into `build-qemu/` and boots it in stock QEMU. It checks pre-RAM qualification, CPU setup, interrupts, the timer and the kernel core. Xbox-specific display hardware is unavailable in this test.
 
 ## Status lines
 
@@ -133,7 +80,6 @@ Besides the boot log, the firmware writes machine-readable status lines. Copperm
 | Line | When |
 |------|------|
 | `[fw-status] ok: hardware and kernel started` | Bring-up finished; the scheduler is starting |
-| `[fw-status] warning: kernel self-test failed (N of M)` | A boot-time kernel self-test failed |
 | `[fw-status] failed: <reason>` | Boot stopped, e.g. `failed: pre-RAM stage 0x00000017: RAM test failed` |
 | `[fw-status] crashed: CPU exception <n> (<name>) at <address>` | The CPU hit a fault |
 
@@ -152,8 +98,9 @@ Coppermine firmware 0.4.1
 [  408 ms] Kernel memory
   paging enabled, 14959 free pages
 [  412 ms] Kernel scheduler
-  Native title PASS: pages, preemption, sleep, event handoff
-  Kernel self-test PASS: 52 checks (heap, mutex, semaphore, events) in 153 ms
+[fw-status] ok: hardware and kernel started
+  ATAPI DVD: ... blocks (read-only PIO)
+  XDVDFS PASS: opened /default.xbe (... bytes)
 ```
 
 Stock QEMU also passed the kernel smoke test with 64 MiB and 128 MiB.
@@ -257,15 +204,13 @@ Record the public source for each piece as it's written.
 | `src/main.c` | Boot sequence, RAM probe, boot screen | Original |
 | `src/mm.c` | Identity paging and physical page allocation | Intel SDM Vol. 3A, Paging; project link layout, PCI BAR allocator and XboxDevWiki memory map |
 | `src/sched.c`, `src/isr.asm` | Task state and interrupt-driven context switches | Intel SDM Vol. 2 (IRET, FXSAVE/FXRSTOR, FNSAVE/FRSTOR); Vol. 3, Interrupt and Exception Handling |
-| `src/kapi.c`, `src/title.c` | Native timing, events, mutexes, semaphores; linked test title | Original (general operating-systems practice; not modelled on any Microsoft API) |
+| `src/kapi.c` | Native timing, events, mutexes, semaphores | Original (general operating-systems practice; not modelled on any Microsoft API) |
 | `src/kheap.c` | Kernel heap (size-class slabs plus page runs) | Original |
-| `src/ktest.c` | Kernel self-tests | Original |
 | `src/io.h` | Port I/O helpers | Intel SDM Vol. 2 (IN/OUT) |
 | `src/ata.c` | Primary ATA drive identification and PIO reads | [T13 ATA/ATAPI-6](https://pdos.csail.mit.edu/6.828/2005/readings/hardware/ATA-d1410r3a.pdf), ATA8-ACS, PCI IDE Controller Specification and the emulated MCPX IDE in `hw/ide/piix.c` |
 | `src/pad.c` | Polled MCPX OHCI host and one Xbox XID controller | OHCI 1.0a, USB 2.0 chapters 9 and 11, [XboxDevWiki USB](https://xboxdevwiki.net/USB) and [Xbox input devices](https://xboxdevwiki.net/Xbox_Input_Devices) |
-| `src/homebrew.c`, `homebrew/game.c` | Private game ABI and Flux Rail | Original. Uses the existing NV2A framebuffer and Xbox controller reports |
 | `src/fatx.c`, `src/storage.c` | Read-only FATX and stock system partition layout | [XboxDevWiki FATX](https://xboxdevwiki.net/FATX), [Hard Drive](https://xboxdevwiki.net/Hard_Drive), [FATX field observations](https://aerosoul94.github.io/blog/2020/02/25/fatx-reading-and-recovery.html) and [Free60 FATX geometry](https://free60.org/System-Software/Systems/FATX/) |
-| `src/xbe.c`, `tools/make-storage-fixture.py` | Load a fixed-base homebrew title and generate the test disk | [XboxDevWiki XBE](https://xboxdevwiki.net/XBE), [kernel export ordinals](https://xboxdevwiki.net/Kernel), FATX sources above and original test code |
+| `src/xbe.c` | Load and start an XBE | [XboxDevWiki XBE](https://xboxdevwiki.net/XBE), [kernel export ordinals](https://xboxdevwiki.net/Kernel) and the FATX sources above |
 
 The fork's emulator was read to confirm which standard parts it emulates and how the display path works (`hw/display/vga.c` for which VGA registers drive scan-out): 8259 PICs and 8254 PIT (`hw/xbox/xbox.c`), the PCI-to-PCI bridge for the GPU (`hw/xbox/xbox_pci.c`) and the GPU's BARs (`hw/xbox/nv2a/nv2a.c`).
 
@@ -287,5 +232,5 @@ Spleen is at https://github.com/fcambus/spleen; on Debian and Ubuntu the `fonts-
 3. ~~Video: framebuffer, boot screen, text console~~ ✔ (emulator; pixel clock and encoder for real TVs still open)
 4. ~~Kernel core: paging, memory manager, threads and scheduler, synchronisation~~ ✔
 5. Drivers: read-only IDE hard drive and FATX ✔. DVD, USB controllers and interrupt routing are still open.
-6. XBE loader: fixed-base homebrew launch, the standard load address and the kernel exports exercised by the D-pad demo ✔. Additional Xbox kernel exports remain open.
+6. XBE loader: the standard load address, retail TLS and the kernel exports retail titles use ✔. Additional Xbox kernel exports remain open.
 7. A minimal dashboard

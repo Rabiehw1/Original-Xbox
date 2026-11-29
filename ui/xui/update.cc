@@ -282,13 +282,22 @@ void Updater::update_internal()
             goto errored;
         }
 
-        if (fstat.m_filename[strlen(fstat.m_filename)-1] == '/') {
-            /* FIXME: mkdirs */
-            DPRINTF("FIXME: subdirs not handled yet\n");
+        if (strstr(fstat.m_filename, "..") || fstat.m_filename[0] == '/' ||
+            fstat.m_filename[0] == '\\' || strchr(fstat.m_filename, ':')) {
+            DPRINTF("refusing unsafe path %s\n", fstat.m_filename);
             goto errored;
         }
 
         char *dst_path = g_strdup_printf("%s%s", SDL_GetBasePath(), fstat.m_filename);
+        if (fstat.m_filename[strlen(fstat.m_filename)-1] == '/') {
+            g_mkdir_with_parents(dst_path, 0755);
+            g_free(dst_path);
+            continue;
+        }
+        {
+            g_autofree char *parent = g_path_get_dirname(dst_path);
+            g_mkdir_with_parents(parent, 0755);
+        }
         DPRINTF("extracting %s to %s\n", fstat.m_filename, dst_path);
 
         if (!strcmp(fstat.m_filename, "coppermine.exe")) {

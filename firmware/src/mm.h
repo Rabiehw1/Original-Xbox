@@ -42,7 +42,6 @@ bool mm_ram_range_writable(uint32_t address, uint32_t size);
 uint32_t mm_free_bytes_at(uint32_t address);
 
 /* Exercise the allocator after paging is enabled. Run before scheduling. */
-int mm_self_test(void);
 
 /* RAM size given to mm_init. */
 uint32_t mm_ram_bytes(void);

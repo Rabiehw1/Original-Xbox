@@ -32,6 +32,7 @@
 #include <memory>
 
 #include "actions.hh"
+#include "log-upload.hh"
 #include "common.hh"
 #include "coppermine-hud.h"
 #include "misc.hh"
@@ -153,6 +154,7 @@ void coppermine_hud_init(SDL_Window* window, void* sdl_gl_context)
         update_window.CheckForUpdates();
     }
 #endif
+    g_log_uploader.UploadPreviousSession();
     g_last_scale = g_viewport_mgr.m_scale;
     InitializeStyle();
     g_main_menu.SetNextViewIndex(g_config.general.last_viewed_menu_index);

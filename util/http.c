@@ -166,3 +166,50 @@ int http_post_json(const char *url, const char *json_data, Error **errp)
 
     return http_response_code;
 }
+
+int http_request(const char *method, const char *url,
+                 const char *const *headers, const char *body,
+                 GByteArray *response_body, Error **errp)
+{
+    if (!ensure_libcurl_initialized(errp)) {
+        return -1;
+    }
+
+    CURL *curl = curl_easy_init();
+    if (!curl) {
+        error_setg(errp, "curl_easy_init failed");
+        return -1;
+    }
+
+    struct curl_slist *list = NULL;
+    for (int i = 0; headers && headers[i]; i++) {
+        list = curl_slist_append(list, headers[i]);
+    }
+
+    g_autoptr(GByteArray) discard = g_byte_array_new();
+    curl_easy_setopt(curl, CURLOPT_URL, url);
+    curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, method);
+    if (body) {
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body);
+    }
+    if (list) {
+        curl_easy_setopt(curl, CURLOPT_HTTPHEADER, list);
+    }
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, http_get_cb);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA,
+                     response_body ? response_body : discard);
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, coppermine_user_agent);
+    /* Requests through here may carry credentials: always verify TLS. */
+
+    long http_response_code = -1;
+    CURLcode res = curl_easy_perform(curl);
+    if (res == CURLE_OK) {
+        curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_response_code);
+    } else {
+        error_setg(errp, "curl_easy_perform failed with code %d", res);
+    }
+
+    curl_slist_free_all(list);
+    curl_easy_cleanup(curl);
+    return http_response_code;
+}

@@ -3,7 +3,7 @@
 Coppermine is an original Xbox emulator for Windows, with its own clean-room boot firmware in progress.
 
 - **The emulator** runs Xbox software the same way its upstream does: you supply the BIOS, MCPX boot ROM and hard-drive image dumped from your own console.
-- **The firmware** (`firmware/`) is a from-scratch replacement for the console's flash BIOS, written from public hardware documentation. It boots in Coppermine without an MCPX boot ROM and brings up a small kernel. The Flux Rail test kit loads an original homebrew game from FATX. See [`firmware/README.md`](firmware/README.md).
+- **The firmware** (`firmware/`) is a from-scratch replacement for the console's flash BIOS, written from public hardware documentation. It boots in Coppermine without an MCPX boot ROM and brings up a small kernel. It loads retail game discs; that work is in progress. See [`firmware/README.md`](firmware/README.md).
 
 ## Building
 
@@ -20,8 +20,7 @@ Every push to `master` publishes a release on the [Releases page](https://github
 | `coppermine-<version>-windows-x86_64.zip` | Emulator for most Windows PCs |
 | `coppermine-<version>-windows-arm64.zip` | Emulator for Windows on Arm |
 | `coppermine-<version>-windows-<arch>-pdb.zip` | Debug symbols for crash reports |
-| `coppermine-firmware-<version>.bin` | Clean-room firmware (load as the BIOS; leave the MCPX boot ROM empty) |
-| `Flux-Rail.zip` | Original homebrew game with its own demo firmware, FATX disk and Windows shortcut |
+| `coppermine-firmware-<version>.bin` | Clean-room firmware, also inside each Windows zip as `coppermine-firmware.bin` |
 | `coppermine-windows-x86_64.zip`, `coppermine-windows-arm64.zip`, `coppermine-firmware.bin` | The same files under fixed names |
 | `manifest.json` | Machine-readable summary for launchers |
 | `SHA256SUMS` | SHA-256 of every file |
@@ -49,7 +48,11 @@ Every push to `master` publishes a release on the [Releases page](https://github
 }
 ```
 
-Compare `version` with the installed one, download the asset's `url` (a versioned link, so it never changes under you), and check its `sha256` before installing. Versions are `MAJOR.MINOR.PATCH` numbers; compare them numerically, not as text. Each zip holds `coppermine.exe` and its files at the top level. Coppermine's own updater (Help → Check for Updates..., and the "Check for updates" setting) uses the same releases.
+Compare `version` with the installed one, download the asset's `url` (a versioned link, so it never changes under you), and check its `sha256` before installing. Versions are `MAJOR.MINOR.PATCH` numbers; compare them numerically, not as text. Each zip holds `coppermine.exe` and its files at the top level. Coppermine's own updater (Help → Check for Updates..., and the "Check for updates" setting) uses the same releases. It replaces the emulator and the bundled firmware together.
+
+### Bundled firmware
+
+When the BIOS setting is empty, or names a file called `coppermine-firmware.bin`, Coppermine boots the `coppermine-firmware.bin` next to `coppermine.exe` and skips the MCPX boot ROM. To use a console dump instead, choose it in Settings → System.
 
 ## Logs
 
@@ -57,7 +60,7 @@ Coppermine writes logs to a `logs` folder inside its settings folder. On Windows
 
 To put the logs somewhere else, for example a launcher's own folder, use either of these (the first one set wins):
 
-1. the command-line option `-logs_path <folder>`, e.g. `coppermine.exe -logs_path "C:\Games\Flux Rail\logs"`
+1. the command-line option `-logs_path <folder>`, e.g. `coppermine.exe -logs_path "C:\Games\Coppermine\logs"`
 2. the environment variable `COPPERMINE_LOGS=<folder>`
 
 The folder is created if it doesn't exist. If it can't be created, Coppermine says so in `coppermine.log` and falls back to the default folder. The first line of `coppermine.log` says which folder is in use and why.
@@ -103,3 +106,12 @@ Coppermine is a fork of [xemu](https://github.com/xemu-project/xemu) by Matt Bor
 xemu's documentation at [xemu.app](https://xemu.app) still applies to most of the emulator. Please report Coppermine problems [here](https://github.com/Rabiehw1/Original-Xbox/issues), not to the xemu project.
 
 "Xbox" is a trademark of Microsoft. Coppermine isn't affiliated with or endorsed by Microsoft or the xemu project.
+
+### Uploading logs to GitHub
+
+Coppermine can send each session's logs to the `logs` branch of this repository, so they can be read on GitHub. Each session gets a folder `logs/<start time>_<commit>/` holding `coppermine.log`, `firmware.log` and `last-session.json`.
+
+1. On GitHub, create a fine-grained personal access token (Settings → Developer settings → Fine-grained tokens) for this repository only, with **Contents: Read and write**.
+2. In Coppermine, paste it into Settings → General → Log upload → GitHub token. It is stored in plain text in `coppermine.toml`.
+
+Logs of the previous session are uploaded when Coppermine starts, once each. **Help → Upload Logs Now** uploads the running session's logs as they are. Logs over 16 MB keep their first and last 8 MB. The branch is created on first use.

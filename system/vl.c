@@ -2983,6 +2983,23 @@ void qemu_init(int argc, char **argv)
     char *bootrom_arg = NULL;
     const char *bootrom_path = g_config.sys.files.bootrom_path;
 
+    /* Builds ship the Coppermine firmware next to the executable. Use it
+     * when no flash ROM is set, or when the setting names a bundled copy
+     * (so updates replace the firmware along with the emulator). */
+    const char *flashrom_path = g_config.sys.files.flashrom_path;
+    qemu_init_exec_dir(argv[0]);
+    char *bundled_firmware = g_build_filename(qemu_exec_dir(),
+                                              "coppermine-firmware.bin", NULL);
+    if (g_file_test(bundled_firmware, G_FILE_TEST_IS_REGULAR)) {
+        g_autofree char *base = flashrom_path && *flashrom_path ?
+                                g_path_get_basename(flashrom_path) : NULL;
+        if (!base || !strcmp(base, "coppermine-firmware.bin")) {
+            flashrom_path = bundled_firmware;
+            /* The Coppermine firmware boots without an MCPX boot ROM. */
+            bootrom_path = "";
+        }
+    }
+
     if (strlen(bootrom_path) > 0) {
         int bootrom_size = get_image_size(bootrom_path, NULL);
         if (bootrom_size < 0) {
@@ -3039,7 +3056,6 @@ void qemu_init(int argc, char **argv)
         autostart = 0;
     }
 
-    const char *flashrom_path = g_config.sys.files.flashrom_path;
     if (g_config.general.show_welcome) {
         // Don't display an error if this is the first boot. Give user a chance
         // to configure the path.

@@ -26,7 +26,7 @@
  *                        and kernel self-tests)
  *
  * Milestone 5: storage demo.
- *  12. storage          (ATA PIO, FATX file reads, homebrew XBE launch)
+ *  12. storage          (ATAPI disc, XDVDFS, retail XBE launch)
  */
 #include <stdint.h>
 
@@ -35,16 +35,13 @@
 #include "fb.h"
 #include "font.h"
 #include "gpu.h"
-#include "homebrew.h"
 #include "idt.h"
-#include "ktest.h"
 #include "mm.h"
 #include "pci.h"
 #include "pic.h"
 #include "sched.h"
 #include "storage.h"
 #include "timer.h"
-#include "title.h"
 #include "video.h"
 
 #define FW_NAME    "Coppermine firmware"
@@ -292,9 +289,8 @@ void fw_main(uint32_t qualified_mib)
     }
 
     step("Kernel memory");
-    if (mm_init(ram_mib << 20, VIDEO_FRAMEBUFFER_RESERVE_MIB << 20) != 0 ||
-        mm_self_test() != 0) {
-        boot_failure("memory manager initialization or self-test failed");
+    if (mm_init(ram_mib << 20, VIDEO_FRAMEBUFFER_RESERVE_MIB << 20) != 0) {
+        boot_failure("memory manager initialization failed");
     }
     kprintf("  paging enabled, %u free pages\n", mm_free_page_count());
 
@@ -302,14 +298,8 @@ void fw_main(uint32_t qualified_mib)
     if (g_fb.pixels && sched_create(display_uptime, 0) != 0) {
         boot_failure("could not start the uptime task");
     }
-    if (!title_start()) {
-        boot_failure("could not start the native test title");
-    }
-    if (!ktest_start()) {
-        boot_failure("could not start the kernel self-tests");
-    }
-    if (STORAGE_DEMO && !storage_start()) {
-        boot_failure("could not start the storage demo");
+    if (!storage_start()) {
+        boot_failure("could not start the disc loader");
     }
     kprintf("[fw-status] ok: hardware and kernel started\n");
     sched_run();

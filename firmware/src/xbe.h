@@ -27,7 +27,7 @@ enum xbe_result {
     XBE_CORRUPT,
 };
 
-/* Reserve the legacy homebrew load area before other allocations can land
+/* Reserve the fixed XBE load area before other allocations can land
  * there. The standard XBE area is already excluded by the page allocator.
  * Returns 0 on success. Call once after mm_init(). */
 int xbe_reserve(void);

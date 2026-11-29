@@ -29,6 +29,7 @@
 #include "../coppermine-log.h"
 #include "github-issue.hh"
 #include "update.hh"
+#include "log-upload.hh"
 #include "../coppermine-os-utils.h"
 
 extern float g_main_menu_height; // FIXME
@@ -249,6 +250,10 @@ void ShowMainMenu()
                 if (uri) {
                     SDL_OpenURL(uri);
                 }
+            }
+            if (ImGui::MenuItem("Upload Logs Now", NULL, false,
+                                !g_log_uploader.IsBusy())) {
+                g_log_uploader.UploadCurrentSession();
             }
 #if defined(_WIN32)
             ImGui::MenuItem("Check for Updates...", NULL, &update_window.is_open);
