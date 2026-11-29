@@ -310,6 +310,9 @@ void coppermine_input_init(void)
 
     // Check to see if we should auto-bind the keyboard
     int port = coppermine_input_get_controller_default_bind_port(new_con, 0);
+    if (port < 0 && g_config.input.auto_bind && !*g_config.input.bindings.port1) {
+        port = 0;
+    }
     if (port >= 0) {
         coppermine_input_bind(port, new_con, 0);
         char buf[128];
@@ -426,7 +429,15 @@ void coppermine_input_process_sdl_events(const SDL_Event *event)
         // Try to bind to any open port, and if so remember the binding
         if (!did_bind && g_config.input.auto_bind) {
             for (port = 0; port < 4; port++) {
-                if (!coppermine_input_get_bound(port)) {
+                ControllerState *bound = coppermine_input_get_bound(port);
+                /*
+                 * A physical pad can take Port 1 from the keyboard fallback.
+                 * A keyboard explicitly selected by the user has a saved
+                 * binding and keeps its port.
+                 */
+                if (!bound ||
+                    (port == 0 && bound->type == INPUT_DEVICE_SDL_KEYBOARD &&
+                     !*g_config.input.bindings.port1)) {
                     coppermine_input_bind(port, new_con, 1);
                     did_bind = true;
                     break;
@@ -776,6 +787,8 @@ void coppermine_input_bind(int index, ControllerState *state, int save)
         object_unref(OBJECT(dev));
 
         state->device = usbhub_dev;
+        fprintf(stderr, "Input: '%s' connected to Port %d as %s\n",
+                state->name, index + 1, bound_drivers[index]);
     }
 }
 
