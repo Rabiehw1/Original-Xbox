@@ -1,0 +1,53 @@
+coppermine_log: logs in C:\Users\Will\AppData\Roaming\coppermine\coppermine\logs (default)
+coppermine_version: 0.1.9
+coppermine_commit: eb24e79d1663a6d1466e98e27e21071e5b354bc0
+coppermine_date: Sun Nov 29 16:40:06 UTC 2026
+coppermine_settings_get_path: config path: C:\Users\Will\AppData\Roaming\coppermine\coppermine\coppermine.toml
+CPU: AMD Ryzen 7 3800XT 8-Core Processor            
+OS_Version:  21H2
+GL_VENDOR: ATI Technologies Inc.
+GL_RENDERER: AMD Radeon RX 5700 XT
+GL_VERSION: 4.0.0 Core Profile Context 26.11.2.261112
+GL_SHADING_LANGUAGE_VERSION: 4.60
+GL geometry shader winding: 0, 0, 0, 0
+Created QEMU launch parameters: F:\Original Xbox Emulator\coppermine.exe -machine xbox,kernel-irqchip=off,avpack=hdtv -device smbus-storage,file=C:\Users\Will\AppData\Roaming\coppermine\coppermine\eeprom.bin -bios F:\Original Xbox Emulator\coppermine-firmware.bin -m 64 -drive index=1,media=cdrom,file=F:\Original Xbox Emulator\Roms\Zapper (USA).iso -chardev file,id=coppermine-fwlog,path=C:\Users\Will\AppData\Roaming\coppermine\coppermine\logs\firmware.log -device isa-debugcon,iobase=0xe9,chardev=coppermine-fwlog -display coppermine -device usb-hub,port=1,ports=4 
+win32_dxgi_present: DXGI Presentation Helper successfully initialized (mode=flip, tearing=supported)
+log upload: Uploading logs...
+Coppermine save disk: C:\Users\Will\AppData\Roaming\coppermine\coppermine\coppermine-hdd.qcow2
+Input: 'Keyboard' connected to Port 1 as usb-xbox-gamepad
+log upload: Uploaded 3 log files to logs:logs/2026-11-29T16-43-55Z_eb24e79d16
+Input: Port 1 SDL keyboard sample=1 state=active
+Input: Port 1 SDL keyboard sample=2 state=neutral
+Input: Port 1 SDL keyboard sample=3 state=active
+Input: Port 1 SDL keyboard sample=4 state=neutral
+Input: Port 1 SDL keyboard sample=5 state=active
+Input: Port 1 SDL keyboard sample=6 state=neutral
+Input: Port 1 SDL keyboard sample=7 state=active
+Input: Port 1 SDL keyboard sample=8 state=neutral
+Input: Port 1 SDL keyboard sample=9 state=active
+Input: Port 1 SDL keyboard sample=10 state=neutral
+Input: Port 1 SDL keyboard sample=11 state=active
+Input: Port 1 SDL keyboard sample=12 state=neutral
+Input: Port 1 SDL keyboard sample=13 state=active
+Input: Port 1 SDL keyboard sample=14 state=neutral
+Input: Port 1 SDL keyboard sample=15 state=active
+Input: Port 1 SDL keyboard sample=16 state=neutral
+Input: Port 1 SDL keyboard sample=17 state=active
+Input: Port 1 SDL keyboard sample=18 state=neutral
+Input: Port 1 SDL keyboard sample=19 state=active
+Input: Port 1 SDL keyboard sample=20 state=neutral
+Input: Port 1 SDL keyboard sample=21 state=active
+Input: Port 1 SDL keyboard sample=22 state=neutral
+Input: Port 1 SDL keyboard sample=23 state=active
+Input: Port 1 SDL keyboard sample=24 state=neutral
+Input: Port 1 SDL keyboard sample=25 state=active
+Input: Port 1 SDL keyboard sample=26 state=neutral
+Input: Port 1 SDL keyboard sample=27 state=active
+Input: Port 1 SDL keyboard sample=28 state=active
+Input: Port 1 SDL keyboard sample=29 state=active
+Input: Port 1 SDL keyboard sample=30 state=active
+Input: Port 1 SDL keyboard sample=31 state=active
+Input: Port 1 SDL keyboard sample=32 state=active
+log upload: Uploading logs...
+log upload: Uploaded 3 log files to logs:logs/2026-11-29T16-43-58Z_eb24e79d16/snapshot-16-44-41
+dsound: warning: Voice is not playing
