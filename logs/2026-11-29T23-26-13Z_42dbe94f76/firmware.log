@@ -1,0 +1,238 @@
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc3cb8 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-11-29 23:26:14
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  361 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  362 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  363 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  395 ms] Kernel memory
+  paging enabled, 14815 free pages
+[  398 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  ATAPI DVD: 305344 blocks (read-only PIO)
+  XDVDFS PASS: opened /default.xbe (2252800 bytes)
+  ATA primary HDD: 15633072 sectors (read/write PIO)
+  XBE: base=00010000 image=2900608 stack=65536 sections=13
+  XBE: TLS directory at 001bbb18
+  XBE: image loaded at 00010000
+  [kernel] XboxHardwareInfo flags=00000001
+  [kernel] PsCreateSystemThreadEx start=000f0d82 ext=0 stack=65536 tls=20 suspended=0 debugger=0 system=000f12af -> 00000000 handle=54000010
+  [kernel] NtOpenFile path="\Device\CdRom0" root=00000000 extra=00000020 -> status=00000000 handle=43440010
+  [kernel] SCSI direct: device=ATAPI DVD handle=43440010 path=0 target=0 lun=0 direction=in bytes=28 cdb-length=0 raw-cdb=5a 00 3e 00 00 00 00 00 1c 00 00 00 00 00 00 00
+  [kernel] DVD page 3e returned by XDVDFS image compatibility path
+  [kernel] SCSI direct completed: scsi-status=00 transferred=28 status=00000000
+  [kernel] hard disk partition 1: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition1\" root=00000000 extra=00800021 -> status=00000000 handle=48440020
+  [kernel] NtQueryVolumeInformationFile handle=48440020 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\D:" -> "\Device\CdRom0" status=c0000035
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440040
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA\49470012" root=00000000 extra=03004021 -> status=00000000 handle=48440060
+  [kernel] IoCreateSymbolicLink "\??\T:" -> "\Device\Harddisk0\partition1\TDATA\49470012" status=00000000
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440080
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\49470012" root=00000000 extra=03004021 -> status=00000000 handle=484400a0
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\49470012\TitleMeta.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400c1
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\49470012\TitleImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400e1
+  [kernel] IoCreateSymbolicLink "\??\U:" -> "\Device\Harddisk0\partition1\UDATA\49470012" status=00000000
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48440100
+  [kernel] hard disk partition 5: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\Partition5\" root=00000000 extra=00800021 -> status=00000000 handle=48440120
+  [kernel] NtQueryVolumeInformationFile handle=48440120 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\Z:" -> "\Device\Harddisk0\Partition5" status=00000000
+  [kernel] PsCreateSystemThreadEx start=000e40b0 ext=0 stack=65536 tls=20 suspended=0 debugger=0 system=000f12af -> 00000000 handle=54000021
+  [kernel] interrupt connected on IRQ 1
+  [kernel] USB IRQ 1 entered title ISR
+  [kernel] USB IRQ 1 title ISR returned 1
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00004021 -> status=00000000 handle=48440140
+  [kernel] NtCreateFile path="d:\_T_E_S_T.___" root=fffffffd extra=05000060 -> status=c00000a2 handle=00000000
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00800021 -> status=00000000 handle=48440160
+  [kernel] NtQueryVolumeInformationFile handle=48440160 class=3 room=24 -> status=00000000
+  [kernel] interrupt connected on IRQ 6
+  [kernel] interrupt connected on IRQ 5
+  [kernel] interrupt connected on IRQ 3
+  [kernel] AvSetDisplayMode regs=fd000000 step=0 mode=0801010d format=0000001e pitch=2560 frame=014d4000
+  [kernel] CRTC 07=3e 09=40 12=df 13=40 18=ff 19=20 25=00 28=03 39=ff
+  [kernel] PsCreateSystemThreadEx start=000d17e0 ext=0 stack=65536 tls=20 suspended=0 debugger=0 system=000f12af -> 00000000 handle=54000032
+  [kernel] NtCreateFile path="d:\packages\legal\legal.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440020
+  [kernel] NtCreateFile path="d:\packages\debug.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440030
+  [kernel] NtCreateFile path="d:\packages\string.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440040
+  [kernel] NtCreateFile path="d:\packages\music\music.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440050
+  [kernel] NtOpenFile path="d:\packages\" root=fffffffd extra=00004021 -> status=00000000 handle=43440061
+  [kernel] NtCreateFile path="d:\packages\zapper.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440071
+  [kernel] NtCreateFile path="d:\packages\generic.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440081
+  [kernel] NtCreateFile path="d:\packages\mplayer.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440091
+  [kernel] NtCreateFile path="d:\packages\hud.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434400a1
+  [kernel] NtCreateFile path="d:\packages\gensound.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434400b1
+  [kernel] NtCreateFile path="d:\Video\infog_30.wmv" root=fffffffd extra=0100004c -> status=00000000 handle=434400c1
+  [kernel] NtCreateFile path="d:\Video\blitz_30.wmv" root=fffffffd extra=0100004c -> status=00000000 handle=434400d1
+  [kernel] activity: #1 x1 #2 x5 #3 x1 #14 x6 #15 x6 #17 x1 #23 x6 #24 x6 #44 x4 #46 x2 #47 x4 #65 x5 #67 x4 #97 x20 #98 x4 #99 x65535 #107 x10 #109 x4 #113 x6 #119 x3312 #128 x65535 #129 x65535 #139 x6 #142 x6 #145 x1067 #149 x46 #151 x2 #153 x451 #159 x3 #160 x65535 #161 x65535 #165 x1 #166 x31 #168 x1 #171 x3 #173 x3003 #175 x4428 #180 x19 #181 x5 #184 x26 #186 x84 #187 x41 #189 x38 #190 x18 #192 x3 #196 x1 #199 x8 #202 x7 #206 x3544 #207 x30 #211 x28 #218 x3 #219 x127 #221 x671 #225 x1060 #226 x56 #234 x1738 #236 x1 #255 x3 #277 x65535 #279 x49 #289 x78 #291 x20 #294 x65535 #301 x6 #305 x4
+  [kernel] title code samples: 9224
+  [kernel]   000f1b6d x153 eax=ef3e5b6a ebx=d96cda46 ecx=03b43f00 edx=00000000 esi=00000000 edi=15d1441f
+  [kernel]   000f9340 x93 eax=137806d0 ebx=00000001 ecx=00000064 edx=00000011 esi=000cea04 edi=00000000
+  [kernel]   000e0951 x85 eax=15dae3aa ebx=d96cda46 ecx=00000002 edx=00000000 esi=00000000 edi=157e3409
+  [kernel]   000e092a x67 eax=00000001 ebx=d96cda46 ecx=03b43f00 edx=00000000 esi=00000000 edi=15a1cdfe
+  [kernel]   000f1b67 x55 eax=15dae3aa ebx=d96cda46 ecx=03b43f00 edx=00000000 esi=00000000 edi=15c56717
+  [kernel]   task 5 last: #294 from 0016a77e -> 00000001
+  [kernel]   task 7 last: #234 from 000f10b4 -> ffffffff (in the call)
+  [kernel] NtCreateFile path="d:\packages\save\save.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434400e1
+  [kernel] NtCreateFile path="d:\packages\frontend.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434400f2
+  [kernel] NtCreateFile path="d:\packages\mainmenu.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440102
+  [kernel] NtCreateFile path="d:\packages\frontend.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440112
+  [kernel] NtCreateFile path="d:\packages\frontend.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440122
+  [kernel] NtCreateFile path="d:\packages\mainmenu.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440132
+  [kernel] NtCreateFile path="d:\packages\mainmenu.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440142
+  [kernel] NtCreateFile path="d:\packages\music\music.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440152
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00800021 -> status=00000000 handle=48440180
+  [kernel] NtQueryVolumeInformationFile handle=48440180 class=3 room=24 -> status=00000000
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00004021 -> status=00000000 handle=484401a0
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00800021 -> status=00000000 handle=484401c0
+  [kernel] NtQueryVolumeInformationFile handle=484401c0 class=3 room=24 -> status=00000000
+  [kernel] NtCreateFile path="d:\Video\intro_30.wmv" root=fffffffd extra=0100004c -> status=00000000 handle=43440162
+  [kernel] NtCreateFile path="d:\packages\levels\level01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440172
+  [kernel] NtCreateFile path="d:\packages\enemies\enemy01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440182
+  [kernel] NtCreateFile path="d:\packages\levels\level01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440192
+  [kernel] NtCreateFile path="d:\packages\levels\level01.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=434401a2
+  [kernel] NtCreateFile path="d:\packages\tiles\tiles01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434401b2
+  [kernel] NtCreateFile path="d:\packages\enemies\enemy01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434401c2
+  [kernel] NtCreateFile path="d:\packages\enemies\enemy01.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=434401d2
+  [kernel] NtCreateFile path="d:\packages\tiles\tiles01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434401e2
+  [kernel] NtCreateFile path="d:\packages\tiles\tiles01.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=434401f2
+  [kernel] NtCreateFile path="d:\packages\music\music.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440202
+  [kernel] NtCreateFile path="d:\packages\sounds\sound01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440213
+  [kernel] NtCreateFile path="d:\packages\gensound.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440223
+  [kernel] NtCreateFile path="d:\packages\music\music.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440232
+Graphics Parse error information:
+  Get: 818d1350
+ Last: 18d9fac
+  Cmd: 44ae230a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 818d1360
+ Last: 18d1364
+  Cmd: 3f800000
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 818acb90
+ Last: 18d9dfc
+  Cmd: 3ddbdc2b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 818acb94
+ Last: 18d9dfc
+  Cmd: 3f113b06
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 818acb98
+ Last: 18d9dfc
+  Cmd: 43d8797a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 818acb9c
+ Last: 18d9dfc
+  Cmd: bf109163
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 818acba0
+ Last: 18d9dfc
+  Cmd: 3d660832
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 818acba4
+ Last: 18d9dfc
+  Cmd: bf52c7e7
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 818acba8
+ Last: 18acbac
+  Cmd: 44d6abed
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 818acbb8
+ Last: 18acbbc
+  Cmd: 3f800000
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 818c1988
+ Last: 18c198c
+  Cmd: bea9898d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 818c198c
+ Last: 18c1990
+  Cmd: bf4d6ec9
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 818c1990
+ Last: 18c1990
+  Cmd: befe2562
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 818c1994
+ Last: 18c1990
+  Cmd: 44b44fb6
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 818c19a4
+ Last: 18c19a8
+  Cmd: 3f800000
+  #BP breakpoint at 0011322d handled, resuming
