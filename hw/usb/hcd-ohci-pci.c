@@ -77,6 +77,10 @@ static void usb_ohci_realize_pci(PCIDevice *dev, Error **errp)
 
     ohci->state.irq = pci_allocate_irq(dev);
     pci_register_bar(dev, 0, 0, &ohci->state.mem);
+#ifdef XBOX
+    fprintf(stderr, "USB: OHCI bus %d PCI device %02x.%u\n",
+            ohci->state.bus.busnr, PCI_SLOT(dev->devfn), PCI_FUNC(dev->devfn));
+#endif
 }
 
 static void usb_ohci_exit(PCIDevice *dev)

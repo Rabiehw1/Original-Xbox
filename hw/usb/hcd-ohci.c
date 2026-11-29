@@ -28,6 +28,7 @@
 #include "qemu/osdep.h"
 #include "hw/irq.h"
 #include "qapi/error.h"
+#include "qemu/bswap.h"
 #include "qemu/module.h"
 #include "qemu/timer.h"
 #include "hw/usb.h"
@@ -253,8 +254,28 @@ static const char *ohci_reg_name(hwaddr addr)
     }
 }
 
+#ifdef XBOX
+static void ohci_log(OHCIState *ohci, const char *fmt, ...) G_GNUC_PRINTF(2, 3);
+
+static void ohci_log(OHCIState *ohci, const char *fmt, ...)
+{
+    va_list args;
+    va_start(args, fmt);
+    g_autofree char *message = g_strdup_vprintf(fmt, args);
+    va_end(args);
+    fprintf(stderr, "USB: OHCI bus %d %s\n", ohci->bus.busnr, message);
+}
+#endif
+
 static void ohci_die(OHCIState *ohci)
 {
+#ifdef XBOX
+    if (!ohci->logged_error) {
+        ohci->logged_error = true;
+        ohci_log(ohci, "unrecoverable error hcca=%08x control-head=%08x",
+                 ohci->hcca, ohci->ctrl_head);
+    }
+#endif
     ohci->ohci_die(ohci);
 }
 
@@ -267,6 +288,14 @@ static inline void ohci_intr_update(OHCIState *ohci)
         (ohci->intr_status & ohci->intr))
         level = 1;
 
+#ifdef XBOX
+    uint32_t causes = ohci->intr_status & ohci->intr & ~OHCI_INTR_SF;
+    if (level && (causes & ~ohci->logged_irq_causes)) {
+        ohci->logged_irq_causes |= causes;
+        ohci_log(ohci, "asserted interrupt status=%08x enabled=%08x",
+                 ohci->intr_status, ohci->intr);
+    }
+#endif
     qemu_set_irq(ohci->irq, level);
 }
 
@@ -979,6 +1008,13 @@ static int ohci_service_td(OHCIState *ohci, struct ohci_ed *ed)
     } else {
         dev = ohci_find_device(ohci, OHCI_BM(ed->flags, ED_FA));
         if (dev == NULL) {
+#ifdef XBOX
+            if (ohci->transfer_logs < 128) {
+                ohci->transfer_logs++;
+                ohci_log(ohci, "no device at address %u endpoint %u",
+                         OHCI_BM(ed->flags, ED_FA), OHCI_BM(ed->flags, ED_EN));
+            }
+#endif
             trace_usb_ohci_td_dev_error();
             return 1;
         }
@@ -998,6 +1034,25 @@ static int ohci_service_td(OHCIState *ohci, struct ohci_ed *ed)
         usb_packet_addbuf(&ohci->usb_packet, ohci->usb_buf, pktlen);
         usb_handle_packet(dev, &ohci->usb_packet);
         trace_usb_ohci_td_packet_status(ohci->usb_packet.status);
+#ifdef XBOX
+        if (ohci->transfer_logs < 128) {
+            int status = ohci->usb_packet.status;
+            if (pid == USB_TOKEN_SETUP && pktlen == 8) {
+                ohci->transfer_logs++;
+                ohci_log(ohci, "port=%s addr=%d setup type=%02x request=%02x "
+                         "value=%04x index=%04x length=%u status=%d",
+                         dev->port->path, dev->addr, ohci->usb_buf[0],
+                         ohci->usb_buf[1], lduw_le_p(ohci->usb_buf + 2),
+                         lduw_le_p(ohci->usb_buf + 4),
+                         lduw_le_p(ohci->usb_buf + 6), status);
+            } else if (status != USB_RET_SUCCESS && status != USB_RET_NAK &&
+                       status != USB_RET_ASYNC) {
+                ohci->transfer_logs++;
+                ohci_log(ohci, "port=%s addr=%d endpoint=%u transfer status=%d",
+                         dev->port->path, dev->addr, ep->nr, status);
+            }
+        }
+#endif
 
         if (ohci->usb_packet.status == USB_RET_ASYNC) {
             usb_device_flush_ep_queue(dev, ep);
@@ -1635,6 +1690,16 @@ static uint64_t ohci_mem_read(void *opaque,
         }
     }
 
+#ifdef XBOX
+    if (addr <= 0x54 + (OHCI_MAX_PORTS - 1) * 4) {
+        uint64_t bit = UINT64_C(1) << (addr >> 2);
+        if (!(ohci->logged_reads & bit)) {
+            ohci->logged_reads |= bit;
+            ohci_log(ohci, "register %s at 0x%02x read %08x",
+                     ohci_reg_name(addr), (unsigned int)addr, retval);
+        }
+    }
+#endif
     return retval;
 }
 
@@ -1650,6 +1715,18 @@ static void ohci_mem_write(void *opaque,
         trace_usb_ohci_mem_write_unaligned(addr);
         return;
     }
+
+#ifdef XBOX
+    /* Skip interrupt acknowledgments and schedule kicks, which repeat per frame. */
+    if (ohci->register_logs < 64 &&
+        (addr == 0x04 || (addr == 0x08 && (val & OHCI_STATUS_HCR)) ||
+         addr == 0x10 || addr == 0x14 || addr == 0x18 ||
+         (addr >= 0x48 && addr < 0x54 + ohci->num_ports * 4))) {
+        ohci->register_logs++;
+        ohci_log(ohci, "register %s at 0x%02x written %08x",
+                 ohci_reg_name(addr), (unsigned int)addr, (uint32_t)val);
+    }
+#endif
 
     if (addr >= 0x54 && addr < 0x54 + ohci->num_ports * 4) {
         /* HcRhPortStatus */
@@ -1800,6 +1877,10 @@ static void ohci_attach(USBPort *port1)
     }
 
     trace_usb_ohci_port_attach(port1->index);
+#ifdef XBOX
+    ohci_log(s, "root port %s attached %s status=%08x",
+             port1->path, port1->dev->product_desc, port->ctrl);
+#endif
 
     if (old_state != port->ctrl) {
         ohci_set_interrupt(s, OHCI_INTR_RHSC);

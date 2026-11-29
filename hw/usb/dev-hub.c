@@ -48,6 +48,9 @@ struct USBHubState {
     uint32_t num_ports;
     bool port_power;
     QEMUTimer *port_timer;
+#ifdef XBOX
+    unsigned int port_status_logs;
+#endif
     USBHubPort ports[MAX_PORTS];
 };
 
@@ -231,6 +234,10 @@ static void usb_hub_attach(USBPort *port1)
 
     trace_usb_hub_attach(s->dev.addr, port1->index + 1);
     usb_hub_port_update(port);
+#ifdef XBOX
+    fprintf(stderr, "USB: hub port %s attached %s status=%04x\n",
+            port1->path, port1->dev->product_desc, port->wPortStatus);
+#endif
     usb_wakeup(s->intr, 0);
 }
 
@@ -385,6 +392,13 @@ static void usb_hub_handle_control(USBDevice *dev, USBPacket *p,
             trace_usb_hub_get_port_status(s->dev.addr, index,
                                           port->wPortStatus,
                                           port->wPortChange);
+#ifdef XBOX
+            if (s->port_status_logs < 48) {
+                s->port_status_logs++;
+                fprintf(stderr, "USB: hub port %s status=%04x change=%04x\n",
+                        port->port.path, port->wPortStatus, port->wPortChange);
+            }
+#endif
             data[0] = port->wPortStatus;
             data[1] = port->wPortStatus >> 8;
             data[2] = port->wPortChange;

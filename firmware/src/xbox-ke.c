@@ -555,9 +555,16 @@ static void title_isr(struct isr_frame *f)
     uint8_t old = irql;
     irql = (uint8_t)intr->irql;
     uint32_t args[2] = { (uint32_t)intr, intr->context };
-    xbox_call_title(xbox_title_fs(), intr->routine, 2, args);
+    bool first_usb_irq = (line == 1 || line == 9) && intr->service_count == 0;
+    if (first_usb_irq) {
+        kprintf("  [kernel] USB IRQ %u entered title ISR\n", line);
+    }
+    uint8_t handled = (uint8_t)xbox_call_title(xbox_title_fs(), intr->routine, 2, args);
     intr->service_count++;
     irql = old;
+    if (first_usb_irq) {
+        kprintf("  [kernel] USB IRQ %u title ISR returned %u\n", line, handled);
+    }
 }
 
 static uint8_t STDCALL ke_connect_interrupt(struct kinterrupt *intr)

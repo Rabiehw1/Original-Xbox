@@ -43,6 +43,12 @@ struct OHCIState {
     AddressSpace *as;
     uint32_t num_ports;
     const char *name;
+#ifdef XBOX
+    unsigned int register_logs, transfer_logs;
+    uint64_t logged_reads;
+    uint32_t logged_irq_causes;
+    bool logged_error;
+#endif
 
     QEMUTimer *eof_timer;
     int64_t sof_time;

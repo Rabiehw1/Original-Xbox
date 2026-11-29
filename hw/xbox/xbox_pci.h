@@ -52,6 +52,7 @@ typedef struct XBOX_LPCState {
     ISABus *isa_bus;
     XBOX_PMRegs pm;
     qemu_irq *pic;
+    uint8_t usb_irq_routes_logged;
 
     MemoryRegion *rom_memory;
     int bootrom_size;
