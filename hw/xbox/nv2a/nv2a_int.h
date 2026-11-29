@@ -74,8 +74,6 @@ typedef struct PFIFODmaHistory {
     uint32_t value;
 } PFIFODmaHistory;
 
-#define NV2A_PFIFO_TAIL_BYTES (1 * MiB)
-
 typedef struct NV2AState {
     /*< private >*/
     PCIDevice parent_obj;
@@ -106,26 +104,19 @@ typedef struct NV2AState {
         uint32_t pending_interrupts;
         uint32_t enabled_interrupts;
         uint32_t regs[0x2000];
-        uint32_t dma_generation;
-        /* Unread, previously published words at a backward PUT write. */
-        bool dma_tail_active;
-        uint32_t dma_tail_start;
-        uint32_t dma_tail_end;
-        uint32_t dma_tail_head_put;
-        uint8_t dma_tail[NV2A_PFIFO_TAIL_BYTES];
+        /* Diagnostics (pfifo.c): recent cursor writes and commands. */
         PFIFODmaHistory dma_commands[8];
         PFIFODmaHistory dma_writes[8];
         PFIFODmaHistory dma_last_rewind;
-        uint32_t dma_rewind_word;
-        bool dma_rewind_word_valid;
         uint64_t dma_command_count;
         uint64_t dma_write_count;
-        unsigned int dma_errors_logged;
         FILE *trace_file;
         char *trace_path;
         char *trace_earlier_path;
         size_t trace_bytes;
         uint64_t trace_segment;
+        uint64_t trace_last_read;
+        uint32_t trace_read_repeats;
         QemuMutex lock;
         QemuThread thread;
         QemuCond fifo_cond;
@@ -246,6 +237,8 @@ void pfifo_trace_open(NV2AState *d, const char *dir);
 void pfifo_trace_close(NV2AState *d);
 void pfifo_trace_mmio(NV2AState *d, const char *block, hwaddr addr,
                      uint64_t value, unsigned int size);
+void pfifo_trace_read(NV2AState *d, const char *block, hwaddr addr,
+                      uint64_t value, unsigned int size);
 
 /**
  * Clips an image blit to fit into a GPU tile it overlaps.

@@ -48,9 +48,13 @@ uint64_t user_read(void *opaque, hwaddr addr, unsigned int size)
                 break;
             case NV_USER_DMA_GET:
                 r = d->pfifo.regs[NV_PFIFO_CACHE1_DMA_GET];
+                /* Shows whether the title checks GPU progress before it
+                 * reuses pushbuffer space. */
+                pfifo_trace_read(d, "USER read", addr, r, size);
                 break;
             case NV_USER_REF:
                 r = d->pfifo.regs[NV_PFIFO_CACHE1_REF];
+                pfifo_trace_read(d, "USER read", addr, r, size);
                 break;
             default:
                 break;
@@ -80,7 +84,7 @@ void user_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
     assert(channel_id < NV2A_NUM_CHANNELS);
 
     qemu_mutex_lock(&d->pfifo.lock);
-    pfifo_trace_mmio(d, "USER", addr, val, size);
+    pfifo_trace_mmio(d, "USER write", addr, val, size);
 
     uint32_t channel_modes = d->pfifo.regs[NV_PFIFO_MODE];
     if (channel_modes & (1 << channel_id)) {
