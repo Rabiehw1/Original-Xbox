@@ -22,16 +22,13 @@
 #include "nv2a_int.h"
 
 typedef struct RAMHTEntry {
-    uint32_t handle;
     hwaddr instance;
     enum FIFOEngine engine;
     unsigned int channel_id : 5;
-    bool valid;
 } RAMHTEntry;
 
 static void pfifo_run_pusher(NV2AState *d);
-static uint32_t ramht_hash(NV2AState *d, uint32_t handle);
-static RAMHTEntry ramht_lookup(NV2AState *d, uint32_t handle);
+static bool ramht_lookup(NV2AState *d, uint32_t handle, RAMHTEntry *entry);
 
 /* PFIFO - MMIO and DMA FIFO submission to PGRAPH and VPE */
 uint64_t pfifo_read(void *opaque, hwaddr addr, unsigned int size)
@@ -150,6 +147,28 @@ static bool pfifo_puller_should_stall(NV2AState *d)
            !can_fifo_access(d);
 }
 
+/* Called by the PFIFO thread with the PFIFO lock held. */
+static void pfifo_ramht_error(NV2AState *d, uint32_t method, uint32_t handle)
+{
+    static unsigned int logged;
+    if (logged < 8) {
+        logged++;
+        unsigned int channel_id = GET_MASK(d->pfifo.regs[NV_PFIFO_CACHE1_PUSH1],
+                                           NV_PFIFO_CACHE1_PUSH1_CHID);
+        fprintf(stderr, "NV2A: PFIFO RAMHT lookup failed (channel=%u "
+                "method=%04x handle=%08x ramht=%08x)\n", channel_id, method,
+                handle, d->pfifo.regs[NV_PFIFO_RAMHT]);
+    }
+
+    /* IRQ routing requires the BQL. Release the FIFO lock while updating it. */
+    qemu_mutex_unlock(&d->pfifo.lock);
+    bql_lock();
+    d->pfifo.pending_interrupts |= NV_PFIFO_INTR_0_CACHE_ERROR;
+    nv2a_update_irq(d);
+    bql_unlock();
+    qemu_mutex_lock(&d->pfifo.lock);
+}
+
 static ssize_t pfifo_run_puller(NV2AState *d, uint32_t method_entry,
                                 uint32_t parameter, uint32_t *parameters,
                                 size_t num_words_available,
@@ -177,10 +196,15 @@ static ssize_t pfifo_run_puller(NV2AState *d, uint32_t method_entry,
         GET_MASK(method_entry, NV_PFIFO_CACHE1_METHOD_SUBCHANNEL);
     bool inc = !GET_MASK(method_entry, NV_PFIFO_CACHE1_METHOD_TYPE);
 
+    /* Method 0 binds an object. Methods 0x180 through 0x1fc take handles. */
+    bool takes_object = method == 0 || (method >= 0x180 && method < 0x200);
+    RAMHTEntry entry;
+    if (takes_object && !ramht_lookup(d, parameter, &entry)) {
+        pfifo_ramht_error(d, method, parameter);
+        return -1;
+    }
+
     if (method == 0) {
-        RAMHTEntry entry = ramht_lookup(d, parameter);
-        assert(entry.valid);
-        // assert(entry.channel_id == state->channel_id);
         assert(entry.engine == ENGINE_GRAPHICS);
 
         /* the engine is bound to the subchannel */
@@ -208,15 +232,8 @@ static ssize_t pfifo_run_puller(NV2AState *d, uint32_t method_entry,
     } else if (method >= 0x100) {
         // method passed to engine
 
-        /* methods that take objects.
-         * TODO: Check this range is correct for the nv2a */
-        if (method >= 0x180 && method < 0x200) {
-            //bql_lock();
-            RAMHTEntry entry = ramht_lookup(d, parameter);
-            assert(entry.valid);
-            // assert(entry.channel_id == state->channel_id);
+        if (takes_object) {
             parameter = entry.instance;
-            //bql_unlock();
         }
 
         enum FIFOEngine engine = GET_MASK(*engine_reg, 3 << (4*subchannel));
@@ -248,7 +265,8 @@ static ssize_t pfifo_run_puller(NV2AState *d, uint32_t method_entry,
 
 static bool pfifo_pusher_should_stall(NV2AState *d)
 {
-    return !can_fifo_access(d) ||
+    return (d->pfifo.pending_interrupts & NV_PFIFO_INTR_0_CACHE_ERROR) ||
+           !can_fifo_access(d) ||
            qatomic_read(&d->pgraph.waiting_for_nop);
 }
 
@@ -491,52 +509,56 @@ void *pfifo_thread(void *arg)
     return NULL;
 }
 
-static uint32_t ramht_hash(NV2AState *d, uint32_t handle)
+static uint32_t ramht_hash(uint32_t handle, unsigned int bits,
+                           unsigned int channel_id)
 {
-    unsigned int ramht_size =
-        1 << (GET_MASK(d->pfifo.regs[NV_PFIFO_RAMHT], NV_PFIFO_RAMHT_SIZE)+12);
-
-    /* XXX: Think this is different to what nouveau calculates... */
-    unsigned int bits = ctz32(ramht_size)-1;
-
     uint32_t hash = 0;
     while (handle) {
-        hash ^= (handle & ((1 << bits) - 1));
+        hash ^= handle & ((1u << bits) - 1);
         handle >>= bits;
+    }
+
+    return hash ^ (channel_id << (bits - 4));
+}
+
+
+static bool ramht_lookup(NV2AState *d, uint32_t handle, RAMHTEntry *entry)
+{
+    uint32_t ramht = d->pfifo.regs[NV_PFIFO_RAMHT];
+    uint32_t ramht_size = 4096u << GET_MASK(ramht, NV_PFIFO_RAMHT_SIZE);
+    hwaddr ramht_address =
+        GET_MASK(ramht, NV_PFIFO_RAMHT_BASE_ADDRESS) << 12;
+    if (ramht_address + ramht_size > memory_region_size(&d->ramin)) {
+        return false;
     }
 
     unsigned int channel_id = GET_MASK(d->pfifo.regs[NV_PFIFO_CACHE1_PUSH1],
                                        NV_PFIFO_CACHE1_PUSH1_CHID);
-    hash ^= channel_id << (bits - 4);
+    unsigned int slots = ramht_size / 8;
+    unsigned int slot_mask = slots - 1;
+    unsigned int hash = ramht_hash(handle, ctz32(ramht_size) - 1, channel_id);
+    const uint8_t *table = d->ramin_ptr + ramht_address;
 
-    return hash;
-}
-
-
-static RAMHTEntry ramht_lookup(NV2AState *d, uint32_t handle)
-{
-    hwaddr ramht_size =
-        1 << (GET_MASK(d->pfifo.regs[NV_PFIFO_RAMHT], NV_PFIFO_RAMHT_SIZE)+12);
-
-    uint32_t hash = ramht_hash(d, handle);
-    assert(hash * 8 < ramht_size);
-
-    hwaddr ramht_address =
-        GET_MASK(d->pfifo.regs[NV_PFIFO_RAMHT],
-                 NV_PFIFO_RAMHT_BASE_ADDRESS) << 12;
-
-    assert(ramht_address + hash * 8 < memory_region_size(&d->ramin));
-
-    uint8_t *entry_ptr = d->ramin_ptr + ramht_address + hash * 8;
-
-    uint32_t entry_handle = ldl_le_p((uint32_t*)entry_ptr);
-    uint32_t entry_context = ldl_le_p((uint32_t*)(entry_ptr + 4));
-
-    return (RAMHTEntry){
-        .handle = entry_handle,
-        .instance = (entry_context & NV_RAMHT_INSTANCE) << 4,
-        .engine = (entry_context & NV_RAMHT_ENGINE) >> 16,
-        .channel_id = (entry_context & NV_RAMHT_CHID) >> 24,
-        .valid = entry_context & NV_RAMHT_STATUS,
-    };
+    /*
+     * Try the hash slot first. The hash calculation and collision search
+     * limits are not verified for every NV2A table size. If the slot misses,
+     * search within the table for a valid entry for this handle and channel.
+     */
+    for (unsigned int probe = 0; probe < slots; probe++) {
+        unsigned int slot = (hash + probe) & slot_mask;
+        const uint8_t *words = table + slot * 8;
+        uint32_t context = ldl_le_p(words + 4);
+        if (!(context & NV_RAMHT_STATUS) ||
+            GET_MASK(context, NV_RAMHT_CHID) != channel_id ||
+            ldl_le_p(words) != handle) {
+            continue;
+        }
+        *entry = (RAMHTEntry) {
+            .instance = GET_MASK(context, NV_RAMHT_INSTANCE) << 4,
+            .engine = GET_MASK(context, NV_RAMHT_ENGINE),
+            .channel_id = channel_id,
+        };
+        return true;
+    }
+    return false;
 }
