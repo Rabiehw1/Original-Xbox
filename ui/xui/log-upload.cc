@@ -26,6 +26,8 @@ LogUploader g_log_uploader;
 /* The contents API accepts up to 100 MB; keep uploads well under that.
  * A longer log keeps its first and last parts. */
 static constexpr gsize max_log_bytes = 16 * 1024 * 1024;
+static constexpr char shortened_marker[] =
+    "\n\n[... log shortened for upload ...]\n\n";
 
 static constexpr char uploaded_marker[] = "uploaded-sessions.txt";
 
@@ -118,22 +120,74 @@ struct Api {
     }
 };
 
-std::string ReadLog(const char *path)
+enum class LogRead { Ok, Missing, Error };
+
+LogRead ReadLog(const char *path, std::string &out)
 {
+#ifdef _WIN32
+    g_autofree gunichar2 *wide_path = g_utf8_to_utf16(path, -1, NULL, NULL, NULL);
+    if (!wide_path) {
+        return LogRead::Error;
+    }
+
+    // The live firmware log is open for writing by the debug chardev.
+    HANDLE file = CreateFileW(reinterpret_cast<const wchar_t *>(wide_path),
+                              GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE |
+                              FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                              FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE) {
+        const DWORD error = GetLastError();
+        return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND ?
+               LogRead::Missing : LogRead::Error;
+    }
+
+    auto append = [&](DWORD length) {
+        const auto start = out.size();
+        out.resize(start + length);
+        DWORD read = 0;
+        return ReadFile(file, out.data() + start, length, &read, NULL) &&
+               read == length;
+    };
+
+    out.clear();
+    LARGE_INTEGER size;
+    // Limit the snapshot to the size observed when the file was opened.
+    bool ok = GetFileSizeEx(file, &size) && size.QuadPart >= 0;
+    if (ok && static_cast<guint64>(size.QuadPart) > max_log_bytes) {
+        const DWORD half = max_log_bytes / 2;
+        LARGE_INTEGER tail;
+        tail.QuadPart = size.QuadPart - half;
+        out.reserve(max_log_bytes + sizeof(shortened_marker) - 1);
+        ok = append(half) && SetFilePointerEx(file, tail, NULL, FILE_BEGIN);
+        if (ok) {
+            out += shortened_marker;
+            ok = append(half);
+        }
+    } else if (ok && size.QuadPart != 0) {
+        ok = append(static_cast<DWORD>(size.QuadPart));
+    }
+    CloseHandle(file);
+    return ok ? LogRead::Ok : LogRead::Error;
+#else
     gchar *contents = NULL;
     gsize length = 0;
-    if (!g_file_get_contents(path, &contents, &length, NULL)) {
-        return std::string();
+    g_autoptr(GError) error = NULL;
+    if (!g_file_get_contents(path, &contents, &length, &error)) {
+        return g_error_matches(error, G_FILE_ERROR, G_FILE_ERROR_NOENT) ?
+               LogRead::Missing : LogRead::Error;
     }
-    std::string out(contents, length);
+    if (length > max_log_bytes) {
+        const gsize half = max_log_bytes / 2;
+        out.reserve(max_log_bytes + sizeof(shortened_marker) - 1);
+        out.assign(contents, half);
+        out += shortened_marker;
+        out.append(contents + length - half, half);
+    } else {
+        out.assign(contents, length);
+    }
     g_free(contents);
-    if (out.size() > max_log_bytes) {
-        gsize half = max_log_bytes / 2;
-        out = out.substr(0, half) +
-              "\n\n[... log shortened for upload ...]\n\n" +
-              out.substr(out.size() - half);
-    }
-    return out;
+    return LogRead::Ok;
+#endif
 }
 
 /* "2026-11-29T12:52:52Z" -> "2026-11-29T12-52-52Z" */
@@ -193,11 +247,19 @@ void LogUploader::Run(bool previous)
         return;
     }
 
+    const char *files[] = { "last-session", "coppermine", "firmware" };
+    const char *exts[] = { ".json", ".log", ".log" };
+    std::string logs[G_N_ELEMENTS(files)];
+    bool present[G_N_ELEMENTS(files)] = {true};
+
     const char *suffix = previous ? ".prev" : "";
     g_autofree char *session_name = g_strdup_printf("last-session%s.json", suffix);
     g_autofree char *session_path = g_build_filename(dir, session_name, NULL);
-    std::string session_text = ReadLog(session_path);
-    json session = json::parse(session_text, nullptr, false);
+    if (ReadLog(session_path, logs[0]) == LogRead::Error) {
+        SetStatus(std::string("Log upload failed: could not read ") + session_name);
+        return;
+    }
+    json session = json::parse(logs[0], nullptr, false);
     if (session.is_discarded() || !session.is_object()) {
         if (!previous) {
             SetStatus("This session has no session record yet.");
@@ -211,9 +273,16 @@ void LogUploader::Run(bool previous)
     }
 
     g_autofree char *marker = g_build_filename(dir, uploaded_marker, NULL);
-    std::string done = ReadLog(marker);
-    if (previous && done.find(started + "\n") != std::string::npos) {
-        return;
+    std::string done;
+    if (previous) {
+        if (ReadLog(marker, done) == LogRead::Error) {
+            SetStatus(std::string("Log upload failed: could not read ") +
+                      uploaded_marker);
+            return;
+        }
+        if (done.find(started + "\n") != std::string::npos) {
+            return;
+        }
     }
 
     std::string folder = "logs/" + FolderStamp(started) + "_" +
@@ -222,6 +291,20 @@ void LogUploader::Run(bool previous)
         g_autoptr(GDateTime) now = g_date_time_new_now_utc();
         g_autofree char *stamp = g_date_time_format(now, "%H-%M-%S");
         folder += std::string("/snapshot-") + stamp;
+    }
+
+    std::string unreadable;
+    for (gsize i = 1; i < G_N_ELEMENTS(files); i++) {
+        g_autofree char *local = g_strdup_printf("%s%s%s", files[i], suffix, exts[i]);
+        g_autofree char *path = g_build_filename(dir, local, NULL);
+        const LogRead result = ReadLog(path, logs[i]);
+        if (result == LogRead::Error) {
+            if (!unreadable.empty()) {
+                unreadable += ", ";
+            }
+            unreadable += local;
+        }
+        present[i] = result == LogRead::Ok;
     }
 
     Api api(g_config.general.log_upload.repo,
@@ -234,19 +317,15 @@ void LogUploader::Run(bool previous)
         return;
     }
 
-    const char *files[] = { "last-session", "coppermine", "firmware" };
-    const char *exts[] = { ".json", ".log", ".log" };
     int uploaded = 0;
-    for (int i = 0; i < 3; i++) {
-        g_autofree char *local = g_strdup_printf("%s%s%s", files[i], suffix, exts[i]);
-        g_autofree char *path = g_build_filename(dir, local, NULL);
-        if (!g_file_test(path, G_FILE_TEST_IS_REGULAR)) {
+    for (gsize i = 0; i < G_N_ELEMENTS(files); i++) {
+        if (!present[i]) {
             continue;
         }
-        std::string text = i == 0 ? session_text : ReadLog(path);
         g_autofree char *encoded = g_base64_encode(
-            (const guchar *)text.data(), text.size());
-        std::string remote = folder + "/" + files[i] + exts[i];
+            (const guchar *)logs[i].data(), logs[i].size());
+        const std::string filename = std::string(files[i]) + exts[i];
+        const std::string remote = folder + "/" + filename;
         json body = {
             {"message", "Logs: " + started + " (" + commit.substr(0, 10) + ")"},
             {"content", encoded},
@@ -254,6 +333,21 @@ void LogUploader::Run(bool previous)
         };
         json reply;
         int status = api.Call("PUT", "/contents/" + remote, &body, &reply);
+        if (previous && (status == 409 || status == 422)) {
+            // A previous partial upload may have created this file already.
+            g_autofree char *ref = g_uri_escape_string(branch.c_str(), NULL, FALSE);
+            if (api.Call("GET", "/contents/" + folder + "?ref=" + ref,
+                         nullptr, &reply) == 200 && reply.is_array()) {
+                for (const auto &entry : reply) {
+                    if (entry.is_object() && entry.value("name", "") == filename &&
+                        !entry.value("sha", "").empty()) {
+                        body["sha"] = entry["sha"];
+                        status = api.Call("PUT", "/contents/" + remote, &body, nullptr);
+                        break;
+                    }
+                }
+            }
+        }
         if (status != 201 && status != 200) {
             SetStatus("Log upload failed for " + remote + " (HTTP " +
                       std::to_string(status) + ")");
@@ -262,10 +356,14 @@ void LogUploader::Run(bool previous)
         uploaded++;
     }
 
-    if (previous) {
+    if (previous && unreadable.empty()) {
         done += started + "\n";
         g_file_set_contents(marker, done.c_str(), done.size(), NULL);
     }
-    SetStatus("Uploaded " + std::to_string(uploaded) + " log files to " +
-              branch + ":" + folder);
+    std::string status = "Uploaded " + std::to_string(uploaded) + " log files to " +
+                         branch + ":" + folder;
+    if (!unreadable.empty()) {
+        status += ". Could not read " + unreadable;
+    }
+    SetStatus(status);
 }

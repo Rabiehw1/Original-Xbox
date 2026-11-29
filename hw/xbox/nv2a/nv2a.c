@@ -305,6 +305,10 @@ static void nv2a_reset(NV2AState *d)
     }
 
     memset(d->pfifo.regs, 0, sizeof(d->pfifo.regs));
+    d->pfifo.dma_command_count = 0;
+    d->pfifo.dma_write_count = 0;
+    d->pfifo.dma_errors_logged = 0;
+    d->pfifo.dma_last_rewind = (PFIFODmaHistory){0};
     memset(d->pgraph.regs_, 0, sizeof(d->pgraph.regs_));
     memset(d->pvideo.regs, 0, sizeof(d->pvideo.regs));
 

@@ -30,6 +30,67 @@ typedef struct RAMHTEntry {
 static void pfifo_run_pusher(NV2AState *d);
 static bool ramht_lookup(NV2AState *d, uint32_t handle, RAMHTEntry *entry);
 
+/* Caller holds the PFIFO lock. USER and CACHE1 alias the DMA cursors. */
+void pfifo_write_dma_reg(NV2AState *d, uint32_t reg, uint32_t value)
+{
+    if (d->pfifo.regs[reg] != value) {
+        unsigned int i = d->pfifo.dma_write_count++ %
+                         ARRAY_SIZE(d->pfifo.dma_writes);
+        d->pfifo.dma_writes[i] = (PFIFODmaHistory) {
+            .get = d->pfifo.regs[NV_PFIFO_CACHE1_DMA_GET],
+            .put = d->pfifo.regs[NV_PFIFO_CACHE1_DMA_PUT],
+            .key = reg,
+            .value = value,
+        };
+        if (reg == NV_PFIFO_CACHE1_DMA_PUT &&
+            value < d->pfifo.dma_writes[i].put) {
+            d->pfifo.dma_last_rewind = d->pfifo.dma_writes[i];
+            hwaddr instance = GET_MASK(d->pfifo.regs[NV_PFIFO_CACHE1_DMA_INSTANCE],
+                                       NV_PFIFO_CACHE1_DMA_INSTANCE_ADDRESS) << 4;
+            DMAObject dma = nv_dma_load(d, instance);
+            hwaddr offset = d->pfifo.dma_last_rewind.put;
+            hwaddr address = (dma.address & 0x07ffffffu) + offset;
+            d->pfifo.dma_rewind_word_valid =
+                offset + sizeof(uint32_t) <= dma.limit + 1 &&
+                address + sizeof(uint32_t) <= memory_region_size(d->vram);
+            if (d->pfifo.dma_rewind_word_valid) {
+                d->pfifo.dma_rewind_word = ldl_le_p(d->vram_ptr + address);
+            }
+        }
+    }
+    if (reg != NV_PFIFO_CACHE1_DMA_PUT) {
+        d->pfifo.dma_generation++;
+    }
+    d->pfifo.regs[reg] = value;
+}
+
+static void pfifo_log_dma_history(NV2AState *d)
+{
+    const PFIFODmaHistory *rewind = &d->pfifo.dma_last_rewind;
+    if (rewind->key) {
+        fprintf(stderr, "NV2A: PFIFO last backward PUT old-put=%08x "
+                "new-put=%08x get=%08x old-put-word=%08x valid=%u\n",
+                rewind->put, rewind->value, rewind->get,
+                d->pfifo.dma_rewind_word_valid ? d->pfifo.dma_rewind_word : 0,
+                d->pfifo.dma_rewind_word_valid);
+    }
+    uint64_t end = d->pfifo.dma_write_count;
+    unsigned int size = ARRAY_SIZE(d->pfifo.dma_writes);
+    for (uint64_t i = end - MIN(end, size); i < end; i++) {
+        const PFIFODmaHistory *write = &d->pfifo.dma_writes[i % size];
+        fprintf(stderr, "NV2A: PFIFO write reg=%04x value=%08x "
+                "old-get=%08x old-put=%08x\n", write->key, write->value,
+                write->get, write->put);
+    }
+    end = d->pfifo.dma_command_count;
+    size = ARRAY_SIZE(d->pfifo.dma_commands);
+    for (uint64_t i = end - MIN(end, size); i < end; i++) {
+        const PFIFODmaHistory *cmd = &d->pfifo.dma_commands[i % size];
+        fprintf(stderr, "NV2A: PFIFO command get=%08x put=%08x word=%08x "
+                "subroutine=%08x\n", cmd->get, cmd->put, cmd->key, cmd->value);
+    }
+}
+
 /* PFIFO - MMIO and DMA FIFO submission to PGRAPH and VPE */
 uint64_t pfifo_read(void *opaque, hwaddr addr, unsigned int size)
 {
@@ -85,10 +146,10 @@ void pfifo_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
     case NV_PFIFO_CACHE1_DMA_STATE:
     case NV_PFIFO_CACHE1_DMA_INSTANCE:
     case NV_PFIFO_CACHE1_DMA_GET:
+    case NV_PFIFO_CACHE1_DMA_PUT:
     case NV_PFIFO_CACHE1_DMA_SUBROUTINE:
     case NV_PFIFO_CACHE1_DMA_DCOUNT:
-        d->pfifo.dma_generation++;
-        d->pfifo.regs[addr] = val;
+        pfifo_write_dma_reg(d, addr, val);
         break;
     default:
         d->pfifo.regs[addr] = val;
@@ -418,6 +479,14 @@ static void pfifo_run_pusher(NV2AState *d)
         } else {
             /* no command active - this is the first word of a new one */
             d->pfifo.regs[NV_PFIFO_CACHE1_DMA_RSVD_SHADOW] = word;
+            unsigned int i = d->pfifo.dma_command_count++ %
+                             ARRAY_SIZE(d->pfifo.dma_commands);
+            d->pfifo.dma_commands[i] = (PFIFODmaHistory) {
+                .get = *dma_get,
+                .put = dma_put_v,
+                .key = word,
+                .value = *dma_subroutine,
+            };
             bool branch = true;
             uint32_t next_subroutine = *dma_subroutine;
 
@@ -509,9 +578,7 @@ static void pfifo_run_pusher(NV2AState *d)
 
     uint32_t error = GET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR);
     if (error) {
-        static unsigned int logged;
-        if (logged < 8) {
-            logged++;
+        if (d->pfifo.dma_errors_logged < 8) {
             fprintf(stderr, "NV2A: PFIFO DMA pusher error=%u channel=%u "
                     "get=%08x put=%08x fault-target=%08x instance=%05" HWADDR_PRIx
                     " base=%08" HWADDR_PRIx " limit=%08" HWADDR_PRIx
@@ -525,6 +592,9 @@ static void pfifo_run_pusher(NV2AState *d)
                     d->pfifo.regs[NV_PFIFO_CACHE1_DMA_RSVD_SHADOW],
                     d->pfifo.regs[NV_PFIFO_CACHE1_DMA_DATA_SHADOW],
                     d->pfifo.regs[NV_PFIFO_CACHE1_DMA_GET_JMP_SHADOW]);
+            if (d->pfifo.dma_errors_logged++ < 2) {
+                pfifo_log_dma_history(d);
+            }
         }
         SET_MASK(*dma_push, NV_PFIFO_CACHE1_DMA_PUSH_STATUS, 1); /* suspended */
         pfifo_raise_irq(d, NV_PFIFO_INTR_0_DMA_PUSHER);

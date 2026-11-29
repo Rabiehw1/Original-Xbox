@@ -67,6 +67,13 @@ typedef struct DMAObject {
     hwaddr limit;
 } DMAObject;
 
+typedef struct PFIFODmaHistory {
+    uint32_t get;
+    uint32_t put;
+    uint32_t key;
+    uint32_t value;
+} PFIFODmaHistory;
+
 typedef struct NV2AState {
     /*< private >*/
     PCIDevice parent_obj;
@@ -98,6 +105,14 @@ typedef struct NV2AState {
         uint32_t enabled_interrupts;
         uint32_t regs[0x2000];
         uint32_t dma_generation;
+        PFIFODmaHistory dma_commands[8];
+        PFIFODmaHistory dma_writes[8];
+        PFIFODmaHistory dma_last_rewind;
+        uint32_t dma_rewind_word;
+        bool dma_rewind_word_valid;
+        uint64_t dma_command_count;
+        uint64_t dma_write_count;
+        unsigned int dma_errors_logged;
         QemuMutex lock;
         QemuThread thread;
         QemuCond fifo_cond;
@@ -213,6 +228,7 @@ DEFINE_PROTO(user)
 
 DMAObject nv_dma_load(NV2AState *d, hwaddr dma_obj_address);
 void *nv_dma_map(NV2AState *d, hwaddr dma_obj_address, hwaddr *len);
+void pfifo_write_dma_reg(NV2AState *d, uint32_t reg, uint32_t value);
 
 /**
  * Clips an image blit to fit into a GPU tile it overlaps.

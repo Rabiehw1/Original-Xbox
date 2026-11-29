@@ -91,11 +91,10 @@ void user_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
         if (channel_id == cur_channel_id) {
             switch (addr & 0xFFFF) {
             case NV_USER_DMA_PUT:
-                d->pfifo.regs[NV_PFIFO_CACHE1_DMA_PUT] = val;
+                pfifo_write_dma_reg(d, NV_PFIFO_CACHE1_DMA_PUT, val);
                 break;
             case NV_USER_DMA_GET:
-                d->pfifo.regs[NV_PFIFO_CACHE1_DMA_GET] = val;
-                d->pfifo.dma_generation++;
+                pfifo_write_dma_reg(d, NV_PFIFO_CACHE1_DMA_GET, val);
                 break;
             case NV_USER_REF:
                 d->pfifo.regs[NV_PFIFO_CACHE1_REF] = val;
