@@ -23,6 +23,7 @@
 #include "kheap.h"
 #include "mm.h"
 #include "xbox-disc-io.h"
+#include "xbox-io-trace.h"
 #include "xbox-kernel.h"
 
 #define STDCALL  __attribute__((stdcall))
@@ -279,6 +280,7 @@ static void STDCALL io_mark_irp_must_complete(struct irp *irp)
 #define IOCTL_SCSI_PASS_THROUGH_DIRECT 0x0004d014u
 #define SCSI_DIRECT_HEADER_BYTES 44u
 #define SCSI_TRACE_LIMIT 12u
+#define SCSI_STATUS_OFFSET 2u
 #define SCSI_DATA_BYTES_OFFSET 12u
 #define SCSI_CDB_OFFSET 28u
 
@@ -356,7 +358,7 @@ static bool dvd_auth_request(uint32_t in, uint32_t in_len, uint32_t file,
     uint32_t flags = cpu_irq_save();
     bool matches = false;
     if (in_len >= SCSI_DIRECT_HEADER_BYTES &&
-        mm_ram_range_present(in, SCSI_DIRECT_HEADER_BYTES) &&
+        mm_ram_range_writable(in, SCSI_DIRECT_HEADER_BYTES) &&
         xbox_disc_is_handle(file)) {
         const uint8_t *p = (const uint8_t *)in;
         unsigned i = 0;
@@ -441,7 +443,7 @@ static uint32_t read_dvd_auth_page(uint32_t destination)
     return writable ? STATUS_SUCCESS : STATUS_INVALID_PARAMETER;
 }
 
-static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
+static uint32_t __attribute__((noinline)) STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
                                                   uint32_t apc, uint32_t apc_ctx,
                                                   struct io_status_block *iosb,
                                                   uint32_t code, uint32_t in,
@@ -455,6 +457,19 @@ static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
         trace_scsi_direct(file, in, in_len, out_len);
         if (!event && !apc && !out_len && dvd_auth_request(in, in_len, file, &destination)) {
             status = read_dvd_auth_page(destination);
+            if (status == STATUS_SUCCESS) {
+                uint32_t flags = cpu_irq_save();
+                if (mm_ram_range_writable(in, SCSI_DIRECT_HEADER_BYTES)) {
+                    uint8_t *header = (uint8_t *)in;
+                    header[SCSI_STATUS_OFFSET] = 0; /* SCSI GOOD */
+                    uint8_t *length = header + SCSI_DATA_BYTES_OFFSET;
+                    length[0] = ATAPI_DVD_AUTH_BYTES;
+                    length[1] = length[2] = length[3] = 0;
+                } else {
+                    status = STATUS_INVALID_PARAMETER;
+                }
+                cpu_irq_restore(flags);
+            }
         }
     }
     if (status == STATUS_INVALID_DEVICE_REQUEST) {
@@ -464,10 +479,18 @@ static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
         iosb->status = status;
         iosb->information = 0;
     }
+    if (status == STATUS_SUCCESS) {
+        /* The direct transfer length is returned in the SCSI header.
+         * This request supplied no separate IOCTL output buffer. */
+        kprintf("  [kernel] SCSI direct completed: scsi-status=00 "
+                "transferred=%u status=%08x iosb-information=0\n",
+                ATAPI_DVD_AUTH_BYTES, status);
+    }
+    XBOX_IO_TRACE("DeviceIoControl", file, code, status, 0);
     return status;
 }
 
-static uint32_t STDCALL nt_fs_control_file(uint32_t file, uint32_t event,
+static uint32_t __attribute__((noinline)) STDCALL nt_fs_control_file(uint32_t file, uint32_t event,
                                            uint32_t apc, uint32_t apc_ctx,
                                            struct io_status_block *iosb,
                                            uint32_t code, uint32_t in,
@@ -481,6 +504,7 @@ static uint32_t STDCALL nt_fs_control_file(uint32_t file, uint32_t event,
         iosb->status = STATUS_INVALID_DEVICE_REQUEST;
         iosb->information = 0;
     }
+    XBOX_IO_TRACE("FsControl", file, code, STATUS_INVALID_DEVICE_REQUEST, 0);
     return STATUS_INVALID_DEVICE_REQUEST;
 }
 

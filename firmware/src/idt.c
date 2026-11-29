@@ -13,6 +13,7 @@
 #include "pic.h"
 #include "sched.h"
 #include "xbox-kernel.h"
+#include "xbox-io-trace.h"
 
 struct idt_gate {
     uint16_t offset_lo;
@@ -97,6 +98,9 @@ static void exception(struct isr_frame *f)
     kprintf("    esi=%08x edi=%08x ebp=%08x\n", f->esi, f->edi, f->ebp);
     if (f->vector == 14) {
         kprintf("    cr2=%08x\n", read_cr2());
+    }
+    if (xbox_title_running()) {
+        xbox_io_trace_dump();
     }
     kprintf("System halted.\n");
     kprintf("[fw-status] crashed: CPU exception %u (%s) at %08x\n", f->vector,

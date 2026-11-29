@@ -34,8 +34,9 @@ case "$title" in
     probe) name="NXDK Homebrew Probe" ;;
     playable) name="NXDK D-pad Demo" ;;
     kernel) name="NXDK Kernel Test" ;;
+    fatx) name="NXDK FATX Boot Test" ;;
     *)
-        echo "NXDK_TITLE must be probe, playable or kernel." >&2
+        echo "NXDK_TITLE must be probe, playable, kernel or fatx." >&2
         exit 2
         ;;
 esac

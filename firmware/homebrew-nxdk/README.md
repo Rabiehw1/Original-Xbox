@@ -98,3 +98,23 @@ directory-relative paths, file and volume information queries, and
 `D:` to `\Device\CdRom0`; the symbolic-link exports allow the title
 to query, remove, and recreate that link. Timestamps and a volume
 label are unavailable. HDD paths and disc writes remain unsupported.
+
+### FATX boot regression
+
+Build the original FATX probe with `NXDK_TITLE=fatx`, then put its XBE
+in an XDVDFS fixture. From the repository root, with the standard firmware
+toolchain and nxdk configured:
+
+```sh
+NXDK_TITLE=fatx sh firmware/homebrew-nxdk/build.sh firmware/build/fatx-probe
+python3 firmware/tools/make-xdvdfs-image.py firmware/build/fatx-probe/default.xbe firmware/build/fatx-probe/fatx.iso
+make -C firmware STORAGE_DEMO=1 BUILD=build-fatx-boot
+python3 firmware/tools/test-fatx-boot.py /path/to/coppermine.exe firmware/build-fatx-boot/bios.bin firmware/build/fatx-probe/fatx.iso
+```
+
+The runner uses a disposable, logically 8 GB raw disk and starts CopperMine
+twice. It expects `FATX BOOT CREATE PASS` on the first boot and
+`FATX BOOT PERSIST PASS` on the second. Both boots query free space and open
+the same parent and child directories through the Xbox kernel ABI. The first
+boot creates and writes a 20,003-byte save file. Both boots read it and
+validate every byte.

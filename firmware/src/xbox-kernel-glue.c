@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "xbox-kernel.h"
+#include "xbox-io-trace.h"
 
 static uint16_t title_fs;
 static uint32_t title_base, title_end;
@@ -20,6 +21,7 @@ void xbox_kernel_begin(uint16_t fs, uint32_t image_base, uint32_t image_size,
                         section_count, loaded);
     xbox_ke_begin();
     xbox_system_begin();
+    xbox_io_trace_reset();
     title_running = true;
 }
 
@@ -31,6 +33,11 @@ void xbox_kernel_finish(void)
     xbox_gpu_finish();
     xbox_system_finish();
     xbox_sections_finish();
+}
+
+bool xbox_title_running(void)
+{
+    return title_running;
 }
 
 uint16_t xbox_title_fs(void)

@@ -182,6 +182,15 @@ $(BUILD)/Flux-Rail.zip: $(TARGET) $(BUILD)/flux-rail.text tools/make-storage-fix
 		homebrew/Play-Flux-Rail.cmd homebrew/Play-Flux-Rail.ps1 homebrew/README.txt; \
 	mv "$$stage/Flux-Rail.zip" "$@"
 
+# Host regression test for FATX directory creation and persistence.
+HOST_CC ?= cc
+.PHONY: test-fatx-directory
+test-fatx-directory:
+	mkdir -p "$(BUILD)"
+	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -Isrc \
+		tools/test-fatx-directory.c src/fatx.c -o "$(BUILD)/test-fatx-directory"
+	"$(BUILD)/test-fatx-directory"
+
 # Generic PC smoke test: boots the kernel and logs the native title result.
 # Uses the qemu-pc memory profile (no Xbox GPU there).
 run-qemu:

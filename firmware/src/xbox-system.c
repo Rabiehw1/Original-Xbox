@@ -49,6 +49,7 @@
 #include "smbus.h"
 #include "xbox-disc-io.h"
 #include "xbox-kernel.h"
+#include "xbox-io-trace.h"
 #include "xbox-thread.h"
 
 #define STDCALL  __attribute__((stdcall))
@@ -414,25 +415,6 @@ static void STDCALL nt_user_io_apc_dispatcher(uint32_t context,
 
 /* ---- files ------------------------------------------------------------------- */
 
-static uint32_t STDCALL nt_write_file(uint32_t handle, uint32_t event,
-                                      uint32_t apc, uint32_t apc_context,
-                                      struct io_status_block *iosb,
-                                      const void *buffer, uint32_t length,
-                                      const int64_t *offset)
-{
-    static uint32_t seen[4];
-    (void)event; (void)apc; (void)apc_context; (void)buffer; (void)offset;
-    uint32_t status = xbox_disc_is_handle(handle) ?
-                      STATUS_MEDIA_WRITE_PROTECTED : STATUS_INVALID_HANDLE;
-    log_once(seen, 4, "NtWriteFile refused (no writable storage yet), bytes",
-             length);
-    if (iosb) {
-        iosb->status = status;
-        iosb->information = 0;
-    }
-    return status;
-}
-
 static uint32_t STDCALL nt_flush_buffers_file(uint32_t handle,
                                               struct io_status_block *iosb)
 {
@@ -563,12 +545,23 @@ static void trace_quick_reboot(uint32_t caller)
     kprintf("  [kernel] quick reboot caller=%08x in-title=%s\n",
             caller, xbox_in_title_image(caller) ? "yes" : "no");
 
+    enum { LAUNCH_DASHBOARD = 1, LAUNCH_DATA_OFFSET = 1024 };
     struct launch_header header;
+    uint32_t data[4];
+    bool dashboard_data = false;
     uint32_t flags = cpu_irq_save();
     uint32_t address = launch_data_page;
     bool readable = address && mm_ram_range_present(address, sizeof(header));
     if (readable) {
         header = *(const struct launch_header *)address;
+        dashboard_data = header.type == LAUNCH_DASHBOARD &&
+                         mm_ram_range_present(address, LAUNCH_DATA_OFFSET + sizeof(data));
+        if (dashboard_data) {
+            const uint32_t *words = (const uint32_t *)(address + LAUNCH_DATA_OFFSET);
+            for (unsigned i = 0; i < sizeof(data) / sizeof(data[0]); i++) {
+                data[i] = words[i];
+            }
+        }
     }
     cpu_irq_restore(flags);
 
@@ -593,6 +586,12 @@ static void trace_quick_reboot(uint32_t caller)
             address, header.type, header.title_id, header.flags,
             length ? path : "(empty)",
             length == sizeof(header.path) ? " (unterminated)" : "");
+    if (dashboard_data) {
+        kprintf("  [kernel] dashboard launch data reason=%08x details=%08x %08x %08x\n",
+                data[0], data[1], data[2], data[3]);
+    } else if (header.type == LAUNCH_DASHBOARD) {
+        kprintf("  [kernel] dashboard launch data unreadable\n");
+    }
 }
 
 /* Routines: 0 halt, 1 reboot, 2 quick reboot, 3 return to dashboard,
@@ -605,6 +604,9 @@ static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t ro
             routine < 5 ? names[routine] : "unknown");
     if (routine == 2) {
         trace_quick_reboot((uintptr_t)__builtin_return_address(0));
+    }
+    if (routine == 2 || routine == 3 || routine == 4) {
+        xbox_io_trace_dump();
     }
     run_shutdown_notifications();
     if (routine == 0) {
@@ -654,7 +656,6 @@ uint32_t xbox_system_export(uint32_t ordinal)
     case 198: return (uint32_t)nt_flush_buffers_file;
     case 206: return (uint32_t)nt_queue_apc_thread;
     case 232: return (uint32_t)nt_user_io_apc_dispatcher;
-    case 236: return (uint32_t)nt_write_file;
     case 246: return (uint32_t)ob_reference_object_by_handle;
     case 250: return (uint32_t)obf_dereference_object;
     case 301: return (uint32_t)rtl_nt_status_to_dos_error;

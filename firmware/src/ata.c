@@ -288,6 +288,44 @@ enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer)
     return result;
 }
 
+enum ata_result ata_write_sector(uint32_t lba, const void *buffer)
+{
+    kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+    if (!buffer || lba >= ata_sector_count()) {
+        kapi_mutex_unlock(&channel_lock);
+        return ATA_RANGE;
+    }
+    outb(command_port + ATA_DEVICE, ATA_DEVICE_MASTER | ATA_DEVICE_LBA | (lba >> 24));
+    settle();
+    enum ata_result status = wait_status(ATA_SR_DRDY, ATA_SR_DRQ, false);
+    if (status == ATA_OK) {
+        outb(command_port + ATA_FEATURES, 0);
+        outb(command_port + ATA_COUNT, 1);
+        outb(command_port + ATA_LBA_LOW, lba);
+        outb(command_port + ATA_LBA_MID, lba >> 8);
+        outb(command_port + ATA_LBA_HIGH, lba >> 16);
+        outb(command_port + ATA_COMMAND, 0x30); /* WRITE SECTORS */
+        settle();
+        status = wait_status(ATA_SR_DRQ, 0, true);
+    }
+    if (status == ATA_OK) {
+        const uint8_t *data = buffer;
+        for (unsigned i = 0; i < ATA_SECTOR_SIZE; i += 2) {
+            uint16_t word = data[i] | (uint16_t)data[i + 1] << 8;
+            __asm__ volatile("outw %0, %1"
+                             :: "a"(word), "Nd"((uint16_t)(command_port + ATA_DATA)));
+        }
+        status = wait_status(0, ATA_SR_DRQ, true);
+    }
+    if (status == ATA_OK) {
+        outb(command_port + ATA_COMMAND, 0xe7); /* FLUSH CACHE */
+        settle();
+        status = wait_status(0, ATA_SR_DRQ, true);
+    }
+    kapi_mutex_unlock(&channel_lock);
+    return status;
+}
+
 /* ATAPI PIO packet data-in on the Xbox primary slave. The task-file
  * registers and channel lock are shared with the primary HDD. */
 static enum ata_result packet_read(const uint8_t packet[12], uint8_t *buffer,

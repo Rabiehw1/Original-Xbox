@@ -18,6 +18,7 @@
 #include "idt.h"
 #include "sched.h"
 #include "xbox-kernel.h"
+#include "xbox-io-trace.h"
 
 #define STDCALL __attribute__((stdcall))
 
@@ -93,6 +94,7 @@ static void set_chain_head(uint32_t head)
 static _Noreturn void title_fatal(const char *what, uint32_t code,
                                   uint32_t address)
 {
+    xbox_io_trace_dump();
     kprintf("\n*** Title %s: code %08x at %08x\n", what, code, address);
     kprintf("[fw-status] crashed: title %s %08x at %08x\n", what, code,
             address);

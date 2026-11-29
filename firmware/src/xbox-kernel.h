@@ -42,6 +42,7 @@ void xbox_io_finish(void);
 void xbox_gpu_finish(void);
 
 /* Internal helpers shared between the kernel files. */
+bool xbox_title_running(void);
 uint16_t xbox_title_fs(void);
 bool xbox_in_title_image(uint32_t address);
 /* Call title code fn(args[0..nargs-1]) with FS set to fs. Works for both
