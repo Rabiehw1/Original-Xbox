@@ -222,6 +222,19 @@ static uint32_t retail_display_mode(void *registers, uint32_t step,
         boot_pixels = g_fb.pixels;
     }
     fb_set_title_active(1);
+    static bool reported;
+    if (!reported) {
+        reported = true;
+        video_report_crtc();
+    }
+    if (pitch >= 8 && pitch % 8 == 0 && pitch <= 0x4000) {
+        uint32_t before = video_set_title_pitch(pitch);
+        static uint32_t last_before;
+        if (before != pitch && before != last_before) {
+            last_before = before;
+            kprintf("  [kernel] CRTC pitch was %u, set to %u\n", before, pitch);
+        }
+    }
     video_set_scanout(physical);
     sched_preempt_enable();
     return 0;

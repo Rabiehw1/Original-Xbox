@@ -20,4 +20,8 @@ void video_set_scanout(uint32_t fb_phys);
  * cable and which video encoder is fitted. Prints what it finds. */
 void video_detect_outputs(void);
 
+/* Set the CRTC line pitch for a title's frame; returns the old one. */
+uint32_t video_set_title_pitch(uint32_t pitch);
+void video_report_crtc(void);
+
 #endif

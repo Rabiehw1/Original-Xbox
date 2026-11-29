@@ -205,6 +205,37 @@ int video_init(uint32_t fb_phys)
     return 0;
 }
 
+/* For titles: program the CRTC line pitch from the pitch a title passes to
+ * AvSetDisplayMode (the offset registers count 8-byte units), keeping the
+ * 640x480 timing set at boot. Returns the offset the CRTC held before, in
+ * bytes, so the caller can report a change. */
+uint32_t video_set_title_pitch(uint32_t pitch)
+{
+    if (!regs) {
+        return 0;
+    }
+    crt_write(CR_LOCK, CR_LOCK_OPEN);
+    uint32_t before = (crt_read(0x13) | ((crt_read(CR_REPAINT0) & 0xE0) << 3) |
+                       ((crt_read(CR_EXTRA) & 0x20) << 6)) << 3;
+    uint32_t units = pitch / 8;
+    crt_write(0x13, units & 0xFF);
+    crt_write(CR_REPAINT0, (crt_read(CR_REPAINT0) & 0x1F) | ((units >> 3) & 0xE0));
+    crt_write(CR_EXTRA, (crt_read(CR_EXTRA) & ~0x20) | ((units >> 6) & 0x20));
+    return before;
+}
+
+/* CRTC registers worth reporting when a title's picture looks wrong. */
+void video_report_crtc(void)
+{
+    if (!regs) {
+        return;
+    }
+    kprintf("  [kernel] CRTC 07=%02x 09=%02x 12=%02x 13=%02x 18=%02x 19=%02x "
+            "25=%02x 28=%02x\n", crt_read(0x07), crt_read(0x09), crt_read(0x12),
+            crt_read(0x13), crt_read(0x18), crt_read(CR_REPAINT0),
+            crt_read(CR_EXTRA), crt_read(CR_PIXEL));
+}
+
 /* ---- board details over SMBus ------------------------------------------- */
 
 #define SMC_REG_VER    0x01
