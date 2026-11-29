@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Public Xbox memory ABI from nxdk xboxkrnl.h. */
+#include "console.h"
 #include "xbox-memory.h"
 #include "mm.h"
 #include "sched.h"
@@ -172,7 +173,7 @@ void xbox_memory_free_contiguous(void *address)
     sched_preempt_enable();
 }
 
-static uint32_t STDCALL allocate_virtual(void **address, uint32_t zero_bits,
+static uint32_t STDCALL allocate_virtual_inner(void **address, uint32_t zero_bits,
                                          uint32_t *size, uint32_t type,
                                          uint32_t protect)
 {
@@ -227,6 +228,22 @@ static uint32_t STDCALL allocate_virtual(void **address, uint32_t zero_bits,
     }
     sched_preempt_enable();
     return result;
+}
+
+static uint32_t STDCALL allocate_virtual(void **address, uint32_t zero_bits,
+                                         uint32_t *size, uint32_t type,
+                                         uint32_t protect)
+{
+    uint32_t want = size ? *size : 0, at = address ? (uint32_t)*address : 0;
+    uint32_t status = allocate_virtual_inner(address, zero_bits, size, type,
+                                             protect);
+    if (status) {
+        kprintf("  [kernel] NtAllocateVirtualMemory at %08x size %08x "
+                "type %08x protect %08x failed: %08x (caller %08x)\n", at,
+                want, type, protect, status,
+                (uint32_t)__builtin_return_address(0));
+    }
+    return status;
 }
 
 static uint32_t STDCALL free_virtual(void **address, uint32_t *size, uint32_t type)

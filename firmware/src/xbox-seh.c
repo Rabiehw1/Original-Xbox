@@ -17,6 +17,8 @@
 #include "cpu.h"
 #include "idt.h"
 #include "sched.h"
+#include "mm.h"
+#include "xbox-calltrace.h"
 #include "xbox-kernel.h"
 
 #define STDCALL __attribute__((stdcall))
@@ -102,6 +104,30 @@ static _Noreturn void title_fatal(const char *what, uint32_t code,
     }
 }
 
+/* What a crash log needs to find the cause without the title's code: the
+ * faulting access, the registers and the top of the stack. */
+static void report_fault(const struct exception_record *record,
+                         const struct xbox_context *ctx)
+{
+    xbox_trace_dump(512);
+    if (record->code == 0xC0000005u && record->parameter_count >= 2) {
+        kprintf("  [kernel] access violation: %s %08x\n",
+                record->information[0] ? "write to" : "read from",
+                record->information[1]);
+    }
+    kprintf("  [kernel] eax=%08x ebx=%08x ecx=%08x edx=%08x\n",
+            ctx->eax, ctx->ebx, ctx->ecx, ctx->edx);
+    kprintf("  [kernel] esi=%08x edi=%08x ebp=%08x esp=%08x eflags=%08x\n",
+            ctx->esi, ctx->edi, ctx->ebp, ctx->esp, ctx->eflags);
+    if (mm_ram_range_present(ctx->esp, 16 * 4)) {
+        const uint32_t *stack = (const uint32_t *)ctx->esp;
+        for (int row = 0; row < 16; row += 4) {
+            kprintf("  [kernel] stack+%02x: %08x %08x %08x %08x\n", row * 4,
+                    stack[row], stack[row + 1], stack[row + 2], stack[row + 3]);
+        }
+    }
+}
+
 static bool valid_frame(uint32_t frame)
 {
     return frame && frame != CHAIN_END && (frame & 3) == 0;
@@ -147,6 +173,7 @@ _Noreturn void xbox_seh_dispatch_fault(struct exception_record *record,
     if (dispatch(record, ctx)) {
         xbox_resume_context(ctx);
     }
+    report_fault(record, ctx);
     title_fatal("exception not handled", record->code, record->address);
 }
 
@@ -239,6 +266,7 @@ _Noreturn void xbox_seh_raise(struct exception_record *record,
     if (dispatch(record, ctx)) {
         xbox_resume_context(ctx);
     }
+    report_fault(record, ctx);
     title_fatal("exception not handled", record->code, record->address);
 }
 

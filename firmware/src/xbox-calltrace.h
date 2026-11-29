@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#ifndef FW_XBOX_CALLTRACE_H
+#define FW_XBOX_CALLTRACE_H
+
+#include <stdint.h>
+
+/* Forget stubs and records (before binding a new title's imports). */
+void xbox_trace_reset(void);
+/* The address a title's import should point at: a tracing stub for a
+ * function export, or the export itself for data. */
+uint32_t xbox_trace_wrap(uint32_t ordinal, uint32_t address);
+/* Print the last count kernel calls (at most 512). */
+void xbox_trace_dump(unsigned count);
+
+#endif

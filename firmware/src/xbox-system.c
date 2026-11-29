@@ -48,6 +48,8 @@
 #include "pci.h"
 #include "smbus.h"
 #include "xbox-disc-io.h"
+#include "xbox-hdd-io.h"
+#include "xbox-calltrace.h"
 #include "xbox-kernel.h"
 #include "xbox-thread.h"
 
@@ -421,10 +423,22 @@ static uint32_t STDCALL nt_write_file(uint32_t handle, uint32_t event,
                                       const int64_t *offset)
 {
     static uint32_t seen[4];
-    (void)event; (void)apc; (void)apc_context; (void)buffer; (void)offset;
+    (void)apc_context;
+    if (xbox_hdd_is_handle(handle)) {
+        if (event || apc) {
+            log_once(seen, 4, "NtWriteFile with an event or APC not supported, bytes",
+                     length);
+            if (iosb) {
+                iosb->status = 0xC00000BBu;
+                iosb->information = 0;
+            }
+            return 0xC00000BBu;
+        }
+        return xbox_hdd_write(handle, iosb, buffer, length, offset);
+    }
     uint32_t status = xbox_disc_is_handle(handle) ?
                       STATUS_MEDIA_WRITE_PROTECTED : STATUS_INVALID_HANDLE;
-    log_once(seen, 4, "NtWriteFile refused (no writable storage yet), bytes",
+    log_once(seen, 4, "NtWriteFile refused (read-only or unknown handle), bytes",
              length);
     if (iosb) {
         iosb->status = status;
@@ -436,6 +450,9 @@ static uint32_t STDCALL nt_write_file(uint32_t handle, uint32_t event,
 static uint32_t STDCALL nt_flush_buffers_file(uint32_t handle,
                                               struct io_status_block *iosb)
 {
+    if (xbox_hdd_is_handle(handle)) {
+        return xbox_hdd_flush(handle, iosb);
+    }
     uint32_t status = xbox_disc_is_handle(handle) ? STATUS_SUCCESS :
                       STATUS_INVALID_HANDLE;
     if (iosb) {
@@ -560,6 +577,7 @@ struct launch_header {
 
 static void trace_quick_reboot(uint32_t caller)
 {
+    xbox_trace_dump(512);
     kprintf("  [kernel] quick reboot caller=%08x in-title=%s\n",
             caller, xbox_in_title_image(caller) ? "yes" : "no");
 

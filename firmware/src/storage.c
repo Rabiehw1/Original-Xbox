@@ -106,6 +106,15 @@ static bool boot_disc(void)
         return false;
     }
     kprintf("  XDVDFS PASS: opened /default.xbe (%u bytes)\n", file.size);
+    /* Disc titles use the hard disk for saves and caches, so find it too.
+     * A title without one still runs; its hard disk opens then fail. */
+    enum ata_result hdd = ata_init();
+    if (hdd == ATA_OK) {
+        kprintf("  ATA primary HDD: %u sectors (read/write PIO)\n",
+                ata_sector_count());
+    } else {
+        kprintf("  ATA primary HDD: %s\n", ata_result_string(hdd));
+    }
     const struct xbe_source source = {file.size, &file, xdvdfs_read};
     xbox_disc_set_media(blocks);
     launch_title(&source, "Disc");

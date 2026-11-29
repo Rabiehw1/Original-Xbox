@@ -1,0 +1,204 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Kernel call tracing for titles. Every function export a title imports
+ * is reached through a stub (xbox-calltrace-entry.asm), so the firmware can
+ * keep the last calls -- ordinal, caller, result -- and print them when a
+ * title crashes or gives up. Data exports are left alone. Original code.
+ */
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "console.h"
+#include "cpu.h"
+#include "sched.h"
+#include "xbox-calltrace.h"
+
+#define MAX_STUBS   400
+#define DEPTH       64
+#define RING        512
+#define PENDING     0xFFFFFFFFu
+#define FLASH_START 0xFFFC0000u
+
+extern void xbox_trace_entry(void);
+
+struct stub {
+    uint8_t code[10];
+    uint16_t ordinal;
+    uint32_t target;
+};
+static struct stub stubs[MAX_STUBS];
+static uint32_t stub_count;
+
+struct record {
+    uint32_t ordinal, caller, result, task;
+};
+static struct record ring[RING];
+static uint32_t ring_next;
+
+static struct {
+    uint32_t slot, caller, record;
+} shadow[SCHED_TASK_COUNT][DEPTH];
+static uint32_t depth[SCHED_TASK_COUNT];
+
+void xbox_trace_reset(void)
+{
+    stub_count = 0;
+    ring_next = 0;
+    for (unsigned t = 0; t < SCHED_TASK_COUNT; t++) {
+        depth[t] = 0;
+    }
+    for (unsigned i = 0; i < RING; i++) {
+        ring[i].ordinal = 0;
+    }
+}
+
+uint32_t xbox_trace_wrap(uint32_t ordinal, uint32_t address)
+{
+    /* Only functions: exports in flash. Data exports live in RAM. */
+    if (address < FLASH_START || stub_count == MAX_STUBS) {
+        return address;
+    }
+    struct stub *s = &stubs[stub_count];
+    s->ordinal = (uint16_t)ordinal;
+    s->target = address;
+    uint32_t index = stub_count++;
+    uint32_t next = (uint32_t)&s->code[10];
+    uint32_t rel = (uint32_t)xbox_trace_entry - next;
+    s->code[0] = 0x68;                  /* push imm32 */
+    s->code[1] = (uint8_t)index;
+    s->code[2] = (uint8_t)(index >> 8);
+    s->code[3] = 0;
+    s->code[4] = 0;
+    s->code[5] = 0xE9;                  /* jmp rel32 */
+    s->code[6] = (uint8_t)rel;
+    s->code[7] = (uint8_t)(rel >> 8);
+    s->code[8] = (uint8_t)(rel >> 16);
+    s->code[9] = (uint8_t)(rel >> 24);
+    return (uint32_t)s->code;
+}
+
+static uint32_t task(void)
+{
+    uint32_t id = sched_running() ? sched_current_id() : 0;
+    return id < SCHED_TASK_COUNT ? id : 0;
+}
+
+/* Entries at or below a new call's return slot belong to calls that
+ * already ended without returning here (an unwind, a thread exit), and
+ * entries far from this stack belong to an earlier thread of this task. */
+static void prune(uint32_t t, uint32_t slot)
+{
+    while (depth[t]) {
+        uint32_t top = shadow[t][depth[t] - 1].slot;
+        uint32_t distance = top > slot ? top - slot : slot - top;
+        if (top > slot && distance < 0x100000u) {
+            break;
+        }
+        depth[t]--;
+    }
+}
+
+uint32_t xbox_trace_enter(uint32_t index, uint32_t caller, uint32_t slot)
+{
+    uint32_t flags = cpu_irq_save();
+    uint32_t t = task();
+    prune(t, slot);
+    uint32_t r = ring_next++ % RING;
+    ring[r].ordinal = stubs[index].ordinal;
+    ring[r].caller = caller;
+    ring[r].result = PENDING;
+    ring[r].task = t;
+    if (depth[t] < DEPTH) {
+        shadow[t][depth[t]].slot = slot;
+        shadow[t][depth[t]].caller = caller;
+        shadow[t][depth[t]].record = ring_next - 1;
+        depth[t]++;
+    } else {
+        /* The return address is already swapped, so this call could not
+         * return correctly. Stop with a clear message instead. */
+        kprintf("\n*** call trace too deep (task %u)\n", t);
+        kprintf("[fw-status] crashed: call trace too deep\n");
+        for (;;) {
+            cpu_cli();
+            cpu_hlt();
+        }
+    }
+    cpu_irq_restore(flags);
+    return stubs[index].target;
+}
+
+uint32_t xbox_trace_leave(uint32_t result, uint32_t esp)
+{
+    uint32_t flags = cpu_irq_save();
+    uint32_t t = task();
+    /* The call that returned is the outermost one whose return slot lies
+     * below the stack pointer it left; anything above it was unwound. */
+    uint32_t k = 0;
+    while (k < depth[t] && shadow[t][k].slot >= esp) {
+        k++;
+    }
+    uint32_t caller = 0;
+    if (k < depth[t]) {
+        caller = shadow[t][k].caller;
+        uint32_t record = shadow[t][k].record;
+        if (ring_next - record <= RING) {
+            ring[record % RING].result = result;
+        }
+        depth[t] = k;
+    }
+    cpu_irq_restore(flags);
+    if (!caller) {
+        /* No record: this can't return anywhere. Say so and stop. */
+        kprintf("\n*** call trace lost its return address (esp %08x)\n", esp);
+        kprintf("[fw-status] crashed: call trace lost a return address\n");
+        for (;;) {
+            cpu_cli();
+            cpu_hlt();
+        }
+    }
+    return caller;
+}
+
+static bool same_call(const struct record *a, const struct record *b)
+{
+    return a->ordinal == b->ordinal && a->caller == b->caller &&
+           a->task == b->task;
+}
+
+/* Print the last count calls, oldest first. Runs that repeat the previous
+ * one or two calls (a loop) are folded into a single line. */
+void xbox_trace_dump(unsigned count)
+{
+    if (!stub_count) {
+        return;
+    }
+    if (count > RING) {
+        count = RING;
+    }
+    uint32_t total = ring_next < count ? ring_next : count;
+    uint32_t start = ring_next - total;
+    kprintf("  [kernel] last %u kernel calls, oldest first "
+            "(ordinal, caller, task, result):\n", total);
+    uint32_t folded = 0;
+    for (uint32_t i = start; i != ring_next; i++) {
+        const struct record *e = &ring[i % RING];
+        bool repeat = (i - start >= 2 && same_call(e, &ring[(i - 2) % RING])) ||
+                      (i - start >= 1 && same_call(e, &ring[(i - 1) % RING]));
+        if (repeat && i + 1 != ring_next) {
+            folded++;
+            continue;
+        }
+        if (folded) {
+            kprintf("  [kernel]   ... %u more calls repeating the lines above\n",
+                    folded);
+            folded = 0;
+        }
+        if (e->result == PENDING) {
+            kprintf("  [kernel]   #%u from %08x task %u -> (no return yet)\n",
+                    e->ordinal, e->caller, e->task);
+        } else {
+            kprintf("  [kernel]   #%u from %08x task %u -> %08x\n",
+                    e->ordinal, e->caller, e->task, e->result);
+        }
+    }
+}

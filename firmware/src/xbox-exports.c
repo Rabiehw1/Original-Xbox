@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "xbox-exports.h"
+#include "console.h"
 #include "xbox-disc-io.h"
 #include "xbox-thread.h"
 #include "xbox-sync.h"
@@ -56,6 +57,8 @@ static void *STDCALL allocate_pool(uint32_t bytes)
     }
     struct pool_block *block = kmalloc(sizeof(*block) + bytes);
     if (!block) {
+        kprintf("  [kernel] pool allocation of %u bytes failed (caller %08x)\n",
+                bytes, (uint32_t)__builtin_return_address(0));
         return NULL;
     }
     block->size = bytes;
@@ -171,7 +174,12 @@ static void restore_scanout(void)
 
 static void *STDCALL allocate_contiguous(uint32_t bytes)
 {
-    return xbox_memory_allocate_contiguous(bytes);
+    void *base = xbox_memory_allocate_contiguous(bytes);
+    if (!base) {
+        kprintf("  [kernel] contiguous allocation of %u bytes failed "
+                "(caller %08x)\n", bytes, (uint32_t)__builtin_return_address(0));
+    }
+    return base;
 }
 
 static void STDCALL free_contiguous(void *base)

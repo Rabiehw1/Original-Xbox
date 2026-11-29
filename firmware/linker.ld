@@ -39,7 +39,9 @@ SECTIONS
 
     __data_load = LOADADDR(.data);
 
-    .bss (NOLOAD) :
+    /* RAM only. The load address is pinned to the RAM address so the
+     * linker doesn't count .bss against the flash image. */
+    .bss (NOLOAD) : AT(ADDR(.bss))
     {
         __bss_start = .;
         *(.bss .bss.* COMMON)

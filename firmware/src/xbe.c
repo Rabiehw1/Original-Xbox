@@ -12,6 +12,7 @@
 #include "homebrew.h"
 #include "mm.h"
 #include "xbe.h"
+#include "xbox-calltrace.h"
 #include "xbox-kernel.h"
 #include "xbe-tls.h"
 #include "xbox-thread.h"
@@ -139,8 +140,10 @@ static enum xbe_result bind_imports(const struct xbe_section *section,
         kprintf("  XBE: %u unresolved kernel imports\n", missing);
         return XBE_IMPORT;
     }
+    xbox_trace_reset();
     for (uint32_t i = 0; i < count; i++) {
-        table[i] = resolve_import(table[i]);
+        table[i] = xbox_trace_wrap(table[i] & 0x7fffffffu,
+                                   resolve_import(table[i]));
     }
     return XBE_OK;
 }

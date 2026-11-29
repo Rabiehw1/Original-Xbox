@@ -1,0 +1,1061 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Hard disk files for titles: \Device\Harddisk0\PartitionN paths, the
+ * drive letters titles link to them (E:, T:, U: and so on), and the NT file
+ * calls on those handles, backed by the FATX code in fatx.c.
+ *
+ * Sources: the Xbox NT file ABI (structures and status codes) from
+ * XboxDev/nxdk's xboxkrnl.h; NtCreateFile dispositions, options and
+ * FILE_INFORMATION classes from Microsoft's public WDK documentation; the
+ * stock partition table from xboxdevwiki.net/Hard_Drive. Original code.
+ *
+ * Partitions 1 (E:) and 3-5 (X:, Y:, Z: caches) are writable. Partition 2
+ * (C:, the system partition) is read-only. A partition that doesn't hold a
+ * FATX volume reports STATUS_UNRECOGNIZED_VOLUME.
+ */
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "ata.h"
+#include "console.h"
+#include "fatx.h"
+#include "kapi.h"
+#include "timer.h"
+#include "xbox-hdd-io.h"
+
+#define STATUS_SUCCESS               0x00000000u
+#define STATUS_NO_MORE_FILES         0x80000006u
+#define STATUS_INVALID_INFO_CLASS    0xc0000003u
+#define STATUS_INFO_LENGTH_MISMATCH  0xc0000004u
+#define STATUS_INVALID_HANDLE        0xc0000008u
+#define STATUS_INVALID_PARAMETER     0xc000000du
+#define STATUS_END_OF_FILE           0xc0000011u
+#define STATUS_ACCESS_DENIED         0xc0000022u
+#define STATUS_BUFFER_TOO_SMALL      0xc0000023u
+#define STATUS_OBJECT_NAME_INVALID   0xc0000033u
+#define STATUS_OBJECT_NAME_NOT_FOUND 0xc0000034u
+#define STATUS_OBJECT_NAME_COLLISION 0xc0000035u
+#define STATUS_OBJECT_PATH_NOT_FOUND 0xc000003au
+#define STATUS_DISK_FULL             0xc000007fu
+#define STATUS_MEDIA_WRITE_PROTECTED 0xc00000a2u
+#define STATUS_FILE_IS_A_DIRECTORY   0xc00000bau
+#define STATUS_NOT_SUPPORTED         0xc00000bbu
+#define STATUS_DIRECTORY_NOT_EMPTY   0xc0000101u
+#define STATUS_FILE_CORRUPT_ERROR    0xc0000102u
+#define STATUS_NOT_A_DIRECTORY       0xc0000103u
+#define STATUS_TOO_MANY_OPENED_FILES 0xc000011fu
+#define STATUS_UNRECOGNIZED_VOLUME   0xc000014fu
+#define STATUS_IO_DEVICE_ERROR       0xc0000185u
+
+/* NtCreateFile (WDK). */
+#define FILE_SUPERSEDE    0
+#define FILE_OPEN         1
+#define FILE_CREATE       2
+#define FILE_OPEN_IF      3
+#define FILE_OVERWRITE    4
+#define FILE_OVERWRITE_IF 5
+#define FILE_DIRECTORY_FILE     0x00000001u
+#define FILE_NON_DIRECTORY_FILE 0x00000040u
+#define FILE_DELETE_ON_CLOSE    0x00001000u
+#define INFO_SUPERSEDED  0
+#define INFO_OPENED      1
+#define INFO_CREATED     2
+#define INFO_OVERWRITTEN 3
+/* Access bits that need a writable file: write data, append, write
+ * attributes, write EA, DELETE, WRITE_DAC, WRITE_OWNER, GENERIC_WRITE,
+ * GENERIC_ALL. */
+#define WRITE_ACCESS 0x500d0116u
+#define CAN_READ     0x80000001u   /* GENERIC_READ, FILE_READ_DATA */
+#define CAN_WRITE    0x40000006u   /* GENERIC_WRITE, write/append data */
+
+#define HDD_HANDLE_BASE 0x48440000u
+#define MAX_FILES 32
+#define MAX_LINKS 16
+
+struct ansi_string {
+    uint16_t length, capacity;
+    const char *buffer;
+};
+
+struct object_attributes {
+    uint32_t root;
+    const struct ansi_string *name;
+    uint32_t flags;
+};
+
+struct io_status {
+    uint32_t result, bytes;
+};
+
+struct directory_information {
+    uint32_t next, index;
+    uint64_t timestamps[4], size, allocation;
+    uint32_t attributes, name_length;
+    char name[];
+};
+
+_Static_assert(offsetof(struct directory_information, name) == 64,
+               "Xbox FILE_DIRECTORY_INFORMATION ABI");
+
+/* ---- partitions ----------------------------------------------------------- */
+
+static const struct {
+    uint32_t start, sectors;
+    bool writable;
+} partition_table[6] = {
+    [1] = {0xABE80000u / 512, (uint32_t)(0x1312D6000ull / 512), true},  /* E: */
+    [2] = {0x8CA80000u / 512, 0x1F400000u / 512, false},                /* C: */
+    [3] = {0x00080000u / 512, 0x2EE00000u / 512, true},                 /* X: */
+    [4] = {0x2EE80000u / 512, 0x2EE00000u / 512, true},                 /* Y: */
+    [5] = {0x5DC80000u / 512, 0x2EE00000u / 512, true},                 /* Z: */
+};
+
+struct partition {
+    uint32_t number;
+    bool tried, mounted;
+    struct fatx_volume volume;
+};
+static struct partition partitions[6];
+static struct kapi_mutex lock;
+
+static int read_part(void *context, uint32_t lba, void *buffer)
+{
+    const struct partition *p = context;
+    return ata_read_sectors(partition_table[p->number].start + lba, 1, buffer)
+        == ATA_OK ? 0 : -1;
+}
+
+static int write_part(void *context, uint32_t lba, const void *buffer)
+{
+    const struct partition *p = context;
+    return ata_write_sectors(partition_table[p->number].start + lba, 1, buffer)
+        == ATA_OK ? 0 : -1;
+}
+
+/* Mount on first use. Returns NULL with *status set on failure. */
+static struct partition *partition(uint32_t number, uint32_t *status)
+{
+    if (number == 0 || number >= 6) {
+        *status = STATUS_OBJECT_NAME_NOT_FOUND;
+        return NULL;
+    }
+    struct partition *p = &partitions[number];
+    if (!p->tried) {
+        p->tried = true;
+        p->number = number;
+        uint32_t disk = ata_sector_count();
+        int result = FATX_INVALID;
+        if (disk && partition_table[number].start < disk) {
+            uint32_t sectors = partition_table[number].sectors;
+            if (sectors > disk - partition_table[number].start) {
+                sectors = disk - partition_table[number].start;
+            }
+            result = partition_table[number].writable ?
+                fatx_mount_rw(&p->volume, sectors, read_part, write_part, p) :
+                fatx_mount(&p->volume, sectors, read_part, p);
+        }
+        p->mounted = result == FATX_OK;
+        kprintf("  [kernel] hard disk partition %u: %s\n", number,
+                p->mounted ? (partition_table[number].writable ?
+                              "FATX, writable" : "FATX, read-only") :
+                disk ? "no FATX volume" : "no disk");
+    }
+    if (!p->mounted) {
+        *status = ata_sector_count() ? STATUS_UNRECOGNIZED_VOLUME :
+                                       STATUS_OBJECT_PATH_NOT_FOUND;
+        return NULL;
+    }
+    return p;
+}
+
+static uint32_t fatx_status(int result)
+{
+    switch (result) {
+    case FATX_OK:            return STATUS_SUCCESS;
+    case FATX_NOT_FOUND:     return STATUS_OBJECT_NAME_NOT_FOUND;
+    case FATX_EXISTS:        return STATUS_OBJECT_NAME_COLLISION;
+    case FATX_FULL:          return STATUS_DISK_FULL;
+    case FATX_READ_ONLY:     return STATUS_MEDIA_WRITE_PROTECTED;
+    case FATX_NOT_EMPTY:     return STATUS_DIRECTORY_NOT_EMPTY;
+    case FATX_IS_DIRECTORY:  return STATUS_FILE_IS_A_DIRECTORY;
+    case FATX_NOT_DIRECTORY: return STATUS_NOT_A_DIRECTORY;
+    case FATX_INVALID:       return STATUS_OBJECT_NAME_INVALID;
+    case FATX_CORRUPT:       return STATUS_FILE_CORRUPT_ERROR;
+    default:                 return STATUS_IO_DEVICE_ERROR;
+    }
+}
+
+/* FAT timestamp (date << 16 | time) from the RTC; years count from 2000. */
+static uint32_t now(void)
+{
+    struct rtc_time t;
+    rtc_read(&t);
+    uint32_t year = t.year >= 2000 && t.year < 2128 ? t.year - 2000 : 0;
+    uint32_t date = year << 9 | (uint32_t)t.month << 5 | t.day;
+    uint32_t time = (uint32_t)t.hour << 11 | (uint32_t)t.minute << 5 |
+                    t.second / 2;
+    return date << 16 | time;
+}
+
+/* FAT timestamp to 100 ns units since 1601 (0 if unset). */
+static uint64_t nt_time(uint32_t fat)
+{
+    uint32_t date = fat >> 16, time = fat & 0xFFFF;
+    uint32_t y = 2000 + (date >> 9), m = (date >> 5) & 15, d = date & 31;
+    if (!fat || m < 1 || m > 12 || d < 1) {
+        return 0;
+    }
+    /* days from 1601-01-01 (public-domain days-from-civil algorithm) */
+    uint32_t yy = y - (m <= 2);
+    uint32_t era = yy / 400, yoe = yy - era * 400;
+    uint32_t doy = (153 * (m > 2 ? m - 3 : m + 9) + 2) / 5 + d - 1;
+    uint32_t days = era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 584694;
+    uint64_t seconds = (uint64_t)days * 86400 + (time >> 11) * 3600 +
+                       ((time >> 5) & 63) * 60 + (time & 31) * 2;
+    return seconds * 10000000u;
+}
+
+/* ---- names and drive letters ------------------------------------------- */
+
+static unsigned fold(unsigned ch)
+{
+    return ch >= 'A' && ch <= 'Z' ? ch + ('a' - 'A') : ch;
+}
+
+static bool is_sep(char ch)
+{
+    return ch == '\\' || ch == '/';
+}
+
+/* Case-insensitive prefix of a counted string. */
+static bool starts(const char *s, uint32_t n, const char *prefix, uint32_t *used)
+{
+    uint32_t i = 0;
+    for (; prefix[i]; i++) {
+        if (i == n || fold((uint8_t)s[i]) != (unsigned)prefix[i]) {
+            return false;
+        }
+    }
+    *used = i;
+    return true;
+}
+
+/* \Device\Harddisk0\PartitionN[\...]: partition number and rest of path. */
+static bool device_path(const char *s, uint32_t n, uint32_t *number,
+                        uint32_t *rest)
+{
+    uint32_t used;
+    if (!starts(s, n, "\\device\\harddisk0\\partition", &used) || used == n) {
+        return false;
+    }
+    uint32_t digit = (uint8_t)s[used] - '0';
+    if (digit > 9 || (used + 1 < n && !is_sep(s[used + 1]))) {
+        return false;
+    }
+    *number = digit;
+    *rest = used + 1;
+    return true;
+}
+
+/* A drive letter link: letter -> partition + directory inside it. */
+static struct {
+    char letter;
+    uint8_t partition;
+    uint16_t length;
+    char path[128];
+} links[MAX_LINKS];
+
+/* \??\X:, \DosDevices\X: or X: : the letter and the rest of the path. */
+static bool drive_path(const char *s, uint32_t n, char *letter, uint32_t *rest)
+{
+    uint32_t used = 0;
+    if (!starts(s, n, "\\??\\", &used) && !starts(s, n, "\\dosdevices\\", &used)) {
+        used = 0;
+    }
+    if (used + 2 > n || s[used + 1] != ':') {
+        return false;
+    }
+    char ch = (char)fold((uint8_t)s[used]);
+    if (ch < 'a' || ch > 'z' || (used + 2 < n && !is_sep(s[used + 2]))) {
+        return false;
+    }
+    *letter = ch;
+    *rest = used + 2;
+    return true;
+}
+
+static int find_link(char letter)
+{
+    for (int i = 0; i < MAX_LINKS; i++) {
+        if (links[i].letter == letter) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* Join the partition-relative directory of a link with the rest of a
+ * name into out (no device part). Returns false if too long. */
+static bool join(char *out, uint32_t room, uint32_t *length,
+                 const char *a, uint32_t an, const char *b, uint32_t bn)
+{
+    if (an + bn + 1 > room) {
+        return false;
+    }
+    uint32_t n = 0;
+    for (uint32_t i = 0; i < an; i++) {
+        out[n++] = a[i];
+    }
+    if (bn && an && !is_sep(b[0])) {
+        out[n++] = '\\';
+    }
+    for (uint32_t i = 0; i < bn; i++) {
+        out[n++] = b[i];
+    }
+    *length = n;
+    return true;
+}
+
+/* Resolve a full name to a partition and a partition-relative path. */
+static bool resolve(const struct ansi_string *name, uint32_t *number,
+                    char *path, uint32_t room, uint32_t *length)
+{
+    uint32_t rest;
+    if (device_path(name->buffer, name->length, number, &rest)) {
+        return join(path, room, length, "", 0, name->buffer + rest,
+                    name->length - rest);
+    }
+    char letter;
+    if (drive_path(name->buffer, name->length, &letter, &rest)) {
+        int i = find_link(letter);
+        if (i < 0) {
+            return false;
+        }
+        *number = links[i].partition;
+        return join(path, room, length, links[i].path, links[i].length,
+                    name->buffer + rest, name->length - rest);
+    }
+    return false;
+}
+
+/* ---- handles --------------------------------------------------------------- */
+
+struct hdd_file {
+    uint32_t handle, access, share, options;
+    struct partition *part;
+    struct fatx_entry entry;
+    uint64_t position;
+    uint32_t next_index;         /* directory listing position */
+    bool delete_on_close;
+    char path[256];              /* partition-relative, for relative opens */
+    uint32_t path_length;
+};
+static struct hdd_file files[MAX_FILES];
+static uint16_t serial;
+
+static struct hdd_file *get(uint32_t handle)
+{
+    if ((handle & 0xFFFF0000u) != HDD_HANDLE_BASE) {
+        return NULL;
+    }
+    struct hdd_file *f = &files[handle & (MAX_FILES - 1)];
+    return f->handle == handle ? f : NULL;
+}
+
+static uint32_t finish(struct io_status *io, uint32_t status, uint32_t bytes)
+{
+    if (io) {
+        io->result = status;
+        io->bytes = bytes;
+    }
+    return status;
+}
+
+static void take_lock(void)
+{
+    kapi_mutex_lock(&lock, KAPI_WAIT_FOREVER);
+}
+
+static void drop_lock(void)
+{
+    kapi_mutex_unlock(&lock);
+}
+
+bool xbox_hdd_is_handle(uint32_t handle)
+{
+    return get(handle) != NULL;
+}
+
+bool xbox_hdd_claims_name(uint32_t root, const void *string)
+{
+    const struct ansi_string *name = string;
+    if (root) {
+        return get(root) != NULL;
+    }
+    if (!name || !name->buffer || name->length > name->capacity) {
+        return false;
+    }
+    uint32_t number, rest;
+    char letter;
+    if (device_path(name->buffer, name->length, &number, &rest)) {
+        return true;
+    }
+    return drive_path(name->buffer, name->length, &letter, &rest) &&
+           find_link(letter) >= 0;
+}
+
+/* ---- NtCreateFile / NtOpenFile -------------------------------------------- */
+
+/* Split path into parent and last component. */
+static void split(const char *path, uint32_t length, uint32_t *parent,
+                  uint32_t *name_start)
+{
+    while (length && is_sep(path[length - 1])) {
+        length--;
+    }
+    uint32_t i = length;
+    while (i && !is_sep(path[i - 1])) {
+        i--;
+    }
+    *name_start = i;
+    *parent = i;
+}
+
+uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
+                         void *iosb, uint32_t share, uint32_t disposition,
+                         uint32_t options)
+{
+    const struct object_attributes *object = attrs;
+    struct io_status *io = iosb;
+    if (!handle || !io || !object || !object->name || !object->name->buffer ||
+        disposition > FILE_OVERWRITE_IF ||
+        (options & (FILE_DIRECTORY_FILE | FILE_NON_DIRECTORY_FILE)) ==
+            (FILE_DIRECTORY_FILE | FILE_NON_DIRECTORY_FILE)) {
+        return finish(io, STATUS_INVALID_PARAMETER, 0);
+    }
+    take_lock();
+    uint32_t status;
+    char path[256];
+    uint32_t length = 0, number = 0;
+    struct partition *part = NULL;
+
+    if (object->root) {
+        struct hdd_file *root = get(object->root);
+        const struct ansi_string *name = object->name;
+        if (!root) {
+            status = STATUS_INVALID_HANDLE;
+            goto out;
+        }
+        if (!(root->entry.attributes & FATX_ATTR_DIRECTORY)) {
+            status = STATUS_NOT_A_DIRECTORY;
+            goto out;
+        }
+        if (!join(path, sizeof path, &length, root->path, root->path_length,
+                  name->buffer, name->length)) {
+            status = STATUS_OBJECT_NAME_INVALID;
+            goto out;
+        }
+        part = root->part;
+    } else {
+        if (!resolve(object->name, &number, path, sizeof path, &length)) {
+            status = STATUS_OBJECT_PATH_NOT_FOUND;
+            goto out;
+        }
+        part = partition(number, &status);
+        if (!part) {
+            goto out;
+        }
+    }
+
+    bool want_write = (access & WRITE_ACCESS) || disposition != FILE_OPEN ||
+                      (options & FILE_DELETE_ON_CLOSE);
+    struct fatx_volume *volume = &part->volume;
+    struct fatx_entry entry;
+    uint32_t info = INFO_OPENED;
+    int result = fatx_lookup(volume, path, length, &entry);
+
+    if (result == FATX_NOT_FOUND) {
+        if (disposition == FILE_OPEN || disposition == FILE_OVERWRITE) {
+            status = STATUS_OBJECT_NAME_NOT_FOUND;
+            goto out;
+        }
+        uint32_t parent_length, name_start;
+        split(path, length, &parent_length, &name_start);
+        uint32_t name_end = length;
+        while (name_end > name_start && is_sep(path[name_end - 1])) {
+            name_end--;
+        }
+        struct fatx_entry parent;
+        result = fatx_lookup(volume, path, parent_length, &parent);
+        if (result == FATX_NOT_FOUND) {
+            status = STATUS_OBJECT_PATH_NOT_FOUND;
+            goto out;
+        }
+        if (result == FATX_OK) {
+            result = fatx_create(volume, &parent, path + name_start,
+                                 name_end - name_start,
+                                 (options & FILE_DIRECTORY_FILE) != 0, now(),
+                                 &entry);
+        }
+        if (result != FATX_OK) {
+            status = fatx_status(result);
+            goto out;
+        }
+        info = INFO_CREATED;
+    } else if (result != FATX_OK) {
+        status = fatx_status(result);
+        goto out;
+    } else {
+        bool directory = entry.attributes & FATX_ATTR_DIRECTORY;
+        if (disposition == FILE_CREATE) {
+            status = STATUS_OBJECT_NAME_COLLISION;
+            goto out;
+        }
+        if ((options & FILE_DIRECTORY_FILE) && !directory) {
+            status = STATUS_NOT_A_DIRECTORY;
+            goto out;
+        }
+        if ((options & FILE_NON_DIRECTORY_FILE) && directory) {
+            status = STATUS_FILE_IS_A_DIRECTORY;
+            goto out;
+        }
+        if (disposition == FILE_SUPERSEDE || disposition == FILE_OVERWRITE ||
+            disposition == FILE_OVERWRITE_IF) {
+            if (directory) {
+                status = STATUS_FILE_IS_A_DIRECTORY;
+                goto out;
+            }
+            if ((entry.attributes & FATX_ATTR_READ_ONLY) ||
+                !volume->write_sector) {
+                status = (entry.attributes & FATX_ATTR_READ_ONLY) ?
+                         STATUS_ACCESS_DENIED : STATUS_MEDIA_WRITE_PROTECTED;
+                goto out;
+            }
+            result = fatx_set_size(volume, &entry, 0, now());
+            if (result != FATX_OK) {
+                status = fatx_status(result);
+                goto out;
+            }
+            info = disposition == FILE_SUPERSEDE ? INFO_SUPERSEDED :
+                                                   INFO_OVERWRITTEN;
+        } else if (want_write && (access & WRITE_ACCESS) &&
+                   !volume->write_sector) {
+            status = STATUS_MEDIA_WRITE_PROTECTED;
+            goto out;
+        }
+    }
+
+    int slot = -1;
+    for (int i = 0; i < MAX_FILES; i++) {
+        if (!files[i].handle) {
+            slot = i;
+            break;
+        }
+    }
+    if (slot < 0) {
+        status = STATUS_TOO_MANY_OPENED_FILES;
+        goto out;
+    }
+    struct hdd_file *f = &files[slot];
+    *f = (struct hdd_file){
+        .access = access, .share = share, .options = options, .part = part,
+        .entry = entry, .delete_on_close = (options & FILE_DELETE_ON_CLOSE) != 0,
+        .path_length = length,
+    };
+    for (uint32_t i = 0; i < length; i++) {
+        f->path[i] = path[i];
+    }
+    f->handle = HDD_HANDLE_BASE | ((uint32_t)++serial << 5 & 0xFFFFu) |
+                (uint32_t)slot;
+    *handle = f->handle;
+    drop_lock();
+    return finish(io, STATUS_SUCCESS, info);
+
+out:
+    drop_lock();
+    return finish(io, status, 0);
+}
+
+/* ---- per-handle calls ------------------------------------------------------- */
+
+uint32_t xbox_hdd_close(uint32_t handle)
+{
+    take_lock();
+    struct hdd_file *f = get(handle);
+    uint32_t status = STATUS_INVALID_HANDLE;
+    if (f) {
+        status = STATUS_SUCCESS;
+        if (f->delete_on_close) {
+            int result = fatx_delete(&f->part->volume, &f->entry);
+            if (result != FATX_OK) {
+                kprintf("  [kernel] delete on close failed: %d\n", result);
+            }
+        }
+        f->handle = 0;
+    }
+    drop_lock();
+    return status;
+}
+
+uint32_t xbox_hdd_read(uint32_t handle, void *iosb, void *out, uint32_t size,
+                       const int64_t *offset)
+{
+    struct io_status *io = iosb;
+    take_lock();
+    struct hdd_file *f = get(handle);
+    uint32_t status, bytes = 0;
+    if (!f) {
+        status = STATUS_INVALID_HANDLE;
+    } else if (f->entry.attributes & FATX_ATTR_DIRECTORY) {
+        status = STATUS_FILE_IS_A_DIRECTORY;
+    } else if (!(f->access & CAN_READ)) {
+        status = STATUS_ACCESS_DENIED;
+    } else if (size && !out) {
+        status = STATUS_INVALID_PARAMETER;
+    } else {
+        uint64_t pos = offset && *offset >= 0 ? (uint64_t)*offset : f->position;
+        if (!size) {
+            status = STATUS_SUCCESS;
+        } else if (pos >= f->entry.size) {
+            status = STATUS_END_OF_FILE;
+        } else {
+            bytes = f->entry.size - (uint32_t)pos;
+            if (bytes > size) {
+                bytes = size;
+            }
+            int result = fatx_read_entry(&f->part->volume, &f->entry,
+                                         (uint32_t)pos, out, bytes);
+            status = fatx_status(result);
+            if (result == FATX_OK) {
+                f->position = pos + bytes;
+            } else {
+                bytes = 0;
+            }
+        }
+    }
+    drop_lock();
+    return finish(io, status, bytes);
+}
+
+uint32_t xbox_hdd_write(uint32_t handle, void *iosb, const void *in,
+                        uint32_t size, const int64_t *offset)
+{
+    struct io_status *io = iosb;
+    take_lock();
+    struct hdd_file *f = get(handle);
+    uint32_t status, bytes = 0;
+    if (!f) {
+        status = STATUS_INVALID_HANDLE;
+    } else if (f->entry.attributes & FATX_ATTR_DIRECTORY) {
+        status = STATUS_FILE_IS_A_DIRECTORY;
+    } else if (!(f->access & CAN_WRITE)) {
+        status = STATUS_ACCESS_DENIED;
+    } else if (size && !in) {
+        status = STATUS_INVALID_PARAMETER;
+    } else {
+        /* -1:-1 (FILE_WRITE_TO_END_OF_FILE) appends; -2 uses the position. */
+        uint64_t pos = offset && *offset == -1 ? f->entry.size :
+                       offset && *offset >= 0 ? (uint64_t)*offset : f->position;
+        if (pos + size > UINT32_MAX) {
+            status = STATUS_DISK_FULL;
+        } else {
+            int result = fatx_write(&f->part->volume, &f->entry, (uint32_t)pos,
+                                    in, size, now());
+            status = fatx_status(result);
+            if (result == FATX_OK) {
+                bytes = size;
+                f->position = pos + size;
+            }
+        }
+    }
+    drop_lock();
+    return finish(io, status, bytes);
+}
+
+uint32_t xbox_hdd_flush(uint32_t handle, void *iosb)
+{
+    if (!xbox_hdd_is_handle(handle)) {
+        return finish(iosb, STATUS_INVALID_HANDLE, 0);
+    }
+    return finish(iosb, ata_flush() == ATA_OK ? STATUS_SUCCESS :
+                        STATUS_IO_DEVICE_ERROR, 0);
+}
+
+static uint32_t copy_out(struct io_status *io, void *out, uint32_t room,
+                         const void *value, uint32_t bytes)
+{
+    if (room < bytes) {
+        return finish(io, STATUS_BUFFER_TOO_SMALL, 0);
+    }
+    if (!out) {
+        return finish(io, STATUS_INVALID_PARAMETER, 0);
+    }
+    for (uint32_t i = 0; i < bytes; i++) {
+        ((uint8_t *)out)[i] = ((const uint8_t *)value)[i];
+    }
+    return finish(io, STATUS_SUCCESS, bytes);
+}
+
+static uint64_t allocated(const struct hdd_file *f)
+{
+    uint64_t cb = (uint64_t)f->part->volume.sectors_per_cluster * 512;
+    return ((uint64_t)f->entry.size + cb - 1) & ~(cb - 1);  /* cb: power of 2 */
+}
+
+static uint32_t nt_attributes(const struct fatx_entry *e)
+{
+    uint32_t a = e->attributes & 0x37;
+    return a ? a : 0x80;    /* FILE_ATTRIBUTE_NORMAL */
+}
+
+uint32_t xbox_hdd_query_information(uint32_t handle, void *iosb, void *out,
+                                    uint32_t room, uint32_t kind)
+{
+    struct io_status *io = iosb;
+    take_lock();
+    struct hdd_file *f = get(handle);
+    uint32_t status;
+    if (!f) {
+        status = finish(io, STATUS_INVALID_HANDLE, 0);
+    } else {
+        const struct fatx_entry *e = &f->entry;
+        bool dir = e->attributes & FATX_ATTR_DIRECTORY;
+        switch (kind) {
+        case 4: { /* FileBasicInformation */
+            struct { uint64_t times[4]; uint32_t attributes, pad; } basic = {
+                {nt_time(e->times[0]), nt_time(e->times[2]),
+                 nt_time(e->times[1]), nt_time(e->times[1])},
+                nt_attributes(e), 0};
+            status = copy_out(io, out, room, &basic, sizeof basic);
+            break;
+        }
+        case 5: { /* FileStandardInformation */
+            struct { uint64_t allocated, eof; uint32_t links;
+                     uint8_t delete_pending, directory, pad[2]; } standard = {
+                dir ? 0 : allocated(f), dir ? 0 : e->size, 1,
+                f->delete_on_close, dir, {0}};
+            status = copy_out(io, out, room, &standard, sizeof standard);
+            break;
+        }
+        case 6: { /* FileInternalInformation: a stable id */
+            uint64_t id = (uint64_t)f->part->number << 32 | e->cluster;
+            status = copy_out(io, out, room, &id, sizeof id);
+            break;
+        }
+        case 8:   /* FileAccessInformation */
+            status = copy_out(io, out, room, &f->access, sizeof f->access);
+            break;
+        case 14:  /* FilePositionInformation */
+            status = copy_out(io, out, room, &f->position, sizeof f->position);
+            break;
+        case 16: { /* FileModeInformation */
+            uint32_t mode = f->options & 0x36;
+            status = copy_out(io, out, room, &mode, sizeof mode);
+            break;
+        }
+        case 17: { /* FileAlignmentInformation: byte aligned */
+            uint32_t alignment = 0;
+            status = copy_out(io, out, room, &alignment, sizeof alignment);
+            break;
+        }
+        case 34: { /* FileNetworkOpenInformation */
+            struct { uint64_t times[4], allocated, eof; uint32_t attributes,
+                     pad; } net = {
+                {nt_time(e->times[0]), nt_time(e->times[2]),
+                 nt_time(e->times[1]), nt_time(e->times[1])},
+                dir ? 0 : allocated(f), dir ? 0 : e->size, nt_attributes(e), 0};
+            status = copy_out(io, out, room, &net, sizeof net);
+            break;
+        }
+        default:
+            kprintf("  [kernel] hard disk query class %u not supported\n", kind);
+            status = finish(io, STATUS_INVALID_INFO_CLASS, 0);
+            break;
+        }
+    }
+    drop_lock();
+    return status;
+}
+
+uint32_t xbox_hdd_set_information(uint32_t handle, void *iosb, const void *in,
+                                  uint32_t bytes, uint32_t kind)
+{
+    struct io_status *io = iosb;
+    take_lock();
+    struct hdd_file *f = get(handle);
+    uint32_t status;
+    if (!f) {
+        status = STATUS_INVALID_HANDLE;
+    } else if (!in) {
+        status = STATUS_INVALID_PARAMETER;
+    } else {
+        switch (kind) {
+        case 4:   /* FileBasicInformation: times and attributes kept as is */
+            status = bytes >= 40 ? STATUS_SUCCESS : STATUS_INFO_LENGTH_MISMATCH;
+            break;
+        case 13:  /* FileDispositionInformation */
+            if (bytes < 1) {
+                status = STATUS_INFO_LENGTH_MISMATCH;
+            } else {
+                f->delete_on_close = *(const uint8_t *)in != 0;
+                status = STATUS_SUCCESS;
+            }
+            break;
+        case 14:  /* FilePositionInformation */
+            if (bytes < 8 || *(const int64_t *)in < 0) {
+                status = STATUS_INVALID_PARAMETER;
+            } else {
+                f->position = (uint64_t)*(const int64_t *)in;
+                status = STATUS_SUCCESS;
+            }
+            break;
+        case 19:  /* FileAllocationInformation */
+        case 20:  /* FileEndOfFileInformation */
+            if (bytes < 8 || *(const int64_t *)in < 0 ||
+                *(const int64_t *)in > UINT32_MAX) {
+                status = STATUS_INVALID_PARAMETER;
+            } else if (kind == 19 &&
+                       (uint64_t)*(const int64_t *)in >= f->entry.size) {
+                status = STATUS_SUCCESS;     /* clusters are allocated on write */
+            } else {
+                status = fatx_status(fatx_set_size(&f->part->volume, &f->entry,
+                    (uint32_t)*(const int64_t *)in, now()));
+            }
+            break;
+        default:
+            kprintf("  [kernel] hard disk set class %u not supported\n", kind);
+            status = STATUS_INVALID_INFO_CLASS;
+            break;
+        }
+    }
+    drop_lock();
+    return finish(io, status, 0);
+}
+
+uint32_t xbox_hdd_query_volume(uint32_t handle, void *iosb, void *out,
+                               uint32_t room, uint32_t kind)
+{
+    struct io_status *io = iosb;
+    take_lock();
+    struct hdd_file *f = get(handle);
+    uint32_t status;
+    if (!f) {
+        status = finish(io, STATUS_INVALID_HANDLE, 0);
+    } else {
+        struct fatx_volume *v = &f->part->volume;
+        uint32_t free = 0;
+        int result = (kind == 3 || kind == 7) ? fatx_free_clusters(v, &free) :
+                                                FATX_OK;
+        if (result != FATX_OK) {
+            status = finish(io, fatx_status(result), 0);
+        } else switch (kind) {
+        case 1: { /* FileFsVolumeInformation, empty label */
+            const uint8_t volume[17] = {0};
+            status = copy_out(io, out, room, volume, sizeof volume);
+            break;
+        }
+        case 3: { /* FileFsSizeInformation */
+            struct { uint64_t total, available; uint32_t sectors, bytes; } size =
+                {v->cluster_count, free, v->sectors_per_cluster, 512};
+            status = copy_out(io, out, room, &size, sizeof size);
+            break;
+        }
+        case 4: { /* FileFsDeviceInformation: FILE_DEVICE_DISK */
+            const uint32_t device[] = {7, 0};
+            status = copy_out(io, out, room, device, sizeof device);
+            break;
+        }
+        case 5: { /* FileFsAttributeInformation */
+            const struct { uint32_t flags, max_component, name_length;
+                           char name[4]; } fs = {0x2, FATX_NAME_MAX, 4, "FATX"};
+            status = copy_out(io, out, room, &fs, sizeof fs);
+            break;
+        }
+        case 7: { /* FileFsFullSizeInformation */
+            struct { uint64_t total, caller_available, available;
+                     uint32_t sectors, bytes; } full =
+                {v->cluster_count, free, free, v->sectors_per_cluster, 512};
+            status = copy_out(io, out, room, &full, sizeof full);
+            break;
+        }
+        default:
+            status = finish(io, STATUS_INVALID_INFO_CLASS, 0);
+            break;
+        }
+    }
+    drop_lock();
+    return status;
+}
+
+static bool wildcard(const struct ansi_string *pattern, const char *name,
+                     uint32_t length)
+{
+    if (!pattern || !pattern->length ||
+        (pattern->length == 1 && pattern->buffer[0] == '*') ||
+        (pattern->length == 3 && pattern->buffer[0] == '*' &&
+         pattern->buffer[1] == '.' && pattern->buffer[2] == '*')) {
+        return true;
+    }
+    uint32_t p = 0, n = 0, star = UINT32_MAX, retry = 0;
+    while (n < length) {
+        unsigned ch = p < pattern->length ? (uint8_t)pattern->buffer[p] : 0;
+        if (ch == '*') {
+            star = ++p;
+            retry = n;
+        } else if (ch == '?' ||
+                   (ch && fold(ch) == fold((uint8_t)name[n]))) {
+            p++;
+            n++;
+        } else if (star != UINT32_MAX) {
+            p = star;
+            n = ++retry;
+        } else {
+            return false;
+        }
+    }
+    while (p < pattern->length && pattern->buffer[p] == '*') {
+        p++;
+    }
+    return p == pattern->length;
+}
+
+uint32_t xbox_hdd_query_directory(uint32_t handle, void *iosb, void *output,
+                                  uint32_t room, uint32_t information_class,
+                                  const void *pattern_string, uint8_t restart)
+{
+    struct io_status *io = iosb;
+    struct directory_information *out = output;
+    const struct ansi_string *pattern = pattern_string;
+    take_lock();
+    struct hdd_file *f = get(handle);
+    uint32_t status;
+    if (!f) {
+        status = finish(io, STATUS_INVALID_HANDLE, 0);
+    } else if (!(f->entry.attributes & FATX_ATTR_DIRECTORY)) {
+        status = finish(io, STATUS_NOT_A_DIRECTORY, 0);
+    } else if (information_class != 1 || !out) {
+        status = finish(io, information_class != 1 ? STATUS_NOT_SUPPORTED :
+                                                     STATUS_INVALID_PARAMETER, 0);
+    } else {
+        if (restart) {
+            f->next_index = 0;
+        }
+        status = finish(io, STATUS_NO_MORE_FILES, 0);
+        for (;;) {
+            char name[FATX_NAME_MAX];
+            uint32_t length, index = f->next_index;
+            struct fatx_entry e;
+            int result = fatx_next_entry(&f->part->volume, &f->entry, &index,
+                                         name, &length, &e);
+            if (result == FATX_NOT_FOUND) {
+                break;
+            }
+            if (result != FATX_OK) {
+                status = finish(io, fatx_status(result), 0);
+                break;
+            }
+            if (!wildcard(pattern, name, length)) {
+                f->next_index = index;
+                continue;
+            }
+            uint32_t bytes = offsetof(struct directory_information, name) + length;
+            if (room < bytes) {
+                status = finish(io, STATUS_BUFFER_TOO_SMALL, 0);
+                break;
+            }
+            f->next_index = index;
+            bool dir = e.attributes & FATX_ATTR_DIRECTORY;
+            uint64_t cb = (uint64_t)f->part->volume.sectors_per_cluster * 512;
+            *out = (struct directory_information){
+                .index = index - 1,
+                .timestamps = {nt_time(e.times[0]), nt_time(e.times[2]),
+                               nt_time(e.times[1]), nt_time(e.times[1])},
+                .size = dir ? 0 : e.size,
+                .allocation = dir ? 0 : ((uint64_t)e.size + cb - 1) & ~(cb - 1),
+                .attributes = nt_attributes(&e),
+                .name_length = length,
+            };
+            for (uint32_t i = 0; i < length; i++) {
+                out->name[i] = name[i];
+            }
+            status = finish(io, STATUS_SUCCESS, bytes);
+            break;
+        }
+    }
+    drop_lock();
+    return status;
+}
+
+/* ---- drive letter links ------------------------------------------------------ */
+
+/* IoCreateSymbolicLink(\??\X:, \Device\Harddisk0\PartitionN[\dir]). Returns
+ * false if this isn't a hard disk link, so the caller can try the disc. */
+bool xbox_hdd_create_link(const void *name_string, const void *target_string,
+                          uint32_t *status)
+{
+    const struct ansi_string *name = name_string, *target = target_string;
+    uint32_t number, rest;
+    char letter;
+    if (!name || !target || !name->buffer || !target->buffer ||
+        !device_path(target->buffer, target->length, &number, &rest) ||
+        !drive_path(name->buffer, name->length, &letter, &rest) ||
+        rest != name->length) {
+        return false;
+    }
+    device_path(target->buffer, target->length, &number, &rest);
+    uint32_t sub = target->length - rest;
+    take_lock();
+    if (find_link(letter) >= 0) {
+        *status = STATUS_OBJECT_NAME_COLLISION;
+    } else if (sub > sizeof links[0].path) {
+        *status = STATUS_OBJECT_NAME_INVALID;
+    } else {
+        int i = find_link(0);
+        if (i < 0) {
+            *status = STATUS_TOO_MANY_OPENED_FILES;
+        } else {
+            links[i].letter = letter;
+            links[i].partition = (uint8_t)number;
+            links[i].length = (uint16_t)sub;
+            for (uint32_t j = 0; j < sub; j++) {
+                links[i].path[j] = target->buffer[rest + j];
+            }
+            *status = STATUS_SUCCESS;
+        }
+    }
+    drop_lock();
+    return true;
+}
+
+bool xbox_hdd_delete_link(const void *name_string, uint32_t *status)
+{
+    const struct ansi_string *name = name_string;
+    uint32_t rest;
+    char letter;
+    if (!name || !name->buffer ||
+        !drive_path(name->buffer, name->length, &letter, &rest) ||
+        rest != name->length) {
+        return false;
+    }
+    take_lock();
+    int i = find_link(letter);
+    if (i >= 0) {
+        links[i].letter = 0;
+        *status = STATUS_SUCCESS;
+    }
+    drop_lock();
+    return i >= 0;
+}
+
+void xbox_hdd_reset(void)
+{
+    take_lock();
+    for (int i = 0; i < MAX_FILES; i++) {
+        files[i].handle = 0;
+    }
+    for (int i = 0; i < MAX_LINKS; i++) {
+        links[i].letter = 0;
+    }
+    drop_lock();
+}

@@ -3,6 +3,7 @@
 #include "xbox-disc-io.h"
 #include "xbox-thread.h"
 #include "xbox-sync.h"
+#include "xbox-hdd-io.h"
 #include "xdvdfs.h"
 #include "ata.h"
 #include "kapi.h"
@@ -67,6 +68,7 @@ static const char disc_target[] = "\\Device\\CdRom0";
 
 void xbox_disc_set_media(uint32_t blocks)
 {
+    xbox_hdd_reset();
     disc_blocks = blocks;
     drive_link = blocks != 0;
     for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
@@ -410,6 +412,9 @@ static uint32_t STDCALL open_file(uint32_t *handle, uint32_t access,
     const struct object_attributes *object, struct io_status *io,
     uint32_t share, uint32_t options)
 {
+    if (object && xbox_hdd_claims_name(object->root, object->name)) {
+        return xbox_hdd_create(handle, access, object, io, share, 1, options);
+    }
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
     uint32_t result = open_file_locked(handle, access, object, io, share, options);
     kapi_mutex_unlock(&disc_handles_lock);
@@ -418,6 +423,9 @@ static uint32_t STDCALL open_file(uint32_t *handle, uint32_t access,
 
 static uint32_t STDCALL close_file(uint32_t handle)
 {
+    if (xbox_hdd_is_handle(handle)) {
+        return xbox_hdd_close(handle);
+    }
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
     uint32_t result = close_file_locked(handle);
     kapi_mutex_unlock(&disc_handles_lock);
@@ -428,6 +436,12 @@ static uint32_t STDCALL read_file(uint32_t handle, uint32_t event, void *apc,
     void *context, struct io_status *io, void *out, uint32_t size,
     const int64_t *offset)
 {
+    if (xbox_hdd_is_handle(handle)) {
+        if (event || apc) {
+            return finish_io(io, STATUS_NOT_SUPPORTED, 0);
+        }
+        return xbox_hdd_read(handle, io, out, size, offset);
+    }
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
     uint32_t result = read_file_locked(handle, event, apc, context, io, out, size, offset);
     kapi_mutex_unlock(&disc_handles_lock);
@@ -439,6 +453,13 @@ static uint32_t STDCALL query_directory(uint32_t handle, uint32_t event, void *a
     uint32_t size, uint32_t information_class, const struct ansi_string *pattern,
     uint8_t restart)
 {
+    if (xbox_hdd_is_handle(handle)) {
+        if (event || apc) {
+            return finish_io(io, STATUS_NOT_SUPPORTED, 0);
+        }
+        return xbox_hdd_query_directory(handle, io, out, size,
+                                        information_class, pattern, restart);
+    }
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
     uint32_t result = query_directory_locked(handle, event, apc, context, io, out, size, information_class,
                                      pattern, restart);
@@ -452,6 +473,10 @@ static uint32_t STDCALL create_file(uint32_t *handle, uint32_t access,
     uint32_t disposition, uint32_t options)
 {
     (void)attributes;
+    if (object && xbox_hdd_claims_name(object->root, object->name)) {
+        return xbox_hdd_create(handle, access, object, io, share, disposition,
+                               options);
+    }
     if (disposition > 5 || (allocation && *allocation < 0)) {
         return finish_io(io, STATUS_INVALID_PARAMETER, 0);
     }
@@ -495,6 +520,9 @@ static uint32_t copy_information(struct io_status *io, void *out, uint32_t room,
 static uint32_t STDCALL query_information(uint32_t handle, struct io_status *io,
                                           void *out, uint32_t room, uint32_t kind)
 {
+    if (xbox_hdd_is_handle(handle)) {
+        return xbox_hdd_query_information(handle, io, out, room, kind);
+    }
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
     const struct disc_handle *file = get_file(handle);
     uint32_t status;
@@ -544,6 +572,9 @@ static uint32_t STDCALL query_information(uint32_t handle, struct io_status *io,
 static uint32_t STDCALL set_information(uint32_t handle, struct io_status *io,
                                         const void *in, uint32_t bytes, uint32_t kind)
 {
+    if (xbox_hdd_is_handle(handle)) {
+        return xbox_hdd_set_information(handle, io, in, bytes, kind);
+    }
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
     struct disc_handle *file = get_file(handle);
     uint32_t status;
@@ -568,6 +599,9 @@ static uint32_t STDCALL set_information(uint32_t handle, struct io_status *io,
 static uint32_t STDCALL query_volume(uint32_t handle, struct io_status *io,
                                      void *out, uint32_t room, uint32_t kind)
 {
+    if (xbox_hdd_is_handle(handle)) {
+        return xbox_hdd_query_volume(handle, io, out, room, kind);
+    }
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
     uint32_t status;
     if (!get_file(handle)) {
@@ -624,6 +658,10 @@ static uint32_t STDCALL create_link(const struct ansi_string *name,
     if (!valid_name(name) || !valid_name(target)) {
         return STATUS_INVALID_PARAMETER;
     }
+    uint32_t hdd_status;
+    if (xbox_hdd_create_link(name, target, &hdd_status)) {
+        return hdd_status;
+    }
     if (drive_prefix(name) != name->length || !name->length ||
         device_prefix(target, "\\device\\cdrom0") != target->length ||
         !target->length) {
@@ -640,6 +678,10 @@ static uint32_t STDCALL delete_link(const struct ansi_string *name)
 {
     if (!valid_name(name)) {
         return STATUS_INVALID_PARAMETER;
+    }
+    uint32_t hdd_status;
+    if (xbox_hdd_delete_link(name, &hdd_status)) {
+        return hdd_status;
     }
     if (drive_prefix(name) != name->length || !name->length) {
         return STATUS_OBJECT_NAME_NOT_FOUND;

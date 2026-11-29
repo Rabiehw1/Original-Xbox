@@ -49,6 +49,8 @@
 #define ATA_CMD_IDENTIFY_PACKET 0xA1
 #define ATA_DEVICE_LBA 0x40
 #define ATA_CMD_READ 0x20
+#define ATA_CMD_WRITE 0x30
+#define ATA_CMD_FLUSH_CACHE 0xE7
 #define ATA_CMD_IDENTIFY 0xEC
 
 #define ATA_LBA28_SECTORS (1u << 28)
@@ -282,6 +284,93 @@ enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer)
             lba += chunk;
             count -= chunk;
             out += chunk * ATA_SECTOR_SIZE;
+        }
+    }
+    kapi_mutex_unlock(&channel_lock);
+    return result;
+}
+
+/* PIO WRITE SECTORS (ATA/ATAPI-6, 0x30): one DRQ block per sector. */
+static enum ata_result write_chunk(uint32_t lba, uint32_t count,
+                                   const uint8_t *buffer)
+{
+    outb(command_port + ATA_DEVICE,
+         ATA_DEVICE_MASTER | ATA_DEVICE_LBA | (lba >> 24));
+    settle();
+    enum ata_result result = wait_status(ATA_SR_DRDY, ATA_SR_DRQ, false);
+    if (result != ATA_OK) {
+        return result;
+    }
+
+    outb(command_port + ATA_FEATURES, 0);
+    outb(command_port + ATA_COUNT, (uint8_t)count); /* 0 encodes 256 */
+    outb(command_port + ATA_LBA_LOW, lba);
+    outb(command_port + ATA_LBA_MID, lba >> 8);
+    outb(command_port + ATA_LBA_HIGH, lba >> 16);
+    outb(command_port + ATA_COMMAND, ATA_CMD_WRITE);
+    settle();
+
+    for (uint32_t i = 0; i < count; i++) {
+        result = wait_status(ATA_SR_DRQ, 0, true);
+        if (result != ATA_OK) {
+            return result;
+        }
+        for (unsigned b = 0; b < ATA_SECTOR_SIZE; b += 2) {
+            uint16_t word = buffer[b] | (uint16_t)buffer[b + 1] << 8;
+            __asm__ volatile("outw %0, %1" :: "a"(word),
+                             "Nd"((uint16_t)(command_port + ATA_DATA)));
+        }
+        buffer += ATA_SECTOR_SIZE;
+        settle();
+    }
+    return wait_status(0, ATA_SR_DRQ, true);
+}
+
+enum ata_result ata_write_sectors(uint32_t lba, uint32_t count,
+                                  const void *buffer)
+{
+    if (!count || !buffer || count > (UINTPTR_MAX - (uintptr_t)buffer) /
+                                     ATA_SECTOR_SIZE) {
+        return ATA_RANGE;
+    }
+    kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+    uint32_t capacity = ata_sector_count();
+    enum ata_result result = ATA_OK;
+    if (!capacity) {
+        result = ATA_ABSENT;
+    } else if (lba >= capacity || count > capacity - lba) {
+        result = ATA_RANGE;
+    } else {
+        const uint8_t *in = buffer;
+        while (count) {
+            uint32_t chunk = count < ATA_READ_MAX_SECTORS ? count :
+                                                            ATA_READ_MAX_SECTORS;
+            result = write_chunk(lba, chunk, in);
+            if (result != ATA_OK) {
+                break;
+            }
+            lba += chunk;
+            count -= chunk;
+            in += chunk * ATA_SECTOR_SIZE;
+        }
+    }
+    kapi_mutex_unlock(&channel_lock);
+    return result;
+}
+
+/* FLUSH CACHE (0xE7): the drive commits its write cache to the media. */
+enum ata_result ata_flush(void)
+{
+    kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+    enum ata_result result = ata_sector_count() ? ATA_OK : ATA_ABSENT;
+    if (result == ATA_OK) {
+        outb(command_port + ATA_DEVICE, ATA_DEVICE_MASTER | ATA_DEVICE_LBA);
+        settle();
+        result = wait_status(ATA_SR_DRDY, ATA_SR_DRQ, false);
+        if (result == ATA_OK) {
+            outb(command_port + ATA_COMMAND, ATA_CMD_FLUSH_CACHE);
+            settle();
+            result = wait_status(0, ATA_SR_DRQ, true);
         }
     }
     kapi_mutex_unlock(&channel_lock);

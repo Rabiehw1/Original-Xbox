@@ -12,10 +12,19 @@ enum fatx_status {
     FATX_IO = -2,
     FATX_NOT_FOUND = -3,
     FATX_CORRUPT = -4,
+    FATX_EXISTS = -5,
+    FATX_FULL = -6,
+    FATX_READ_ONLY = -7,
+    FATX_NOT_EMPTY = -8,
+    FATX_IS_DIRECTORY = -9,
+    FATX_NOT_DIRECTORY = -10,
 };
 
-/* Read one 512-byte partition-relative sector. Return 0 on success. */
+/* Read or write one 512-byte partition-relative sector. Return 0 on
+ * success. */
 typedef int (*fatx_read_sector_fn)(void *context, uint32_t lba, void *buffer);
+typedef int (*fatx_write_sector_fn)(void *context, uint32_t lba,
+                                    const void *buffer);
 
 struct fatx_volume {
     fatx_read_sector_fn read_sector;
@@ -26,7 +35,28 @@ struct fatx_volume {
     uint32_t first_data_sector;
     uint32_t cluster_count;
     uint32_t root_cluster;
+    /* Writable volumes only: */
+    fatx_write_sector_fn write_sector;
+    uint32_t free_hint;          /* where the next free-cluster search starts */
+    uint32_t free_count;         /* valid when free_known */
+    int free_known;
 };
+
+/* A file or directory found on a volume, with the location of its 64-byte
+ * directory entry so size and first cluster can be updated. The root
+ * directory has dirent_lba == 0. */
+struct fatx_entry {
+    uint32_t cluster;
+    uint32_t size;
+    uint8_t attributes;
+    uint32_t dirent_lba;
+    uint16_t dirent_offset;
+    uint32_t times[3];           /* created, modified, accessed (FAT format) */
+};
+
+#define FATX_ATTR_READ_ONLY 0x01u
+#define FATX_ATTR_DIRECTORY 0x10u
+#define FATX_NAME_MAX 42u
 
 struct fatx_file {
     const struct fatx_volume *volume;
@@ -48,5 +78,48 @@ int fatx_open(const struct fatx_volume *volume, const char *path,
  * filesystem error, the caller must discard any bytes already copied. */
 int fatx_read(const struct fatx_file *file, uint32_t offset, void *buffer,
               uint32_t size);
+
+/* Mount for writing: as fatx_mount, plus a sector writer. */
+int fatx_mount_rw(struct fatx_volume *volume, uint32_t sector_count,
+                  fatx_read_sector_fn read_sector,
+                  fatx_write_sector_fn write_sector, void *context);
+
+/* Find a file or directory. An empty path (or only separators) is the
+ * root directory. */
+int fatx_lookup(const struct fatx_volume *volume, const char *path,
+                uint32_t length, struct fatx_entry *entry);
+
+/* Create name (no separators) in directory parent. Directories get one
+ * cluster of end-of-directory markers; files start empty. timestamp is a
+ * FAT date/time (date << 16 | time). */
+int fatx_create(struct fatx_volume *volume, const struct fatx_entry *parent,
+                const char *name, uint32_t length, int directory,
+                uint32_t timestamp, struct fatx_entry *entry);
+
+/* Read from or write to a file entry. Writes past the end extend the file,
+ * zero-filling any gap, and update the directory entry. */
+int fatx_read_entry(const struct fatx_volume *volume,
+                    const struct fatx_entry *entry, uint32_t offset,
+                    void *buffer, uint32_t size);
+int fatx_write(struct fatx_volume *volume, struct fatx_entry *entry,
+               uint32_t offset, const void *buffer, uint32_t size,
+               uint32_t timestamp);
+
+/* Grow (zero-filled) or shrink a file. */
+int fatx_set_size(struct fatx_volume *volume, struct fatx_entry *entry,
+                  uint32_t size, uint32_t timestamp);
+
+/* Delete a file, or an empty directory. */
+int fatx_delete(struct fatx_volume *volume, const struct fatx_entry *entry);
+
+/* Enumerate a directory: *index is the slot to start at and is advanced
+ * past the returned entry. name gets length bytes (not terminated). */
+int fatx_next_entry(const struct fatx_volume *volume,
+                    const struct fatx_entry *directory, uint32_t *index,
+                    char name[FATX_NAME_MAX], uint32_t *length,
+                    struct fatx_entry *entry);
+
+/* Free clusters on the volume (counted once, then kept up to date). */
+int fatx_free_clusters(struct fatx_volume *volume, uint32_t *count);
 
 #endif
