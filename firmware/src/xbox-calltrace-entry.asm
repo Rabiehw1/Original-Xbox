@@ -36,15 +36,18 @@ xbox_trace_entry:
 
 xbox_trace_exit:
     ; The export returned (and popped its own arguments, if stdcall).
+    ; eax, ecx and edx are passed back exactly as the export left them.
     push eax                    ; becomes the caller's return address
     push eax
-    push edx
-    lea ecx, [esp + 12]         ; stack pointer as the export left it
     push ecx
+    push edx
+    lea edx, [esp + 16]         ; stack pointer as the export left it
+    push edx
     push eax
     call xbox_trace_leave       ; cdecl (result, esp) -> return address
     add esp, 8
-    mov [esp + 8], eax
+    mov [esp + 12], eax
     pop edx
+    pop ecx
     pop eax
     ret

@@ -110,6 +110,7 @@ static void report_fault(const struct exception_record *record,
                          const struct xbox_context *ctx)
 {
     xbox_trace_dump(512);
+    kprintf("  [kernel] faulting task %u\n", sched_current_id());
     if (record->code == 0xC0000005u && record->parameter_count >= 2) {
         kprintf("  [kernel] access violation: %s %08x\n",
                 record->information[0] ? "write to" : "read from",
@@ -215,6 +216,19 @@ bool xbox_seh_fault(struct isr_frame *f)
     uint32_t status = fault_status(f, params, &count);
     if (!status) {
         return false;
+    }
+    {
+        static uint32_t logged, total;
+        total++;
+        if (logged < 8) {
+            logged++;
+            kprintf("  [kernel] title fault %08x at %08x (param %08x %08x), "
+                    "to the title's handlers\n", status, f->eip,
+                    count > 0 ? params[0] : 0, count > 1 ? params[1] : 0);
+        } else if ((total & (total - 1)) == 0) {
+            kprintf("  [kernel] title faults so far: %u (latest %08x at %08x)\n",
+                    total, status, f->eip);
+        }
     }
 
     struct exception_record *record = (struct exception_record *)scratch[task];

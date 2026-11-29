@@ -58,6 +58,7 @@ enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
      * FS:[0] is its exception handler chain. */
     (void)minimum;
     thread->selector = FLAT_SELECTOR;
+    thread->stack_top = top;
     if (directory && !inside(base, image_size, directory, sizeof(struct tls_directory))) {
         return XBE_FORMAT;
     }
@@ -105,7 +106,15 @@ enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
     }
     env->tls_vector = (uintptr_t)env->tls_data;
     env->thread.tls = &env->tls_vector;
-    env->thread.stack_base = env->pcr.stack_base = top;
+    /* Titles reach TLS through FS:[4], NT_TIB.StackBase, as the TLS
+     * vector (nxdk's _tls_array.s: __tls_array = 0x04). As on the console,
+     * the vector sits at the top of the thread's stack and StackBase
+     * points at it; the stack itself starts below. */
+    uint32_t *vector = (uint32_t *)((uintptr_t)top - 16);
+    vector[0] = (uintptr_t)env->tls_data;
+    vector[1] = vector[2] = vector[3] = 0;
+    thread->stack_top = vector;
+    env->thread.stack_base = env->pcr.stack_base = vector;
     env->thread.stack_limit = env->pcr.stack_limit = stack;
     env->pcr.exception_list = UINT32_MAX;
     env->pcr.tib_self = env->pcr.self = &env->pcr;

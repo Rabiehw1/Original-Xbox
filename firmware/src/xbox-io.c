@@ -23,6 +23,7 @@
 #include "kheap.h"
 #include "mm.h"
 #include "xbox-disc-io.h"
+#include "xbox-hdd-io.h"
 #include "xbox-kernel.h"
 
 #define STDCALL  __attribute__((stdcall))
@@ -469,6 +470,16 @@ static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
     (void)apc_ctx; (void)out;
     uint32_t status = STATUS_INVALID_DEVICE_REQUEST;
     uint32_t destination;
+    uint32_t hdd_status, hdd_information;
+    if (!event && !apc &&
+        xbox_hdd_device_control(file, code, (void *)out, out_len, &hdd_status,
+                                &hdd_information)) {
+        if (iosb) {
+            iosb->status = hdd_status;
+            iosb->information = hdd_information;
+        }
+        return hdd_status;
+    }
     if (code == IOCTL_SCSI_PASS_THROUGH_DIRECT) {
         trace_scsi_direct(file, in, in_len, out_len);
         if (!event && !apc && !out_len && dvd_auth_request(in, in_len, file, &destination)) {
@@ -499,8 +510,16 @@ static uint32_t STDCALL nt_fs_control_file(uint32_t file, uint32_t event,
                                            uint32_t in_len, uint32_t out,
                                            uint32_t out_len)
 {
-    (void)file; (void)event; (void)apc; (void)apc_ctx;
+    (void)event; (void)apc; (void)apc_ctx;
     (void)in; (void)in_len; (void)out; (void)out_len;
+    uint32_t hdd_status;
+    if (xbox_hdd_fs_control(file, code, &hdd_status)) {
+        if (iosb) {
+            iosb->status = hdd_status;
+            iosb->information = 0;
+        }
+        return hdd_status;
+    }
     log_once("file system control code", code);
     if (iosb) {
         iosb->status = STATUS_INVALID_DEVICE_REQUEST;

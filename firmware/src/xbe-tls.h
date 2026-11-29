@@ -8,6 +8,7 @@ struct xbe_tls {
     void *allocation;
     uint32_t pages;
     uint32_t selector;
+    void *stack_top;            /* initial stack pointer, below the TLS vector */
 };
 
 enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,

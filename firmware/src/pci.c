@@ -17,6 +17,8 @@
  */
 #include <stdint.h>
 
+#include <stdbool.h>
+
 #include "console.h"
 #include "io.h"
 #include "pci.h"
@@ -93,7 +95,44 @@ static uint32_t align_up(uint32_t v, uint32_t a)
 struct alloc {
     uint32_t mem;
     uint32_t io;
+    uint32_t fixed_lo, fixed_hi;   /* fixed memory BARs placed on this bus */
 };
+
+/* The console's fixed BAR addresses (xboxdevwiki.net/PCI, from a console's
+ * configuration dump). Titles link their own GPU, audio, USB and network
+ * drivers and reach these devices at these addresses, so a BAR listed here
+ * is placed here rather than by the allocator. */
+static const struct {
+    uint8_t bus, dev, fn, bar;
+    uint32_t base;
+} fixed_bars[] = {
+    {0, 2, 0, 0, 0xFED00000u},  /* OHCI USB 0 */
+    {0, 3, 0, 0, 0xFED08000u},  /* OHCI USB 1 */
+    {0, 4, 0, 0, 0xFEF00000u},  /* NIC registers */
+    {0, 4, 0, 1, 0x0000E000u},  /* NIC I/O */
+    {0, 5, 0, 0, 0xFE800000u},  /* APU */
+    {0, 6, 0, 0, 0x0000D000u},  /* AC97 I/O */
+    {0, 6, 0, 1, 0x0000D200u},  /* AC97 I/O */
+    {0, 6, 0, 2, 0xFEC00000u},  /* AC97 registers */
+    {0, 9, 0, 4, 0x0000FF60u},  /* IDE bus master */
+    {1, 0, 0, 0, 0xFD000000u},  /* NV2A registers */
+    {1, 0, 0, 1, 0xF0000000u},  /* NV2A framebuffer aperture */
+};
+
+/* The fixed base for a BAR, if it's listed and fits the BAR's size. */
+static bool fixed_base(uint8_t bus, uint8_t dev, uint8_t fn, int bar,
+                       uint32_t size, uint32_t *base)
+{
+    for (unsigned i = 0; i < sizeof(fixed_bars) / sizeof(fixed_bars[0]); i++) {
+        if (fixed_bars[i].bus == bus && fixed_bars[i].dev == dev &&
+            fixed_bars[i].fn == fn && fixed_bars[i].bar == bar &&
+            (fixed_bars[i].base & (size - 1)) == 0) {
+            *base = fixed_bars[i].base;
+            return true;
+        }
+    }
+    return false;
+}
 
 static uint8_t next_bus;
 
@@ -136,7 +175,15 @@ static void assign_bars(uint8_t bus, uint8_t dev, uint8_t fn, int nbars,
             if (size == 0) {
                 continue;
             }
-            uint32_t base = align_up(a->io, size);
+            uint32_t base;
+            if (fixed_base(bus, dev, fn, i, size, &base)) {
+                pci_write32(bus, dev, fn, reg, base);
+                *cmd_bits |= PCI_CMD_IO;
+                kprintf("    BAR%d  io   %04x-%04x fixed\n", i, base,
+                        base + size - 1);
+                continue;
+            }
+            base = align_up(a->io, size);
             if (base + size > PCI_IO_END) {
                 kprintf("    BAR%d: out of I/O space (%u bytes)\n", i, size);
                 continue;
@@ -152,7 +199,18 @@ static void assign_bars(uint8_t bus, uint8_t dev, uint8_t fn, int nbars,
             uint32_t size = ~(probe & 0xFFFFFFF0) + 1;
             uint32_t base = align_up(a->mem, size);
 
-            if (size == 0 || base < a->mem || base + size > PCI_MEM_END) {
+            if (size && fixed_base(bus, dev, fn, i, size, &base)) {
+                pci_write32(bus, dev, fn, reg, base);
+                *cmd_bits |= PCI_CMD_MEMORY;
+                if (!a->fixed_hi || base < a->fixed_lo) {
+                    a->fixed_lo = base;
+                }
+                if (base + size - 1 > a->fixed_hi) {
+                    a->fixed_hi = base + size - 1;
+                }
+                kprintf("    BAR%d  mem  %08x-%08x%s fixed\n", i, base,
+                        base + size - 1, pref ? " prefetch" : "");
+            } else if (size == 0 || base < a->mem || base + size > PCI_MEM_END) {
                 kprintf("    BAR%d: out of memory space (%u bytes)\n", i,
                         size);
             } else {
@@ -188,6 +246,8 @@ static void setup_bridge(uint8_t bus, uint8_t dev, uint8_t fn,
     a->mem = align_up(a->mem, 1u << 20);
     a->io = align_up(a->io, 1u << 12);
     uint32_t mem_start = a->mem, io_start = a->io;
+    uint32_t outer_lo = a->fixed_lo, outer_hi = a->fixed_hi;
+    a->fixed_lo = a->fixed_hi = 0;
 
     kprintf("  bridge %02x:%02x.%u -> bus %u\n", bus, dev, fn, secondary);
     scan_bus(secondary, a);
@@ -199,13 +259,32 @@ static void setup_bridge(uint8_t bus, uint8_t dev, uint8_t fn,
     nums = (nums & 0xFF00FFFF) | ((uint32_t)next_bus << 16);
     pci_write32(bus, dev, fn, PCI_BUS_NUMBERS, nums);
 
-    /* Memory window (1 MiB granularity); base > limit disables it. */
-    if (a->mem > mem_start) {
+    /* Memory window (1 MiB granularity); base > limit disables it. It
+     * covers the allocated range and any fixed BARs behind the bridge. */
+    uint32_t win_lo = mem_start, win_hi = a->mem - 1;
+    bool any = a->mem > mem_start;
+    if (a->fixed_hi) {
+        win_lo = any && mem_start < a->fixed_lo ? mem_start : a->fixed_lo;
+        win_hi = any && a->mem - 1 > a->fixed_hi ? a->mem - 1 : a->fixed_hi;
+        any = true;
+    }
+    if (any) {
         pci_write32(bus, dev, fn, PCI_MEM_BASE_LIMIT,
-                    ((a->mem - 1) & 0xFFF00000) | (mem_start >> 16));
+                    (win_hi & 0xFFF00000) | ((win_lo & 0xFFF00000) >> 16));
+        /* The bridge's own range counts as fixed for the bus above. */
+        if (a->fixed_hi) {
+            if (!outer_hi || a->fixed_lo < outer_lo) {
+                outer_lo = a->fixed_lo;
+            }
+            if (a->fixed_hi > outer_hi) {
+                outer_hi = a->fixed_hi;
+            }
+        }
     } else {
         pci_write32(bus, dev, fn, PCI_MEM_BASE_LIMIT, 0x0000FFF0);
     }
+    a->fixed_lo = outer_lo;
+    a->fixed_hi = outer_hi;
 
     /* I/O window (4 KiB granularity, 16-bit addressing). */
     uint32_t io_reg = pci_read32(bus, dev, fn, PCI_IO_BASE_LIMIT) & 0xFFFF0000;
@@ -223,7 +302,7 @@ static void setup_bridge(uint8_t bus, uint8_t dev, uint8_t fn,
     pci_write32(bus, dev, fn, PCI_PREF_LIMIT_UPPER, 0);
 
     kprintf("  bridge %02x:%02x.%u window mem %08x-%08x\n", bus, dev, fn,
-            mem_start, a->mem > mem_start ? a->mem - 1 : mem_start);
+            any ? win_lo & 0xFFF00000 : mem_start, any ? win_hi | 0xFFFFF : mem_start);
 
     uint16_t cmd = pci_read16(bus, dev, fn, PCI_COMMAND);
     pci_write16(bus, dev, fn, PCI_COMMAND,
@@ -277,7 +356,7 @@ static void scan_bus(uint8_t bus, struct alloc *a)
 
 void pci_enumerate(void)
 {
-    struct alloc a = { PCI_MEM_START, PCI_IO_START };
+    struct alloc a = { PCI_MEM_START, PCI_IO_START, 0, 0 };
     next_bus = 0;
     scan_bus(0, &a);
 }

@@ -19,6 +19,10 @@
 #define PAGE_EXECUTE_READ 0x20u
 #define PAGE_EXECUTE_READWRITE 0x40u
 #define PAGE_NOCACHE 0x200u
+#define PAGE_WRITECOMBINE 0x400u
+/* Cache attributes: write-combined pages are mapped uncached, the closest
+ * page type available without PAT. */
+#define PAGE_CACHE_BITS (PAGE_NOCACHE | PAGE_WRITECOMBINE)
 #define MEM_COMMIT 0x1000u
 #define MEM_RESERVE 0x2000u
 #define MEM_DECOMMIT 0x4000u
@@ -42,7 +46,10 @@ static uint16_t page_protect[MM_MAX_RAM_BYTES / MM_PAGE_SIZE];
 
 static bool valid_protect(uint32_t protect)
 {
-    switch (protect & ~PAGE_NOCACHE) {
+    if ((protect & PAGE_CACHE_BITS) == PAGE_CACHE_BITS) {
+        return false;
+    }
+    switch (protect & ~PAGE_CACHE_BITS) {
     case PAGE_NOACCESS:
     case PAGE_READONLY:
     case PAGE_READWRITE:
@@ -83,10 +90,10 @@ static struct memory_run *free_slot(void)
 
 static void protect_page(uint32_t address, uint32_t protect)
 {
-    uint32_t mode = protect & ~PAGE_NOCACHE;
+    uint32_t mode = protect & ~PAGE_CACHE_BITS;
     mm_set_page_access(address, mode != 0 && mode != PAGE_NOACCESS,
                         mode == PAGE_READWRITE || mode == PAGE_EXECUTE_READWRITE,
-                        (protect & PAGE_NOCACHE) != 0);
+                        (protect & PAGE_CACHE_BITS) != 0);
     page_protect[address / MM_PAGE_SIZE] = protect;
 }
 
@@ -120,9 +127,13 @@ static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
                                             uint32_t high, uint32_t alignment,
                                             uint32_t protect)
 {
+    uint32_t asked = bytes;
     bytes = round_bytes(bytes);
     if (!bytes || !valid_protect(protect) || low > high ||
         (alignment && (alignment & (alignment - 1)))) {
+        kprintf("  [kernel] contiguous allocation refused: %u bytes, %08x-%08x, "
+                "alignment %08x, protect %08x\n", asked, low, high, alignment,
+                protect);
         return NULL;
     }
     if (alignment < MM_PAGE_SIZE) {
@@ -140,6 +151,11 @@ static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
         }
     }
     sched_preempt_enable();
+    if (!address) {
+        kprintf("  [kernel] contiguous allocation failed: %u bytes, %08x-%08x, "
+                "alignment %08x, protect %08x, free pages %u\n", bytes, low, high,
+                alignment, protect, mm_free_page_count());
+    }
     return address;
 }
 
@@ -155,7 +171,7 @@ bool xbox_memory_has_framebuffer(uint32_t base, uint32_t bytes)
         return false;
     }
     for (uint32_t off = 0; off < bytes; off += MM_PAGE_SIZE) {
-        uint32_t protect = page_protect[(base + off) / MM_PAGE_SIZE] & ~PAGE_NOCACHE;
+        uint32_t protect = page_protect[(base + off) / MM_PAGE_SIZE] & ~PAGE_CACHE_BITS;
         if (protect != PAGE_READWRITE && protect != PAGE_EXECUTE_READWRITE) {
             return false;
         }

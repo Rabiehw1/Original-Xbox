@@ -341,6 +341,11 @@ static bool resolve(const struct ansi_string *name, uint32_t *number,
 
 /* ---- handles --------------------------------------------------------------- */
 
+#define RAW_WRITE_LIMIT (0x00080000u / 512)
+static uint32_t raw_io_at(uint32_t base, uint32_t sectors, uint32_t write_limit,
+                          uint64_t offset, uint8_t *buffer, uint32_t size,
+                          bool write);
+
 struct hdd_file {
     uint32_t handle, access, share, options;
     struct partition *part;
@@ -348,6 +353,9 @@ struct hdd_file {
     uint64_t position;
     uint32_t next_index;         /* directory listing position */
     bool delete_on_close;
+    bool raw;                    /* raw sectors: Partition0 or a volume */
+    uint32_t raw_start, raw_sectors;
+    bool raw_writable, raw_dirty;
     char path[256];              /* partition-relative, for relative opens */
     uint32_t path_length;
 };
@@ -361,6 +369,29 @@ static struct hdd_file *get(uint32_t handle)
     }
     struct hdd_file *f = &files[handle & (MAX_FILES - 1)];
     return f->handle == handle ? f : NULL;
+}
+
+static uint32_t raw_io(struct hdd_file *f, uint64_t offset, uint8_t *buffer,
+                       uint32_t size, bool write)
+{
+    uint32_t limit = f->raw_start == 0 ? RAW_WRITE_LIMIT :
+                     f->raw_writable ? f->raw_sectors : 0;
+    uint32_t status = raw_io_at(f->raw_start, f->raw_sectors, limit, offset,
+                                buffer, size, write);
+    if (write && status == STATUS_SUCCESS && f->raw_start) {
+        f->raw_dirty = true;
+    }
+    return status;
+}
+
+/* Forget a partition's mounted state, so the next use reads it again
+ * (after raw writes, such as a title formatting its cache). */
+static void unmount(uint32_t number)
+{
+    if (number && number < 6) {
+        partitions[number].tried = false;
+        partitions[number].mounted = false;
+    }
 }
 
 static uint32_t finish(struct io_status *io, uint32_t status, uint32_t bytes)
@@ -405,6 +436,56 @@ bool xbox_hdd_claims_name(uint32_t root, const void *string)
            find_link(letter) >= 0;
 }
 
+/* ---- Partition0: the raw disk ----------------------------------------------
+ * Reads may touch any byte. Writes are limited to the configuration area in
+ * front of the first partition (X: starts at byte 0x80000), which holds the
+ * refurb sector and similar records; the partitions themselves are only
+ * written through FATX. */
+
+
+static uint32_t raw_io_at(uint32_t base, uint32_t sectors, uint32_t write_limit,
+                          uint64_t offset, uint8_t *buffer, uint32_t size,
+                          bool write)
+{
+    uint64_t length = (uint64_t)sectors * 512;
+    if (offset >= length) {
+        return STATUS_END_OF_FILE;
+    }
+    if (size > length - offset) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    uint8_t sector[512];
+    while (size) {
+        uint32_t rel = (uint32_t)(offset >> 9);
+        uint32_t lba = base + rel;
+        uint32_t start = (uint32_t)offset & 511;
+        uint32_t bytes = 512 - start < size ? 512 - start : size;
+        if (write && rel >= write_limit) {
+            kprintf("  [kernel] raw disk write refused at sector %u\n", lba);
+            return STATUS_ACCESS_DENIED;
+        }
+        if (!write || bytes != 512) {
+            if (ata_read_sectors(lba, 1, sector) != ATA_OK) {
+                return STATUS_IO_DEVICE_ERROR;
+            }
+        }
+        for (uint32_t i = 0; i < bytes; i++) {
+            if (write) {
+                sector[start + i] = buffer[i];
+            } else {
+                buffer[i] = sector[start + i];
+            }
+        }
+        if (write && ata_write_sectors(lba, 1, sector) != ATA_OK) {
+            return STATUS_IO_DEVICE_ERROR;
+        }
+        buffer += bytes;
+        size -= bytes;
+        offset += bytes;
+    }
+    return STATUS_SUCCESS;
+}
+
 /* ---- NtCreateFile / NtOpenFile -------------------------------------------- */
 
 /* Split path into parent and last component. */
@@ -447,7 +528,7 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
             status = STATUS_INVALID_HANDLE;
             goto out;
         }
-        if (!(root->entry.attributes & FATX_ATTR_DIRECTORY)) {
+        if (root->raw || !(root->entry.attributes & FATX_ATTR_DIRECTORY)) {
             status = STATUS_NOT_A_DIRECTORY;
             goto out;
         }
@@ -461,6 +542,83 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
         if (!resolve(object->name, &number, path, sizeof path, &length)) {
             status = STATUS_OBJECT_PATH_NOT_FOUND;
             goto out;
+        }
+        if (number == 0) {
+            /* The raw disk: only the device itself, opened, not created. */
+            bool name_only = true;
+            for (uint32_t i = 0; i < length; i++) {
+                name_only &= is_sep(path[i]);
+            }
+            if (!ata_sector_count()) {
+                status = STATUS_OBJECT_PATH_NOT_FOUND;
+            } else if (!name_only) {
+                status = STATUS_OBJECT_NAME_NOT_FOUND;
+            } else if (disposition != FILE_OPEN && disposition != FILE_OPEN_IF) {
+                status = STATUS_ACCESS_DENIED;
+            } else {
+                int slot = -1;
+                for (int i = 0; i < MAX_FILES; i++) {
+                    if (!files[i].handle) {
+                        slot = i;
+                        break;
+                    }
+                }
+                if (slot < 0) {
+                    status = STATUS_TOO_MANY_OPENED_FILES;
+                    goto out;
+                }
+                struct hdd_file *f = &files[slot];
+                *f = (struct hdd_file){
+                    .access = access, .share = share, .options = options,
+                    .part = &partitions[0], .raw = true, .raw_start = 0,
+                    .raw_sectors = ata_sector_count(),
+                };
+                f->handle = HDD_HANDLE_BASE | ((uint32_t)++serial << 5 & 0xFFFFu) |
+                            (uint32_t)slot;
+                *handle = f->handle;
+                drop_lock();
+                return finish(io, STATUS_SUCCESS, INFO_OPENED);
+            }
+            goto out;
+        }
+        if (length == 0 && number < 6) {
+            /* The device name alone, without a trailing separator, is the
+             * volume itself: raw sectors of the partition, which need not
+             * hold a FATX volume yet (a title may be about to format it). */
+            uint32_t disk = ata_sector_count();
+            if (!disk || partition_table[number].start >= disk) {
+                status = STATUS_OBJECT_PATH_NOT_FOUND;
+                goto out;
+            }
+            int slot = -1;
+            for (int i = 0; i < MAX_FILES; i++) {
+                if (!files[i].handle) {
+                    slot = i;
+                    break;
+                }
+            }
+            if (slot < 0) {
+                status = STATUS_TOO_MANY_OPENED_FILES;
+                goto out;
+            }
+            uint32_t sectors = partition_table[number].sectors;
+            if (sectors > disk - partition_table[number].start) {
+                sectors = disk - partition_table[number].start;
+            }
+            partitions[number].number = number;
+            struct hdd_file *f = &files[slot];
+            *f = (struct hdd_file){
+                .access = access, .share = share, .options = options,
+                .part = &partitions[number], .raw = true,
+                .raw_start = partition_table[number].start,
+                .raw_sectors = sectors,
+                .raw_writable = partition_table[number].writable,
+            };
+            f->handle = HDD_HANDLE_BASE | ((uint32_t)++serial << 5 & 0xFFFFu) |
+                        (uint32_t)slot;
+            *handle = f->handle;
+            drop_lock();
+            return finish(io, STATUS_SUCCESS, INFO_OPENED);
         }
         part = partition(number, &status);
         if (!part) {
@@ -586,7 +744,10 @@ uint32_t xbox_hdd_close(uint32_t handle)
     uint32_t status = STATUS_INVALID_HANDLE;
     if (f) {
         status = STATUS_SUCCESS;
-        if (f->delete_on_close) {
+        if (f->raw && f->raw_dirty) {
+            unmount(f->part->number);
+        }
+        if (f->delete_on_close && !f->raw) {
             int result = fatx_delete(&f->part->volume, &f->entry);
             if (result != FATX_OK) {
                 kprintf("  [kernel] delete on close failed: %d\n", result);
@@ -607,6 +768,14 @@ uint32_t xbox_hdd_read(uint32_t handle, void *iosb, void *out, uint32_t size,
     uint32_t status, bytes = 0;
     if (!f) {
         status = STATUS_INVALID_HANDLE;
+    } else if (f->raw) {
+        uint64_t pos = offset && *offset >= 0 ? (uint64_t)*offset : f->position;
+        status = !size ? STATUS_SUCCESS : !out ? STATUS_INVALID_PARAMETER :
+                 raw_io(f, pos, out, size, false);
+        if (status == STATUS_SUCCESS) {
+            bytes = size;
+            f->position = pos + size;
+        }
     } else if (f->entry.attributes & FATX_ATTR_DIRECTORY) {
         status = STATUS_FILE_IS_A_DIRECTORY;
     } else if (!(f->access & CAN_READ)) {
@@ -647,6 +816,15 @@ uint32_t xbox_hdd_write(uint32_t handle, void *iosb, const void *in,
     uint32_t status, bytes = 0;
     if (!f) {
         status = STATUS_INVALID_HANDLE;
+    } else if (f->raw) {
+        uint64_t pos = offset && *offset >= 0 ? (uint64_t)*offset : f->position;
+        status = !size ? STATUS_SUCCESS : !in ? STATUS_INVALID_PARAMETER :
+                 !(f->access & CAN_WRITE) ? STATUS_ACCESS_DENIED :
+                 raw_io(f, pos, (uint8_t *)in, size, true);
+        if (status == STATUS_SUCCESS) {
+            bytes = size;
+            f->position = pos + size;
+        }
     } else if (f->entry.attributes & FATX_ATTR_DIRECTORY) {
         status = STATUS_FILE_IS_A_DIRECTORY;
     } else if (!(f->access & CAN_WRITE)) {
@@ -718,6 +896,29 @@ uint32_t xbox_hdd_query_information(uint32_t handle, void *iosb, void *out,
     uint32_t status;
     if (!f) {
         status = finish(io, STATUS_INVALID_HANDLE, 0);
+    } else if (f->raw) {
+        uint64_t disk = (uint64_t)f->raw_sectors * 512;
+        switch (kind) {
+        case 5: {
+            struct { uint64_t allocated, eof; uint32_t links;
+                     uint8_t delete_pending, directory, pad[2]; } standard =
+                {disk, disk, 1, 0, 0, {0}};
+            status = copy_out(io, out, room, &standard, sizeof standard);
+            break;
+        }
+        case 14:
+            status = copy_out(io, out, room, &f->position, sizeof f->position);
+            break;
+        case 17: {
+            uint32_t alignment = 0;
+            status = copy_out(io, out, room, &alignment, sizeof alignment);
+            break;
+        }
+        default:
+            kprintf("  [kernel] raw disk query class %u not supported\n", kind);
+            status = finish(io, STATUS_INVALID_INFO_CLASS, 0);
+            break;
+        }
     } else {
         const struct fatx_entry *e = &f->entry;
         bool dir = e->attributes & FATX_ATTR_DIRECTORY;
@@ -789,6 +990,14 @@ uint32_t xbox_hdd_set_information(uint32_t handle, void *iosb, const void *in,
         status = STATUS_INVALID_HANDLE;
     } else if (!in) {
         status = STATUS_INVALID_PARAMETER;
+    } else if (f->raw) {
+        if (kind == 14 && bytes >= 8 && *(const int64_t *)in >= 0) {
+            f->position = (uint64_t)*(const int64_t *)in;
+            status = STATUS_SUCCESS;
+        } else {
+            kprintf("  [kernel] raw disk set class %u not supported\n", kind);
+            status = STATUS_INVALID_PARAMETER;
+        }
     } else {
         switch (kind) {
         case 4:   /* FileBasicInformation: times and attributes kept as is */
@@ -842,6 +1051,8 @@ uint32_t xbox_hdd_query_volume(uint32_t handle, void *iosb, void *out,
     uint32_t status;
     if (!f) {
         status = finish(io, STATUS_INVALID_HANDLE, 0);
+    } else if (f->raw) {
+        status = finish(io, STATUS_INVALID_PARAMETER, 0);
     } else {
         struct fatx_volume *v = &f->part->volume;
         uint32_t free = 0;
@@ -932,7 +1143,7 @@ uint32_t xbox_hdd_query_directory(uint32_t handle, void *iosb, void *output,
     uint32_t status;
     if (!f) {
         status = finish(io, STATUS_INVALID_HANDLE, 0);
-    } else if (!(f->entry.attributes & FATX_ATTR_DIRECTORY)) {
+    } else if (f->raw || !(f->entry.attributes & FATX_ATTR_DIRECTORY)) {
         status = finish(io, STATUS_NOT_A_DIRECTORY, 0);
     } else if (information_class != 1 || !out) {
         status = finish(io, information_class != 1 ? STATUS_NOT_SUPPORTED :
@@ -985,6 +1196,85 @@ uint32_t xbox_hdd_query_directory(uint32_t handle, void *iosb, void *output,
     }
     drop_lock();
     return status;
+}
+
+/* ---- device control -------------------------------------------------------------
+ * IOCTL_DISK_GET_DRIVE_GEOMETRY and IOCTL_DISK_GET_PARTITION_INFO, with
+ * the DISK_GEOMETRY and PARTITION_INFORMATION layouts from the public
+ * Windows DDK. A partition reports itself as one long track of 512-byte
+ * sectors; the raw disk (Partition0) reports the whole drive. */
+
+bool xbox_hdd_device_control(uint32_t handle, uint32_t code, void *out,
+                             uint32_t out_len, uint32_t *status,
+                             uint32_t *information)
+{
+    take_lock();
+    struct hdd_file *f = get(handle);
+    if (!f) {
+        drop_lock();
+        return false;
+    }
+    uint32_t number = f->part->number;
+    uint64_t start = f->raw ? f->raw_start : partition_table[number].start;
+    uint64_t sectors = f->raw ? f->raw_sectors : f->part->volume.sector_count;
+    *information = 0;
+    switch (code) {
+    case 0x00070000u: { /* IOCTL_DISK_GET_DRIVE_GEOMETRY */
+        struct { uint64_t cylinders; uint32_t media, tracks, sectors, bytes; }
+            g = {sectors, 12 /* FixedMedia */, 1, 1, 512};
+        if (!out || out_len < sizeof g) {
+            *status = STATUS_BUFFER_TOO_SMALL;
+            break;
+        }
+        for (uint32_t i = 0; i < sizeof g; i++) {
+            ((uint8_t *)out)[i] = ((const uint8_t *)&g)[i];
+        }
+        *information = sizeof g;
+        *status = STATUS_SUCCESS;
+        break;
+    }
+    case 0x00074004u: { /* IOCTL_DISK_GET_PARTITION_INFO */
+        struct { uint64_t offset, length; uint32_t hidden, number;
+                 uint8_t type, boot, recognized, rewrite; uint32_t pad; }
+            p = {start * 512, sectors * 512, 0, number, number ? 0xE0 : 0,
+                 0, (uint8_t)(number != 0), 0, 0};
+        if (!out || out_len < sizeof p) {
+            *status = STATUS_BUFFER_TOO_SMALL;
+            break;
+        }
+        for (uint32_t i = 0; i < sizeof p; i++) {
+            ((uint8_t *)out)[i] = ((const uint8_t *)&p)[i];
+        }
+        *information = sizeof p;
+        *status = STATUS_SUCCESS;
+        break;
+    }
+    default:
+        drop_lock();
+        return false;
+    }
+    drop_lock();
+    return true;
+}
+
+/* NtFsControlFile: FSCTL_LOCK_VOLUME (0x90018), FSCTL_UNLOCK_VOLUME
+ * (0x9001C) and FSCTL_DISMOUNT_VOLUME (0x90020), from the public Windows
+ * DDK. Dismount forgets the mounted FATX state. */
+bool xbox_hdd_fs_control(uint32_t handle, uint32_t code, uint32_t *status)
+{
+    take_lock();
+    struct hdd_file *f = get(handle);
+    bool handled = f && (code == 0x00090018u || code == 0x0009001Cu ||
+                         code == 0x00090020u);
+    if (handled) {
+        if (code == 0x00090020u) {
+            unmount(f->part->number);
+            kprintf("  [kernel] partition %u dismounted\n", f->part->number);
+        }
+        *status = STATUS_SUCCESS;
+    }
+    drop_lock();
+    return handled;
 }
 
 /* ---- drive letter links ------------------------------------------------------ */

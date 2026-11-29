@@ -32,6 +32,15 @@ uint32_t xbox_hdd_query_directory(uint32_t handle, void *iosb, void *out,
                                   uint32_t room, uint32_t information_class,
                                   const void *pattern, uint8_t restart);
 
+/* NtDeviceIoControlFile on a hard disk handle. Returns false if the
+ * handle or code isn't handled here. */
+bool xbox_hdd_device_control(uint32_t handle, uint32_t code, void *out,
+                             uint32_t out_len, uint32_t *status,
+                             uint32_t *information);
+
+/* NtFsControlFile: lock, unlock and dismount a volume. */
+bool xbox_hdd_fs_control(uint32_t handle, uint32_t code, uint32_t *status);
+
 /* Drive letters linked to hard disk paths. Return false if the request
  * isn't for the hard disk. */
 bool xbox_hdd_create_link(const void *name, const void *target,

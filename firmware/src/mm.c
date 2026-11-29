@@ -92,7 +92,10 @@ static uint32_t *allocate_table(void)
     return table;
 }
 
-static int map_identity(uint32_t start, uint32_t pages, uint32_t flags)
+/* Map pages virtual addresses from start onto physical addresses from
+ * physical. */
+static int map_range(uint32_t start, uint32_t physical, uint32_t pages,
+                     uint32_t flags)
 {
     for (uint32_t i = 0; i < pages; i++) {
         uint32_t address = start + i * MM_PAGE_SIZE;
@@ -110,10 +113,19 @@ static int map_identity(uint32_t start, uint32_t pages, uint32_t flags)
                                          PTE_PRESENT | PTE_WRITE;
         }
         uint32_t table_index = (address / MM_PAGE_SIZE) % TABLE_ENTRIES;
-        table[table_index] = address | PTE_PRESENT | flags;
+        table[table_index] = (physical + i * MM_PAGE_SIZE) | PTE_PRESENT | flags;
     }
     return 0;
 }
+
+static int map_identity(uint32_t start, uint32_t pages, uint32_t flags)
+{
+    return map_range(start, start, pages, flags);
+}
+
+/* The console maps all of physical RAM again at 0x80000000 (xboxdevwiki
+ * memory map); titles' GPU and audio drivers address shared memory there. */
+#define PHYSICAL_ALIAS 0x80000000u
 
 static uint32_t total_ram;
 
@@ -148,7 +160,8 @@ int mm_init(uint32_t ram_bytes, uint32_t reserved_top_bytes)
                      PTE_WRITE) != 0 ||
         map_identity(MMIO_START, (FLASH_START - MMIO_START) / MM_PAGE_SIZE,
                      PTE_WRITE | PTE_PWT | PTE_PCD) != 0 ||
-        map_identity(FLASH_START, FLASH_BYTES / MM_PAGE_SIZE, 0) != 0) {
+        map_identity(FLASH_START, FLASH_BYTES / MM_PAGE_SIZE, 0) != 0 ||
+        map_range(PHYSICAL_ALIAS, 0, ram_bytes / MM_PAGE_SIZE, PTE_WRITE) != 0) {
         /* A failed init never enables paging. Return the internal pages so
          * the caller can retry with a corrected layout. */
         for (uint32_t i = first_page; i < end_page; i++) {

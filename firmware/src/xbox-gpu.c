@@ -11,10 +11,13 @@
  * in any public header; each one a title asks for is logged and reports a
  * result of 0, so the log shows which ones to build next.
  */
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "console.h"
 #include "mm.h"
+#include "smbus.h"
+#include "xbox-exports.h"
 #include "video.h"
 #include "xbox-kernel.h"
 
@@ -26,24 +29,91 @@ static uint32_t hal_boot_smc_video_mode;
 static uint32_t logged_options[32];
 static uint32_t logged_count;
 
+/* AvSendTVEncoderOption option numbers and AV_* capability bits, as
+ * documented by Cxbx-Reloaded (GPL) in src/core/kernel/common/xbox.h. */
+#define AV_QUERY_AV_CAPABILITIES 6
+#define AV_PACK_MASK      0x000000FFu
+#define AV_STANDARD_MASK  0x00000F00u
+#define AV_REFRESH_MASK   0x00C00000u
+#define AV_DEFAULT_REGION 0x00400100u    /* NTSC-M, 60 Hz */
+
+typedef uint32_t (STDCALL *query_setting_fn)(uint32_t, uint32_t *, void *,
+                                             uint32_t, uint32_t *);
+
+/* SMC video mode (the AV cable the system controller reports) to AV_PACK. */
+static uint32_t av_pack(uint32_t smc_mode)
+{
+    switch (smc_mode) {
+    case 0: return 3;   /* SCART */
+    case 1: return 4;   /* HDTV */
+    case 2: return 5;   /* VGA */
+    case 3: return 2;   /* RF */
+    case 4: return 6;   /* S-Video */
+    case 6: return 1;   /* standard (composite) */
+    default: return 0;  /* none */
+    }
+}
+
+static uint32_t read_smc_video_mode(void)
+{
+    uint8_t av = 7;     /* "no cable" if the SMC doesn't answer */
+    smbus_read_byte(SMBUS_ADDR_SMC, 0x04, &av);    /* SMC AV pack register */
+    return av;
+}
+
+static uint32_t query_dword(uint32_t index, uint32_t fallback)
+{
+    query_setting_fn query = (query_setting_fn)xbox_export_address(24);
+    uint32_t type, value = 0, length = 0;
+    if (!query || query(index, &type, &value, sizeof value, &length) != 0 ||
+        length != sizeof value) {
+        return fallback;
+    }
+    return value;
+}
+
 static void STDCALL av_send_tv_encoder_option(uint32_t register_base,
                                               uint32_t option, uint32_t param,
                                               uint32_t *result)
 {
     (void)register_base;
-    bool seen = false;
-    for (uint32_t i = 0; i < logged_count; i++) {
-        seen |= logged_options[i] == option;
+    uint32_t value = 0;
+    switch (option) {
+    case AV_QUERY_AV_CAPABILITIES: {
+        uint32_t region = query_dword(0x103, AV_DEFAULT_REGION); /* factory AV region */
+        uint32_t user = query_dword(0x08, 0);                    /* XC_VIDEO */
+        value = av_pack(read_smc_video_mode()) |
+                (region & (AV_STANDARD_MASK | AV_REFRESH_MASK)) |
+                (user & ~(AV_STANDARD_MASK | AV_PACK_MASK));
+        break;
     }
-    if (!seen) {
-        if (logged_count < 32) {
-            logged_options[logged_count++] = option;
+    case 1:  /* macrovision mode */
+    case 9:  /* blank screen */
+    case 10: /* macrovision commit */
+    case 11: /* flicker filter */
+    case 12: /* zero mode */
+    case 14: /* luma filter */
+    case 15: /* guess field */
+    case 18: /* CGMS */
+    case 19: /* widescreen */
+        break;       /* encoder settings: no visible effect in the emulator */
+    default: {
+        bool seen = false;
+        for (uint32_t i = 0; i < logged_count; i++) {
+            seen |= logged_options[i] == option;
         }
-        kprintf("  [kernel] TV encoder option %u (param 0x%x) not supported\n",
-                option, param);
+        if (!seen) {
+            if (logged_count < 32) {
+                logged_options[logged_count++] = option;
+            }
+            kprintf("  [kernel] TV encoder option %u (param 0x%x) not supported\n",
+                    option, param);
+        }
+        break;
+    }
     }
     if (result) {
-        *result = 0;
+        *result = value;
     }
 }
 
@@ -97,7 +167,9 @@ uint32_t xbox_gpu_export(uint32_t ordinal)
     case 175: return (uint32_t)mm_lock_unlock_buffer_pages;
     case 176: return (uint32_t)mm_lock_unlock_physical_page;
     case 178: return (uint32_t)mm_persist_contiguous_memory;
-    case 356: return (uint32_t)&hal_boot_smc_video_mode;
+    case 356:
+        hal_boot_smc_video_mode = read_smc_video_mode();
+        return (uint32_t)&hal_boot_smc_video_mode;
     default:  return 0;
     }
 }

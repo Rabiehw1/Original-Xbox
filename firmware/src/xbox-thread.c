@@ -6,6 +6,10 @@
 #include "cpu.h"
 #include "mm.h"
 #include "sched.h"
+#include "console.h"
+#include "timer.h"
+#include "xbox-kernel.h"
+#include "xbox-calltrace.h"
 #include <stddef.h>
 
 #define STDCALL __attribute__((stdcall))
@@ -14,6 +18,8 @@
 #define STATUS_INVALID_HANDLE 0xc0000008u
 #define STATUS_INSUFFICIENT_RESOURCES 0xc000009au
 #define STATUS_TIMEOUT 0x102u
+#define STATUS_USER_APC 0xc0u
+#define CURRENT_THREAD 0xfffffffeu
 #define THREAD_HANDLE 0x54000000u
 #define MAX_STACK (1u << 20)
 
@@ -68,8 +74,7 @@ static void run_worker(void *argument)
 {
     struct worker *worker = argument;
     worker->task = sched_current_id();
-    xbe_call_on_stack((uintptr_t)worker_entry,
-                      worker->stack + worker->pages * MM_PAGE_SIZE,
+    xbe_call_on_stack((uintptr_t)worker_entry, worker->tls.stack_top,
                       worker->tls.selector, &worker->kernel_stack, worker);
     xbox_sync_thread_exit();
     xbe_tls_release(&worker->tls);
@@ -81,11 +86,33 @@ static void run_worker(void *argument)
     cpu_irq_restore(flags);
 }
 
+static uint32_t create_thread_inner(uint32_t *handle, uint32_t extension,
+                                    uint32_t stack_size, uint32_t tls_size,
+                                    uint32_t *id, start_routine start, void *arg,
+                                    uint8_t suspended, uint8_t debugger,
+                                    system_routine system);
+
 static uint32_t STDCALL create_thread(uint32_t *handle, uint32_t extension,
                                       uint32_t stack_size, uint32_t tls_size,
                                       uint32_t *id, start_routine start, void *arg,
                                       uint8_t suspended, uint8_t debugger,
                                       system_routine system)
+{
+    uint32_t status = create_thread_inner(handle, extension, stack_size, tls_size,
+                                          id, start, arg, suspended, debugger,
+                                          system);
+    kprintf("  [kernel] PsCreateSystemThreadEx start=%08x ext=%u stack=%u tls=%u "
+            "suspended=%u debugger=%u system=%08x -> %08x handle=%08x\n", (uint32_t)start,
+            extension, stack_size, tls_size, suspended, debugger, (uint32_t)system, status,
+            handle && !status ? *handle : 0);
+    return status;
+}
+
+static uint32_t create_thread_inner(uint32_t *handle, uint32_t extension,
+                                    uint32_t stack_size, uint32_t tls_size,
+                                    uint32_t *id, start_routine start, void *arg,
+                                    uint8_t suspended, uint8_t debugger,
+                                    system_routine system)
 {
     if (extension || suspended || debugger) {
         return STATUS_NOT_SUPPORTED;
@@ -168,11 +195,141 @@ bool xbox_thread_close(uint32_t handle, uint32_t *status)
     return true;
 }
 
+/* ---- user APCs ------------------------------------------------------------
+ * NtQueueApcThread queues a call for a thread; it runs when that thread
+ * next enters an alertable wait, which then returns STATUS_USER_APC
+ * (WDK semantics). Routines are called as stdcall (arg1, arg2, arg3). */
+
+#define MAX_APCS 16
+static struct {
+    uint32_t routine, args[3];
+} apc_queue[SCHED_TASK_COUNT][MAX_APCS];
+static uint32_t apc_count[SCHED_TASK_COUNT];
+static uint8_t apc_signal[SCHED_TASK_COUNT];  /* wake address for alertable waits */
+
+/* The scheduler task of a thread handle (or the current thread). */
+static bool handle_task(uint32_t handle, unsigned *task)
+{
+    if (handle == CURRENT_THREAD) {
+        *task = sched_current_id();
+        return *task < SCHED_TASK_COUNT;
+    }
+    if ((handle & 0xff000008u) == THREAD_HANDLE) {
+        struct worker *worker = &workers[handle & 7];
+        if (worker->handle == handle && worker->running) {
+            *task = worker->task;
+            return true;
+        }
+    }
+    return false;
+}
+
+uint32_t xbox_thread_queue_apc(uint32_t handle, uint32_t routine, uint32_t a1,
+                               uint32_t a2, uint32_t a3)
+{
+    unsigned task;
+    if (!routine) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    uint32_t flags = cpu_irq_save();
+    uint32_t status = STATUS_INVALID_HANDLE;
+    if (handle_task(handle, &task)) {
+        status = STATUS_INSUFFICIENT_RESOURCES;
+        if (apc_count[task] < MAX_APCS) {
+            unsigned n = apc_count[task]++;
+            apc_queue[task][n].routine = routine;
+            apc_queue[task][n].args[0] = a1;
+            apc_queue[task][n].args[1] = a2;
+            apc_queue[task][n].args[2] = a3;
+            sched_wake(&apc_signal[task], UINT32_MAX);
+            status = 0;
+        }
+    }
+    cpu_irq_restore(flags);
+    if (status == STATUS_INVALID_HANDLE) {
+        static bool dumped;
+        kprintf("  [kernel] APC for unknown thread handle %08x (routine %08x)\n",
+                handle, routine);
+        if (!dumped) {
+            dumped = true;
+            xbox_trace_dump(120);
+        }
+    }
+    return status;
+}
+
+/* Run the current thread's queued APCs. True if any ran. */
+static bool deliver_apcs(void)
+{
+    unsigned task = sched_current_id();
+    if (task >= SCHED_TASK_COUNT) {
+        return false;
+    }
+    bool ran = false;
+    for (;;) {
+        uint32_t flags = cpu_irq_save();
+        uint32_t routine = 0, args[3];
+        if (apc_count[task]) {
+            routine = apc_queue[task][0].routine;
+            for (unsigned i = 0; i < 3; i++) {
+                args[i] = apc_queue[task][0].args[i];
+            }
+            for (unsigned i = 1; i < apc_count[task]; i++) {
+                apc_queue[task][i - 1] = apc_queue[task][i];
+            }
+            apc_count[task]--;
+        }
+        cpu_irq_restore(flags);
+        if (!routine) {
+            return ran;
+        }
+        xbox_call_title(xbox_title_fs(), routine, 3, args);
+        ran = true;
+    }
+}
+
+/* An alertable sleep: returns STATUS_USER_APC if APCs ran, else 0 once ms
+ * have passed. */
+uint32_t xbox_thread_alertable_sleep(uint32_t ms)
+{
+    if (deliver_apcs()) {
+        return STATUS_USER_APC;
+    }
+    unsigned task = sched_current_id();
+    if (ms && task < SCHED_TASK_COUNT) {
+        uint32_t flags = cpu_irq_save();
+        if (!apc_count[task]) {
+            sched_block(&apc_signal[task], ms);
+        }
+        cpu_irq_restore(flags);
+    }
+    return deliver_apcs() ? STATUS_USER_APC : 0;
+}
+
 static uint32_t STDCALL wait_thread(uint32_t handle, int8_t mode,
                                     uint8_t alertable, const int64_t *time)
 {
-    if (mode < 0 || mode > 1 || alertable || (time && (*time > 0 || *time < -(int64_t)UINT32_MAX))) {
+    if (mode < 0 || mode > 1 || (time && (*time > 0 || *time < -(int64_t)UINT32_MAX))) {
         return STATUS_NOT_SUPPORTED;
+    }
+    if (alertable) {
+        /* Wait in short slices, running APCs between them. */
+        uint32_t units = time ? (uint32_t)-*time : 0;
+        uint32_t total = time ? units / 10000 + (units % 10000 != 0) : SCHED_FOREVER;
+        uint32_t start = timer_ticks();
+        for (;;) {
+            if (deliver_apcs()) {
+                return STATUS_USER_APC;
+            }
+            uint32_t elapsed = timer_ticks() - start;
+            uint32_t left = total == SCHED_FOREVER ? SCHED_FOREVER :
+                            elapsed >= total ? 0 : total - elapsed;
+            int64_t slice = -(int64_t)(left < 5 ? left : 5) * 10000;
+            uint32_t status = wait_thread(handle, mode, 0, &slice);
+            if (status != STATUS_TIMEOUT || left <= 5) {
+                return status;
+            }
+        }
     }
     uint32_t units = time ? (uint32_t)-*time : 0;
     uint32_t ms = time ? units / 10000 + (units % 10000 != 0) : SCHED_FOREVER;
@@ -208,11 +365,24 @@ void xbox_threads_finish(void)
 {
     xbox_sync_thread_exit();
     uint32_t flags = cpu_irq_save();
+    /* A title's first thread often ends right after starting its main
+     * thread (PsTerminateSystemThread); the title runs on. Wait until no
+     * thread of the title is left, letting running threads create more. */
+    for (;;) {
+        bool any = false;
+        for (unsigned i = 0; i < sizeof(workers) / sizeof(workers[0]); i++) {
+            if (workers[i].running) {
+                any = true;
+                sched_block(&workers[i], SCHED_FOREVER);
+                break;
+            }
+        }
+        if (!any) {
+            break;
+        }
+    }
     closing = true;
     for (unsigned i = 0; i < sizeof(workers) / sizeof(workers[0]); i++) {
-        while (workers[i].running) {
-            sched_block(&workers[i], SCHED_FOREVER);
-        }
         workers[i].handle = 0;
     }
     active = false;
@@ -228,5 +398,20 @@ uint32_t xbox_thread_export(uint32_t ordinal)
     case 255: return (uintptr_t)create_thread;
     case 258: return (uintptr_t)terminate_thread;
     default: return 0;
+    }
+}
+
+/* Finish an overlapped I/O request that completed synchronously: set its
+ * event and queue its APC routine (ApcContext, IoStatusBlock, 0) to the
+ * calling thread, as the I/O manager does on completion (WDK). */
+void xbox_io_completed(uint32_t event, uint32_t apc, uint32_t apc_context,
+                       void *iosb)
+{
+    if (event) {
+        xbox_sync_set_event(event);
+    }
+    if (apc) {
+        xbox_thread_queue_apc(CURRENT_THREAD, apc, apc_context,
+                              (uint32_t)iosb, 0);
     }
 }

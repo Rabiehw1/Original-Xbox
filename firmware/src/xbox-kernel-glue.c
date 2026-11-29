@@ -1,13 +1,31 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Glue for the title kernel services in xbox-seh.c, xbox-sections.c,
  * xbox-ke.c, xbox-io.c and xbox-gpu.c. Original code. */
+#include <stddef.h>
 #include <stdint.h>
 
+#include "sched.h"
+#include "xbox-calltrace.h"
 #include "xbox-kernel.h"
 
 static uint16_t title_fs;
+static volatile bool title_running;
+static volatile uint32_t title_generation;
+static bool watchdog_started;
+
+/* Every 20 s while a title runs, report what it has been calling. */
+static void watchdog(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        uint32_t generation = title_generation;
+        sched_sleep(20000);
+        if (title_running && generation == title_generation) {
+            xbox_trace_activity();
+        }
+    }
+}
 static uint32_t title_base, title_end;
-static bool title_running;
 
 void xbox_kernel_begin(uint16_t fs, uint32_t image_base, uint32_t image_size,
                        const struct xbe_source *file, uint32_t section_table,
@@ -20,7 +38,11 @@ void xbox_kernel_begin(uint16_t fs, uint32_t image_base, uint32_t image_size,
                         section_count, loaded);
     xbox_ke_begin();
     xbox_system_begin();
+    title_generation++;
     title_running = true;
+    if (!watchdog_started) {
+        watchdog_started = sched_create(watchdog, NULL) == 0;
+    }
 }
 
 void xbox_kernel_finish(void)

@@ -12,4 +12,11 @@ uint32_t xbox_trace_wrap(uint32_t ordinal, uint32_t address);
 /* Print the last count kernel calls (at most 512). */
 void xbox_trace_dump(unsigned count);
 
+struct isr_frame;
+/* Timer interrupt hook: sample where title code is running. */
+void xbox_trace_sample(const struct isr_frame *frame);
+
+/* Print call counts since the last report and each task's latest call. */
+void xbox_trace_activity(void);
+
 #endif

@@ -192,6 +192,41 @@ static void STDCALL free_contiguous(void *base)
     sched_preempt_enable();
 }
 
+/* Retail titles: Direct3D calls AvSetDisplayMode with its own mode and
+ * format, and again for each flip. The emulated encoder needs no
+ * programming, so take the frame address -- physical or through the
+ * 0x80000000 RAM alias -- stop the firmware console from drawing, and scan
+ * out that frame. The first few distinct calls are logged. */
+static uint32_t retail_display_mode(void *registers, uint32_t step,
+                                    uint32_t mode, uint32_t format,
+                                    uint32_t pitch, uint32_t frame)
+{
+    static uint32_t logged;
+    static uint32_t last_mode = UINT32_MAX, last_format, last_pitch;
+    if (logged < 6 && (mode != last_mode || format != last_format ||
+                       pitch != last_pitch)) {
+        logged++;
+        last_mode = mode;
+        last_format = format;
+        last_pitch = pitch;
+        kprintf("  [kernel] AvSetDisplayMode regs=%08x step=%u mode=%08x "
+                "format=%08x pitch=%u frame=%08x\n", (uint32_t)registers, step,
+                mode, format, pitch, frame);
+    }
+    uint32_t physical = frame & 0x7FFFFFFFu;
+    if (!frame || physical >= 0x08000000u) {
+        return 0;
+    }
+    sched_preempt_disable();
+    if (!boot_pixels) {
+        boot_pixels = g_fb.pixels;
+    }
+    fb_set_title_active(1);
+    video_set_scanout(physical);
+    sched_preempt_enable();
+    return 0;
+}
+
 static uint32_t STDCALL set_display_mode(void *registers, uint32_t step,
                                          uint32_t mode, uint32_t format,
                                          uint32_t pitch, uint32_t frame)
@@ -199,7 +234,7 @@ static uint32_t STDCALL set_display_mode(void *registers, uint32_t step,
     if ((uintptr_t)registers != pci_bar_address(1, 0, 0, 0) || step ||
         mode != MODE_640_480P || format != FORMAT_A8R8G8B8 ||
         g_fb.width != 640 || g_fb.height != 480 || pitch != g_fb.pitch) {
-        return UINT32_MAX;
+        return retail_display_mode(registers, step, mode, format, pitch, frame);
     }
 
     sched_preempt_disable();
@@ -240,18 +275,28 @@ static void STDCALL pci_space(uint32_t bus, uint32_t slot, uint32_t reg,
 static uint32_t STDCALL delay_thread(int8_t mode, uint8_t alertable,
                                     const int64_t *interval)
 {
-    if (mode || alertable || !interval ||
+    /* KernelMode (0) or UserMode (1); relative intervals only. */
+    if (mode < 0 || mode > 1 || !interval ||
         *interval < -(int64_t)UINT32_MAX || *interval > 0) {
         return STATUS_NOT_SUPPORTED;
     }
     uint32_t units = (uint32_t)-*interval;
-    sched_sleep(units / 10000u + (units % 10000u != 0));
+    uint32_t ms = units / 10000u + (units % 10000u != 0);
+    if (alertable) {
+        return xbox_thread_alertable_sleep(ms);
+    }
+    sched_sleep(ms);
     return 0;
 }
 
 static uintptr_t STDCALL physical_address(const void *address)
 {
-    return (uintptr_t)address; /* Kernel RAM is identity-mapped. */
+    /* RAM is identity-mapped, and mapped again at 0x80000000 (mm.c). */
+    uintptr_t va = (uintptr_t)address;
+    if (va >= 0x80000000u && va - 0x80000000u < mm_ram_bytes()) {
+        return va - 0x80000000u;
+    }
+    return va;
 }
 
 uint32_t xbox_export_address(uint32_t ordinal)

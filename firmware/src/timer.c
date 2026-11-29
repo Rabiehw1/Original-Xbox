@@ -16,6 +16,7 @@
 #include "pic.h"
 #include "timer.h"
 #include "xbox-kernel.h"
+#include "xbox-calltrace.h"
 
 /* Input clock of the PC-compatible 8254 as emulated. The real console's
  * clock should be measured on hardware before relying on this value. */
@@ -29,8 +30,8 @@ volatile uint32_t fw_tick_count;
 
 static void timer_irq(struct isr_frame *f)
 {
-    (void)f;
     fw_tick_count++;
+    xbox_trace_sample(f);
     xbox_ke_tick();
 }
 

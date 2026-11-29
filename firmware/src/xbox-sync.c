@@ -49,9 +49,9 @@ static uint32_t create_object(uint32_t *handle, const struct object_attributes *
     if (!handle) {
         return STATUS_INVALID_PARAMETER;
     }
-    if (attr && (attr->root || attr->name)) {
-        return STATUS_NOT_SUPPORTED;
-    }
+    /* Names are accepted and not recorded: a title is the only process,
+     * so nothing else can open the object by name. */
+    (void)attr;
     uint32_t flags = cpu_irq_save();
     uint32_t result = STATUS_INSUFFICIENT_RESOURCES;
     for (unsigned i = 0; i < sizeof(objects) / sizeof(objects[0]); i++) {
@@ -377,4 +377,10 @@ uint32_t xbox_sync_export(uint32_t ordinal)
     case 294: return (uintptr_t)leave_critical;
     default: return 0;
     }
+}
+
+/* Set an event by handle (I/O completion for overlapped requests). */
+uint32_t xbox_sync_set_event(uint32_t handle)
+{
+    return set_event(handle, NULL);
 }

@@ -309,6 +309,27 @@ static uint32_t STDCALL ex_query_non_volatile_setting(uint32_t index,
 {
     static uint32_t seen[16];
     uint32_t dword;
+    if (index == 0xFF) {
+        /* XC_MAX_ALL: the whole 256-byte EEPROM, as binary (Cxbx-Reloaded,
+         * a GPL emulator, documents the same behaviour). */
+        if (type) {
+            *type = REG_BINARY;
+        }
+        if (result_length) {
+            *result_length = 256;
+        }
+        if (!value || length < 256) {
+            return STATUS_BUFFER_TOO_SMALL;
+        }
+        for (unsigned i = 0; i < 256; i++) {
+            uint8_t b;
+            if (smbus_read_byte(SMBUS_ADDR_EEPROM, (uint8_t)i, &b) != 0) {
+                return 0xC0000185u;        /* STATUS_IO_DEVICE_ERROR */
+            }
+            ((uint8_t *)value)[i] = b;
+        }
+        return STATUS_SUCCESS;
+    }
     switch (index) {
     case 0x07: dword = 1; break;          /* XC_LANGUAGE: English */
     case 0x08: dword = 0; break;          /* XC_VIDEO: no extra modes */
@@ -391,10 +412,7 @@ static uint32_t STDCALL nt_queue_apc_thread(uint32_t thread, uint32_t routine,
                                             uint32_t a1, uint32_t a2,
                                             uint32_t a3)
 {
-    static uint32_t seen[4];
-    (void)thread; (void)a1; (void)a2; (void)a3;
-    log_once(seen, 4, "NtQueueApcThread not supported, routine", routine);
-    return STATUS_NOT_IMPLEMENTED;
+    return xbox_thread_queue_apc(thread, routine, a1, a2, a3);
 }
 
 /* The kernel calls this as the APC for overlapped file I/O: ApcContext is
@@ -423,18 +441,12 @@ static uint32_t STDCALL nt_write_file(uint32_t handle, uint32_t event,
                                       const int64_t *offset)
 {
     static uint32_t seen[4];
-    (void)apc_context;
     if (xbox_hdd_is_handle(handle)) {
+        uint32_t status = xbox_hdd_write(handle, iosb, buffer, length, offset);
         if (event || apc) {
-            log_once(seen, 4, "NtWriteFile with an event or APC not supported, bytes",
-                     length);
-            if (iosb) {
-                iosb->status = 0xC00000BBu;
-                iosb->information = 0;
-            }
-            return 0xC00000BBu;
+            xbox_io_completed(event, apc, apc_context, iosb);
         }
-        return xbox_hdd_write(handle, iosb, buffer, length, offset);
+        return status;
     }
     uint32_t status = xbox_disc_is_handle(handle) ?
                       STATUS_MEDIA_WRITE_PROTECTED : STATUS_INVALID_HANDLE;

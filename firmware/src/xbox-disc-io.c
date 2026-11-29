@@ -29,7 +29,9 @@
 #define STATUS_OBJECT_NAME_COLLISION 0xc0000035u
 #define STATUS_SHARING_VIOLATION 0xc0000043u
 #define READ_ACCESS 0x801200a9u
-#define DISC_OPEN_OPTIONS 0x4077u
+/* Directory or non-directory, synchronous I/O, sequential, no intermediate
+ * buffering and open-for-backup: all fine for read-only disc files. */
+#define DISC_OPEN_OPTIONS 0x407Fu
 #define LINK_HANDLE_BASE 0x44440000u
 #define HANDLE_BASE 0x43440000u
 
@@ -261,12 +263,11 @@ static uint32_t read_file_locked(uint32_t handle, uint32_t event, void *apc,
                                   uint32_t size, const int64_t *offset)
 {
     (void)context;
+    (void)event;
+    (void)apc;                  /* completion is signalled by the caller */
     unsigned i = handle & 15;
     if (!handle || files[i].handle != handle) {
         return finish_io(io, STATUS_INVALID_HANDLE, 0);
-    }
-    if (event || apc) {
-        return finish_io(io, STATUS_NOT_SUPPORTED, 0);
     }
     if (!io || (size && !out) ||
         (offset && (*offset < -2 || *offset == -1))) {
@@ -408,10 +409,45 @@ static uint32_t query_directory_locked(uint32_t handle, uint32_t event, void *ap
     return finish_io(io, STATUS_NO_MORE_FILES, 0);
 }
 
+/* Names relative to (HANDLE)-3, the \?? object directory that
+ * ObDosDevicesDirectory() returns, are rewritten as absolute \?? names. */
+#define DOS_DEVICES_ROOT 0xFFFFFFFDu
+
+struct dos_name {
+    struct object_attributes object;
+    struct ansi_string name;
+    char buffer[4 + 260];
+};
+
+static const struct object_attributes *dos_devices(
+    const struct object_attributes *object, struct dos_name *out)
+{
+    if (!object || object->root != DOS_DEVICES_ROOT || !valid_name(object->name) ||
+        object->name->length > sizeof(out->buffer) - 4) {
+        return object;
+    }
+    const char *prefix = "\\??\\";
+    unsigned n = 0;
+    for (; prefix[n]; n++) {
+        out->buffer[n] = prefix[n];
+    }
+    unsigned skip = object->name->length && (object->name->buffer[0] == '\\' ||
+                                             object->name->buffer[0] == '/');
+    for (unsigned i = skip; i < object->name->length; i++) {
+        out->buffer[n++] = object->name->buffer[i];
+    }
+    out->name = (struct ansi_string){(uint16_t)n, (uint16_t)sizeof(out->buffer),
+                                     out->buffer};
+    out->object = (struct object_attributes){0, &out->name, object->flags};
+    return &out->object;
+}
+
 static uint32_t STDCALL open_file(uint32_t *handle, uint32_t access,
     const struct object_attributes *object, struct io_status *io,
     uint32_t share, uint32_t options)
 {
+    struct dos_name dos;
+    object = dos_devices(object, &dos);
     if (object && xbox_hdd_claims_name(object->root, object->name)) {
         return xbox_hdd_create(handle, access, object, io, share, 1, options);
     }
@@ -436,15 +472,18 @@ static uint32_t STDCALL read_file(uint32_t handle, uint32_t event, void *apc,
     void *context, struct io_status *io, void *out, uint32_t size,
     const int64_t *offset)
 {
+    uint32_t result;
     if (xbox_hdd_is_handle(handle)) {
-        if (event || apc) {
-            return finish_io(io, STATUS_NOT_SUPPORTED, 0);
-        }
-        return xbox_hdd_read(handle, io, out, size, offset);
+        result = xbox_hdd_read(handle, io, out, size, offset);
+    } else {
+        kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
+        result = read_file_locked(handle, event, apc, context, io, out, size, offset);
+        kapi_mutex_unlock(&disc_handles_lock);
     }
-    kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
-    uint32_t result = read_file_locked(handle, event, apc, context, io, out, size, offset);
-    kapi_mutex_unlock(&disc_handles_lock);
+    /* Overlapped reads complete here, synchronously. */
+    if (result != STATUS_INVALID_HANDLE && (event || apc)) {
+        xbox_io_completed(event, (uint32_t)apc, (uint32_t)context, io);
+    }
     return result;
 }
 
@@ -473,6 +512,8 @@ static uint32_t STDCALL create_file(uint32_t *handle, uint32_t access,
     uint32_t disposition, uint32_t options)
 {
     (void)attributes;
+    struct dos_name dos;
+    object = dos_devices(object, &dos);
     if (object && xbox_hdd_claims_name(object->root, object->name)) {
         return xbox_hdd_create(handle, access, object, io, share, disposition,
                                options);
@@ -560,7 +601,21 @@ static uint32_t STDCALL query_information(uint32_t handle, struct io_status *io,
             status = copy_information(io, out, room, &alignment, sizeof(alignment));
             break;
         }
+        case 34: { /* FileNetworkOpenInformation */
+            uint64_t size = file->directory ? 0 : file->file.size;
+            struct {
+                uint64_t times[4], allocated, eof;
+                uint32_t attributes, padding;
+            } network = {
+                .allocated = (size + ATAPI_BLOCK_SIZE - 1) & ~(uint64_t)(ATAPI_BLOCK_SIZE - 1),
+                .eof = size, .attributes = file->directory ? 0x11 : 0x21,
+            };
+            _Static_assert(sizeof(network) == 56, "FILE_NETWORK_OPEN_INFORMATION");
+            status = copy_information(io, out, room, &network, sizeof(network));
+            break;
+        }
         default:
+            kprintf("  [kernel] disc query class %u not supported\n", kind);
             status = finish_io(io, STATUS_INVALID_INFO_CLASS, 0);
             break;
         }
