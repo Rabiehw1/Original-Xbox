@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "version": "0.1.9",
+  "commit": "eb24e79d1663a6d1466e98e27e21071e5b354bc0",
+  "pid": 12332,
+  "started": "2026-11-29T17:03:19Z",
+  "ended": "",
+  "state": "running",
+  "detail": "",
+  "firmware_status": "",
+  "log": "coppermine.log",
+  "firmware_log": "firmware.log"
+}
