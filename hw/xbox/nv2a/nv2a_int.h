@@ -97,6 +97,7 @@ typedef struct NV2AState {
         uint32_t pending_interrupts;
         uint32_t enabled_interrupts;
         uint32_t regs[0x2000];
+        uint32_t dma_generation;
         QemuMutex lock;
         QemuThread thread;
         QemuCond fifo_cond;
