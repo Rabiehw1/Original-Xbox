@@ -382,11 +382,12 @@ static ssize_t pfifo_run_puller(NV2AState *d, uint32_t method_entry,
     }
 
     if (method == 0) {
-        assert(entry.engine == ENGINE_GRAPHICS);
+        if (entry.engine != ENGINE_GRAPHICS) {
+            return -EINVAL;
+        }
 
         /* the engine is bound to the subchannel */
-        assert(subchannel < 8);
-        SET_MASK(*engine_reg, 3 << (4*subchannel), entry.engine);
+        SET_MASK(*engine_reg, 3u << (4*subchannel), entry.engine);
         SET_MASK(*pull1, NV_PFIFO_CACHE1_PULL1_ENGINE, entry.engine);
 
         // TODO: this is fucked
@@ -413,8 +414,10 @@ static ssize_t pfifo_run_puller(NV2AState *d, uint32_t method_entry,
             parameter = entry.instance;
         }
 
-        enum FIFOEngine engine = GET_MASK(*engine_reg, 3 << (4*subchannel));
-        assert(engine == ENGINE_GRAPHICS);
+        enum FIFOEngine engine = GET_MASK(*engine_reg, 3u << (4*subchannel));
+        if (engine != ENGINE_GRAPHICS) {
+            return -EINVAL;
+        }
         SET_MASK(*pull1, NV_PFIFO_CACHE1_PULL1_ENGINE, engine);
 
         // TODO: this is fucked
@@ -430,7 +433,7 @@ static ssize_t pfifo_run_puller(NV2AState *d, uint32_t method_entry,
         qemu_mutex_unlock(&d->pgraph.lock);
         qemu_mutex_lock(&d->pfifo.lock);
     } else {
-        assert(!"Unrecognized pfifo puller method");
+        return -EINVAL;
     }
 
     return num_proc;
@@ -511,11 +514,7 @@ static void pfifo_run_pusher(NV2AState *d)
         }
         fault_target = dma_get_v;
 
-        /*
-         * GET can be ahead of PUT at the end of a ring or in a subroutine.
-         * Batch reads and renderer lookahead must stop at the end of the
-         * mapped object, or at PUT if we will reach it sooner.
-         */
+        /* GET can be ahead of PUT at a ring wrap or in a subroutine. */
         hwaddr bytes_available = dma_get_v < dma_len ? dma_len - dma_get_v : 0;
         if (dma_get_v < dma_put_v) {
             bytes_available = MIN(bytes_available, dma_put_v - dma_get_v);
@@ -558,16 +557,32 @@ static void pfifo_run_pusher(NV2AState *d)
 
             pfifo_trace(d, "dispatch get=%08x put=%08x state=%08x word=%08x\n",
                         *dma_get, dma_put_v, *dma_state, word);
+            size_t packet_words = MIN(method_count, num_words_available);
+            /*
+             * With a wrapped PUT or an active subroutine, the DMA object's
+             * end is only a memory limit. It does not identify the end of
+             * submitted packets. Let the pusher decode every next header
+             * in those regions so it follows jumps and returns itself.
+             */
+            size_t lookahead_words = (*dma_get < dma_put_v && !subroutine_state) ?
+                num_words_available : packet_words;
             ssize_t num_words_processed =
                 pfifo_run_puller(d, method_entry, word, word_ptr,
-                                 MIN(method_count, num_words_available),
-                                 num_words_available);
+                                 packet_words, lookahead_words);
             /* The puller drops the lock while executing PGRAPH methods.
              * A guest write may have replaced this DMA context since then. */
             if (dma_generation != d->pfifo.dma_generation) {
                 pfifo_trace(d, "DMA context changed get=%08x state=%08x\n",
                             *dma_get, *dma_state);
                 return;
+            }
+            if (num_words_processed == -EINVAL) {
+                pfifo_trace(d, "invalid pull method=%04x subchannel=%u "
+                            "word=%08x\n", method, method_subchannel, word);
+                *status |= NV_PFIFO_CACHE1_STATUS_LOW_MARK;
+                SET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR,
+                         NV_PFIFO_CACHE1_DMA_STATE_ERROR_NON_CACHE);
+                break;
             }
             if (num_words_processed < 0) {
                 pfifo_trace(d, "pull stalled get=%08x put=%08x method=%04x "
