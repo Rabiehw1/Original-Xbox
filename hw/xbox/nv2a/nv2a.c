@@ -307,6 +307,7 @@ static void nv2a_reset(NV2AState *d)
     }
 
     memset(d->pfifo.regs, 0, sizeof(d->pfifo.regs));
+    d->pfifo.dma_tail_active = false;
     d->pfifo.dma_command_count = 0;
     d->pfifo.dma_write_count = 0;
     d->pfifo.dma_errors_logged = 0;
@@ -444,6 +445,7 @@ static int nv2a_pre_load(void *opaque)
 {
     NV2AState *d = opaque;
     nv2a_lock_fifo(d);
+    d->pfifo.dma_tail_active = false;
     return 0;
 }
 
@@ -470,6 +472,41 @@ const VMStateDescription vmstate_nv2a_pgraph_vertex_attributes = {
         // FIXME
         VMSTATE_END_OF_LIST()
     }
+};
+
+static bool nv2a_pfifo_tail_needed(void *opaque)
+{
+    NV2AState *d = opaque;
+    return d->pfifo.dma_tail_active;
+}
+
+static int nv2a_pfifo_tail_post_load(void *opaque, int version_id)
+{
+    NV2AState *d = opaque;
+    if ((d->pfifo.dma_tail_start | d->pfifo.dma_tail_end |
+         d->pfifo.dma_tail_head_put) & 3 ||
+        d->pfifo.dma_tail_head_put >= d->pfifo.dma_tail_start ||
+        d->pfifo.dma_tail_end < d->pfifo.dma_tail_start ||
+        d->pfifo.dma_tail_end - d->pfifo.dma_tail_start > sizeof(d->pfifo.dma_tail)) {
+        return -EINVAL;
+    }
+    d->pfifo.dma_tail_active = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_nv2a_pfifo_tail = {
+    .name = "nv2a/pfifo-tail",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = nv2a_pfifo_tail_needed,
+    .post_load = nv2a_pfifo_tail_post_load,
+    .fields = (VMStateField[]) {
+        VMSTATE_UINT32(pfifo.dma_tail_start, NV2AState),
+        VMSTATE_UINT32(pfifo.dma_tail_end, NV2AState),
+        VMSTATE_UINT32(pfifo.dma_tail_head_put, NV2AState),
+        VMSTATE_UINT8_ARRAY(pfifo.dma_tail, NV2AState, NV2A_PFIFO_TAIL_BYTES),
+        VMSTATE_END_OF_LIST()
+    },
 };
 
 static const VMStateDescription vmstate_nv2a = {
@@ -600,6 +637,10 @@ static const VMStateDescription vmstate_nv2a = {
         VMSTATE_BUFFER_UNSAFE(pgraph.vsh_carry_fog, NV2AState, 5,
                               sizeof(((PGRAPHState *)0)->vsh_carry_fog)),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_nv2a_pfifo_tail,
+        NULL
     },
 };
 

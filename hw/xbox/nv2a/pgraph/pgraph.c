@@ -792,6 +792,10 @@ int pgraph_method(NV2AState *d, unsigned int subchannel,
         break;
     }
     case NV_KELVIN_PRIMITIVE: {
+        if (method == NV097_SET_BEGIN_END &&
+            parameter > NV097_SET_BEGIN_END_OP_POLYGON) {
+            return -EINVAL;
+        }
         MethodFunc handler =
             pgraph_kelvin_methods[METHOD_ADDR_TO_INDEX(method)].handler;
         if (handler == NULL) {
@@ -2443,7 +2447,6 @@ DEF_METHOD(NV097, SET_BEGIN_END)
             NV2A_DPRINTF("Begin without End!\n");
             return;
         }
-        assert(parameter <= NV097_SET_BEGIN_END_OP_POLYGON);
         pg->primitive_mode = parameter;
         pgraph_reset_inline_buffers(pg);
         d->pgraph.renderer->ops.draw_begin(d);

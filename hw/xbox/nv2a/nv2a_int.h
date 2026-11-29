@@ -74,6 +74,8 @@ typedef struct PFIFODmaHistory {
     uint32_t value;
 } PFIFODmaHistory;
 
+#define NV2A_PFIFO_TAIL_BYTES (1 * MiB)
+
 typedef struct NV2AState {
     /*< private >*/
     PCIDevice parent_obj;
@@ -105,6 +107,12 @@ typedef struct NV2AState {
         uint32_t enabled_interrupts;
         uint32_t regs[0x2000];
         uint32_t dma_generation;
+        /* Unread, previously published words at a backward PUT write. */
+        bool dma_tail_active;
+        uint32_t dma_tail_start;
+        uint32_t dma_tail_end;
+        uint32_t dma_tail_head_put;
+        uint8_t dma_tail[NV2A_PFIFO_TAIL_BYTES];
         PFIFODmaHistory dma_commands[8];
         PFIFODmaHistory dma_writes[8];
         PFIFODmaHistory dma_last_rewind;

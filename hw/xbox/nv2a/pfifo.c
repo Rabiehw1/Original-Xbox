@@ -155,6 +155,31 @@ void pfifo_write_dma_reg(NV2AState *d, uint32_t reg, uint32_t value)
             if (d->pfifo.dma_rewind_word_valid) {
                 d->pfifo.dma_rewind_word = ldl_le_p(d->vram_ptr + address);
             }
+            uint32_t get = d->pfifo.dma_last_rewind.get;
+            uint32_t old_put = d->pfifo.dma_last_rewind.put;
+            uint32_t sub = d->pfifo.regs[NV_PFIFO_CACHE1_DMA_SUBROUTINE];
+            uint32_t push = d->pfifo.regs[NV_PFIFO_CACHE1_DMA_PUSH];
+            if (!d->pfifo.dma_tail_active &&
+                (push & NV_PFIFO_CACHE1_DMA_PUSH_ACCESS) &&
+                !(push & NV_PFIFO_CACHE1_DMA_PUSH_STATUS) &&
+                !(sub & NV_PFIFO_CACHE1_DMA_SUBROUTINE_STATE) &&
+                !((get | old_put | value) & 3) && value < get &&
+                get <= old_put && old_put - get <= sizeof(d->pfifo.dma_tail) &&
+                offset <= dma.limit + 1 && address <= memory_region_size(d->vram)) {
+                memcpy(d->pfifo.dma_tail, d->vram_ptr + address - (old_put - get),
+                       old_put - get);
+                d->pfifo.dma_tail_start = get;
+                d->pfifo.dma_tail_end = old_put;
+                d->pfifo.dma_tail_head_put = value;
+                d->pfifo.dma_tail_active = true;
+                pfifo_trace(d, "preserve wrapped tail get=%08x old-put=%08x "
+                            "new-put=%08x\n", get, old_put, value);
+            }
+        }
+        if (reg == NV_PFIFO_CACHE1_DMA_INSTANCE || reg == NV_PFIFO_CACHE1_PUSH1 ||
+            reg == NV_PFIFO_MODE ||
+            (reg == NV_PFIFO_CACHE1_DMA_GET && value < d->pfifo.dma_tail_start)) {
+            d->pfifo.dma_tail_active = false;
         }
     }
     if (reg != NV_PFIFO_CACHE1_DMA_PUT) {
@@ -472,7 +497,7 @@ static void pfifo_run_pusher(NV2AState *d)
     uint32_t *dma_dcount = &d->pfifo.regs[NV_PFIFO_CACHE1_DMA_DCOUNT];
     uint32_t *status = &d->pfifo.regs[NV_PFIFO_CACHE1_STATUS];
 
-    if (*dma_get == *dma_put || pfifo_pusher_should_stall(d)) {
+    if (pfifo_pusher_should_stall(d)) {
         return;
     }
 
@@ -505,19 +530,31 @@ static void pfifo_run_pusher(NV2AState *d)
                 channel_id, dma_instance, dma_base, dma_len);
     uint32_t dma_generation = d->pfifo.dma_generation;
     uint32_t fault_target = *dma_get;
+    uint32_t packet_data[0x7ff];
 
     while (!pfifo_pusher_should_stall(d)) {
         uint32_t dma_get_v = *dma_get;
         uint32_t dma_put_v = *dma_put;
-        if (dma_get_v == dma_put_v) {
+        uint32_t subroutine_state =
+            GET_MASK(*dma_subroutine, NV_PFIFO_CACHE1_DMA_SUBROUTINE_STATE);
+        bool wrapped_tail = d->pfifo.dma_tail_active && !subroutine_state;
+        if (dma_get_v == dma_put_v && !wrapped_tail) {
             break;
         }
         fault_target = dma_get_v;
 
         /* GET can be ahead of PUT at a ring wrap or in a subroutine. */
         hwaddr bytes_available = dma_get_v < dma_len ? dma_len - dma_get_v : 0;
-        if (dma_get_v < dma_put_v) {
+        if (!wrapped_tail && dma_get_v < dma_put_v) {
             bytes_available = MIN(bytes_available, dma_put_v - dma_get_v);
+        }
+        const uint8_t *source = NULL;
+        if (d->pfifo.dma_tail_active && dma_get_v >= d->pfifo.dma_tail_start &&
+            dma_get_v < d->pfifo.dma_tail_end) {
+            bytes_available = MIN(bytes_available, d->pfifo.dma_tail_end - dma_get_v);
+            source = d->pfifo.dma_tail + (dma_get_v - d->pfifo.dma_tail_start);
+        } else if (bytes_available) {
+            source = d->vram_ptr + dma_base + dma_get_v;
         }
         size_t num_words_available = bytes_available / sizeof(uint32_t);
         if (!num_words_available || ((dma_put_v | dma_get_v) & 3)) {
@@ -526,8 +563,7 @@ static void pfifo_run_pusher(NV2AState *d)
             break;
         }
 
-        uint32_t *word_ptr = (uint32_t *)(d->vram_ptr + dma_base + dma_get_v);
-        uint32_t word = ldl_le_p(word_ptr);
+        uint32_t word = ldl_le_p(source);
         dma_get_v += 4;
 
         uint32_t method_type =
@@ -538,9 +574,6 @@ static void pfifo_run_pusher(NV2AState *d)
             GET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_METHOD) << 2;
         uint32_t method_count =
             GET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_METHOD_COUNT);
-
-        uint32_t subroutine_state =
-            GET_MASK(*dma_subroutine, NV_PFIFO_CACHE1_DMA_SUBROUTINE_STATE);
 
         if (method_count) {
             /* data word of methods command */
@@ -564,10 +597,14 @@ static void pfifo_run_pusher(NV2AState *d)
              * submitted packets. Let the pusher decode every next header
              * in those regions so it follows jumps and returns itself.
              */
-            size_t lookahead_words = (*dma_get < dma_put_v && !subroutine_state) ?
-                num_words_available : packet_words;
+            size_t lookahead_words = (!wrapped_tail && *dma_get < dma_put_v &&
+                                      !subroutine_state) ?
+                MIN(num_words_available, MAX(packet_words, 7)) : packet_words;
+            /* The renderer drops the FIFO lock while executing methods. */
+            memcpy(packet_data, source, lookahead_words * sizeof(uint32_t));
+            stl_le_p(packet_data, word);
             ssize_t num_words_processed =
-                pfifo_run_puller(d, method_entry, word, word_ptr,
+                pfifo_run_puller(d, method_entry, word, packet_data,
                                  packet_words, lookahead_words);
             /* The puller drops the lock while executing PGRAPH methods.
              * A guest write may have replaced this DMA context since then. */
@@ -596,7 +633,7 @@ static void pfifo_run_pusher(NV2AState *d)
                                    num_words_available);
                 for (size_t i = 1; i < words; i++) {
                     pfifo_trace(d, "  word[%zu]=%08x\n", i,
-                                ldl_le_p(word_ptr + i));
+                                ldl_le_p(packet_data + i));
                 }
             }
             *status |= NV_PFIFO_CACHE1_STATUS_LOW_MARK;
@@ -709,6 +746,12 @@ static void pfifo_run_pusher(NV2AState *d)
                     break;
                 }
                 *dma_subroutine = next_subroutine;
+                if (wrapped_tail &&
+                    !(next_subroutine & NV_PFIFO_CACHE1_DMA_SUBROUTINE_STATE) &&
+                    dma_get_v < d->pfifo.dma_tail_start &&
+                    dma_get_v <= d->pfifo.dma_tail_head_put) {
+                    d->pfifo.dma_tail_active = false;
+                }
             }
         }
 
