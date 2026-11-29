@@ -17,7 +17,8 @@
  *   XboxKrnlVersion (324)      1.0.5838.1, a version number from the
  *                              public retail range (xboxdevwiki kernel
  *                              list); titles only compare it.
- *   XboxHardwareInfo (322)     Flags 0 (retail, no internal hub flag);
+ *   XboxHardwareInfo (322)     Internal USB hub flag for Coppermine's 1.0
+ *                              controller topology (xboxdevwiki.net/USB);
  *                              GPU revision = low byte of the NV2A chip ID
  *                              register; MCP revision = PCI revision ID of
  *                              00:01.0. Both read from the hardware.
@@ -65,6 +66,8 @@
 #define STATUS_BUFFER_TOO_SMALL   0xC0000023u
 #define STATUS_OBJECT_NAME_NOT_FOUND 0xC0000034u
 #define STATUS_MEDIA_WRITE_PROTECTED 0xC00000A2u
+
+#define XBOX_HW_FLAG_INTERNAL_USB_HUB (1u << 0)
 
 /* ---- data exports --------------------------------------------------------- */
 
@@ -689,9 +692,11 @@ void xbox_system_finish(void)
 
 void xbox_system_begin(void)
 {
-    hardware_info.flags = 0;   /* retail kernel */
+    /* The emulator attaches the four-port daughterboard in system/vl.c. */
+    hardware_info.flags = MEMPROFILE_EMULATOR ? XBOX_HW_FLAG_INTERNAL_USB_HUB : 0;
     hardware_info.gpu = (uint8_t)g_gpu.boot0;
     hardware_info.mcp = (uint8_t)pci_read32(0, 1, 0, 0x08);
+    kprintf("  [kernel] XboxHardwareInfo flags=%08x\n", hardware_info.flags);
 }
 
 uint32_t xbox_system_export(uint32_t ordinal)
