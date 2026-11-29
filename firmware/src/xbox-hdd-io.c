@@ -1079,7 +1079,7 @@ uint32_t xbox_hdd_query_volume(uint32_t handle, void *iosb, void *out,
         }
         case 5: { /* FileFsAttributeInformation */
             const struct { uint32_t flags, max_component, name_length;
-                           char name[4]; } fs = {0x2, FATX_NAME_MAX, 4, "FATX"};
+                           char name[4]; } fs = {0x2, FATX_NAME_MAX, 4, {'F', 'A', 'T', 'X'}};
             status = copy_out(io, out, room, &fs, sizeof fs);
             break;
         }
