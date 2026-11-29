@@ -148,6 +148,17 @@ static bool pfifo_puller_should_stall(NV2AState *d)
 }
 
 /* Called by the PFIFO thread with the PFIFO lock held. */
+static void pfifo_raise_irq(NV2AState *d, uint32_t interrupt)
+{
+    /* IRQ routing requires the BQL. Release the FIFO lock while updating it. */
+    qemu_mutex_unlock(&d->pfifo.lock);
+    bql_lock();
+    d->pfifo.pending_interrupts |= interrupt;
+    nv2a_update_irq(d);
+    bql_unlock();
+    qemu_mutex_lock(&d->pfifo.lock);
+}
+
 static void pfifo_ramht_error(NV2AState *d, uint32_t method, uint32_t handle)
 {
     static unsigned int logged;
@@ -160,13 +171,7 @@ static void pfifo_ramht_error(NV2AState *d, uint32_t method, uint32_t handle)
                 handle, d->pfifo.regs[NV_PFIFO_RAMHT]);
     }
 
-    /* IRQ routing requires the BQL. Release the FIFO lock while updating it. */
-    qemu_mutex_unlock(&d->pfifo.lock);
-    bql_lock();
-    d->pfifo.pending_interrupts |= NV_PFIFO_INTR_0_CACHE_ERROR;
-    nv2a_update_irq(d);
-    bql_unlock();
-    qemu_mutex_lock(&d->pfifo.lock);
+    pfifo_raise_irq(d, NV_PFIFO_INTR_0_CACHE_ERROR);
 }
 
 static ssize_t pfifo_run_puller(NV2AState *d, uint32_t method_entry,
@@ -284,7 +289,9 @@ static void pfifo_run_pusher(NV2AState *d)
 
     if (!GET_MASK(*push0, NV_PFIFO_CACHE1_PUSH0_ACCESS) ||
         !GET_MASK(*dma_push, NV_PFIFO_CACHE1_DMA_PUSH_ACCESS) ||
-        GET_MASK(*dma_push, NV_PFIFO_CACHE1_DMA_PUSH_STATUS)) {
+        GET_MASK(*dma_push, NV_PFIFO_CACHE1_DMA_PUSH_STATUS) ||
+        GET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR) ||
+        *dma_get == *dma_put || pfifo_pusher_should_stall(d)) {
         return;
     }
 
@@ -297,38 +304,46 @@ static void pfifo_run_pusher(NV2AState *d)
 
     /* Channel running DMA mode */
     uint32_t channel_modes = d->pfifo.regs[NV_PFIFO_MODE];
-    assert(channel_modes & (1 << channel_id));
+    assert(channel_modes & (1u << channel_id));
 
     assert(GET_MASK(*push1, NV_PFIFO_CACHE1_PUSH1_MODE)
             == NV_PFIFO_CACHE1_PUSH1_MODE_DMA);
-
-    /* We're running so there should be no pending errors... */
-    assert(GET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR)
-            == NV_PFIFO_CACHE1_DMA_STATE_ERROR_NONE);
 
     hwaddr dma_instance =
         GET_MASK(d->pfifo.regs[NV_PFIFO_CACHE1_DMA_INSTANCE],
                  NV_PFIFO_CACHE1_DMA_INSTANCE_ADDRESS) << 4;
 
-    hwaddr dma_len;
-    uint8_t *dma = nv_dma_map(d, dma_instance, &dma_len);
+    DMAObject dma = nv_dma_load(d, dma_instance);
+    /* Apply the same unified-memory alias as nv_dma_map. The limit is inclusive. */
+    hwaddr dma_base = dma.address & 0x07FFFFFFu;
+    hwaddr vram_size = memory_region_size(d->vram);
+    hwaddr dma_len = dma_base < vram_size ?
+        MIN(dma.limit + 1, vram_size - dma_base) : 0;
 
     while (!pfifo_pusher_should_stall(d)) {
         uint32_t dma_get_v = *dma_get;
         uint32_t dma_put_v = *dma_put;
-        if (dma_get_v == dma_put_v) break;
-        if (dma_get_v >= dma_len) {
-            assert(!"Dma value is out of range in PFIFO pusher");
+        if (dma_get_v == dma_put_v) {
+            break;
+        }
+
+        /*
+         * GET can be ahead of PUT at the end of a ring or in a subroutine.
+         * Batch reads and renderer lookahead must stop at the end of the
+         * mapped object, or at PUT if we will reach it sooner.
+         */
+        hwaddr bytes_available = dma_get_v < dma_len ? dma_len - dma_get_v : 0;
+        if (dma_get_v < dma_put_v) {
+            bytes_available = MIN(bytes_available, dma_put_v - dma_get_v);
+        }
+        size_t num_words_available = bytes_available / sizeof(uint32_t);
+        if (!num_words_available || ((dma_put_v ^ dma_get_v) & 3)) {
             SET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR,
                      NV_PFIFO_CACHE1_DMA_STATE_ERROR_PROTECTION);
             break;
         }
 
-        size_t num_words_available = dma_put_v - dma_get_v;
-        assert(num_words_available % 4 == 0);
-        num_words_available /= 4;
-
-        uint32_t *word_ptr = (uint32_t*)(dma + dma_get_v);
+        uint32_t *word_ptr = (uint32_t *)(d->vram_ptr + dma_base + dma_get_v);
         uint32_t word = ldl_le_p(word_ptr);
         dma_get_v += 4;
 
@@ -410,7 +425,7 @@ static void pfifo_run_pusher(NV2AState *d)
                 if (!subroutine_state) {
                     SET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR,
                              NV_PFIFO_CACHE1_DMA_STATE_ERROR_RETURN);
-                    // break;
+                    break;
                 } else {
                     dma_get_v = *dma_subroutine & 0xfffffffc;
                     SET_MASK(*dma_subroutine,
@@ -444,30 +459,32 @@ static void pfifo_run_pusher(NV2AState *d)
                              dma_get_v, word);
                 SET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR,
                          NV_PFIFO_CACHE1_DMA_STATE_ERROR_RESERVED_CMD);
-                // break;
-                assert(!"Reserved pb command - invalid GPU command. Check logs for more info");
+                break;
             }
         }
 
         *dma_get = dma_get_v;
-
-        if (GET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR)) {
-            break;
-        }
     }
-
-    // NV2A_DPRINTF("DMA pusher done: max 0x%" HWADDR_PRIx ", 0x%" HWADDR_PRIx " - 0x%" HWADDR_PRIx "\n",
-    //      dma_len, control->dma_get, control->dma_put);
 
     uint32_t error = GET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR);
     if (error) {
-        NV2A_DPRINTF("pb error: %d\n", error);
-        assert(!"Error reported in PFIFO dma state - check logs for more info");
-
+        static unsigned int logged;
+        if (logged < 8) {
+            logged++;
+            fprintf(stderr, "NV2A: PFIFO DMA pusher error=%u channel=%u "
+                    "get=%08x put=%08x instance=%05" HWADDR_PRIx
+                    " base=%08" HWADDR_PRIx " limit=%08" HWADDR_PRIx
+                    " mapped-bytes=%08" HWADDR_PRIx " target=%u "
+                    "state=%08x subroutine=%08x last-command=%08x "
+                    "jump-return=%08x\n",
+                    error, channel_id, *dma_get, *dma_put, dma_instance,
+                    dma.address, dma.limit, dma_len, dma.dma_target, *dma_state,
+                    *dma_subroutine,
+                    d->pfifo.regs[NV_PFIFO_CACHE1_DMA_RSVD_SHADOW],
+                    d->pfifo.regs[NV_PFIFO_CACHE1_DMA_GET_JMP_SHADOW]);
+        }
         SET_MASK(*dma_push, NV_PFIFO_CACHE1_DMA_PUSH_STATUS, 1); /* suspended */
-
-        // d->pfifo.pending_interrupts |= NV_PFIFO_INTR_0_DMA_PUSHER;
-        // nv2a_update_irq(d);
+        pfifo_raise_irq(d, NV_PFIFO_INTR_0_DMA_PUSHER);
     }
 }
 

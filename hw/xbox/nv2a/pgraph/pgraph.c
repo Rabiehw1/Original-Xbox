@@ -800,25 +800,32 @@ int pgraph_method(NV2AState *d, unsigned int subchannel,
         handler(d, pg, subchannel, method, parameter, parameters,
                 num_words_available, &num_words_consumed, inc);
 
-        /* Squash repeated BEGIN,DRAW_ARRAYS,END */
-        #define LAM(i, mthd) ((parameters[i*2+1] & 0x31fff) == (mthd))
-        #define LAP(i, prm) (parameters[i*2+2] == (prm))
-        #define LAMP(i, mthd, prm) (LAM(i, mthd) && LAP(i, prm))
-
-        if (method == NV097_DRAW_ARRAYS && (max_lookahead_words >= 7) &&
+        /*
+         * Squash repeated BEGIN,DRAW_ARRAYS,END sequences only if the
+         * following words are complete one-argument method packets on
+         * this subchannel. The method bits alone can also match a jump.
+         */
+        if (method == NV097_DRAW_ARRAYS && num_words_available == 1 &&
+            max_lookahead_words >= 7 &&
             pg->inline_elements_length == 0 &&
             pg->draw_arrays_length <
-                (ARRAY_SIZE(pg->draw_arrays_start) - 1) &&
-            LAMP(0, NV097_SET_BEGIN_END, NV097_SET_BEGIN_END_OP_END) &&
-            LAMP(1, NV097_SET_BEGIN_END, pg->primitive_mode) &&
-            LAM(2, NV097_DRAW_ARRAYS)) {
-            num_words_consumed += 4;
-            pg->draw_arrays_prevent_connect = true;
-        }
+                (ARRAY_SIZE(pg->draw_arrays_start) - 1)) {
+            uint32_t packet = 0;
+            SET_MASK(packet, NV_PFIFO_CACHE1_DMA_STATE_METHOD_COUNT, 1);
+            SET_MASK(packet, NV_PFIFO_CACHE1_DMA_STATE_SUBCHANNEL, subchannel);
+            uint32_t begin_end = packet | NV097_SET_BEGIN_END;
+            uint32_t draw_arrays = packet | NV097_DRAW_ARRAYS;
+            const uint32_t non_increasing = 0x40000000u;
 
-        #undef LAM
-        #undef LAP
-        #undef LAMP
+            if ((ldl_le_p(parameters + 1) & ~non_increasing) == begin_end &&
+                ldl_le_p(parameters + 2) == NV097_SET_BEGIN_END_OP_END &&
+                (ldl_le_p(parameters + 3) & ~non_increasing) == begin_end &&
+                ldl_le_p(parameters + 4) == pg->primitive_mode &&
+                (ldl_le_p(parameters + 5) & ~non_increasing) == draw_arrays) {
+                num_words_consumed += 4;
+                pg->draw_arrays_prevent_connect = true;
+            }
+        }
 
         num_processed = num_words_consumed;
         break;
