@@ -20,8 +20,10 @@
  */
 
 #include "nv2a_int.h"
-#include "qemu/units.h"
 #include <glib/gstdio.h>
+#ifdef _WIN32
+#include <share.h>
+#endif
 
 typedef struct RAMHTEntry {
     hwaddr instance;
@@ -36,7 +38,18 @@ static bool ramht_lookup(NV2AState *d, uint32_t handle, RAMHTEntry *entry);
 
 static void pfifo_trace_start_segment(NV2AState *d)
 {
+#ifdef _WIN32
+    /* The log uploader reads this stream while PFIFO is still writing it. */
+    g_autofree gunichar2 *path =
+        g_utf8_to_utf16(d->pfifo.trace_path, -1, NULL, NULL, NULL);
+    if (!path) {
+        fprintf(stderr, "NV2A: GPU trace path is not valid UTF-8\n");
+        return;
+    }
+    FILE *file = _wfsopen((const wchar_t *)path, L"wb", _SH_DENYWR);
+#else
     FILE *file = g_fopen(d->pfifo.trace_path, "wb");
+#endif
     if (!file) {
         fprintf(stderr, "NV2A: could not open GPU trace: %s\n", strerror(errno));
         return;
