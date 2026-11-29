@@ -125,7 +125,7 @@ static int map_identity(uint32_t start, uint32_t pages, uint32_t flags)
 
 /* The console maps all of physical RAM again at 0x80000000 (xboxdevwiki
  * memory map); titles' GPU and audio drivers address shared memory there. */
-#define PHYSICAL_ALIAS 0x80000000u
+#define PHYSICAL_ALIAS MM_RAM_ALIAS
 
 static uint32_t total_ram;
 
@@ -268,13 +268,30 @@ void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
     return result;
 }
 
+uint32_t mm_physical(uint32_t address)
+{
+    if (address >= PHYSICAL_ALIAS && address - PHYSICAL_ALIAS < total_ram) {
+        return address - PHYSICAL_ALIAS;
+    }
+    return address;
+}
+
+static void set_pte(uint32_t virt, uint32_t phys, uint32_t bits)
+{
+    uint32_t *table = (uint32_t *)(directory[virt >> 22] & ~PAGE_MASK);
+    table[(virt / MM_PAGE_SIZE) % TABLE_ENTRIES] = phys | bits;
+    __asm__ volatile("invlpg (%0)" :: "r"(virt) : "memory");
+}
+
 void mm_set_page_access(uint32_t address, bool present, bool writable, bool uncached)
 {
-    uint32_t *table = (uint32_t *)(directory[address >> 22] & ~PAGE_MASK);
-    table[(address / MM_PAGE_SIZE) % TABLE_ENTRIES] =
-        address | (present ? PTE_PRESENT : 0) | (writable ? PTE_WRITE : 0) |
-        (uncached ? PTE_PCD | PTE_PWT : 0);
-    __asm__ volatile("invlpg (%0)" :: "r"(address) : "memory");
+    uint32_t phys = mm_physical(address) & ~PAGE_MASK;
+    uint32_t bits = (present ? PTE_PRESENT : 0) | (writable ? PTE_WRITE : 0) |
+                    (uncached ? PTE_PCD | PTE_PWT : 0);
+    set_pte(phys, phys, bits);
+    if (phys < total_ram) {
+        set_pte(PHYSICAL_ALIAS + phys, phys, bits);
+    }
 }
 
 int mm_free_pages(void *ptr, uint32_t count)
@@ -298,11 +315,14 @@ int mm_free_pages(void *ptr, uint32_t count)
     return result;
 }
 
+/* Accepts a RAM address given directly or through the alias, and checks
+ * the mapping the caller will use. */
 static bool ram_range_access(uint32_t address, uint32_t size, uint32_t mask)
 {
     uint32_t limit = end_page * MM_PAGE_SIZE;
-    if (!initialized || !size || address < MM_PAGE_SIZE ||
-        address >= limit || size > limit - address) {
+    uint32_t physical = mm_physical(address);
+    if (!initialized || !size || physical < MM_PAGE_SIZE ||
+        physical >= limit || size > limit - physical) {
         return false;
     }
     uint32_t first = address / MM_PAGE_SIZE;

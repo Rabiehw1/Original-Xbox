@@ -1,5 +1,11 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Public Xbox memory ABI from nxdk xboxkrnl.h. */
+/* Public Xbox memory ABI from nxdk xboxkrnl.h.
+ *
+ * Runs are kept by physical address. Contiguous memory is handed out
+ * through the RAM alias at MM_RAM_ALIAS, as on the console: titles turn
+ * GPU addresses back into pointers by adding the alias base, and compare
+ * them with pointers from these calls. Every call here accepts either
+ * address of a page. */
 #include "console.h"
 #include "xbox-memory.h"
 #include "mm.h"
@@ -148,6 +154,7 @@ static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
         if (address) {
             *run = (struct memory_run){(uintptr_t)address, bytes, protect, true};
             set_pages(run->base, bytes, protect, false);
+            address = (void *)(uintptr_t)(MM_RAM_ALIAS + run->base);
         }
     }
     sched_preempt_enable();
@@ -166,6 +173,7 @@ void *xbox_memory_allocate_contiguous(uint32_t bytes)
 
 bool xbox_memory_has_framebuffer(uint32_t base, uint32_t bytes)
 {
+    base = mm_physical(base);
     const struct memory_run *run = find_run(base);
     if (!run || !run->contiguous || run->base != base || bytes > run->bytes) {
         return false;
@@ -181,9 +189,10 @@ bool xbox_memory_has_framebuffer(uint32_t base, uint32_t bytes)
 
 void xbox_memory_free_contiguous(void *address)
 {
+    uint32_t base = mm_physical((uintptr_t)address);
     sched_preempt_disable();
-    struct memory_run *run = find_run((uintptr_t)address);
-    if (run && run->contiguous && run->base == (uintptr_t)address) {
+    struct memory_run *run = find_run(base);
+    if (run && run->contiguous && run->base == base) {
         release_run(run);
     }
     sched_preempt_enable();
@@ -294,7 +303,8 @@ static uint32_t STDCALL free_virtual(void **address, uint32_t *size, uint32_t ty
 
 static uint32_t STDCALL query_virtual(const void *address, struct memory_information *out)
 {
-    uint32_t base = (uintptr_t)address & ~PAGE_MASK;
+    uint32_t alias = (uintptr_t)address - mm_physical((uintptr_t)address);
+    uint32_t base = mm_physical((uintptr_t)address) & ~PAGE_MASK;
     if (!out || base >= MM_MAX_RAM_BYTES) {
         return STATUS_INVALID_PARAMETER;
     }
@@ -315,7 +325,8 @@ static uint32_t STDCALL query_virtual(const void *address, struct memory_informa
         }
     }
     *out = (struct memory_information){
-        base, run ? run->base : 0, run ? run->initial_protect : 0, bytes,
+        base + alias, run ? run->base + alias : 0,
+        run ? run->initial_protect : 0, bytes,
         run ? (protect ? MEM_COMMIT : MEM_RESERVE) : MEM_FREE,
         protect, run ? MEM_PRIVATE : 0,
     };
@@ -325,7 +336,7 @@ static uint32_t STDCALL query_virtual(const void *address, struct memory_informa
 
 static uint32_t STDCALL query_protect(const void *address)
 {
-    uint32_t page = (uintptr_t)address / MM_PAGE_SIZE;
+    uint32_t page = mm_physical((uintptr_t)address) / MM_PAGE_SIZE;
     return page < sizeof(page_protect) / sizeof(page_protect[0]) ?
            page_protect[page] : 0;
 }
@@ -333,7 +344,7 @@ static uint32_t STDCALL query_protect(const void *address)
 static uint32_t STDCALL query_size(const void *address)
 {
     sched_preempt_disable();
-    const struct memory_run *run = find_run((uintptr_t)address);
+    const struct memory_run *run = find_run(mm_physical((uintptr_t)address));
     uint32_t size = run ? run->bytes : 0;
     sched_preempt_enable();
     return size;
@@ -345,7 +356,8 @@ static uint32_t STDCALL protect_virtual(void **address, uint32_t *size,
     if (!address || !size || !old || !valid_protect(protect)) {
         return STATUS_INVALID_PARAMETER;
     }
-    uint32_t start = (uintptr_t)*address;
+    uint32_t alias = (uintptr_t)*address - mm_physical((uintptr_t)*address);
+    uint32_t start = (uintptr_t)*address - alias;
     uint32_t base = start & ~PAGE_MASK;
     if (!*size || *size > UINT32_MAX - (start - base)) {
         return STATUS_INVALID_PARAMETER;
@@ -363,7 +375,7 @@ static uint32_t STDCALL protect_virtual(void **address, uint32_t *size,
         if (offset == bytes) {
             *old = page_protect[base / MM_PAGE_SIZE];
             set_pages(base, bytes, protect, false);
-            *address = (void *)(uintptr_t)base;
+            *address = (void *)(uintptr_t)(base + alias);
             *size = bytes;
             result = 0;
         }

@@ -149,6 +149,7 @@ Tested in the emulator: the full emulator path, plus two deliberate failures (a 
 | `0x00890000` | Top of boot stack |
 | `0x00100000` to the framebuffer reservation | Page tables and allocatable 4 KiB pages |
 | top 4 MiB of RAM (`0x03C00000` with 64 MiB) | Reserved for the 640×480×4-byte framebuffer |
+| `0x80000000` + RAM size | All RAM again, as on the console. Contiguous memory (`MmAllocateContiguousMemory[Ex]`, `MmClaimGpuInstanceMemory`) is handed out here, and every memory call accepts either address |
 | `0xE0000000–0xFDFFFFFF` | PCI memory BARs (assigned in C) |
 | `0xFD000000` | NV2A registers during the pre-RAM stage, if unassigned at reset; moved by PCI enumeration later |
 | `0xFF000000–0xFFFFFFFF` | Flash, mirrored; a 256 KiB image ends at `0xFFFFFFFF` |

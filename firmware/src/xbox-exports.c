@@ -186,7 +186,8 @@ static void *STDCALL allocate_contiguous(uint32_t bytes)
 static void STDCALL free_contiguous(void *base)
 {
     sched_preempt_disable();
-    if (boot_pixels && g_fb.pixels == base) {
+    if (boot_pixels && mm_physical((uintptr_t)g_fb.pixels) ==
+                       mm_physical((uintptr_t)base)) {
         restore_scanout();
     }
     xbox_memory_free_contiguous(base);
@@ -264,7 +265,7 @@ static uint32_t STDCALL set_display_mode(void *registers, uint32_t step,
     fb_set_title_active(1);
     g_fb.pixels = (uint32_t *)(uintptr_t)frame;
     fb_flush();
-    video_set_scanout(frame);
+    video_set_scanout(mm_physical(frame));
     sched_preempt_enable();
     return 0;
 }
@@ -327,11 +328,7 @@ static uint32_t STDCALL delay_thread(int8_t mode, uint8_t alertable,
 static uintptr_t STDCALL physical_address(const void *address)
 {
     /* RAM is identity-mapped, and mapped again at 0x80000000 (mm.c). */
-    uintptr_t va = (uintptr_t)address;
-    if (va >= 0x80000000u && va - 0x80000000u < mm_ram_bytes()) {
-        return va - 0x80000000u;
-    }
-    return va;
+    return mm_physical((uintptr_t)address);
 }
 
 uint32_t xbox_export_address(uint32_t ordinal)

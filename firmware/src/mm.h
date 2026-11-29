@@ -26,7 +26,16 @@ void *mm_alloc_pages_at(uint32_t address, uint32_t count);
 void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
                              uint32_t alignment);
 
-/* Change identity-map permissions for pages inside an owned RAM run. */
+/* All RAM is mapped a second time at MM_RAM_ALIAS (xboxdevwiki memory
+ * map). The kernel hands out contiguous memory there, and titles turn GPU
+ * addresses into pointers by adding it. */
+#define MM_RAM_ALIAS 0x80000000u
+
+/* Physical address of a RAM address given directly or through the alias. */
+uint32_t mm_physical(uint32_t address);
+
+/* Change permissions for a page inside an owned RAM run, given by its
+ * physical or alias address. Both mappings of the page change. */
 void mm_set_page_access(uint32_t address, bool present, bool writable,
                         bool uncached);
 
@@ -35,13 +44,12 @@ int mm_free_pages(void *ptr, uint32_t count);
 
 uint32_t mm_free_page_count(void);
 
-/* Check that every page in an identity-mapped RAM range is present. */
+/* Check that every page in a RAM range, given directly or through the
+ * alias, is present (or writable). */
 bool mm_ram_range_present(uint32_t address, uint32_t size);
 bool mm_ram_range_writable(uint32_t address, uint32_t size);
 /* Size of the available run starting at a page-aligned allocator address. */
 uint32_t mm_free_bytes_at(uint32_t address);
-
-/* Exercise the allocator after paging is enabled. Run before scheduling. */
 
 /* RAM size given to mm_init. */
 uint32_t mm_ram_bytes(void);

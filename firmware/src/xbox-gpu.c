@@ -120,7 +120,8 @@ static void STDCALL av_send_tv_encoder_option(uint32_t register_base,
 /* Instance memory is the GPU's own area at the top of RAM. The firmware
  * already keeps the top VIDEO_FRAMEBUFFER_RESERVE_MIB out of the page
  * allocator, and the title owns the display, so that area is handed over.
- * Returns the end of the area, as the kernel does. */
+ * Returns the end of the area through the RAM alias, where the kernel
+ * keeps all memory it hands to the GPU driver. */
 static uint32_t STDCALL mm_claim_gpu_instance_memory(uint32_t bytes,
                                                      uint32_t *padding)
 {
@@ -133,7 +134,7 @@ static uint32_t STDCALL mm_claim_gpu_instance_memory(uint32_t bytes,
                 bytes);
         return 0;
     }
-    return mm_ram_bytes();
+    return MM_RAM_ALIAS + mm_ram_bytes();
 }
 
 static void STDCALL mm_lock_unlock_buffer_pages(uint32_t base, uint32_t bytes,
