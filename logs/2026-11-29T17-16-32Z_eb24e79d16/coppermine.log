@@ -1,0 +1,19 @@
+coppermine_log: logs in C:\Users\Will\AppData\Roaming\coppermine\coppermine\logs (default)
+coppermine_version: 0.1.9
+coppermine_commit: eb24e79d1663a6d1466e98e27e21071e5b354bc0
+coppermine_date: Sun Nov 29 16:40:06 UTC 2026
+coppermine_settings_get_path: config path: C:\Users\Will\AppData\Roaming\coppermine\coppermine\coppermine.toml
+CPU: AMD Ryzen 7 3800XT 8-Core Processor            
+OS_Version:  21H2
+GL_VENDOR: ATI Technologies Inc.
+GL_RENDERER: AMD Radeon RX 5700 XT
+GL_VERSION: 4.0.0 Core Profile Context 26.11.2.261112
+GL_SHADING_LANGUAGE_VERSION: 4.60
+GL geometry shader winding: 0, 0, 0, 0
+Created QEMU launch parameters: F:\Original Xbox Emulator\coppermine.exe -machine xbox,kernel-irqchip=off,avpack=hdtv -device smbus-storage,file=C:\Users\Will\AppData\Roaming\coppermine\coppermine\eeprom.bin -bios F:\Original Xbox Emulator\coppermine-firmware.bin -m 64 -drive index=1,media=cdrom,file=F:\Original Xbox Emulator\Roms\Zapper (USA).iso -chardev file,id=coppermine-fwlog,path=C:\Users\Will\AppData\Roaming\coppermine\coppermine\logs\firmware.log -device isa-debugcon,iobase=0xe9,chardev=coppermine-fwlog -display coppermine -device usb-hub,port=1,ports=4 
+win32_dxgi_present: DXGI Presentation Helper successfully initialized (mode=flip, tearing=supported)
+log upload: Uploading logs...
+Coppermine save disk: C:\Users\Will\AppData\Roaming\coppermine\coppermine\coppermine-hdd.qcow2
+Input: 'Keyboard' connected to Port 1 as usb-xbox-gamepad
+log upload: Uploaded 3 log files to logs:logs/2026-11-29T17-03-19Z_eb24e79d16
+dsound: warning: Voice is not playing
