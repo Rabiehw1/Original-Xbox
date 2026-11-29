@@ -88,6 +88,7 @@ void pgraph_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
     nv2a_reg_log_write(NV_PGRAPH, addr, size, val);
 
     qemu_mutex_lock(&d->pfifo.lock); // FIXME: Factor out fifo lock here
+    pfifo_trace_mmio(d, "PGRAPH", addr, val, size);
     qemu_mutex_lock(&pg->lock);
 
     switch (addr) {

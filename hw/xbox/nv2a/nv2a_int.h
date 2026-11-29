@@ -113,6 +113,11 @@ typedef struct NV2AState {
         uint64_t dma_command_count;
         uint64_t dma_write_count;
         unsigned int dma_errors_logged;
+        FILE *trace_file;
+        char *trace_path;
+        char *trace_earlier_path;
+        size_t trace_bytes;
+        uint64_t trace_segment;
         QemuMutex lock;
         QemuThread thread;
         QemuCond fifo_cond;
@@ -229,6 +234,10 @@ DEFINE_PROTO(user)
 DMAObject nv_dma_load(NV2AState *d, hwaddr dma_obj_address);
 void *nv_dma_map(NV2AState *d, hwaddr dma_obj_address, hwaddr *len);
 void pfifo_write_dma_reg(NV2AState *d, uint32_t reg, uint32_t value);
+void pfifo_trace_open(NV2AState *d, const char *dir);
+void pfifo_trace_close(NV2AState *d);
+void pfifo_trace_mmio(NV2AState *d, const char *block, hwaddr addr,
+                     uint64_t value, unsigned int size);
 
 /**
  * Clips an image blit to fit into a GPU tile it overlaps.

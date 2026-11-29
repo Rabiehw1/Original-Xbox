@@ -247,8 +247,10 @@ void LogUploader::Run(bool previous)
         return;
     }
 
-    const char *files[] = { "last-session", "coppermine", "firmware" };
-    const char *exts[] = { ".json", ".log", ".log" };
+    const char *files[] = {
+        "last-session", "coppermine", "firmware", "gpu-trace", "gpu-trace-earlier"
+    };
+    const char *exts[] = { ".json", ".log", ".log", ".log", ".log" };
     std::string logs[G_N_ELEMENTS(files)];
     bool present[G_N_ELEMENTS(files)] = {true};
 

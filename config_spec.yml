@@ -19,6 +19,9 @@ general:
     branch:
       type: string
       default: logs
+  detailed_gpu_trace:
+    type: bool
+    default: false
   screenshot_dir: string
   games_dir: string
   skip_boot_anim: bool

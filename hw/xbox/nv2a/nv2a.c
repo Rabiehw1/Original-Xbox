@@ -21,6 +21,8 @@
 
 #include "hw/xbox/nv2a/nv2a_int.h"
 #include "qemu/main-loop.h"
+#include "ui/coppermine-log.h"
+#include "ui/coppermine-settings.h"
 
 void nv2a_update_irq(NV2AState *d)
 {
@@ -373,6 +375,9 @@ static void nv2a_realize(PCIDevice *dev, Error **errp)
     qemu_mutex_init(&d->pfifo.lock);
     qemu_cond_init(&d->pfifo.fifo_cond);
     qemu_cond_init(&d->pfifo.fifo_idle_cond);
+    if (g_config.general.detailed_gpu_trace) {
+        pfifo_trace_open(d, coppermine_log_dir());
+    }
 }
 
 static void nv2a_exitfn(PCIDevice *dev)
@@ -384,6 +389,7 @@ static void nv2a_exitfn(PCIDevice *dev)
 
     qemu_cond_broadcast(&d->pfifo.fifo_cond);
     qemu_thread_join(&d->pfifo.thread);
+    pfifo_trace_close(d);
 
     pgraph_destroy(&d->pgraph);
 }

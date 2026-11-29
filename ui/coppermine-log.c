@@ -108,7 +108,9 @@ static void write_session(const char *state, const char *detail,
         "  \"detail\": \"%s\",\n"
         "  \"firmware_status\": \"%s\",\n"
         "  \"log\": \"coppermine.log\",\n"
-        "  \"firmware_log\": \"firmware.log\"\n"
+        "  \"firmware_log\": \"firmware.log\",\n"
+        "  \"gpu_trace_log\": \"gpu-trace.log\",\n"
+        "  \"gpu_trace_earlier_log\": \"gpu-trace-earlier.log\"\n"
         "}\n",
         coppermine_version, coppermine_commit, (int)getpid(), started, ended,
         state, safe_detail, safe_fw);
@@ -295,6 +297,8 @@ void coppermine_log_init(void)
 
     rotate("coppermine.log", "coppermine.prev.log");
     rotate("firmware.log", "firmware.prev.log");
+    rotate("gpu-trace.log", "gpu-trace.prev.log");
+    rotate("gpu-trace-earlier.log", "gpu-trace-earlier.prev.log");
     rotate("last-session.json", "last-session.prev.json");
 
     fflush(stdout);

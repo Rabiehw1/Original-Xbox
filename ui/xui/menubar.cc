@@ -223,6 +223,10 @@ void ShowMainMenu()
             ImGui::MenuItem("Monitor", "~", &monitor_window.is_open);
             ImGui::MenuItem("Audio", NULL, &apu_window.m_is_open);
             ImGui::MenuItem("Video", NULL, &video_window.m_is_open);
+            ImGui::MenuItem("Record GPU commands", NULL,
+                            &g_config.general.detailed_gpu_trace);
+            ImGui::SetItemTooltip("Close and reopen Coppermine to apply. "
+                                  "Configured log uploads include the trace.");
 #ifdef CONFIG_RENDERDOC
             if (nv2a_dbg_renderdoc_available()) {
                 ImGui::MenuItem("RenderDoc: Capture", NULL, &g_capture_renderdoc_frame);

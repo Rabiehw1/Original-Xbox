@@ -20,6 +20,8 @@
  */
 
 #include "nv2a_int.h"
+#include "qemu/units.h"
+#include <glib/gstdio.h>
 
 typedef struct RAMHTEntry {
     hwaddr instance;
@@ -29,6 +31,90 @@ typedef struct RAMHTEntry {
 
 static void pfifo_run_pusher(NV2AState *d);
 static bool ramht_lookup(NV2AState *d, uint32_t handle, RAMHTEntry *entry);
+
+#define PFIFO_TRACE_SEGMENT_BYTES (8 * MiB)
+
+static void pfifo_trace_start_segment(NV2AState *d)
+{
+    FILE *file = g_fopen(d->pfifo.trace_path, "wb");
+    if (!file) {
+        fprintf(stderr, "NV2A: could not open GPU trace: %s\n", strerror(errno));
+        return;
+    }
+    d->pfifo.trace_file = file;
+    int count = fprintf(file, "CopperMine PFIFO trace v1 segment=%" PRIu64 "\n",
+                        ++d->pfifo.trace_segment);
+    d->pfifo.trace_bytes = MAX(count, 0);
+}
+
+void pfifo_trace_open(NV2AState *d, const char *dir)
+{
+    if (!dir) {
+        return;
+    }
+    d->pfifo.trace_path = g_build_filename(dir, "gpu-trace.log", NULL);
+    d->pfifo.trace_earlier_path = g_build_filename(dir, "gpu-trace-earlier.log",
+                                                    NULL);
+    pfifo_trace_start_segment(d);
+}
+
+void pfifo_trace_close(NV2AState *d)
+{
+    if (d->pfifo.trace_file) {
+        fclose(d->pfifo.trace_file);
+        d->pfifo.trace_file = NULL;
+    }
+    g_clear_pointer(&d->pfifo.trace_path, g_free);
+    g_clear_pointer(&d->pfifo.trace_earlier_path, g_free);
+}
+
+/* The FIFO lock serializes GPU execution and guest register writes. */
+G_GNUC_PRINTF(2, 3)
+static void pfifo_trace(NV2AState *d, const char *format, ...)
+{
+    FILE *file = d->pfifo.trace_file;
+    if (!file) {
+        return;
+    }
+    va_list args;
+    va_start(args, format);
+    int count = vfprintf(file, format, args);
+    va_end(args);
+    if (count < 0) {
+        fprintf(stderr, "NV2A: could not write GPU trace: %s\n",
+                strerror(errno));
+        pfifo_trace_close(d);
+        return;
+    }
+    d->pfifo.trace_bytes += count;
+    if (d->pfifo.trace_bytes >= PFIFO_TRACE_SEGMENT_BYTES) {
+        fclose(file);
+        d->pfifo.trace_file = NULL;
+        if (g_rename(d->pfifo.trace_path, d->pfifo.trace_earlier_path) == 0) {
+            pfifo_trace_start_segment(d);
+        } else {
+            fprintf(stderr, "NV2A: could not rotate GPU trace: %s\n",
+                    strerror(errno));
+        }
+    }
+}
+
+static void pfifo_trace_flush(NV2AState *d)
+{
+    if (d->pfifo.trace_file && fflush(d->pfifo.trace_file) != 0) {
+        fprintf(stderr, "NV2A: could not flush GPU trace: %s\n", strerror(errno));
+        pfifo_trace_close(d);
+    }
+}
+
+void pfifo_trace_mmio(NV2AState *d, const char *block, hwaddr addr,
+                     uint64_t value, unsigned int size)
+{
+    pfifo_trace(d, "%s write addr=%05" HWADDR_PRIx " size=%u value=%08" PRIx64
+                " get=%08x put=%08x\n", block, addr, size, value,
+                d->pfifo.regs[NV_PFIFO_CACHE1_DMA_GET],
+                d->pfifo.regs[NV_PFIFO_CACHE1_DMA_PUT]);
+}
 
 /* Caller holds the PFIFO lock. USER and CACHE1 alias the DMA cursors. */
 void pfifo_write_dma_reg(NV2AState *d, uint32_t reg, uint32_t value)
@@ -131,6 +217,7 @@ void pfifo_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
     nv2a_reg_log_write(NV_PFIFO, addr, size, val);
 
     qemu_mutex_lock(&d->pfifo.lock);
+    pfifo_trace_mmio(d, "PFIFO", addr, val, size);
 
     switch (addr) {
     case NV_PFIFO_INTR_0:
@@ -232,6 +319,7 @@ static void pfifo_raise_irq(NV2AState *d, uint32_t interrupt)
 
 static void pfifo_ramht_error(NV2AState *d, uint32_t method, uint32_t handle)
 {
+    pfifo_trace(d, "RAMHT error method=%04x handle=%08x\n", method, handle);
     static unsigned int logged;
     if (logged < 8) {
         logged++;
@@ -396,6 +484,9 @@ static void pfifo_run_pusher(NV2AState *d)
     hwaddr vram_size = memory_region_size(d->vram);
     hwaddr dma_len = dma_base < vram_size ?
         MIN(dma.limit + 1, vram_size - dma_base) : 0;
+    pfifo_trace(d, "DMA channel=%u instance=%05" HWADDR_PRIx
+                " base=%08" HWADDR_PRIx " bytes=%08" HWADDR_PRIx "\n",
+                channel_id, dma_instance, dma_base, dma_len);
     uint32_t dma_generation = d->pfifo.dma_generation;
     uint32_t fault_target = *dma_get;
 
@@ -452,6 +543,8 @@ static void pfifo_run_pusher(NV2AState *d)
 
             *status &= ~NV_PFIFO_CACHE1_STATUS_LOW_MARK;
 
+            pfifo_trace(d, "dispatch get=%08x put=%08x state=%08x word=%08x\n",
+                        *dma_get, dma_put_v, *dma_state, word);
             ssize_t num_words_processed =
                 pfifo_run_puller(d, method_entry, word, word_ptr,
                                  MIN(method_count, num_words_available),
@@ -459,10 +552,24 @@ static void pfifo_run_pusher(NV2AState *d)
             /* The puller drops the lock while executing PGRAPH methods.
              * A guest write may have replaced this DMA context since then. */
             if (dma_generation != d->pfifo.dma_generation) {
+                pfifo_trace(d, "DMA context changed get=%08x state=%08x\n",
+                            *dma_get, *dma_state);
                 return;
             }
             if (num_words_processed < 0) {
+                pfifo_trace(d, "pull stalled get=%08x put=%08x method=%04x "
+                            "word=%08x\n", *dma_get, dma_put_v, method, word);
                 break;
+            }
+            if (d->pfifo.trace_file) {
+                pfifo_trace(d, "retire get=%08x put=%08x state=%08x words=%zd\n",
+                            *dma_get, dma_put_v, *dma_state, num_words_processed);
+                size_t words = MIN((size_t)num_words_processed,
+                                   num_words_available);
+                for (size_t i = 1; i < words; i++) {
+                    pfifo_trace(d, "  word[%zu]=%08x\n", i,
+                                ldl_le_p(word_ptr + i));
+                }
             }
             *status |= NV_PFIFO_CACHE1_STATUS_LOW_MARK;
 
@@ -478,6 +585,8 @@ static void pfifo_run_pusher(NV2AState *d)
             (*dma_dcount) += num_words_processed;
         } else {
             /* no command active - this is the first word of a new one */
+            pfifo_trace(d, "packet get=%08x put=%08x word=%08x sub=%08x\n",
+                        *dma_get, dma_put_v, word, *dma_subroutine);
             d->pfifo.regs[NV_PFIFO_CACHE1_DMA_RSVD_SHADOW] = word;
             unsigned int i = d->pfifo.dma_command_count++ %
                              ARRAY_SIZE(d->pfifo.dma_commands);
@@ -563,6 +672,8 @@ static void pfifo_run_pusher(NV2AState *d)
             /* Keep GET at the offending instruction until the branch can
              * commit. An ISR can then skip the word or repair the packet. */
             if (branch) {
+                pfifo_trace(d, "branch get=%08x target=%08x\n",
+                            *dma_get, dma_get_v);
                 if (!pfifo_dma_target_valid(dma_get_v, dma_put_v, dma_len)) {
                     fault_target = dma_get_v;
                     SET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR,
@@ -578,6 +689,10 @@ static void pfifo_run_pusher(NV2AState *d)
 
     uint32_t error = GET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR);
     if (error) {
+        pfifo_trace(d, "fault error=%u get=%08x put=%08x target=%08x "
+                    "state=%08x\n", error, *dma_get, *dma_put, fault_target,
+                    *dma_state);
+        pfifo_trace_flush(d);
         if (d->pfifo.dma_errors_logged < 8) {
             fprintf(stderr, "NV2A: PFIFO DMA pusher error=%u channel=%u "
                     "get=%08x put=%08x fault-target=%08x instance=%05" HWADDR_PRIx
@@ -621,6 +736,7 @@ void *pfifo_thread(void *arg)
 
         pgraph_process_pending_reports(d);
 
+        pfifo_trace_flush(d);
         if (!d->pfifo.fifo_kick) {
             qemu_cond_broadcast(&d->pfifo.fifo_idle_cond);
 

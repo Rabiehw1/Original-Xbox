@@ -22,9 +22,11 @@
 
 /*
  * Files, all in <settings base path>/logs/ (format in README.md, "Logs"):
- *   coppermine.log      everything the emulator prints (stdout and stderr)
- *   firmware.log        everything the guest firmware writes to port 0xE9
- *   last-session.json   how the current or most recent run went
+ *   coppermine.log         everything the emulator prints (stdout and stderr)
+ *   firmware.log           everything the guest firmware writes to port 0xE9
+ *   gpu-trace.log          optional GPU diagnostics
+ *   gpu-trace-earlier.log   optional preceding chunk of GPU diagnostics
+ *   last-session.json      how the current or most recent run went
  * The previous run's files are kept as *.prev.log / last-session.prev.json.
  */
 
