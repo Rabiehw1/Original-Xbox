@@ -473,6 +473,9 @@ static int alloc_cluster(struct fatx_volume *volume, uint32_t prev,
             int status = fat_set(volume, cluster, end_of_chain(volume));
             if (status == FATX_OK && prev) {
                 status = fat_set(volume, prev, cluster);
+                if (status != FATX_OK && fat_set(volume, cluster, 0) != FATX_OK) {
+                    volume->free_known = 0;
+                }
             }
             if (status != FATX_OK) {
                 return status;
@@ -808,24 +811,23 @@ int fatx_create(struct fatx_volume *volume, const struct fatx_entry *parent,
     if (st.free_is_end && st.free_offset + FATX_DIRENT_SIZE < sizeof sector) {
         raw[FATX_DIRENT_SIZE] = 0xFF;
     }
-    status = put_sector(volume, st.free_lba, sector);
-    if (status != FATX_OK) {
-        return status;
-    }
     if (st.free_is_end && st.free_offset + FATX_DIRENT_SIZE == sizeof sector) {
-        /* The marker moves to the next sector of the same cluster, if any.
-         * The last slot of a cluster needs none: the chain ends there. */
         uint32_t rel = st.free_lba - volume->first_data_sector;
         if ((rel + 1) % volume->sectors_per_cluster != 0) {
-            status = read_sector(volume, st.free_lba + 1, sector);
-            if (status == FATX_OK && !FATX_SLOT_ENDS(sector[0])) {
-                sector[0] = 0xFF;
-                status = put_sector(volume, st.free_lba + 1, sector);
-            }
-            if (status != FATX_OK) {
-                return status;
+            uint8_t next[FATX_SECTOR_SIZE];
+            status = read_sector(volume, st.free_lba + 1, next);
+            if (status == FATX_OK && !FATX_SLOT_ENDS(next[0])) {
+                next[0] = 0xFF;
+                status = put_sector(volume, st.free_lba + 1, next);
             }
         }
+    }
+    if (status == FATX_OK) {
+        status = put_sector(volume, st.free_lba, sector);
+    }
+    if (status != FATX_OK) {
+        free_chain(volume, first);
+        return status;
     }
     decode_entry(raw, st.free_lba, st.free_offset, entry);
     return FATX_OK;
@@ -842,48 +844,68 @@ int fatx_read_entry(const struct fatx_volume *volume,
     return fatx_read(&file, offset, buffer, size);
 }
 
-/* Make the chain long enough to hold bytes. */
+struct chain_growth {
+    uint32_t previous_tail;
+    uint32_t added;
+};
+
+/* Allocate the extension off-chain so a full disk leaves the old file intact. */
 static int ensure_chain(struct fatx_volume *volume, struct fatx_entry *entry,
-                        uint32_t bytes)
+                        uint32_t bytes, struct chain_growth *growth)
 {
     uint32_t cb = cluster_bytes(volume);
     uint32_t needed = bytes / cb + (bytes % cb != 0);
-    if (!needed) {
-        return FATX_OK;
-    }
-    uint32_t have = 0, last = 0;
+    uint32_t have = 0;
+    uint32_t last = 0;
+    uint32_t cluster = entry->cluster;
     int status;
-    if (!entry->cluster) {
-        status = alloc_cluster(volume, 0, &entry->cluster);
+    while (cluster) {
+        last = cluster;
+        if (++have > volume->cluster_count) {
+            return FATX_CORRUPT;
+        }
+        status = chain_next(volume, cluster, &cluster);
         if (status != FATX_OK) {
             return status;
-        }
-        last = entry->cluster;
-        have = 1;
-    } else {
-        uint32_t cluster = entry->cluster;
-        while (cluster) {
-            last = cluster;
-            if (++have > volume->cluster_count) {
-                return FATX_CORRUPT;
-            }
-            status = chain_next(volume, cluster, &cluster);
-            if (status != FATX_OK) {
-                return status;
-            }
         }
     }
+    uint32_t first = 0, tail = 0;
     while (have < needed) {
-        status = alloc_cluster(volume, last, &last);
+        status = alloc_cluster(volume, tail, &tail);
         if (status != FATX_OK) {
+            free_chain(volume, first);
             return status;
+        }
+        if (!first) {
+            first = tail;
         }
         have++;
     }
+    if (!first) {
+        return FATX_OK;
+    }
+    if (last) {
+        status = fat_set(volume, last, first);
+        if (status != FATX_OK) {
+            free_chain(volume, first);
+            return status;
+        }
+    } else {
+        entry->cluster = first;
+    }
+    *growth = (struct chain_growth){ .previous_tail = last, .added = first };
     return FATX_OK;
 }
 
-/* Copy data (or zeros, for buffer NULL) into an existing chain. */
+static void rollback_growth(struct fatx_volume *volume,
+                            const struct chain_growth *growth)
+{
+    if (growth->added && (!growth->previous_tail ||
+        fat_set(volume, growth->previous_tail, end_of_chain(volume)) == FATX_OK)) {
+        free_chain(volume, growth->added);
+    }
+}
+
 static int write_range(const struct fatx_volume *volume, uint32_t cluster,
                        uint32_t offset, const uint8_t *buffer, uint32_t size)
 {
@@ -954,30 +976,34 @@ int fatx_write(struct fatx_volume *volume, struct fatx_entry *entry,
     if (offset > UINT32_MAX - size) {
         return FATX_INVALID;
     }
+    if (!size) {
+        return FATX_OK;
+    }
+    struct fatx_entry updated = *entry;
+    struct chain_growth growth = {0};
     uint32_t end = offset + size;
-    int status;
+    int status = FATX_OK;
     if (end > entry->size) {
-        status = ensure_chain(volume, entry, end);
+        status = ensure_chain(volume, &updated, end, &growth);
         if (status == FATX_OK && offset > entry->size) {
-            status = write_range(volume, entry->cluster, entry->size, NULL,
+            status = write_range(volume, updated.cluster, entry->size, NULL,
                                  offset - entry->size);
         }
-        if (status != FATX_OK) {
-            store_entry(volume, entry);    /* keep a new first cluster */
-            return status;
-        }
+        updated.size = end;
     }
-    if (size) {
-        status = write_range(volume, entry->cluster, offset, buffer, size);
-        if (status != FATX_OK) {
-            return status;
-        }
+    if (status == FATX_OK) {
+        status = write_range(volume, updated.cluster, offset, buffer, size);
     }
-    if (end > entry->size) {
-        entry->size = end;
+    if (status == FATX_OK) {
+        updated.times[1] = updated.times[2] = timestamp;
+        status = store_entry(volume, &updated);
     }
-    entry->times[1] = entry->times[2] = timestamp;
-    return store_entry(volume, entry);
+    if (status == FATX_OK) {
+        *entry = updated;
+    } else {
+        rollback_growth(volume, &growth);
+    }
+    return status;
 }
 
 int fatx_set_size(struct fatx_volume *volume, struct fatx_entry *entry,
@@ -992,50 +1018,55 @@ int fatx_set_size(struct fatx_volume *volume, struct fatx_entry *entry,
     if (entry->attributes & FATX_ATTR_DIRECTORY) {
         return FATX_IS_DIRECTORY;
     }
+    struct fatx_entry updated = *entry;
+    struct chain_growth growth = {0};
+    uint32_t tail = 0, detached = 0;
+    int status = FATX_OK;
     if (size > entry->size) {
-        int status = ensure_chain(volume, entry, size);
+        status = ensure_chain(volume, &updated, size, &growth);
         if (status == FATX_OK) {
-            status = write_range(volume, entry->cluster, entry->size, NULL,
+            status = write_range(volume, updated.cluster, entry->size, NULL,
                                  size - entry->size);
         }
-        if (status != FATX_OK) {
-            store_entry(volume, entry);
-            return status;
-        }
-    } else if (size < entry->size || (size == 0 && entry->cluster)) {
+    } else if (!size) {
+        detached = updated.cluster;
+        updated.cluster = 0;
+    } else if (size < entry->size) {
         uint32_t cb = cluster_bytes(volume);
         uint32_t keep = size / cb + (size % cb != 0);
-        int status;
-        if (!keep) {
-            status = free_chain(volume, entry->cluster);
-            entry->cluster = 0;
-        } else {
-            uint32_t cluster = entry->cluster;
-            for (uint32_t i = 1; i < keep && cluster; i++) {
-                status = chain_next(volume, cluster, &cluster);
-                if (status != FATX_OK) {
-                    return status;
-                }
-            }
-            if (!cluster) {
-                return FATX_CORRUPT;
-            }
-            uint32_t rest;
-            status = chain_next(volume, cluster, &rest);
-            if (status == FATX_OK) {
-                status = fat_set(volume, cluster, end_of_chain(volume));
-            }
-            if (status == FATX_OK && rest) {
-                status = free_chain(volume, rest);
+        tail = entry->cluster;
+        for (uint32_t i = 1; i < keep && tail; i++) {
+            status = chain_next(volume, tail, &tail);
+            if (status != FATX_OK) {
+                return status;
             }
         }
-        if (status != FATX_OK) {
-            return status;
+        if (!tail) {
+            return FATX_CORRUPT;
+        }
+        status = chain_next(volume, tail, &detached);
+        if (status == FATX_OK && detached) {
+            status = fat_set(volume, tail, end_of_chain(volume));
         }
     }
-    entry->size = size;
-    entry->times[1] = entry->times[2] = timestamp;
-    return store_entry(volume, entry);
+    if (status != FATX_OK) {
+        rollback_growth(volume, &growth);
+        return status;
+    }
+    updated.size = size;
+    updated.times[1] = updated.times[2] = timestamp;
+    status = store_entry(volume, &updated);
+    if (status != FATX_OK) {
+        rollback_growth(volume, &growth);
+        if (tail && detached) {
+            fat_set(volume, tail, detached);
+        }
+        return status;
+    }
+    *entry = updated;
+    /* The new entry is committed. Detached clusters may now be reclaimed. */
+    free_chain(volume, detached);
+    return FATX_OK;
 }
 
 static int any_slot(void *state, const uint8_t *raw, uint32_t lba,

@@ -351,6 +351,39 @@ struct hdd_file {
     uint32_t path_length;
 };
 static struct hdd_file files[MAX_FILES];
+
+static bool same_entry(const struct hdd_file *f, const struct partition *part,
+                       const struct fatx_entry *entry)
+{
+    return f->handle && !f->raw && f->part == part &&
+           f->entry.dirent_lba == entry->dirent_lba &&
+           f->entry.dirent_offset == entry->dirent_offset;
+}
+
+static void update_open_entries(const struct partition *part,
+                                const struct fatx_entry *entry)
+{
+    for (unsigned i = 0; i < MAX_FILES; i++) {
+        if (same_entry(&files[i], part, entry)) {
+            files[i].entry = *entry;
+        }
+    }
+}
+
+static uint32_t share_access(uint32_t access)
+{
+    uint32_t share = 0;
+    if (access & (CAN_READ | 0x10000000u)) {
+        share |= 1;
+    }
+    if (access & (CAN_WRITE | 0x10000000u)) {
+        share |= 2;
+    }
+    if (access & 0x10010000u) {
+        share |= 4;
+    }
+    return share;
+}
 static uint16_t serial;
 
 static struct hdd_file *get(uint32_t handle)
@@ -617,12 +650,38 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
         }
     }
 
+    int slot = -1;
+    for (int i = 0; i < MAX_FILES; i++) {
+        if (!files[i].handle) {
+            slot = i;
+            break;
+        }
+    }
+    if (slot < 0) {
+        status = STATUS_TOO_MANY_OPENED_FILES;
+        goto out;
+    }
     bool want_write = (access & WRITE_ACCESS) || disposition != FILE_OPEN ||
                       (options & FILE_DELETE_ON_CLOSE);
     struct fatx_volume *volume = &part->volume;
     struct fatx_entry entry;
     uint32_t info = INFO_OPENED;
     int result = fatx_lookup(volume, path, length, &entry);
+    if (result == FATX_OK) {
+        uint32_t requested = share_access(access);
+        if (options & FILE_DELETE_ON_CLOSE) {
+            requested |= 4;
+        }
+        for (unsigned i = 0; i < MAX_FILES; i++) {
+            struct hdd_file *open = &files[i];
+            if (same_entry(open, part, &entry) &&
+                ((requested & ~open->share) || (share_access(open->access) & ~share) ||
+                 open->delete_on_close)) {
+                status = 0xc0000043u;     /* STATUS_SHARING_VIOLATION */
+                goto out;
+            }
+        }
+    }
 
     if (result == FATX_NOT_FOUND) {
         if (disposition == FILE_OPEN || disposition == FILE_OVERWRITE) {
@@ -686,6 +745,7 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
                 status = fatx_status(result);
                 goto out;
             }
+            update_open_entries(part, &entry);
             info = disposition == FILE_SUPERSEDE ? INFO_SUPERSEDED :
                                                    INFO_OVERWRITTEN;
         } else if (want_write && (access & WRITE_ACCESS) &&
@@ -695,17 +755,6 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
         }
     }
 
-    int slot = -1;
-    for (int i = 0; i < MAX_FILES; i++) {
-        if (!files[i].handle) {
-            slot = i;
-            break;
-        }
-    }
-    if (slot < 0) {
-        status = STATUS_TOO_MANY_OPENED_FILES;
-        goto out;
-    }
     struct hdd_file *f = &files[slot];
     *f = (struct hdd_file){
         .access = access, .share = share, .options = options, .part = part,
@@ -739,7 +788,16 @@ uint32_t xbox_hdd_close(uint32_t handle)
             unmount(f->part->number);
         }
         if (f->delete_on_close && !f->raw) {
-            int result = fatx_delete(&f->part->volume, &f->entry);
+            bool still_open = false;
+            for (unsigned i = 0; i < MAX_FILES; i++) {
+                struct hdd_file *other = &files[i];
+                if (other != f && same_entry(other, f->part, &f->entry)) {
+                    other->delete_on_close = true;
+                    still_open = true;
+                }
+            }
+            int result = still_open ? FATX_OK :
+                         fatx_delete(&f->part->volume, &f->entry);
             if (result != FATX_OK) {
                 kprintf("  [kernel] delete on close failed: %d\n", result);
             }
@@ -833,6 +891,7 @@ uint32_t xbox_hdd_write(uint32_t handle, void *iosb, const void *in,
                                     in, size, now());
             status = fatx_status(result);
             if (result == FATX_OK) {
+                update_open_entries(f->part, &f->entry);
                 bytes = size;
                 f->position = pos + size;
             }
@@ -1021,6 +1080,9 @@ uint32_t xbox_hdd_set_information(uint32_t handle, void *iosb, const void *in,
             } else {
                 status = fatx_status(fatx_set_size(&f->part->volume, &f->entry,
                     (uint32_t)*(const int64_t *)in, now()));
+                if (status == STATUS_SUCCESS) {
+                    update_open_entries(f->part, &f->entry);
+                }
             }
             break;
         default:

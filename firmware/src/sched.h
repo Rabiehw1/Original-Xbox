@@ -12,6 +12,7 @@ struct isr_frame;
 
 /* Create a kernel task. It exits when its entry function returns.
  * Returns 0 on success or -1 when no stack or task slot is available. */
+int sched_create_with_id(void (*entry)(void *), void *arg, unsigned *id);
 int sched_create(void (*entry)(void *), void *arg);
 
 /* Task-context calls. A zero delay yields to another runnable task. */

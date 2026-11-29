@@ -76,8 +76,8 @@ static bool fits(uint32_t offset, uint32_t size, uint32_t extent)
 static bool overlaps(uint32_t start, uint32_t size, uint32_t other,
                      uint32_t other_size)
 {
-    return size && other_size && start < other + other_size &&
-           other < start + size;
+    return size && other_size && (uint64_t)start < (uint64_t)other + other_size &&
+           (uint64_t)other < (uint64_t)start + size;
 }
 
 static uint32_t __attribute__((cdecl)) dbg_print(const char *format, ...)
@@ -216,7 +216,7 @@ static enum xbe_result load_sections(const struct xbe_source *file,
         bool needed = xbox_section_is_loaded_at_start(section->flags) ||
                       section == imports ||
                       (entry - section->address < section->size) ||
-                      (tls && tls - section->address < section->size);
+                      (tls && overlaps(tls, 24, section->address, section->size));
         loaded[i] = needed;
         if (!needed || !section->file_size) {
             continue;
@@ -226,6 +226,37 @@ static enum xbe_result load_sections(const struct xbe_source *file,
                                section->file_size);
         if (status != XBE_READ_OK) {
             return read_error(status);
+        }
+    }
+    if (tls) {
+        if (tls < base || !fits(tls - base, 24, image_size)) {
+            return XBE_FORMAT;
+        }
+        const uint8_t *directory = image + (tls - base);
+        uint32_t start = le32(directory), end = le32(directory + 4);
+        uint32_t index = le32(directory + 8), callbacks = le32(directory + 12);
+        if (end < start) {
+            return XBE_FORMAT;
+        }
+        for (uint32_t i = 0; i < count; i++) {
+            const struct xbe_section *section = &sections[i];
+            if (loaded[i] ||
+                !((end > start && overlaps(start, end - start, section->address,
+                                           section->size)) ||
+                  overlaps(index, 4, section->address, section->size) ||
+                  (callbacks && overlaps(callbacks, 4, section->address,
+                                         section->size)))) {
+                continue;
+            }
+            if (section->file_size) {
+                enum xbe_read_result status = file->read(file->context,
+                    section->file_offset, (void *)(uintptr_t)section->address,
+                    section->file_size);
+                if (status != XBE_READ_OK) {
+                    return read_error(status);
+                }
+            }
+            loaded[i] = true;
         }
     }
     return imports ? bind_imports(imports, thunk, entry) : XBE_OK;

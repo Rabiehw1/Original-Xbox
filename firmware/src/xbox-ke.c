@@ -30,6 +30,8 @@
 #include "sched.h"
 #include "timer.h"
 #include "xbox-kernel.h"
+#include "xbox-thread.h"
+#include "xbox-sync.h"
 
 #define STDCALL  __attribute__((stdcall))
 #define FASTCALL __attribute__((fastcall))
@@ -260,21 +262,25 @@ static void run_dpcs(void)
     for (;;) {
         uint32_t flags = cpu_irq_save();
         struct kdpc *dpc = NULL;
+        uint32_t routine = 0, args[4];
         if (dpc_count) {
             dpc = dpc_queue[0];
             for (uint32_t i = 1; i < dpc_count; i++) {
                 dpc_queue[i - 1] = dpc_queue[i];
             }
             dpc_count--;
+            routine = dpc->routine;
+            args[0] = (uint32_t)dpc;
+            args[1] = dpc->context;
+            args[2] = dpc->argument1;
+            args[3] = dpc->argument2;
             dpc->inserted = 0;
         }
         cpu_irq_restore(flags);
         if (!dpc) {
             break;
         }
-        uint32_t args[4] = { (uint32_t)dpc, dpc->context, dpc->argument1,
-                             dpc->argument2 };
-        xbox_call_title(xbox_title_fs(), dpc->routine, 4, args);
+        xbox_call_title(xbox_title_fs(), routine, 4, args);
     }
     lower_to(old);
 }
@@ -342,7 +348,7 @@ static bool try_acquire(struct dispatcher_header *h)
 
 /* Timeout in 100 ns units: NULL = forever, negative = relative, positive =
  * absolute system time. Returns milliseconds, or KAPI_WAIT_FOREVER. */
-static uint32_t timeout_ms(const int64_t *timeout)
+uint32_t xbox_timeout_ms(const int64_t *timeout)
 {
     if (!timeout) {
         return KAPI_WAIT_FOREVER;
@@ -350,7 +356,7 @@ static uint32_t timeout_ms(const int64_t *timeout)
     int64_t t = *timeout;
     uint64_t span;
     if (t < 0) {
-        span = (uint64_t)-t;
+        span = 0u - (uint64_t)t;
     } else {
         uint64_t now = system_time();
         span = (uint64_t)t > now ? (uint64_t)t - now : 0;
@@ -358,7 +364,7 @@ static uint32_t timeout_ms(const int64_t *timeout)
     uint32_t rem;
     uint64_t ms = div_u64(span, 10000u, &rem);
     ms += rem != 0;
-    return ms >= KAPI_WAIT_FOREVER ? KAPI_WAIT_FOREVER - 1 : (uint32_t)ms;
+    return ms > INT32_MAX ? INT32_MAX : (uint32_t)ms;
 }
 
 /* KeWaitForSingleObject for objects other than events (timers,
@@ -366,7 +372,7 @@ static uint32_t timeout_ms(const int64_t *timeout)
 uint32_t xbox_ke_wait(void *object, const int64_t *timeout)
 {
     struct dispatcher_header *h = object;
-    uint32_t limit = timeout_ms(timeout);
+    uint32_t limit = xbox_timeout_ms(timeout);
     uint32_t start = timer_ticks();
     uint32_t flags = cpu_irq_save();
 
@@ -391,6 +397,76 @@ uint32_t xbox_ke_wait(void *object, const int64_t *timeout)
             cpu_hlt();
             cpu_cli();
         }
+    }
+}
+
+static bool dispatcher_ready(const struct dispatcher_header *h)
+{
+    if (h->type == TYPE_MUTANT &&
+        ((const struct kmutant *)h)->owner == sched_current_id() + 1) {
+        return true;
+    }
+    return h->signal_state > 0;
+}
+
+static uint32_t STDCALL ke_wait_multiple(uint32_t count, void *const objects[],
+                                         uint32_t wait_type, uint32_t reason,
+                                         int8_t mode, uint8_t alertable,
+                                         const int64_t *timeout, void *blocks)
+{
+    (void)reason;
+    (void)blocks;
+    uint32_t flags = xbox_sync_take_wait_flags(cpu_irq_save());
+    if (!objects || !count || count > 64 || wait_type > 1 ||
+        mode < 0 || mode > 1) {
+        cpu_irq_restore(flags);
+        return 0xc000000du;
+    }
+    for (uint32_t i = 0; i < count; i++) {
+        if (!objects[i]) {
+            cpu_irq_restore(flags);
+            return 0xc000000du;
+        }
+        if (wait_type == 0) {
+            for (uint32_t j = 0; j < i; j++) {
+                if (objects[i] == objects[j]) {
+                    cpu_irq_restore(flags);
+                    return 0xc000000du;
+                }
+            }
+        }
+    }
+    uint32_t limit = xbox_timeout_ms(timeout);
+    uint32_t start = timer_ticks();
+    for (;;) {
+        uint32_t ready = 0;
+        for (uint32_t i = 0; i < count; i++) {
+            struct dispatcher_header *h = objects[i];
+            if (dispatcher_ready(h)) {
+                if (wait_type == 1) {
+                    try_acquire(h);
+                    cpu_irq_restore(flags);
+                    return i;
+                }
+                ready++;
+            }
+        }
+        if (ready == count) {
+            for (uint32_t i = 0; i < count; i++) {
+                try_acquire(objects[i]);
+            }
+            cpu_irq_restore(flags);
+            return STATUS_SUCCESS;
+        }
+        cpu_irq_restore(flags);
+        if (alertable && xbox_thread_alertable_sleep(0)) {
+            return 0xc0u;
+        }
+        if (limit != KAPI_WAIT_FOREVER && timer_ticks() - start >= limit) {
+            return STATUS_TIMEOUT;
+        }
+        sched_sleep(1);
+        flags = cpu_irq_save();
     }
 }
 
@@ -428,7 +504,7 @@ static uint8_t STDCALL ke_set_timer_ex(struct ktimer *timer, uint32_t due_low,
                                        struct kdpc *dpc)
 {
     int64_t due = ((int64_t)due_high << 32) | due_low;
-    uint32_t ms = timeout_ms(&due);
+    uint32_t ms = xbox_timeout_ms(&due);
     uint32_t flags = cpu_irq_save();
     bool was_inserted = remove_timer(timer);
 
@@ -742,6 +818,7 @@ uint32_t xbox_ke_export(uint32_t ordinal)
     case 150: return (uint32_t)ke_set_timer_ex;
     case 151: return (uint32_t)ke_stall_execution_processor;
     case 153: return (uint32_t)ke_synchronize_execution;
+    case 158: return (uint32_t)ke_wait_multiple;
     case 160: return (uint32_t)kf_raise_irql;
     case 161: return (uint32_t)kf_lower_irql;
     default:  return 0;

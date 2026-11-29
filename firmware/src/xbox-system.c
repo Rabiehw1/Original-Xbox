@@ -432,7 +432,9 @@ static void STDCALL nt_user_io_apc_dispatcher(uint32_t context,
     }
     uint32_t args[3] = { rtl_nt_status_to_dos_error(iosb->status),
                          iosb->information, (uint32_t)iosb };
-    xbox_call_title(xbox_title_fs(), context, 3, args);
+    uint16_t fs;
+    __asm__ volatile ("mov %%fs, %0" : "=rm"(fs));
+    xbox_call_title(fs, context, 3, args);
 }
 
 /* ---- files ------------------------------------------------------------------- */

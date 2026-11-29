@@ -7,6 +7,7 @@
 #include "xbox-memory.h"
 #include "xbox-kernel.h"
 #include "fb.h"
+#include "gpu.h"
 #include "kheap.h"
 #include "mm.h"
 #include "pci.h"
@@ -163,6 +164,7 @@ static void restore_scanout(void)
     if (boot_pixels) {
         sched_preempt_disable();
         g_fb.pixels = boot_pixels;
+        video_set_title_pitch(g_fb.pitch);
         video_set_scanout((uintptr_t)boot_pixels);
         boot_pixels = NULL;
         fb_set_title_active(0);
@@ -213,8 +215,10 @@ static uint32_t retail_display_mode(void *registers, uint32_t step,
                 mode, format, pitch, frame);
     }
     uint32_t physical = frame & 0x7FFFFFFFu;
-    if (!frame || physical >= 0x08000000u) {
-        return 0;
+    uint32_t ram = mm_ram_bytes();
+    if (!g_gpu.present || !physical || physical >= ram || pitch < 8 || pitch % 8 ||
+        pitch > 0x4000u || g_fb.height > (ram - physical) / pitch) {
+        return UINT32_MAX;
     }
     sched_preempt_disable();
     if (!boot_pixels) {
@@ -268,8 +272,30 @@ static uint32_t STDCALL set_display_mode(void *registers, uint32_t step,
 static void STDCALL pci_space(uint32_t bus, uint32_t slot, uint32_t reg,
                               uint8_t *buffer, uint32_t length, uint8_t write)
 {
-    if (write || !buffer || bus > 255 || slot > 255 ||
+    if (!buffer || bus > 255 || slot > 255 ||
         reg > 256 || length > 256 - reg) {
+        return;
+    }
+    if (write) {
+        while (length) {
+            if ((reg & 3u) == 0 && length >= 4) {
+                uint32_t value = (uint32_t)buffer[0] | (uint32_t)buffer[1] << 8 |
+                                 (uint32_t)buffer[2] << 16 | (uint32_t)buffer[3] << 24;
+                pci_write32(bus, slot & 31, slot >> 5, reg, value);
+                buffer += 4;
+                reg += 4;
+                length -= 4;
+            } else if ((reg & 1u) == 0 && length >= 2) {
+                pci_write16(bus, slot & 31, slot >> 5, reg,
+                            (uint16_t)buffer[0] | (uint16_t)buffer[1] << 8);
+                buffer += 2;
+                reg += 2;
+                length -= 2;
+            } else {
+                pci_write8(bus, slot & 31, slot >> 5, reg++, *buffer++);
+                length--;
+            }
+        }
         return;
     }
     sched_preempt_disable();
@@ -287,13 +313,10 @@ static void STDCALL pci_space(uint32_t bus, uint32_t slot, uint32_t reg,
 static uint32_t STDCALL delay_thread(int8_t mode, uint8_t alertable,
                                     const int64_t *interval)
 {
-    /* KernelMode (0) or UserMode (1); relative intervals only. */
-    if (mode < 0 || mode > 1 || !interval ||
-        *interval < -(int64_t)UINT32_MAX || *interval > 0) {
+    if (mode < 0 || mode > 1 || !interval) {
         return STATUS_NOT_SUPPORTED;
     }
-    uint32_t units = (uint32_t)-*interval;
-    uint32_t ms = units / 10000u + (units % 10000u != 0);
+    uint32_t ms = xbox_timeout_ms(interval);
     if (alertable) {
         return xbox_thread_alertable_sleep(ms);
     }

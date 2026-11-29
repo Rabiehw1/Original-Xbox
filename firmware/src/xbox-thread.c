@@ -44,6 +44,7 @@ static struct worker {
 static uint32_t image_base, image_size, tls_directory, generation, launch_task;
 static void *launch_stack;
 static bool active, closing;
+static uint32_t apc_count[SCHED_TASK_COUNT];
 
 void xbox_threads_begin(uint32_t base, uint32_t size, uint32_t tls)
 {
@@ -73,7 +74,6 @@ static uint32_t worker_entry(struct worker *worker)
 static void run_worker(void *argument)
 {
     struct worker *worker = argument;
-    worker->task = sched_current_id();
     xbe_call_on_stack((uintptr_t)worker_entry, worker->tls.stack_top,
                       worker->tls.selector, &worker->kernel_stack, worker);
     xbox_sync_thread_exit();
@@ -81,6 +81,7 @@ static void run_worker(void *argument)
     mm_free_pages(worker->stack, worker->pages);
 
     uint32_t flags = cpu_irq_save();
+    apc_count[worker->task] = 0;
     worker->running = false;
     sched_wake(worker, UINT32_MAX);
     cpu_irq_restore(flags);
@@ -144,7 +145,8 @@ static uint32_t create_thread_inner(uint32_t *handle, uint32_t extension,
             };
             if (xbe_tls_prepare(&worker->tls, image_base, image_size, tls_directory,
                                 stack, stack + pages * MM_PAGE_SIZE, slot + 1,
-                                tls_size) == XBE_OK && sched_create(run_worker, worker) == 0) {
+                                tls_size) == XBE_OK && sched_create_with_id(run_worker, worker, &worker->task) == 0) {
+                apc_count[worker->task] = 0;
                 worker->handle = THREAD_HANDLE | ((++generation & 0xfffffu) << 4) | slot;
                 *handle = worker->handle;
                 if (id) {
@@ -204,7 +206,6 @@ bool xbox_thread_close(uint32_t handle, uint32_t *status)
 static struct {
     uint32_t routine, args[3];
 } apc_queue[SCHED_TASK_COUNT][MAX_APCS];
-static uint32_t apc_count[SCHED_TASK_COUNT];
 static uint8_t apc_signal[SCHED_TASK_COUNT];  /* wake address for alertable waits */
 
 /* The scheduler task of a thread handle (or the current thread). */
@@ -283,7 +284,9 @@ static bool deliver_apcs(void)
         if (!routine) {
             return ran;
         }
-        xbox_call_title(xbox_title_fs(), routine, 3, args);
+        uint16_t fs;
+        __asm__ volatile ("mov %%fs, %0" : "=rm"(fs));
+        xbox_call_title(fs, routine, 3, args);
         ran = true;
     }
 }
@@ -309,13 +312,12 @@ uint32_t xbox_thread_alertable_sleep(uint32_t ms)
 static uint32_t STDCALL wait_thread(uint32_t handle, int8_t mode,
                                     uint8_t alertable, const int64_t *time)
 {
-    if (mode < 0 || mode > 1 || (time && (*time > 0 || *time < -(int64_t)UINT32_MAX))) {
+    if (mode < 0 || mode > 1) {
         return STATUS_NOT_SUPPORTED;
     }
     if (alertable) {
         /* Wait in short slices, running APCs between them. */
-        uint32_t units = time ? (uint32_t)-*time : 0;
-        uint32_t total = time ? units / 10000 + (units % 10000 != 0) : SCHED_FOREVER;
+        uint32_t total = xbox_timeout_ms(time);
         uint32_t start = timer_ticks();
         for (;;) {
             if (deliver_apcs()) {
@@ -331,8 +333,7 @@ static uint32_t STDCALL wait_thread(uint32_t handle, int8_t mode,
             }
         }
     }
-    uint32_t units = time ? (uint32_t)-*time : 0;
-    uint32_t ms = time ? units / 10000 + (units % 10000 != 0) : SCHED_FOREVER;
+    uint32_t ms = xbox_timeout_ms(time);
     uint32_t status;
     if (xbox_sync_wait(handle, ms, &status)) {
         return status;
@@ -353,6 +354,77 @@ static uint32_t STDCALL wait_thread(uint32_t handle, int8_t mode,
     }
     cpu_irq_restore(flags);
     return result;
+}
+
+static uint32_t STDCALL wait_multiple(uint32_t count, const uint32_t *handles,
+                                      uint32_t wait_type, int8_t mode,
+                                      uint8_t alertable, const int64_t *time)
+{
+    if (!handles || !count || count > 64 || wait_type > 1 ||
+        mode < 0 || mode > 1) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    if (!wait_type) {
+        for (uint32_t i = 0; i < count; i++) {
+            for (uint32_t j = 0; j < i; j++) {
+                if (handles[i] == handles[j]) {
+                    return STATUS_INVALID_PARAMETER;
+                }
+            }
+        }
+    }
+
+    uint32_t limit = xbox_timeout_ms(time);
+    uint32_t start = timer_ticks();
+    int64_t immediate = 0;
+    for (;;) {
+        if (alertable && deliver_apcs()) {
+            return STATUS_USER_APC;
+        }
+        uint32_t flags = cpu_irq_save(), ready = 0, first = count;
+        for (uint32_t i = 0; i < count; i++) {
+            uint32_t handle = handles[i];
+            bool available;
+            if ((handle & 0xff000008u) == THREAD_HANDLE) {
+                const struct worker *worker = &workers[handle & 7];
+                if (worker->handle != handle) {
+                    cpu_irq_restore(flags);
+                    return STATUS_INVALID_HANDLE;
+                }
+                available = !worker->running;
+            } else if (!xbox_sync_wait_ready(handle, &available)) {
+                cpu_irq_restore(flags);
+                return STATUS_INVALID_HANDLE;
+            }
+            if (available) {
+                if (first == count) {
+                    first = i;
+                }
+                ready++;
+            }
+        }
+        if (wait_type == 1 && ready) {
+            uint32_t result = wait_thread(handles[first], mode, 0, &immediate);
+            cpu_irq_restore(flags);
+            return result + first;
+        }
+        if (ready == count) {
+            uint32_t result = 0;
+            for (uint32_t i = 0; i < count; i++) {
+                uint32_t status = wait_thread(handles[i], mode, 0, &immediate);
+                if (status && !result) {
+                    result = status + i;
+                }
+            }
+            cpu_irq_restore(flags);
+            return result;
+        }
+        cpu_irq_restore(flags);
+        if (limit != SCHED_FOREVER && timer_ticks() - start >= limit) {
+            return STATUS_TIMEOUT;
+        }
+        sched_sleep(1);
+    }
 }
 
 static uint32_t STDCALL wait_thread_default(uint32_t handle, uint8_t alertable,
@@ -395,6 +467,7 @@ uint32_t xbox_thread_export(uint32_t ordinal)
     switch (ordinal) {
     case 233: return (uintptr_t)wait_thread_default;
     case 234: return (uintptr_t)wait_thread;
+    case 235: return (uintptr_t)wait_multiple;
     case 255: return (uintptr_t)create_thread;
     case 258: return (uintptr_t)terminate_thread;
     default: return 0;

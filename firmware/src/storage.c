@@ -4,6 +4,7 @@
 #include "console.h"
 #include "sched.h"
 #include "storage.h"
+#include "timer.h"
 #include "xbe.h"
 #include "xbox-disc-io.h"
 #include "xdvdfs.h"
@@ -25,6 +26,11 @@ static bool boot_disc(void)
 {
     uint32_t blocks;
     enum ata_result ata = atapi_capacity(&blocks);
+    for (unsigned retry = 0; retry < 2 &&
+         (ata == ATA_IO_ERROR || ata == ATA_TIMEOUT); retry++) {
+        sleep_ms(250);
+        ata = atapi_capacity(&blocks);
+    }
     if (ata != ATA_OK) {
         if (ata != ATA_ABSENT) {
             kprintf("  Disc: ATAPI probe failed (%s)\n", ata_result_string(ata));

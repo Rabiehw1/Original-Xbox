@@ -51,6 +51,7 @@ uint32_t xbox_call_title(uint16_t fs, uint32_t fn, uint32_t nargs,
 /* Signal a dispatcher object (event, timer) and wake its waiters. */
 void xbox_ke_signal_object(void *object);
 /* Wait on a non-event dispatcher object; timeout as in the WDK. */
+uint32_t xbox_timeout_ms(const int64_t *timeout);
 uint32_t xbox_ke_wait(void *object, const int64_t *timeout);
 
 uint32_t xbox_seh_export(uint32_t ordinal);

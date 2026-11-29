@@ -4,6 +4,7 @@
  * follow the Intel SDM, Vol. 2 (IRET, FXSAVE/FXRSTOR, FNSAVE/FRSTOR)
  * and Vol. 3 (Interrupt and Exception Handling).
  */
+#include <stddef.h>
 #include "cpu.h"
 #include "idt.h"
 #include "mm.h"
@@ -88,7 +89,7 @@ static void reap_exited(void)
     }
 }
 
-int sched_create(void (*entry)(void *), void *arg)
+int sched_create_with_id(void (*entry)(void *), void *arg, unsigned *id)
 {
     if (!entry) {
         return -1;
@@ -127,8 +128,16 @@ int sched_create(void (*entry)(void *), void *arg)
     task->arg = arg;
     task->fp_saved = false;
     task->state = TASK_READY;
+    if (id) {
+        *id = slot;
+    }
     cpu_irq_restore(flags);
     return 0;
+}
+
+int sched_create(void (*entry)(void *), void *arg)
+{
+    return sched_create_with_id(entry, arg, NULL);
 }
 
 void sched_yield(void)

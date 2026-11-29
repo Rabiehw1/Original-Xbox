@@ -9,6 +9,7 @@
  *   MC146818 datasheet (register map, update-in-progress flag, BCD mode).
  */
 #include <stdint.h>
+#include <stdbool.h>
 
 #include "cpu.h"
 #include "idt.h"
@@ -119,9 +120,13 @@ static uint8_t bcd_to_bin(uint8_t v)
     return (v & 0x0F) + (v >> 4) * 10;
 }
 
-static void rtc_read_raw(struct rtc_time *t)
+static bool rtc_read_raw(struct rtc_time *t)
 {
+    unsigned polls = 100000;
     while (cmos_read(RTC_REG_A) & RTC_A_UIP) {
+        if (--polls == 0) {
+            return false;
+        }
     }
     t->second = cmos_read(RTC_SEC);
     t->minute = cmos_read(RTC_MIN);
@@ -129,21 +134,32 @@ static void rtc_read_raw(struct rtc_time *t)
     t->day = cmos_read(RTC_DAY);
     t->month = cmos_read(RTC_MONTH);
     t->year = cmos_read(RTC_YEAR);
+    return true;
 }
 
 void rtc_read(struct rtc_time *t)
 {
     struct rtc_time a, b;
 
-    /* Read until two consecutive reads agree, so we never catch an update
-     * half way through. */
-    rtc_read_raw(&a);
-    do {
-        b = a;
-        rtc_read_raw(&a);
-    } while (a.second != b.second || a.minute != b.minute ||
-             a.hour != b.hour || a.day != b.day || a.month != b.month ||
-             a.year != b.year);
+    bool stable = false;
+    if (rtc_read_raw(&a)) {
+        for (unsigned attempt = 0; attempt < 5; attempt++) {
+            b = a;
+            if (!rtc_read_raw(&a)) {
+                break;
+            }
+            if (a.second == b.second && a.minute == b.minute &&
+                a.hour == b.hour && a.day == b.day && a.month == b.month &&
+                a.year == b.year) {
+                stable = true;
+                break;
+            }
+        }
+    }
+    if (!stable) {
+        *t = (struct rtc_time){ .year = 2000, .month = 1, .day = 1 };
+        return;
+    }
 
     uint8_t regb = cmos_read(RTC_REG_B);
     if (!(regb & RTC_B_BIN)) {
@@ -155,8 +171,8 @@ void rtc_read(struct rtc_time *t)
         a.month = bcd_to_bin(a.month);
         a.year = bcd_to_bin(a.year);
     }
-    if (!(regb & RTC_B_24H) && (a.hour & 0x80)) {
-        a.hour = ((a.hour & 0x7F) + 12) % 24;
+    if (!(regb & RTC_B_24H)) {
+        a.hour = (a.hour & 0x7F) % 12 + ((a.hour & 0x80) ? 12 : 0);
     }
 
     /* The chip only stores two digits; assume 2000-2099. */

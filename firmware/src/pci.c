@@ -21,6 +21,7 @@
 
 #include "console.h"
 #include "io.h"
+#include "cpu.h"
 #include "pci.h"
 
 #define PCI_CONFIG_ADDRESS 0xCF8
@@ -43,15 +44,20 @@ static uint32_t pci_address(uint8_t bus, uint8_t dev, uint8_t fn, uint8_t reg)
 
 uint32_t pci_read32(uint8_t bus, uint8_t dev, uint8_t fn, uint8_t reg)
 {
+    uint32_t flags = cpu_irq_save();
     outl(PCI_CONFIG_ADDRESS, pci_address(bus, dev, fn, reg));
-    return inl(PCI_CONFIG_DATA);
+    uint32_t value = inl(PCI_CONFIG_DATA);
+    cpu_irq_restore(flags);
+    return value;
 }
 
 void pci_write32(uint8_t bus, uint8_t dev, uint8_t fn, uint8_t reg,
                  uint32_t val)
 {
+    uint32_t flags = cpu_irq_save();
     outl(PCI_CONFIG_ADDRESS, pci_address(bus, dev, fn, reg));
     outl(PCI_CONFIG_DATA, val);
+    cpu_irq_restore(flags);
 }
 
 uint16_t pci_read16(uint8_t bus, uint8_t dev, uint8_t fn, uint8_t reg)
@@ -63,13 +69,19 @@ uint16_t pci_read16(uint8_t bus, uint8_t dev, uint8_t fn, uint8_t reg)
 void pci_write16(uint8_t bus, uint8_t dev, uint8_t fn, uint8_t reg,
                  uint16_t val)
 {
-    uint32_t v = pci_read32(bus, dev, fn, reg & 0xFC);
-    if (reg & 2) {
-        v = (v & 0x0000FFFF) | ((uint32_t)val << 16);
-    } else {
-        v = (v & 0xFFFF0000) | val;
-    }
-    pci_write32(bus, dev, fn, reg & 0xFC, v);
+    uint32_t flags = cpu_irq_save();
+    outl(PCI_CONFIG_ADDRESS, pci_address(bus, dev, fn, reg));
+    outw(PCI_CONFIG_DATA + (reg & 2), val);
+    cpu_irq_restore(flags);
+}
+
+void pci_write8(uint8_t bus, uint8_t dev, uint8_t fn, uint8_t reg,
+                uint8_t value)
+{
+    uint32_t flags = cpu_irq_save();
+    outl(PCI_CONFIG_ADDRESS, pci_address(bus, dev, fn, reg));
+    outb(PCI_CONFIG_DATA + (reg & 3), value);
+    cpu_irq_restore(flags);
 }
 
 /* Base class names from the PCI Code and ID Assignment Specification. */

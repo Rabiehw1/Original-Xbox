@@ -139,7 +139,8 @@ static bool valid_frame(uint32_t frame)
 static bool dispatch(struct exception_record *record, struct xbox_context *ctx)
 {
     uint32_t frame = chain_head();
-    uint16_t fs = xbox_title_fs();
+    uint16_t fs;
+    __asm__ volatile ("mov %%fs, %0" : "=rm"(fs));
 
     for (uint32_t n = 0; n < MAX_FRAMES && valid_frame(frame); n++) {
         const struct registration *reg = (const struct registration *)frame;
@@ -303,7 +304,8 @@ void xbox_seh_unwind(uint32_t target_frame, struct exception_record *record,
         record->flags |= EXCEPTION_EXIT_UNWIND;
     }
 
-    uint16_t fs = xbox_title_fs();
+    uint16_t fs;
+    __asm__ volatile ("mov %%fs, %0" : "=rm"(fs));
     uint32_t frame = chain_head();
     struct xbox_context ctx = { .flags = CONTEXT_CONTROL_INTEGER,
                                 .eip = caller_ip };

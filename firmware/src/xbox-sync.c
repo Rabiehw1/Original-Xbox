@@ -155,6 +155,19 @@ bool xbox_sync_close(uint32_t handle, uint32_t *status)
     return true;
 }
 
+/* Probe without consuming a signal. Caller holds interrupts disabled. */
+bool xbox_sync_wait_ready(uint32_t handle, bool *ready)
+{
+    struct sync_object *object = find_object(handle);
+    if (!object) {
+        return false;
+    }
+    *ready = object->type == SYNC_EVENT ? object->event.signaled :
+             !object->mutant.owner ||
+             object->mutant.owner == sched_current_id() + 1;
+    return true;
+}
+
 bool xbox_sync_wait(uint32_t handle, uint32_t timeout, uint32_t *status)
 {
     if ((handle & 0xff000000u) != SYNC_HANDLE) {
@@ -238,34 +251,38 @@ static int32_t STDCALL signal_event(struct dispatcher_event *event,
     return previous;
 }
 
+uint32_t xbox_sync_take_wait_flags(uint32_t flags)
+{
+    unsigned task = sched_current_id();
+    if (wait_flags[task]) {
+        flags = wait_flags[task];
+        wait_flags[task] = 0;
+    }
+    return flags;
+}
+
 static uint32_t STDCALL wait_dispatcher_event(struct dispatcher_event *event,
                                                uint32_t reason, int8_t mode,
                                                uint8_t alertable,
                                                const int64_t *time)
 {
     (void)reason;
-    uint32_t flags = cpu_irq_save(), result = STATUS_NOT_SUPPORTED;
+    uint32_t flags = xbox_sync_take_wait_flags(cpu_irq_save());
+    uint32_t result = STATUS_NOT_SUPPORTED;
     unsigned task = sched_current_id();
-    if (wait_flags[task]) {
-        flags = wait_flags[task];
-        wait_flags[task] = 0;
-    }
     if (event && !is_event(event)) {
         /* Timers, semaphores and mutants: xbox-ke.c. */
         cpu_irq_restore(flags);
         return xbox_ke_wait(event, time);
     }
-    if (is_event(event) && task && mode >= 0 && mode <= 1 && !alertable &&
-        (!time || (*time <= 0 && *time >= -(int64_t)UINT32_MAX))) {
+    if (is_event(event) && task && mode >= 0 && mode <= 1 && !alertable) {
         if (event->signal) {
             if (event->type) {
                 event->signal = 0;
             }
             result = 0;
         } else {
-            uint32_t units = time ? (uint32_t)-*time : 0;
-            uint32_t ms = time ? units / 10000 + (units % 10000 != 0) :
-                                 SCHED_FOREVER;
+            uint32_t ms = xbox_timeout_ms(time);
             result = ms && sched_block(event, ms) == SCHED_WOKEN ?
                      0 : STATUS_TIMEOUT;
         }

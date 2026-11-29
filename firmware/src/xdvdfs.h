@@ -8,6 +8,7 @@
 struct xdvdfs_file {
     uint32_t lba;
     uint32_t size;
+    uint32_t volume_start;
 };
 
 enum xdvdfs_result {

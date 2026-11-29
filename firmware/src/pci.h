@@ -28,6 +28,8 @@ uint16_t pci_read16(uint8_t bus, uint8_t dev, uint8_t fn, uint8_t reg);
 void pci_write16(uint8_t bus, uint8_t dev, uint8_t fn, uint8_t reg,
                  uint16_t val);
 
+void pci_write8(uint8_t bus, uint8_t dev, uint8_t fn, uint8_t reg, uint8_t value);
+
 /* Number the buses behind bridges, size and assign every BAR, program
  * bridge windows and enable decoding. Prints what it does. */
 void pci_enumerate(void);

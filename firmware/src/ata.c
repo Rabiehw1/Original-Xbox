@@ -43,6 +43,7 @@
 #define ATA_SR_BSY 0x80
 
 #define ATA_CTL_NIEN 0x02
+#define ATA_CTL_SRST 0x04
 #define ATA_DEVICE_MASTER 0xA0
 #define ATA_DEVICE_SLAVE 0xB0
 #define ATA_CMD_PACKET 0xA0
@@ -379,7 +380,7 @@ enum ata_result ata_flush(void)
 
 /* ATAPI PIO packet data-in on the Xbox primary slave. The task-file
  * registers and channel lock are shared with the primary HDD. */
-static enum ata_result packet_read(const uint8_t packet[12], uint8_t *buffer,
+static enum ata_result packet_read_once(const uint8_t packet[12], uint8_t *buffer,
                                    unsigned bytes)
 {
     outb(control_port, ATA_CTL_NIEN);
@@ -431,6 +432,22 @@ static enum ata_result packet_read(const uint8_t packet[12], uint8_t *buffer,
     result = wait_status(0, ATA_SR_DRQ, true);
     if (result == ATA_OK && (inb(command_port + ATA_COUNT) & 3) != 3) {
         return ATA_IO_ERROR;
+    }
+    return result;
+}
+
+static enum ata_result packet_read(const uint8_t packet[12], uint8_t *buffer,
+                                   unsigned bytes)
+{
+    enum ata_result result = packet_read_once(packet, buffer, bytes);
+    if (result != ATA_OK && result != ATA_ABSENT &&
+        (inb(control_port) & (ATA_SR_BSY | ATA_SR_DRQ))) {
+        /* The caller owns the channel. Clear a stalled packet before retry. */
+        outb(control_port, ATA_CTL_NIEN | ATA_CTL_SRST);
+        sleep_ms(2);
+        outb(control_port, ATA_CTL_NIEN);
+        sleep_ms(2);
+        wait_status(0, ATA_SR_DRQ, false);
     }
     return result;
 }

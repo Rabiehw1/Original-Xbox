@@ -6,6 +6,8 @@
 #include <stdint.h>
 
 bool xbox_sync_close(uint32_t handle, uint32_t *status);
+uint32_t xbox_sync_take_wait_flags(uint32_t flags);
+bool xbox_sync_wait_ready(uint32_t handle, bool *ready);
 bool xbox_sync_wait(uint32_t handle, uint32_t timeout, uint32_t *status);
 void xbox_sync_thread_exit(void);
 void xbox_sync_finish(void);

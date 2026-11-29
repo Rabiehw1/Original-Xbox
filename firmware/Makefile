@@ -74,7 +74,7 @@ $(BUILD)/profile.stamp: FORCE | $(BUILD)
 $(BUILD)/preram.o: src/mem/preram.asm src/mem/profiles/*.inc $(BUILD)/profile.stamp | $(BUILD)
 	$(NASM) $(NASMFLAGS) $< -o $@
 
-$(BUILD)/main.o: $(BUILD)/profile.stamp
+$(patsubst src/%.c,$(BUILD)/%.o,$(C_SRCS)): $(BUILD)/profile.stamp
 
 FORCE:
 
