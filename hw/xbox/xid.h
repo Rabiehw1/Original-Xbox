@@ -112,6 +112,11 @@ typedef struct XIDGamepadOutputReport {
     uint16_t right_actuator_strength;
 } QEMU_PACKED XIDGamepadOutputReport;
 
+typedef enum XIDInputRequest {
+    XID_INPUT_GET_REPORT = 1 << 0,
+    XID_INPUT_INTERRUPT = 1 << 1,
+} XIDInputRequest;
+
 typedef struct USBXIDGamepadState {
     USBDevice dev;
     USBEndpoint *intr;
@@ -121,10 +126,19 @@ typedef struct USBXIDGamepadState {
     XIDGamepadOutputReport out_state;
     XIDGamepadOutputReport out_state_capabilities;
     uint8_t device_index;
+
+    /* Host-side diagnostics for keyboard-backed controllers. */
+    unsigned int keyboard_trace_reports;
+    unsigned int keyboard_trace_sample;
+    unsigned int keyboard_trace_requests;
+    bool keyboard_trace_refreshed;
+    bool keyboard_trace_descriptor;
 } USBXIDGamepadState;
 
-void update_input(USBXIDGamepadState *s);
+bool update_input(USBXIDGamepadState *s);
 void update_output(USBXIDGamepadState *s);
+void usb_xid_trace_keyboard_report(USBXIDGamepadState *s, bool refreshed,
+                                   XIDInputRequest request, int length);
 void usb_xid_handle_reset(USBDevice *dev);
 void usb_xid_handle_control(USBDevice *dev, USBPacket *p, int request,
                             int value, int index, int length, uint8_t *data);

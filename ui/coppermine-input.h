@@ -111,6 +111,9 @@ typedef struct ControllerState {
 
     int   bound;  // Which port this input device is bound to
     void *device; // DeviceState opaque
+
+    /* Sequence number of the last mapped change recorded in the session log. */
+    unsigned int keyboard_trace_sample;
 } ControllerState;
 
 typedef QTAILQ_HEAD(, ControllerState) ControllerStateList;

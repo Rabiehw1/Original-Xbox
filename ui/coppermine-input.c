@@ -48,6 +48,7 @@
 
 #define COPPERMINE_INPUT_MIN_INPUT_UPDATE_INTERVAL_US  2500
 #define COPPERMINE_INPUT_MIN_RUMBLE_UPDATE_INTERVAL_US 2500
+#define KEYBOARD_TRACE_SAMPLE_LIMIT 32
 
 #if 0
 static void coppermine_input_print_controller_state(ControllerState *state)
@@ -545,6 +546,10 @@ void coppermine_input_update_controllers(void)
 
 void coppermine_input_update_sdl_kbd_controller_state(ControllerState *state)
 {
+    uint16_t previous_buttons = state->buttons;
+    int16_t previous_axes[CONTROLLER_AXIS__COUNT];
+    memcpy(previous_axes, state->axis, sizeof(previous_axes));
+
     state->buttons = 0;
     memset(state->axis, 0, sizeof(state->axis));
 
@@ -592,6 +597,19 @@ void coppermine_input_update_sdl_kbd_controller_state(ControllerState *state)
         state->axis[CONTROLLER_AXIS_RTRIG] = 32767;
 
 #undef KBD_STATE
+
+    if (state->bound >= 0 &&
+        state->keyboard_trace_sample < KEYBOARD_TRACE_SAMPLE_LIMIT &&
+        (state->buttons != previous_buttons ||
+         memcmp(state->axis, previous_axes, sizeof(previous_axes)) != 0)) {
+        static const int16_t neutral_axes[CONTROLLER_AXIS__COUNT] = { 0 };
+        bool active = state->buttons ||
+                      memcmp(state->axis, neutral_axes, sizeof(neutral_axes)) != 0;
+        state->keyboard_trace_sample++;
+        fprintf(stderr, "Input: Port %d SDL keyboard sample=%u state=%s\n",
+                state->bound + 1, state->keyboard_trace_sample,
+                active ? "active" : "neutral");
+    }
 }
 
 void coppermine_input_update_sdl_controller_state(ControllerState *state)

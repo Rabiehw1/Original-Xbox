@@ -21,6 +21,8 @@
 
 #include "xid.h"
 
+#define KEYBOARD_TRACE_REPORT_LIMIT 64
+
 /*
  * http://xbox-linux.cvs.sourceforge.net/viewvc/xbox-linux/kernel-2.6/drivers/usb/input/xpad.c
  * http://euc.jp/periphs/xbox-controller.en.html
@@ -52,11 +54,11 @@ void update_output(USBXIDGamepadState *s)
     coppermine_input_update_rumble(state);
 }
 
-void update_input(USBXIDGamepadState *s)
+bool update_input(USBXIDGamepadState *s)
 {
     if (coppermine_input_get_test_mode()) {
         // Don't report changes if we are testing the controller while running
-        return;
+        return false;
     }
 
     ControllerState *state = coppermine_input_get_bound(s->device_index);
@@ -101,6 +103,43 @@ void update_input(USBXIDGamepadState *s)
     s->in_state.sThumbLY = state->axis[CONTROLLER_AXIS_LSTICK_Y];
     s->in_state.sThumbRX = state->axis[CONTROLLER_AXIS_RSTICK_X];
     s->in_state.sThumbRY = state->axis[CONTROLLER_AXIS_RSTICK_Y];
+    return true;
+}
+
+void usb_xid_trace_keyboard_report(USBXIDGamepadState *s, bool refreshed,
+                                   XIDInputRequest request, int length)
+{
+    if (length <= 0 || s->keyboard_trace_reports >= KEYBOARD_TRACE_REPORT_LIMIT) {
+        return;
+    }
+    const ControllerState *state = coppermine_input_get_bound(s->device_index);
+    if (!state || state->type != INPUT_DEVICE_SDL_KEYBOARD) {
+        return;
+    }
+
+    unsigned int sample = state->keyboard_trace_sample;
+    if ((s->keyboard_trace_requests & request) &&
+        s->keyboard_trace_sample == sample &&
+        s->keyboard_trace_refreshed == refreshed) {
+        return;
+    }
+    s->keyboard_trace_reports++;
+    s->keyboard_trace_sample = sample;
+    s->keyboard_trace_requests |= request;
+    s->keyboard_trace_refreshed = refreshed;
+
+    const XIDGamepadReport neutral = {
+        .bReportId = s->in_state.bReportId,
+        .bLength = s->in_state.bLength,
+    };
+    bool active = memcmp(&s->in_state, &neutral,
+                         MIN((size_t)length, sizeof(neutral))) != 0;
+    fprintf(stderr, "Input: Port %d USB XID %s sample=%u bytes=%d state=%s (%s)\n",
+            s->device_index + 1,
+            request == XID_INPUT_INTERRUPT ? "interrupt IN" : "GET_REPORT",
+            sample, length,
+            active ? "active" : "neutral",
+            refreshed ? "mapped report" : "HUD capture, cached report");
 }
 
 void usb_xid_handle_reset(USBDevice *dev)
@@ -123,13 +162,15 @@ void usb_xid_handle_control(USBDevice *dev, USBPacket *p,
 
     switch (request) {
     /* HID requests */
-    case ClassInterfaceRequest | HID_GET_REPORT:
+    case ClassInterfaceRequest | HID_GET_REPORT: {
         DPRINTF("xid GET_REPORT 0x%x\n", value);
-        update_input(s);
+        bool refreshed = update_input(s);
         if (value == 0x0100) { /* input */
             if (length <= s->in_state.bLength) {
                 memcpy(data, &s->in_state, s->in_state.bLength);
                 p->actual_length = length;
+                usb_xid_trace_keyboard_report(s, refreshed, XID_INPUT_GET_REPORT,
+                                              p->actual_length);
             } else {
                 p->status = USB_RET_STALL;
             }
@@ -138,6 +179,7 @@ void usb_xid_handle_control(USBDevice *dev, USBPacket *p,
             assert(!"USB XID failed to GET_REPORT");
         }
         break;
+    }
     case ClassInterfaceOutRequest | HID_SET_REPORT:
         DPRINTF("xid SET_REPORT 0x%x\n", value);
         if (value == 0x0200) { /* output */
@@ -165,6 +207,15 @@ void usb_xid_handle_control(USBDevice *dev, USBPacket *p,
             assert(s->xid_desc->bLength <= length);
             memcpy(data, s->xid_desc, s->xid_desc->bLength);
             p->actual_length = s->xid_desc->bLength;
+            const ControllerState *state =
+                coppermine_input_get_bound(s->device_index);
+            if (!s->keyboard_trace_descriptor && state &&
+                state->type == INPUT_DEVICE_SDL_KEYBOARD) {
+                s->keyboard_trace_descriptor = true;
+                fprintf(stderr,
+                        "Input: Port %d guest requested the keyboard's USB XID descriptor\n",
+                        s->device_index + 1);
+            }
         } else {
             p->status = USB_RET_STALL;
             assert(!"USB XID failed to GET_DESCRIPTOR");
