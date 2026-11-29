@@ -53,6 +53,9 @@
 #define CR_LOCK_OPEN  0x57
 #define CR_REPAINT0   0x19
 #define CR_EXTRA      0x25
+#define CR_INTERLACE     0x39
+#define CR_INTERLACE_OFF 0xFF
+
 #define CR_PIXEL      0x28
 #define CR_PIXEL_32BPP 0x03
 
@@ -201,6 +204,7 @@ int video_init(uint32_t fb_phys)
     fb_fill_rect(0, 0, VIDEO_WIDTH, VIDEO_HEIGHT, 0);
     fb_flush();
 
+    crt_write(CR_INTERLACE, CR_INTERLACE_OFF); /* progressive scan */
     seq_write(0x01, 0x01);  /* screen on */
     return 0;
 }
@@ -221,6 +225,9 @@ uint32_t video_set_title_pitch(uint32_t pitch)
     crt_write(0x13, units & 0xFF);
     crt_write(CR_REPAINT0, (crt_read(CR_REPAINT0) & 0x1F) | ((units >> 3) & 0xE0));
     crt_write(CR_EXTRA, (crt_read(CR_EXTRA) & ~0x20) | ((units >> 6) & 0x20));
+    /* 640x480 is progressive: a non-0xFF interlace register makes the
+     * display show each field twice, stacked. */
+    crt_write(CR_INTERLACE, CR_INTERLACE_OFF);
     return before;
 }
 
@@ -231,9 +238,9 @@ void video_report_crtc(void)
         return;
     }
     kprintf("  [kernel] CRTC 07=%02x 09=%02x 12=%02x 13=%02x 18=%02x 19=%02x "
-            "25=%02x 28=%02x\n", crt_read(0x07), crt_read(0x09), crt_read(0x12),
+            "25=%02x 28=%02x 39=%02x\n", crt_read(0x07), crt_read(0x09), crt_read(0x12),
             crt_read(0x13), crt_read(0x18), crt_read(CR_REPAINT0),
-            crt_read(CR_EXTRA), crt_read(CR_PIXEL));
+            crt_read(CR_EXTRA), crt_read(CR_PIXEL), crt_read(CR_INTERLACE));
 }
 
 /* ---- board details over SMBus ------------------------------------------- */
