@@ -10,8 +10,6 @@
 
 #include "fatx.h"
 
-#define FATX_HEADER_SECTORS 8u
-#define FATX_FAT16_LIMIT    0xFFF0u
 #define FATX_MAX_CLUSTERS   0x10000000u
 #define FATX_DIRENT_SIZE    64u
 #define FATX_MAX_NAME       42u
@@ -74,12 +72,9 @@ int fatx_mount(struct fatx_volume *volume, uint32_t sector_count,
         return FATX_CORRUPT;
     }
 
-    /* FAT[0] is reserved. The aligned chainmap is sized from the entire
-     * partition. Actual data clusters exclude the header and chainmap. */
-    uint32_t fat_entries = sector_count / sectors_per_cluster + 1;
-    uint32_t entry_size = fat_entries < FATX_FAT16_LIMIT ? 2 : 4;
-    uint32_t fat_pages = (fat_entries * entry_size + 4095) / 4096;
-    uint32_t first_data_sector = FATX_HEADER_SECTORS * (1 + fat_pages);
+    uint32_t entry_size = fatx_entry_bytes(sector_count, sectors_per_cluster);
+    uint32_t first_data_sector = fatx_data_start(sector_count,
+                                                 sectors_per_cluster);
     if (first_data_sector >= sector_count) {
         return FATX_CORRUPT;
     }

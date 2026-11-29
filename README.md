@@ -54,6 +54,11 @@ Compare `version` with the installed one, download the asset's `url` (a versione
 
 When the BIOS setting is empty, or names a file called `coppermine-firmware.bin`, Coppermine boots the `coppermine-firmware.bin` next to `coppermine.exe` and skips the MCPX boot ROM. To use a console dump instead, choose it in Settings → System.
 
+With the bundled firmware and an empty **Hard Disk** setting, Coppermine creates
+a sparse FATX disk named `coppermine-hdd.qcow2` in its settings folder. Games use
+this disk for saves and caches. The disk is reused across runs and updates.
+You can also select an existing Xbox disk image in **Settings → System**.
+
 ## Logs
 
 Coppermine writes logs to a `logs` folder inside its settings folder. On Windows that's normally `%APPDATA%\coppermine\coppermine\logs`, or a `logs` folder next to `coppermine.exe` in portable mode. **Help → Open Logs Folder** opens it.

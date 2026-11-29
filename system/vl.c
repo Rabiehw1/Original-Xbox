@@ -149,6 +149,8 @@
 #include "ui/coppermine-net.h"
 #include "ui/coppermine-input.h"
 #include "hw/xbox/eeprom_generation.h"
+#include "hw/xbox/hdd_generation.h"
+#include "hw/xbox/xbox.h"
 
 #define MAX_VIRTIO_CONSOLES 1
 
@@ -708,6 +710,34 @@ static void default_drive(int enable, int snapshot, BlockInterfaceType type,
     dinfo = drive_new(opts, type, &error_abort);
     dinfo->is_default = true;
 
+}
+
+static void coppermine_attach_save_disk(int snapshot)
+{
+    if (drive_get_by_index(IF_IDE, 0)) {
+        return;
+    }
+
+    const char *base = coppermine_settings_get_base_path();
+    g_autofree char *path = g_build_filename(base, "coppermine-hdd.qcow2",
+                                            NULL);
+    Error *err = NULL;
+    if (xbox_hdd_prepare(path, &err)) {
+        QemuOpts *opts = drive_add(IF_IDE, 0, path, "media=disk,format=qcow2");
+        if (snapshot) {
+            drive_enable_snapshot(NULL, opts, NULL);
+        }
+        if (drive_new(opts, IF_IDE, &err)) {
+            fprintf(stderr, "Coppermine save disk: %s\n", path);
+            return;
+        }
+        qemu_opts_del(opts);
+    }
+
+    g_autofree char *msg = g_strdup_printf(
+        "Could not use the Coppermine save disk.\n%s", error_get_pretty(err));
+    coppermine_queue_error_message(msg);
+    warn_report_err(err);
 }
 
 static void configure_blockdev(BlockdevOptionsQueue *bdo_queue,
@@ -2042,7 +2072,7 @@ static void qemu_apply_machine_options(QDict *qdict)
     }
 }
 
-static void qemu_create_early_backends(void)
+static void qemu_create_early_backends(bool using_bundled_firmware)
 {
     MachineClass *machine_class = MACHINE_GET_CLASS(current_machine);
 #if defined(CONFIG_SDL)
@@ -2093,6 +2123,11 @@ static void qemu_create_early_backends(void)
      * setting machine properties, so they can be referred to.
      */
     configure_blockdev(&bdo_queue, machine_class, snapshot);
+    if (using_bundled_firmware && has_defaults &&
+        !g_config.general.show_welcome && !*g_config.sys.files.hdd_path &&
+        object_dynamic_cast(OBJECT(current_machine), TYPE_XBOX_MACHINE)) {
+        coppermine_attach_save_disk(snapshot);
+    }
     audio_init_audiodevs();
     if (default_audio) {
         audio_create_default_audiodevs();
@@ -2988,8 +3023,8 @@ void qemu_init(int argc, char **argv)
      * (so updates replace the firmware along with the emulator). */
     const char *flashrom_path = g_config.sys.files.flashrom_path;
     qemu_init_exec_dir(argv[0]);
-    char *bundled_firmware = g_build_filename(qemu_exec_dir(),
-                                              "coppermine-firmware.bin", NULL);
+    g_autofree char *bundled_firmware = g_build_filename(
+        qemu_exec_dir(), "coppermine-firmware.bin", NULL);
     if (g_file_test(bundled_firmware, G_FILE_TEST_IS_REGULAR)) {
         g_autofree char *base = flashrom_path && *flashrom_path ?
                                 g_path_get_basename(flashrom_path) : NULL;
@@ -2999,6 +3034,7 @@ void qemu_init(int argc, char **argv)
             bootrom_path = "";
         }
     }
+    bool using_bundled_firmware = flashrom_path == bundled_firmware;
 
     if (strlen(bootrom_path) > 0) {
         int bootrom_size = get_image_size(bootrom_path, NULL);
@@ -3083,9 +3119,10 @@ void qemu_init(int argc, char **argv)
         } else {
             fake_argv[fake_argc++] = strdup("-drive");
             char *escaped_hdd_path = strdup_double_commas(hdd_path);
+            /* The bundled firmware uses an unlocked emulated ATA disk. */
             fake_argv[fake_argc++] = g_strdup_printf("index=0,media=disk,file=%s%s",
                 escaped_hdd_path,
-                strlen(escaped_hdd_path) > 0 ? ",locked=on" : "");
+                using_bundled_firmware ? "" : ",locked=on");
             free(escaped_hdd_path);
         }
     }
@@ -4078,7 +4115,7 @@ void qemu_init(int argc, char **argv)
     qemu_disable_default_devices();
     qemu_setup_display();
     qemu_create_default_devices();
-    qemu_create_early_backends();
+    qemu_create_early_backends(using_bundled_firmware);
 
     qemu_apply_legacy_machine_options(machine_opts_dict);
     qemu_apply_machine_options(machine_opts_dict);

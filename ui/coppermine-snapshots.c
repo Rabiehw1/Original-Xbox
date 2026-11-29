@@ -130,7 +130,8 @@ static void coppermine_snapshots_load_data(BlockDriverState *bs_ro,
     g_free(buf);
 }
 
-static void coppermine_snapshots_all_load_data(QEMUSnapshotInfo **info,
+static void coppermine_snapshots_all_load_data(const char *filename,
+                                         QEMUSnapshotInfo **info,
                                          CoppermineSnapshotData **data,
                                          int snapshots_len, Error **err)
 {
@@ -154,7 +155,7 @@ static void coppermine_snapshots_all_load_data(QEMUSnapshotInfo **info,
     memset(*data, 0, sizeof(CoppermineSnapshotData) * snapshots_len);
 
     qdict_put_bool(opts, BDRV_OPT_READ_ONLY, true);
-    bs_ro = bdrv_open(g_config.sys.files.hdd_path, NULL, opts,
+    bs_ro = bdrv_open(filename, NULL, opts,
                       BDRV_O_RO_WRITE_SHARE | BDRV_O_AUTO_RDONLY, err);
     if (!bs_ro) {
         return;
@@ -196,7 +197,8 @@ int coppermine_snapshots_list(QEMUSnapshotInfo **info, CoppermineSnapshotData **
     }
 
     snapshots_len = bdrv_snapshot_list(bs, &coppermine_snapshots_metadata);
-    coppermine_snapshots_all_load_data(&coppermine_snapshots_metadata,
+    coppermine_snapshots_all_load_data(bs->filename,
+                                 &coppermine_snapshots_metadata,
                                  &coppermine_snapshots_extra_data, snapshots_len,
                                  err);
     if (*err) {

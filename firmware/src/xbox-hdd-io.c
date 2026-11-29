@@ -23,6 +23,7 @@
 #include "kapi.h"
 #include "timer.h"
 #include "xbox-hdd-io.h"
+#include "xbox-hdd-layout.h"
 
 #define STATUS_SUCCESS               0x00000000u
 #define STATUS_NO_MORE_FILES         0x80000006u
@@ -100,64 +101,54 @@ _Static_assert(offsetof(struct directory_information, name) == 64,
 
 /* ---- partitions ----------------------------------------------------------- */
 
-static const struct {
-    uint32_t start, sectors;
-    bool writable;
-} partition_table[6] = {
-    [1] = {0xABE80000u / 512, (uint32_t)(0x1312D6000ull / 512), true},  /* E: */
-    [2] = {0x8CA80000u / 512, 0x1F400000u / 512, false},                /* C: */
-    [3] = {0x00080000u / 512, 0x2EE00000u / 512, true},                 /* X: */
-    [4] = {0x2EE80000u / 512, 0x2EE00000u / 512, true},                 /* Y: */
-    [5] = {0x5DC80000u / 512, 0x2EE00000u / 512, true},                 /* Z: */
-};
-
 struct partition {
     uint32_t number;
     bool tried, mounted;
     struct fatx_volume volume;
 };
-static struct partition partitions[6];
+static struct partition partitions[XBOX_HDD_PARTITION_COUNT];
 static struct kapi_mutex lock;
 
 static int read_part(void *context, uint32_t lba, void *buffer)
 {
     const struct partition *p = context;
-    return ata_read_sectors(partition_table[p->number].start + lba, 1, buffer)
-        == ATA_OK ? 0 : -1;
+    uint32_t start = xbox_hdd_partitions[p->number].start;
+    return ata_read_sectors(start + lba, 1, buffer) == ATA_OK ? 0 : -1;
 }
 
 static int write_part(void *context, uint32_t lba, const void *buffer)
 {
     const struct partition *p = context;
-    return ata_write_sectors(partition_table[p->number].start + lba, 1, buffer)
-        == ATA_OK ? 0 : -1;
+    uint32_t start = xbox_hdd_partitions[p->number].start;
+    return ata_write_sectors(start + lba, 1, buffer) == ATA_OK ? 0 : -1;
 }
 
 /* Mount on first use. Returns NULL with *status set on failure. */
 static struct partition *partition(uint32_t number, uint32_t *status)
 {
-    if (number == 0 || number >= 6) {
+    if (number == 0 || number >= XBOX_HDD_PARTITION_COUNT) {
         *status = STATUS_OBJECT_NAME_NOT_FOUND;
         return NULL;
     }
     struct partition *p = &partitions[number];
     if (!p->tried) {
+        const struct xbox_hdd_partition *layout = &xbox_hdd_partitions[number];
         p->tried = true;
         p->number = number;
         uint32_t disk = ata_sector_count();
         int result = FATX_INVALID;
-        if (disk && partition_table[number].start < disk) {
-            uint32_t sectors = partition_table[number].sectors;
-            if (sectors > disk - partition_table[number].start) {
-                sectors = disk - partition_table[number].start;
+        if (layout->start < disk) {
+            uint32_t sectors = layout->sectors;
+            if (sectors > disk - layout->start) {
+                sectors = disk - layout->start;
             }
-            result = partition_table[number].writable ?
+            result = layout->writable ?
                 fatx_mount_rw(&p->volume, sectors, read_part, write_part, p) :
                 fatx_mount(&p->volume, sectors, read_part, p);
         }
         p->mounted = result == FATX_OK;
         kprintf("  [kernel] hard disk partition %u: %s\n", number,
-                p->mounted ? (partition_table[number].writable ?
+                p->mounted ? (layout->writable ?
                               "FATX, writable" : "FATX, read-only") :
                 disk ? "no FATX volume" : "no disk");
     }
@@ -388,7 +379,7 @@ static uint32_t raw_io(struct hdd_file *f, uint64_t offset, uint8_t *buffer,
  * (after raw writes, such as a title formatting its cache). */
 static void unmount(uint32_t number)
 {
-    if (number && number < 6) {
+    if (number && number < XBOX_HDD_PARTITION_COUNT) {
         partitions[number].tried = false;
         partitions[number].mounted = false;
     }
@@ -581,12 +572,12 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
             }
             goto out;
         }
-        if (length == 0 && number < 6) {
+        if (length == 0 && number < XBOX_HDD_PARTITION_COUNT) {
             /* The device name alone, without a trailing separator, is the
              * volume itself: raw sectors of the partition, which need not
              * hold a FATX volume yet (a title may be about to format it). */
             uint32_t disk = ata_sector_count();
-            if (!disk || partition_table[number].start >= disk) {
+            if (!disk || xbox_hdd_partitions[number].start >= disk) {
                 status = STATUS_OBJECT_PATH_NOT_FOUND;
                 goto out;
             }
@@ -601,18 +592,18 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
                 status = STATUS_TOO_MANY_OPENED_FILES;
                 goto out;
             }
-            uint32_t sectors = partition_table[number].sectors;
-            if (sectors > disk - partition_table[number].start) {
-                sectors = disk - partition_table[number].start;
+            uint32_t sectors = xbox_hdd_partitions[number].sectors;
+            if (sectors > disk - xbox_hdd_partitions[number].start) {
+                sectors = disk - xbox_hdd_partitions[number].start;
             }
             partitions[number].number = number;
             struct hdd_file *f = &files[slot];
             *f = (struct hdd_file){
                 .access = access, .share = share, .options = options,
                 .part = &partitions[number], .raw = true,
-                .raw_start = partition_table[number].start,
+                .raw_start = xbox_hdd_partitions[number].start,
                 .raw_sectors = sectors,
-                .raw_writable = partition_table[number].writable,
+                .raw_writable = xbox_hdd_partitions[number].writable,
             };
             f->handle = HDD_HANDLE_BASE | ((uint32_t)++serial << 5 & 0xFFFFu) |
                         (uint32_t)slot;
@@ -1215,7 +1206,7 @@ bool xbox_hdd_device_control(uint32_t handle, uint32_t code, void *out,
         return false;
     }
     uint32_t number = f->part->number;
-    uint64_t start = f->raw ? f->raw_start : partition_table[number].start;
+    uint64_t start = f->raw ? f->raw_start : xbox_hdd_partitions[number].start;
     uint64_t sectors = f->raw ? f->raw_sectors : f->part->volume.sector_count;
     *information = 0;
     switch (code) {

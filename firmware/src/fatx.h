@@ -5,6 +5,26 @@
 #include <stdint.h>
 
 #define FATX_SECTOR_SIZE 512u
+#define FATX_HEADER_SECTORS 8u
+
+/*
+ * The FAT starts after the 4 KiB header and is padded to 4 KiB.
+ * FAT[0] is reserved. Table geometry uses the full partition size.
+ */
+static inline uint32_t fatx_entry_bytes(uint32_t sectors,
+                                        uint32_t sectors_per_cluster)
+{
+    return sectors / sectors_per_cluster + 1 < 0xfff0u ? 2 : 4;
+}
+
+static inline uint32_t fatx_data_start(uint32_t sectors,
+                                        uint32_t sectors_per_cluster)
+{
+    uint32_t entries = sectors / sectors_per_cluster + 1;
+    uint32_t entry_bytes = fatx_entry_bytes(sectors, sectors_per_cluster);
+    uint32_t fat_pages = (entries * entry_bytes + 4095) / 4096;
+    return (1 + fat_pages) * FATX_HEADER_SECTORS;
+}
 
 enum fatx_status {
     FATX_OK = 0,
