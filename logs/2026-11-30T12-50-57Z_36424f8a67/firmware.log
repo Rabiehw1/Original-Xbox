@@ -1,0 +1,291 @@
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc4490 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-11-30 12:50:58
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  362 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  363 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  365 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  581 ms] Kernel memory
+  paging enabled, 14671 free pages
+  kernel PE at 80010000, 524288 bytes
+[  600 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  No game disc: insert one and restart
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc4490 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-11-30 12:51:08
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  359 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  360 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  360 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  554 ms] Kernel memory
+  paging enabled, 14671 free pages
+  kernel PE at 80010000, 524288 bytes
+[  572 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  ATAPI DVD: 1084544 blocks (read-only PIO)
+  XDVDFS PASS: opened /default.xbe (4710400 bytes)
+  ATA primary HDD: 15633072 sectors (read/write PIO)
+  XBE: base=00010000 image=5342112 stack=327680 sections=11
+  XBE: TLS directory at 003bd9a8
+  XBE: image loaded at 00010000
+  [kernel] XboxHardwareInfo flags=00000001
+  [kernel] PsCreateSystemThreadEx start=0002b111 ext=0 stack=327680 tls=20 suspended=0 debugger=0 system=0002e59c -> 00000000 handle=54000010
+  [kernel] hard disk partition 1: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition1\" root=00000000 extra=00800021 -> status=00000000 handle=48440020
+  [kernel] NtQueryVolumeInformationFile handle=48440020 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\D:" -> "\Device\CdRom0" status=c0000035
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440040
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA\4c410001" root=00000000 extra=03004021 -> status=00000000 handle=48440060
+  [kernel] IoCreateSymbolicLink "\??\T:" -> "\Device\Harddisk0\partition1\TDATA\4c410001" status=00000000
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440080
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4c410001" root=00000000 extra=03004021 -> status=00000000 handle=484400a0
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4c410001\TitleMeta.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400c1
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4c410001\TitleImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400e1
+  [kernel] loaded section $$XTIMAGE
+  [kernel] released section $$XTIMAGE
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4c410001\SaveImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48440101
+  [kernel] loaded section $$XSIMAGE
+  [kernel] released section $$XSIMAGE
+  [kernel] IoCreateSymbolicLink "\??\U:" -> "\Device\Harddisk0\partition1\UDATA\4c410001" status=00000000
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48440120
+  [kernel] NtOpenFile path="\Device\Harddisk0\Partition5" root=00000000 extra=00000018 -> status=00000000 handle=48440140
+  [kernel] partition 5 dismounted
+  [kernel] hard disk partition 5: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\Partition5\" root=00000000 extra=00800021 -> status=00000000 handle=48440160
+  [kernel] NtQueryVolumeInformationFile handle=48440160 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\Z:" -> "\Device\Harddisk0\Partition5" status=00000000
+  [kernel] interrupt connected on IRQ 1
+  [kernel] USB IRQ 1 entered title ISR
+  [kernel] USB IRQ 1 title ISR returned 1
+  [kernel] interrupt connected on IRQ 6
+  [kernel] interrupt connected on IRQ 5
+  [kernel] NtCreateFile path="d:\AudioAPI_Xbox\dsstdfx.bin" root=fffffffd extra=01000060 -> status=00000000 handle=43440010
+  [kernel] NtCreateFile path="d:\__cache.res" root=fffffffd extra=01004020 -> status=00000000 handle=43440020
+  [kernel] NtCreateFile path="d:\__cache.res" root=fffffffd extra=01000060 -> status=00000000 handle=43440030
+  [kernel] NtCreateFile path="d:\data\dlg\tanis.dlg" root=fffffffd extra=01004020 -> status=00000000 handle=43440040
+  [kernel] NtCreateFile path="d:\data\dlg\tanis.dlg" root=fffffffd extra=01000060 -> status=00000000 handle=43440050
+  [kernel] NtCreateFile path="d:\data\aud\AudioTableEntries.txt" root=fffffffd extra=01004020 -> status=00000000 handle=43440060
+  [kernel] NtCreateFile path="d:\data\aud\AudioTableEntries.txt" root=fffffffd extra=01000060 -> status=00000000 handle=43440070
+  [kernel] interrupt connected on IRQ 3
+  [kernel] NtCreateFile path="d:\data\textures2\default.tbm" root=fffffffd extra=01004020 -> status=00000000 handle=43440080
+  [kernel] NtCreateFile path="d:\data\textures2\default.tbm" root=fffffffd extra=01000060 -> status=00000000 handle=43440090
+  [kernel] NtCreateFile path="d:\data\fonts\debug2.laf" root=fffffffd extra=01004020 -> status=00000000 handle=434400a0
+  [kernel] NtCreateFile path="d:\data\fonts\debug2.laf" root=fffffffd extra=01000060 -> status=00000000 handle=434400b0
+  [kernel] NtCreateFile path="d:\data\dlg\ui.dlg" root=fffffffd extra=01004020 -> status=00000000 handle=434400c0
+  [kernel] NtCreateFile path="d:\data\dlg\ui.dlg" root=fffffffd extra=01000060 -> status=00000000 handle=434400d0
+  [kernel] NtCreateFile path="d:\data\dlg\announcer.dlg" root=fffffffd extra=01004020 -> status=00000000 handle=434400e0
+  [kernel] NtCreateFile path="d:\data\dlg\announcer.dlg" root=fffffffd extra=01000060 -> status=00000000 handle=434400f0
+  [kernel] NtCreateFile path="d:\data\aud\misc\ui.aud" root=fffffffd extra=01004020 -> status=00000000 handle=43440100
+  [kernel] NtCreateFile path="d:\data\aud\misc\ui.aud" root=fffffffd extra=01000060 -> status=00000000 handle=43440110
+  [kernel] NtCreateFile path="T:\Options.script" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="T:\Options.script" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\data\levels\levellist.txt" root=fffffffd extra=01004020 -> status=00000000 handle=43440120
+  [kernel] NtCreateFile path="d:\data\levels\levellist.txt" root=fffffffd extra=01000060 -> status=00000000 handle=43440130
+  [kernel] NtCreateFile path="Z:\CurPlayerName" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="Z:\CurPlayerName" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00004021 -> status=00000000 handle=48440180
+  [kernel] NtCreateFile path="Z:\Savegame" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="z:\FrontBuffer" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="z:\FrontBuffer" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] AvSetDisplayMode regs=fd000000 step=0 mode=0801010d format=00000012 pitch=2560 frame=031d8000
+  [kernel] CRTC 07=3e 09=40 12=df 13=40 18=ff 19=20 25=00 28=03 39=ff
+  [kernel] TV encoder field query: param=00000000 result=0
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerlight_15.laf" root=fffffffd extra=01004020 -> status=00000000 handle=43440140
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerlight_15.laf" root=fffffffd extra=01000060 -> status=00000000 handle=43440150
+  [kernel] NtCreateFile path="d:\data\interface\loading_bar.dds" root=fffffffd extra=01004020 -> status=00000000 handle=43440160
+  [kernel] NtCreateFile path="d:\data\interface\loading_bar.dds" root=fffffffd extra=01000060 -> status=00000000 handle=43440170
+  [kernel] NtCreateFile path="d:\data\interface\loading_barback.dds" root=fffffffd extra=01004020 -> status=00000000 handle=43440180
+  [kernel] NtCreateFile path="d:\data\interface\loading_barback.dds" root=fffffffd extra=01000060 -> status=00000000 handle=43440190
+  [kernel] NtCreateFile path="d:\data\interface\loading_image.dds" root=fffffffd extra=01004020 -> status=00000000 handle=434401a0
+  [kernel] NtCreateFile path="d:\data\interface\loading_image.dds" root=fffffffd extra=01000060 -> status=00000000 handle=434401b0
+  [kernel] NtCreateFile path="d:\data\interface\placard_loading.dds" root=fffffffd extra=01004020 -> status=00000000 handle=434401c0
+  [kernel] NtCreateFile path="d:\data\interface\placard_loading.dds" root=fffffffd extra=01000060 -> status=00000000 handle=434401d0
+  [kernel] NtCreateFile path="d:\snapshot\___ss.tx" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.tx" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.mismark" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="z:\snapshot\___ss.missing.MARK" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.missing" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="z:\snapshot\___ss.missing.MARK" root=fffffffd extra=05000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.mismark" root=fffffffd extra=05000060 -> status=c00000a2 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.wav" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.sur" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.sur" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.mesh" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.mesh" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.anim" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.anim" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.spr" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.spr" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.geo" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.geo" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.dsc" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.dsc" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.aud" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.aud" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.gen" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.gen" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.ant" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.ant" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.swng" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.swng" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.at" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.at" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.rdsc" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.rdsc" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.pjl" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.pjl" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.tai" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.tai" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.st" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.st" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.skl" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.skl" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.dlg" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.dlg" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.tzon" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.tzon" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.lit" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.lit" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__.res" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__.res" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__.res" root=fffffffd extra=05000060 -> status=c00000a2 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__.res" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__.res" root=fffffffd extra=05000060 -> status=c00000a2 handle=00000000
+  [kernel] activity: #1 x1 #2 x5 #3 x1 #14 x5 #15 x15 #17 x1 #23 x15 #24 x3 #37 x1 #44 x4 #47 x4 #65 x2 #67 x4 #97 x18 #98 x4 #107 x10 #109 x4 #113 x6 #119 x2733 #126 x187 #127 x20 #128 x2 #129 x1811 #145 x925 #149 x28 #151 x2 #159 x4 #160 x53 #161 x1864 #165 x1 #166 x37 #168 x1 #171 x1 #173 x2016 #175 x3550 #180 x19 #181 x74 #184 x504 #187 x42 #190 x94 #196 x2 #199 x15 #200 x1 #202 x5 #207 x4 #211 x18 #218 x2 #219 x135 #226 x2 #236 x33 #255 x1 #277 x161942 #279 x32 #289 x131 #291 x23 #294 x161942 #301 x60 #305 x1 #327 x2 #328 x2
+  [kernel] CPU samples: 14408 in title, 4829 in kernel calls, counts below may undercount by up to 100
+  [kernel]   task 5 title region 002c4100 x12542 eip=002c4103 eax=03946160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0356f8c0
+  [kernel]   task 5 in #218 from 0002dd76 x2553
+  [kernel]   task 5 in #190 from 0002b447 x341
+  [kernel]   task 5 in #219 from 002ded0e x111
+  [kernel]   task 5 in #294 from 0002d2fe x100
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [wait] 182381 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/465ms 2=blocked/p16/19972ms 3=blocked/p16/6ms 4=ready*/p16/3ms 5=ready/p8/13180ms
+  [wait] task 2 blocked 19972 ms on 00869a50, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 3 blocked 6 ms on 008517ac, no timeout: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 134 (575 KiB + 954 bytes)
+  [kernel]   last read handle=434401d0 offset=0000000000002080 requested=53248 transferred=0 status=c0000011
