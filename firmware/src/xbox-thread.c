@@ -11,6 +11,7 @@
 #include "timer.h"
 #include "xbox-kernel.h"
 #include "xbox-calltrace.h"
+#include "wait-trace.h"
 #include <stddef.h>
 
 #define STDCALL __attribute__((stdcall))
@@ -543,7 +544,7 @@ static uint32_t STDCALL wait_thread(uint32_t handle, int8_t mode,
     return result;
 }
 
-static uint32_t STDCALL wait_multiple(uint32_t count, const uint32_t *handles,
+static uint32_t wait_multiple_handles(uint32_t count, const uint32_t *handles,
                                       uint32_t wait_type, int8_t mode,
                                       uint8_t alertable, const int64_t *time)
 {
@@ -614,9 +615,47 @@ static uint32_t STDCALL wait_multiple(uint32_t count, const uint32_t *handles,
     }
 }
 
+/* Address a waiter on the handle blocks on, for the wait trace. */
+static const void *handle_wait_key(uint32_t handle)
+{
+    if ((handle & 0xff000008u) == THREAD_HANDLE) {
+        return &workers[handle & 7];
+    }
+    return xbox_sync_wait_key(handle);
+}
+
+/* A KeSetEvent(Wait=TRUE) before a wait that isn't a KeWait* leaves
+ * interrupts disabled; give the caller its interrupt state back. */
+static void drop_wait_flags(void)
+{
+    cpu_irq_restore(xbox_sync_take_wait_flags(cpu_irq_save()));
+}
+
+static uint32_t STDCALL wait_multiple(uint32_t count, const uint32_t *handles,
+                                      uint32_t wait_type, int8_t mode,
+                                      uint8_t alertable, const int64_t *time)
+{
+    drop_wait_flags();
+    if (handles && count && count <= 64) {
+        const void *keys[8];
+        uint32_t n = count < 8 ? count : 8;
+        uint32_t flags = cpu_irq_save();
+        for (uint32_t i = 0; i < n; i++) {
+            keys[i] = handle_wait_key(handles[i]);
+        }
+        cpu_irq_restore(flags);
+        wait_trace_poll_begin(keys, n, 235);
+    }
+    uint32_t status = wait_multiple_handles(count, handles, wait_type, mode,
+                                            alertable, time);
+    wait_trace_poll_end();
+    return status;
+}
+
 static uint32_t STDCALL wait_single_ex(uint32_t handle, int8_t mode,
                                        uint8_t alertable, const int64_t *time)
 {
+    drop_wait_flags();
     uint32_t status = wait_thread(handle, mode, alertable, time);
     if (status == STATUS_INVALID_HANDLE) {
         xbox_trace_invalid_wait(handle);
@@ -627,7 +666,23 @@ static uint32_t STDCALL wait_single_ex(uint32_t handle, int8_t mode,
 static uint32_t STDCALL wait_thread_default(uint32_t handle, uint8_t alertable,
                                             const int64_t *time)
 {
+    drop_wait_flags();
     return wait_thread(handle, 0, alertable, time);
+}
+
+/* NtSignalAndWaitForSingleObjectEx. On one CPU nothing runs between the
+ * signal and the start of the wait unless the signal wakes a thread of
+ * higher priority, which is what the real kernel does too. */
+static uint32_t STDCALL signal_and_wait(uint32_t signal_handle, uint32_t wait_handle,
+                                        int8_t mode, uint8_t alertable,
+                                        const int64_t *time)
+{
+    drop_wait_flags();
+    uint32_t status = xbox_sync_signal(signal_handle);
+    if (status) {
+        return status;
+    }
+    return wait_thread(wait_handle, mode, alertable, time);
 }
 
 void xbox_threads_finish(uint32_t exit_status)
@@ -669,6 +724,7 @@ uint32_t xbox_thread_export(uint32_t ordinal)
     case 143: return (uintptr_t)set_base_priority;
     case 224: return (uintptr_t)resume_thread;
     case 233: return (uintptr_t)wait_thread_default;
+    case 230: return (uintptr_t)signal_and_wait;
     case 234: return (uintptr_t)wait_single_ex;
     case 235: return (uintptr_t)wait_multiple;
     case 255: return (uintptr_t)create_thread;

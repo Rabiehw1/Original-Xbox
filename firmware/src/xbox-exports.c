@@ -6,6 +6,7 @@
 #include "xbox-sync.h"
 #include "xbox-memory.h"
 #include "xbox-kernel.h"
+#include "cpu.h"
 #include "fb.h"
 #include "gpu.h"
 #include "kheap.h"
@@ -323,6 +324,7 @@ static void STDCALL pci_space(uint32_t bus, uint32_t slot, uint32_t reg,
 static uint32_t STDCALL delay_thread(int8_t mode, uint8_t alertable,
                                     const int64_t *interval)
 {
+    cpu_irq_restore(xbox_sync_take_wait_flags(cpu_irq_save()));
     if (mode < 0 || mode > 1 || !interval) {
         return STATUS_NOT_SUPPORTED;
     }

@@ -35,6 +35,22 @@ void sched_set_priority(unsigned task, unsigned priority);
 /* For diagnostics with interrupts disabled. NULL unless the task is blocked. */
 const void *sched_wait_object(unsigned task);
 
+enum {
+    SCHED_STATE_FREE, SCHED_STATE_READY, SCHED_STATE_SLEEPING,
+    SCHED_STATE_BLOCKED, SCHED_STATE_EXITED,
+};
+struct sched_task_info {
+    int state;
+    bool running, has_deadline;
+    unsigned priority;
+    const void *wait_object;
+    uint32_t wake_at, state_since, last_run;
+};
+/* Snapshot of one task for diagnostics. False if id is out of range. */
+bool sched_task_info(unsigned id, struct sched_task_info *info);
+/* Wakes that found their waiter only through the physical address. */
+unsigned sched_alias_wakes(void);
+
 /* Blocking waits, used by the synchronisation objects in kapi.c.
  *
  * sched_block() must be called from a task (not idle, not an interrupt

@@ -16,6 +16,7 @@
 #include "cpu.h"
 #include "sched.h"
 #include "xbox-calltrace.h"
+#include "wait-trace.h"
 
 #define MAX_STUBS   400
 #define DEPTH       64
@@ -440,4 +441,5 @@ void xbox_trace_activity(void)
                     e->result == PENDING ? " (in the call)" : "");
         }
     }
+    wait_trace_report();
 }

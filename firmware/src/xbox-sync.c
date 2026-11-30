@@ -5,6 +5,9 @@
 #include "kapi.h"
 #include "mm.h"
 #include "sched.h"
+#include "timer.h"
+#include "wait-trace.h"
+#include "xbox-thread.h"
 #include "xbox-kernel.h"
 #include <stddef.h>
 
@@ -16,6 +19,7 @@
 #define STATUS_INSUFFICIENT_RESOURCES 0xc000009au
 #define STATUS_MUTANT_NOT_OWNED 0xc0000046u
 #define STATUS_TIMEOUT 0x102u
+#define STATUS_USER_APC 0xc0u
 #define STATUS_ABANDONED 0x80u
 #define STATUS_SEMAPHORE_LIMIT_EXCEEDED 0xc0000047u
 #define STATUS_OBJECT_TYPE_MISMATCH 0xc0000024u
@@ -155,6 +159,7 @@ static uint32_t STDCALL release_semaphore(uint32_t handle, int32_t count,
             }
             result = 0;
         }
+        wait_trace(WT_SIGNAL, &object->semaphore, object->semaphore.count, 222);
     } else if (object) {
         result = STATUS_OBJECT_TYPE_MISMATCH;
     }
@@ -192,6 +197,8 @@ static uint32_t STDCALL set_event(uint32_t handle, int32_t *previous)
         unsigned woken = sched_wake(&object->event,
                                     object->event.auto_reset ? 1 : UINT32_MAX);
         object->event.signaled = !object->event.auto_reset || !woken;
+        wait_trace(WT_SIGNAL, &object->event, object->event.signaled,
+                   225 | woken << 16);
         result = 0;
     }
     cpu_irq_restore(flags);
@@ -208,8 +215,10 @@ static uint32_t STDCALL pulse_event(uint32_t handle, int32_t *previous)
         if (previous) {
             *previous = object->event.signaled;
         }
-        sched_wake(&object->event, object->event.auto_reset ? 1 : UINT32_MAX);
+        unsigned woken = sched_wake(&object->event,
+                                    object->event.auto_reset ? 1 : UINT32_MAX);
         object->event.signaled = 0;
+        wait_trace(WT_SIGNAL, &object->event, 1, 205 | woken << 16);
         result = 0;
     }
     cpu_irq_restore(flags);
@@ -221,6 +230,7 @@ static uint32_t STDCALL clear_event(uint32_t handle)
     uint32_t flags = cpu_irq_save(), result = STATUS_INVALID_HANDLE;
     struct sync_object *object = find_object(handle);
     if (object && object->type == SYNC_EVENT) {
+        wait_trace(WT_RESET, &object->event, object->event.signaled, 186);
         kapi_event_reset(&object->event);
         result = 0;
     }
@@ -240,6 +250,7 @@ static uint32_t STDCALL release_mutant(uint32_t handle, int32_t *previous)
                 *previous = before;
             }
             result = 0;
+            wait_trace(WT_SIGNAL, &object->mutant, !object->mutant.owner, 221);
         }
     }
     cpu_irq_restore(flags);
@@ -263,6 +274,36 @@ bool xbox_sync_close(uint32_t handle, uint32_t *status)
     return true;
 }
 
+/* The address a waiter on this handle blocks on, for the wait trace. */
+const void *xbox_sync_wait_key(uint32_t handle)
+{
+    struct sync_object *object = find_object(handle);
+    if (!object) {
+        return (const void *)(uintptr_t)handle;
+    }
+    return object->type == SYNC_EVENT ? (const void *)&object->event :
+           object->type == SYNC_SEMAPHORE ? (const void *)&object->semaphore :
+           (const void *)&object->mutant;
+}
+
+/* NtSignalAndWaitForSingleObjectEx: the signal half. */
+uint32_t xbox_sync_signal(uint32_t handle)
+{
+    struct sync_object *object = find_object(handle);
+    if ((handle & 0xff000000u) != SYNC_HANDLE || !object) {
+        return STATUS_INVALID_HANDLE;
+    }
+    int32_t previous;
+    switch (object->type) {
+    case SYNC_EVENT:
+        return set_event(handle, &previous);
+    case SYNC_SEMAPHORE:
+        return release_semaphore(handle, 1, &previous);
+    default:
+        return release_mutant(handle, &previous);
+    }
+}
+
 /* Probe without consuming a signal. Caller holds interrupts disabled. */
 bool xbox_sync_wait_ready(uint32_t handle, bool *ready)
 {
@@ -282,7 +323,7 @@ bool xbox_sync_wait(uint32_t handle, uint32_t timeout, uint32_t *status)
     if ((handle & 0xff000000u) != SYNC_HANDLE) {
         return false;
     }
-    uint32_t flags = cpu_irq_save();
+    uint32_t flags = xbox_sync_take_wait_flags(cpu_irq_save());
     struct sync_object *object = find_object(handle);
     *status = STATUS_INVALID_HANDLE;
     if (object) {
@@ -307,6 +348,7 @@ bool xbox_sync_wait(uint32_t handle, uint32_t timeout, uint32_t *status)
             *status = object->abandoned ? STATUS_ABANDONED : 0;
             object->abandoned = false;
         }
+        wait_trace(WT_DONE, xbox_sync_wait_key(handle), *status, 233);
         drop_reference(object);
     }
     cpu_irq_restore(flags);
@@ -350,6 +392,7 @@ static int32_t STDCALL signal_event(struct dispatcher_event *event,
     int32_t previous = event->signal;
     unsigned woken = sched_wake(event, event->type ? 1 : UINT32_MAX);
     event->signal = !event->type || !woken;
+    wait_trace(WT_SIGNAL, event, (uint32_t)event->signal, 145 | woken << 16);
     unsigned task = sched_current_id();
     if (wait && task) {
         /* The following KeWaitForSingleObject consumes this handoff
@@ -363,6 +406,40 @@ static int32_t STDCALL signal_event(struct dispatcher_event *event,
     return previous;
 }
 
+static int32_t STDCALL pulse_dispatcher_event(struct dispatcher_event *event,
+                                              int32_t increment, uint8_t wait)
+{
+    (void)increment;
+    (void)wait;
+    uint32_t flags = cpu_irq_save();
+    if (!is_event(event)) {
+        cpu_irq_restore(flags);
+        return 0;
+    }
+    int32_t previous = event->signal;
+    unsigned woken = 0;
+    if (!previous) {
+        woken = sched_wake(event, event->type ? 1 : UINT32_MAX);
+    }
+    event->signal = 0;
+    wait_trace(WT_SIGNAL, event, 1, 123 | woken << 16);
+    cpu_irq_restore(flags);
+    return previous;
+}
+
+static int32_t STDCALL reset_dispatcher_event(struct dispatcher_event *event)
+{
+    uint32_t flags = cpu_irq_save();
+    int32_t previous = 0;
+    if (is_event(event)) {
+        previous = event->signal;
+        event->signal = 0;
+        wait_trace(WT_RESET, event, (uint32_t)previous, 138);
+    }
+    cpu_irq_restore(flags);
+    return previous;
+}
+
 uint32_t xbox_sync_take_wait_flags(uint32_t flags)
 {
     unsigned task = sched_current_id();
@@ -373,6 +450,18 @@ uint32_t xbox_sync_take_wait_flags(uint32_t flags)
     return flags;
 }
 
+/* With interrupts off: take a signalled event. */
+static bool take_event(struct dispatcher_event *event)
+{
+    if (event->signal <= 0) {
+        return false;
+    }
+    if (event->type) {
+        event->signal = 0;
+    }
+    return true;
+}
+
 static uint32_t STDCALL wait_dispatcher_event(struct dispatcher_event *event,
                                                uint32_t reason, int8_t mode,
                                                uint8_t alertable,
@@ -380,25 +469,61 @@ static uint32_t STDCALL wait_dispatcher_event(struct dispatcher_event *event,
 {
     (void)reason;
     uint32_t flags = xbox_sync_take_wait_flags(cpu_irq_save());
-    uint32_t result = STATUS_NOT_SUPPORTED;
     unsigned task = sched_current_id();
     if (event && !is_event(event)) {
         /* Timers, semaphores and mutants: xbox-ke.c. */
         cpu_irq_restore(flags);
         return xbox_ke_wait(event, time);
     }
-    if (is_event(event) && task && mode >= 0 && mode <= 1 && !alertable) {
-        if (event->signal) {
-            if (event->type) {
-                event->signal = 0;
-            }
+    if (!is_event(event) || mode < 0 || mode > 1) {
+        cpu_irq_restore(flags);
+        return STATUS_INVALID_PARAMETER;
+    }
+
+    uint32_t limit = xbox_timeout_ms(time);
+    uint32_t start = timer_ticks();
+    uint32_t result;
+    for (;;) {
+        if (take_event(event)) {
             result = 0;
-        } else {
-            uint32_t ms = xbox_timeout_ms(time);
-            result = ms && sched_block(event, ms) == SCHED_WOKEN ?
-                     0 : STATUS_TIMEOUT;
+            break;
+        }
+        uint32_t elapsed = timer_ticks() - start;
+        if (limit != SCHED_FOREVER && elapsed >= limit) {
+            result = STATUS_TIMEOUT;
+            break;
+        }
+        uint32_t left = limit == SCHED_FOREVER ? SCHED_FOREVER : limit - elapsed;
+        if (alertable) {
+            /* Run queued APCs between short waits. */
+            cpu_irq_restore(flags);
+            bool apc = xbox_thread_alertable_sleep(0) == STATUS_USER_APC;
+            flags = cpu_irq_save();
+            if (apc) {
+                result = STATUS_USER_APC;
+                break;
+            }
+            if (take_event(event)) {
+                result = 0;
+                break;
+            }
+            if (left > 5) {
+                left = 5;
+            }
+        }
+        if (!task || !sched_running()) {
+            /* Boot or idle context: let a tick pass and look again. */
+            cpu_sti();
+            cpu_hlt();
+            cpu_cli();
+        } else if (sched_block(event, left) == SCHED_WOKEN) {
+            /* The waker handed the signal over (KeSetEvent left it
+             * clear for a synchronization event). */
+            result = 0;
+            break;
         }
     }
+    wait_trace(WT_DONE, event, result, 159);
     cpu_irq_restore(flags);
     return result;
 }
@@ -501,6 +626,8 @@ uint32_t xbox_sync_export(uint32_t ordinal)
 {
     switch (ordinal) {
     case 108: return (uintptr_t)initialize_event;
+    case 123: return (uintptr_t)pulse_dispatcher_event;
+    case 138: return (uintptr_t)reset_dispatcher_event;
     case 145: return (uintptr_t)signal_event;
     case 159: return (uintptr_t)wait_dispatcher_event;
     case 186: return (uintptr_t)clear_event;

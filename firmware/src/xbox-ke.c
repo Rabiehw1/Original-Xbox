@@ -32,6 +32,7 @@
 #include "xbox-kernel.h"
 #include "xbox-thread.h"
 #include "xbox-sync.h"
+#include "wait-trace.h"
 
 #define STDCALL  __attribute__((stdcall))
 #define FASTCALL __attribute__((fastcall))
@@ -341,6 +342,7 @@ void xbox_ke_signal_object(void *object)
     /* Event waiters (xbox-sync.c) take the signal when woken; timer
      * waiters (xbox_ke_wait) re-check the state, so timers stay set. */
     h->signal_state = h->type == TYPE_EVENT_SYNC ? !woken : 1;
+    wait_trace(WT_SIGNAL, object, (uint32_t)h->signal_state, woken << 16);
 }
 
 /* With interrupts off: take the object if it's signalled. */
@@ -406,6 +408,7 @@ uint32_t xbox_ke_wait(void *object, const int64_t *timeout)
 
     for (;;) {
         if (try_acquire(h)) {
+            wait_trace(WT_DONE, h, STATUS_SUCCESS, 159);
             cpu_irq_restore(flags);
             return STATUS_SUCCESS;
         }
@@ -413,6 +416,7 @@ uint32_t xbox_ke_wait(void *object, const int64_t *timeout)
         if (limit != KAPI_WAIT_FOREVER) {
             uint32_t elapsed = timer_ticks() - start;
             if (elapsed >= limit) {
+                wait_trace(WT_DONE, h, STATUS_TIMEOUT, 159);
                 cpu_irq_restore(flags);
                 return STATUS_TIMEOUT;
             }
@@ -437,10 +441,10 @@ static bool dispatcher_ready(const struct dispatcher_header *h)
     return h->signal_state > 0;
 }
 
-static uint32_t STDCALL ke_wait_multiple(uint32_t count, void *const objects[],
-                                         uint32_t wait_type, uint32_t reason,
-                                         int8_t mode, uint8_t alertable,
-                                         const int64_t *timeout, void *blocks)
+static uint32_t wait_multiple_objects(uint32_t count, void *const objects[],
+                                      uint32_t wait_type, uint32_t reason,
+                                      int8_t mode, uint8_t alertable,
+                                      const int64_t *timeout, void *blocks)
 {
     (void)reason;
     (void)blocks;
@@ -496,6 +500,111 @@ static uint32_t STDCALL ke_wait_multiple(uint32_t count, void *const objects[],
         sched_sleep(1);
         flags = cpu_irq_save();
     }
+}
+
+static uint32_t STDCALL ke_wait_multiple(uint32_t count, void *const objects[],
+                                         uint32_t wait_type, uint32_t reason,
+                                         int8_t mode, uint8_t alertable,
+                                         const int64_t *timeout, void *blocks)
+{
+    if (objects && count <= 64) {
+        wait_trace_poll_begin((const void *const *)objects, count, 158);
+    }
+    uint32_t status = wait_multiple_objects(count, objects, wait_type, reason,
+                                            mode, alertable, timeout, blocks);
+    wait_trace_poll_end();
+    wait_trace(WT_DONE, objects && count ? objects[0] : NULL, status, 158);
+    return status;
+}
+
+/* ---- semaphores and mutants (nxdk xboxkrnl.h KSEMAPHORE, KMUTANT) ---------- */
+
+struct ksemaphore {
+    struct dispatcher_header header;
+    int32_t limit;
+};
+
+_Static_assert(sizeof(struct ksemaphore) == 0x14, "KSEMAPHORE");
+_Static_assert(sizeof(struct kmutant) == 0x20, "KMUTANT");
+
+static void STDCALL ke_initialize_semaphore(struct ksemaphore *semaphore,
+                                            int32_t count, int32_t limit)
+{
+    semaphore->header.type = TYPE_SEMAPHORE;
+    semaphore->header.absolute = 0;
+    semaphore->header.size = sizeof(*semaphore) / 4;
+    semaphore->header.inserted = 0;
+    semaphore->header.signal_state = count;
+    semaphore->header.wait_list.flink = semaphore->header.wait_list.blink =
+        (uint32_t)&semaphore->header.wait_list;
+    semaphore->limit = limit;
+}
+
+static int32_t STDCALL ke_release_semaphore(struct ksemaphore *semaphore,
+                                            int32_t increment, int32_t adjustment,
+                                            uint8_t wait)
+{
+    (void)increment;
+    (void)wait; /* Single CPU: the release and the next wait need no handoff. */
+    uint32_t flags = cpu_irq_save();
+    int32_t previous = semaphore->header.signal_state;
+    int32_t limit = semaphore->limit;
+    if (adjustment <= 0 || previous > limit - adjustment) {
+        cpu_irq_restore(flags);
+        kprintf("  [kernel] KeReleaseSemaphore %08x: count %d + %d over limit %d\n",
+                (uint32_t)semaphore, previous, adjustment, limit);
+        return previous;
+    }
+    semaphore->header.signal_state = previous + adjustment;
+    /* Waiters in xbox_ke_wait take the count themselves when they run. */
+    unsigned woken = sched_wake(semaphore, (unsigned)adjustment);
+    wait_trace(WT_SIGNAL, semaphore, (uint32_t)semaphore->header.signal_state,
+               132 | woken << 16);
+    cpu_irq_restore(flags);
+    return previous;
+}
+
+static void STDCALL ke_initialize_mutant(struct kmutant *mutant, uint8_t initial_owner)
+{
+    mutant->header.type = TYPE_MUTANT;
+    mutant->header.absolute = 0;
+    mutant->header.size = sizeof(*mutant) / 4;
+    mutant->header.inserted = 0;
+    mutant->header.signal_state = initial_owner ? 0 : 1;
+    mutant->header.wait_list.flink = mutant->header.wait_list.blink =
+        (uint32_t)&mutant->header.wait_list;
+    mutant->mutant_list.flink = mutant->mutant_list.blink = 0;
+    mutant->owner = initial_owner ? sched_current_id() + 1 : 0;
+    mutant->abandoned = 0;
+}
+
+static int32_t STDCALL ke_release_mutant(struct kmutant *mutant, int32_t increment,
+                                         uint8_t abandoned, uint8_t wait)
+{
+    (void)increment;
+    (void)wait;
+    uint32_t flags = cpu_irq_save();
+    int32_t previous = mutant->header.signal_state;
+    if (abandoned) {
+        mutant->header.signal_state = 1;
+        mutant->abandoned = 1;
+    } else if (mutant->owner != sched_current_id() + 1) {
+        cpu_irq_restore(flags);
+        kprintf("  [kernel] KeReleaseMutant %08x: not the owner\n", (uint32_t)mutant);
+        return previous;
+    } else {
+        mutant->header.signal_state++;
+    }
+    unsigned woken = 0;
+    if (mutant->header.signal_state > 0) {
+        mutant->header.signal_state = 1;
+        mutant->owner = 0;
+        woken = sched_wake(mutant, 1);
+    }
+    wait_trace(WT_SIGNAL, mutant, (uint32_t)mutant->header.signal_state,
+               131 | woken << 16);
+    cpu_irq_restore(flags);
+    return previous;
 }
 
 /* ---- timers ----------------------------------------------------------------- */
@@ -849,6 +958,8 @@ uint32_t xbox_ke_export(uint32_t ordinal)
     case 98:  return (uint32_t)ke_connect_interrupt;
     case 100: return (uint32_t)ke_disconnect_interrupt;
     case 107: return (uint32_t)ke_initialize_dpc;
+    case 110: return (uint32_t)ke_initialize_mutant;
+    case 112: return (uint32_t)ke_initialize_semaphore;
     case 109: return (uint32_t)ke_initialize_interrupt;
     case 113: return (uint32_t)ke_initialize_timer_ex;
     case 119: return (uint32_t)ke_insert_queue_dpc;
@@ -857,6 +968,8 @@ uint32_t xbox_ke_export(uint32_t ordinal)
     case 127: return (uint32_t)ke_query_performance_frequency;
     case 128: return (uint32_t)ke_query_system_time;
     case 129: return (uint32_t)ke_raise_irql_to_dpc_level;
+    case 131: return (uint32_t)ke_release_mutant;
+    case 132: return (uint32_t)ke_release_semaphore;
     case 137: return (uint32_t)ke_remove_queue_dpc;
     case 139: return (uint32_t)ke_restore_floating_point_state;
     case 142: return (uint32_t)ke_save_floating_point_state;

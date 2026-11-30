@@ -10,6 +10,7 @@
 #include "mm.h"
 #include "sched.h"
 #include "timer.h"
+#include "wait-trace.h"
 
 #define STACK_PAGES 2
 #define SLICE_MS 10
@@ -37,9 +38,12 @@ struct task {
     void (*entry)(void *);
     void *arg;
     uint32_t wake_at;
-    const void *wait_object;    /* TASK_BLOCKED: what it waits for */
+    const void *wait_object;    /* TASK_BLOCKED: wait key (physical address) */
+    const void *wait_va;        /* TASK_BLOCKED: the address it was given */
     bool has_deadline;          /* TASK_BLOCKED: wake_at is valid */
     int wake_result;            /* SCHED_WOKEN or SCHED_TIMED_OUT */
+    uint32_t state_since;       /* tick of the last state change */
+    uint32_t last_run;          /* tick it was last switched to */
     bool fp_saved;
     struct fp_state fp;
 };
@@ -61,6 +65,21 @@ static uint32_t slice_end;
 static bool active;
 static bool resched_pending;    /* a wake made a task ready: switch soon */
 static volatile uint32_t preempt_off; /* >0: no timer-driven task switch */
+static unsigned alias_wakes;    /* wakes that matched through the RAM alias */
+
+static void set_state(struct task *task, enum task_state state)
+{
+    task->state = state;
+    task->state_since = timer_ticks();
+}
+
+/* Waits are keyed by physical address, so an object reached through the
+ * contiguous-memory alias and through its identity address is one object. */
+static const void *wait_key(const void *object)
+{
+    uint32_t physical = mm_physical((uint32_t)(uintptr_t)object);
+    return physical ? (const void *)(uintptr_t)physical : object;
+}
 
 static void reschedule(void)
 {
@@ -72,7 +91,7 @@ static _Noreturn void task_start(void)
     struct task *task = &tasks[current];
     task->entry(task->arg);
     cpu_cli();
-    task->state = TASK_EXITED;
+    set_state(task, TASK_EXITED);
     reschedule();
     for (;;) {
         cpu_hlt();
@@ -85,7 +104,7 @@ static void reap_exited(void)
         struct task *task = &tasks[i];
         if (i != current && task->state == TASK_EXITED) {
             mm_free_pages(task->stack, STACK_PAGES);
-            task->state = TASK_FREE;
+            set_state(task, TASK_FREE);
         }
     }
 }
@@ -129,7 +148,8 @@ int sched_create_with_id(void (*entry)(void *), void *arg, unsigned *id)
     task->arg = arg;
     task->fp_saved = false;
     task->priority = SCHED_KERNEL_PRIORITY;
-    task->state = TASK_READY;
+    task->last_run = timer_ticks();
+    set_state(task, TASK_READY);
     if (id) {
         *id = slot;
     }
@@ -163,7 +183,7 @@ void sched_sleep(uint32_t ms)
         uint32_t delay = ms > INT32_MAX ? INT32_MAX : ms;
         uint32_t flags = cpu_irq_save();
         tasks[current].wake_at = timer_ticks() + delay;
-        tasks[current].state = TASK_SLEEPING;
+        set_state(&tasks[current], TASK_SLEEPING);
         reschedule();
         cpu_irq_restore(flags);
         ms -= delay;
@@ -199,7 +219,37 @@ unsigned sched_current_id(void)
 const void *sched_wait_object(unsigned task)
 {
     return task < SCHED_TASK_COUNT && tasks[task].state == TASK_BLOCKED ?
-           tasks[task].wait_object : NULL;
+           tasks[task].wait_va : NULL;
+}
+
+bool sched_task_info(unsigned id, struct sched_task_info *info)
+{
+    if (id >= SCHED_TASK_COUNT) {
+        return false;
+    }
+    uint32_t flags = cpu_irq_save();
+    const struct task *task = &tasks[id];
+    *info = (struct sched_task_info){
+        .state = task->state == TASK_FREE ? SCHED_STATE_FREE :
+                 task->state == TASK_READY ? SCHED_STATE_READY :
+                 task->state == TASK_SLEEPING ? SCHED_STATE_SLEEPING :
+                 task->state == TASK_BLOCKED ? SCHED_STATE_BLOCKED :
+                 SCHED_STATE_EXITED,
+        .running = id == current,
+        .priority = task->priority,
+        .wait_object = task->state == TASK_BLOCKED ? task->wait_va : NULL,
+        .has_deadline = task->has_deadline,
+        .wake_at = task->wake_at,
+        .state_since = task->state_since,
+        .last_run = task->last_run,
+    };
+    cpu_irq_restore(flags);
+    return true;
+}
+
+unsigned sched_alias_wakes(void)
+{
+    return alias_wakes;
 }
 
 void sched_set_priority(unsigned task, unsigned priority)
@@ -223,27 +273,38 @@ int sched_block(const void *object, uint32_t timeout_ms)
     if (timeout_ms > INT32_MAX) {
         timeout_ms = INT32_MAX; /* keep deadlines within half a wrap */
     }
-    task->wait_object = object;
+    task->wait_object = wait_key(object);
+    task->wait_va = object;
     task->wake_at = timer_ticks() + timeout_ms;
     task->wake_result = SCHED_TIMED_OUT;
-    task->state = TASK_BLOCKED;
+    wait_trace(WT_BLOCK, object, task->has_deadline ? timeout_ms : SCHED_FOREVER, 0);
+    set_state(task, TASK_BLOCKED);
     reschedule();
+    wait_trace(WT_RESUME, object, (uint32_t)task->wake_result, 0);
     return task->wake_result;
 }
 
 unsigned sched_wake(const void *object, unsigned max)
 {
     unsigned woken = 0;
+    uint32_t mask = 0;
+    const void *key = wait_key(object);
 
     for (unsigned i = 1; i < SCHED_TASK_COUNT && woken < max; i++) {
         struct task *task = &tasks[i];
-        if (task->state == TASK_BLOCKED && task->wait_object == object) {
+        if (task->state == TASK_BLOCKED && task->wait_object == key) {
+            if (task->wait_va != object) {
+                alias_wakes++;
+            }
             task->wait_object = 0;
             task->wake_result = SCHED_WOKEN;
-            task->state = TASK_READY;
+            set_state(task, TASK_READY);
+            wait_trace(WT_READY, object, i, 0);
+            mask |= 1u << i;
             woken++;
         }
     }
+    wait_trace(WT_WAKE, object, mask, max);
     if (woken) {
         resched_pending = true;
     }
@@ -289,13 +350,14 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
         }
         struct task *task = &tasks[i];
         if (task->state == TASK_SLEEPING && (int32_t)(now - task->wake_at) >= 0) {
-            task->state = TASK_READY;
+            set_state(task, TASK_READY);
         }
         if (task->state == TASK_BLOCKED && task->has_deadline &&
             (int32_t)(now - task->wake_at) >= 0) {
+            wait_trace(WT_TIMEOUT, task->wait_va, i, 0);
             task->wait_object = 0;
             task->wake_result = SCHED_TIMED_OUT;
-            task->state = TASK_READY;
+            set_state(task, TASK_READY);
         }
         if (task->state == TASK_READY &&
             (!next || task->priority > tasks[next].priority)) {
@@ -311,6 +373,7 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
     }
 
     tasks[current].frame = frame;
+    tasks[next].last_run = now;
     switch_fp(&tasks[current], &tasks[next]);
     current = next;
     return tasks[next].frame;

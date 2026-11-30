@@ -14,5 +14,9 @@ void xbox_sync_finish(void);
 uint32_t xbox_sync_export(uint32_t ordinal);
 
 uint32_t xbox_sync_set_event(uint32_t handle);
+/* Signal an event, semaphore (by one) or mutant handle. */
+uint32_t xbox_sync_signal(uint32_t handle);
+/* The object a waiter on the handle blocks on (wait trace). */
+const void *xbox_sync_wait_key(uint32_t handle);
 
 #endif
