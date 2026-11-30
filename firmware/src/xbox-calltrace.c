@@ -6,6 +6,7 @@
  * title crashes or gives up. Data exports are left alone. Original code.
  */
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "console.h"
@@ -31,7 +32,7 @@ struct stub {
 static struct stub stubs[MAX_STUBS];
 static uint32_t stub_count;
 
-static uint16_t counts[400];      /* calls per ordinal since the last report */
+static uint32_t counts[400];      /* calls per ordinal since the last report */
 
 struct record {
     uint32_t ordinal, caller, result, task;
@@ -39,15 +40,30 @@ struct record {
 static struct record ring[RING];
 static uint32_t ring_next;
 
-static struct {
-    uint32_t slot, caller, record;
+static struct pending_call {
+    uint32_t slot, caller, record, ordinal;
 } shadow[SCHED_TASK_COUNT][DEPTH];
 static uint32_t depth[SCHED_TASK_COUNT];
+
+/* One tick per sample. Group nearby title instructions so a loop with
+ * several basic blocks is visible. Kernel samples use exact call sites. */
+#define SAMPLES 32
+#define REGION_MASK 63u
+struct sample {
+    uint32_t site, ordinal, task, count, eip;
+    uint32_t eax, ebx, ecx, edx, esi, edi;
+};
+static struct profile {
+    struct sample sites[SAMPLES];
+    uint32_t title_ticks, kernel_ticks, reductions;
+} profile;
 
 void xbox_trace_reset(void)
 {
     stub_count = 0;
     ring_next = 0;
+    __builtin_memset(counts, 0, sizeof(counts));
+    profile = (struct profile){0};
     for (unsigned t = 0; t < SCHED_TASK_COUNT; t++) {
         depth[t] = 0;
     }
@@ -109,7 +125,7 @@ uint32_t xbox_trace_enter(uint32_t index, uint32_t caller, uint32_t slot)
     prune(t, slot);
     uint32_t r = ring_next++ % RING;
     ring[r].ordinal = stubs[index].ordinal;
-    if (stubs[index].ordinal < 400 && counts[stubs[index].ordinal] < UINT16_MAX) {
+    if (stubs[index].ordinal < 400) {
         counts[stubs[index].ordinal]++;
     }
     ring[r].caller = caller;
@@ -119,6 +135,7 @@ uint32_t xbox_trace_enter(uint32_t index, uint32_t caller, uint32_t slot)
         shadow[t][depth[t]].slot = slot;
         shadow[t][depth[t]].caller = caller;
         shadow[t][depth[t]].record = ring_next - 1;
+        shadow[t][depth[t]].ordinal = stubs[index].ordinal;
         depth[t]++;
     } else {
         /* The return address is already swapped, so this call could not
@@ -210,76 +227,81 @@ void xbox_trace_dump(unsigned count)
     }
 }
 
-/* Where title code spends its time: the timer interrupt samples the
- * interrupted instruction address when it's inside the title image. */
-#define SAMPLES 32
-struct sample {
-    uint32_t eip, count;
-    struct isr_frame regs;          /* the latest sample at this address */
-};
-static struct sample samples[SAMPLES];
-static uint32_t sample_misses;
-
 void xbox_trace_sample(const struct isr_frame *f)
 {
-    if (!stub_count || !xbox_in_title_image(f->eip)) {
+    if (!stub_count) {
         return;
     }
-    unsigned free = SAMPLES;
-    for (unsigned i = 0; i < SAMPLES; i++) {
-        if (samples[i].count && samples[i].eip == f->eip) {
-            samples[i].count++;
-            samples[i].regs = *f;
+    unsigned t = task();
+    uint32_t site, ordinal = 0;
+    if (xbox_in_title_image(f->eip)) {
+        site = f->eip & ~REGION_MASK;
+        profile.title_ticks++;
+    } else if (f->eip >= FLASH_START && depth[t]) {
+        const struct pending_call *call = &shadow[t][depth[t] - 1];
+        if (!xbox_in_title_image(call->caller)) {
             return;
         }
-        if (!samples[i].count && free == SAMPLES) {
-            free = i;
-        }
-    }
-    if (free < SAMPLES) {
-        samples[free].eip = f->eip;
-        samples[free].count = 1;
-        samples[free].regs = *f;
+        site = call->caller;
+        ordinal = call->ordinal;
+        profile.kernel_ticks++;
     } else {
-        sample_misses++;
-    }
-}
-
-static void report_samples(void)
-{
-    uint32_t flags = cpu_irq_save();
-    struct sample copy[SAMPLES];
-    for (unsigned i = 0; i < SAMPLES; i++) {
-        copy[i] = samples[i];
-        samples[i].count = 0;
-    }
-    uint32_t misses = sample_misses;
-    sample_misses = 0;
-    cpu_irq_restore(flags);
-    uint32_t total = misses;
-    for (unsigned i = 0; i < SAMPLES; i++) {
-        total += copy[i].count;
-    }
-    if (!total) {
-        kprintf("  [kernel] title code: no samples (not running in the image)\n");
         return;
     }
-    kprintf("  [kernel] title code samples: %u\n", total);
-    for (unsigned shown = 0; shown < 5; shown++) {
-        unsigned best = SAMPLES;
-        for (unsigned i = 0; i < SAMPLES; i++) {
-            if (copy[i].count && (best == SAMPLES || copy[i].count > copy[best].count)) {
-                best = i;
-            }
-        }
-        if (best == SAMPLES) {
+
+    struct sample *slot = NULL;
+    for (unsigned i = 0; i < SAMPLES; i++) {
+        struct sample *s = &profile.sites[i];
+        if (s->count && s->site == site && s->ordinal == ordinal && s->task == t) {
+            slot = s;
             break;
         }
-        const struct isr_frame *r = &copy[best].regs;
-        kprintf("  [kernel]   %08x x%u eax=%08x ebx=%08x ecx=%08x edx=%08x "
-                "esi=%08x edi=%08x\n", copy[best].eip, copy[best].count,
-                r->eax, r->ebx, r->ecx, r->edx, r->esi, r->edi);
-        copy[best].count = 0;
+        if (!s->count) {
+            slot = s;
+        }
+    }
+    if (!slot) {
+        /* Misra-Gries: cancel one observation at every site and this
+         * unmatched tick. Each round lowers any one count by at most one. */
+        for (unsigned i = 0; i < SAMPLES; i++) {
+            profile.sites[i].count--;
+        }
+        profile.reductions++;
+        return;
+    }
+    *slot = (struct sample){
+        .site = site, .ordinal = ordinal, .task = t, .count = slot->count + 1,
+        .eip = f->eip, .eax = f->eax, .ebx = f->ebx, .ecx = f->ecx,
+        .edx = f->edx, .esi = f->esi, .edi = f->edi,
+    };
+}
+
+static void report_samples(struct profile *snapshot)
+{
+    kprintf("  [kernel] CPU samples: %u in title, %u in kernel calls, "
+            "counts below may undercount by up to %u\n",
+            snapshot->title_ticks, snapshot->kernel_ticks, snapshot->reductions);
+    for (unsigned shown = 0; shown < 5; shown++) {
+        struct sample *best = NULL;
+        for (unsigned i = 0; i < SAMPLES; i++) {
+            struct sample *s = &snapshot->sites[i];
+            if (s->count && (!best || s->count > best->count)) {
+                best = s;
+            }
+        }
+        if (!best) {
+            break;
+        }
+        if (best->ordinal) {
+            kprintf("  [kernel]   task %u in #%u from %08x x%u\n",
+                    best->task, best->ordinal, best->site, best->count);
+        } else {
+            kprintf("  [kernel]   task %u title region %08x x%u eip=%08x "
+                    "eax=%08x ebx=%08x ecx=%08x edx=%08x esi=%08x edi=%08x\n",
+                    best->task, best->site, best->count, best->eip,
+                    best->eax, best->ebx, best->ecx, best->edx, best->esi, best->edi);
+        }
+        best->count = 0;
     }
 }
 
@@ -292,19 +314,32 @@ void xbox_trace_activity(void)
         return;
     }
     uint32_t flags = cpu_irq_save();
-    uint16_t copy[400];
+    uint32_t copy[400];
     for (unsigned i = 0; i < 400; i++) {
         copy[i] = counts[i];
         counts[i] = 0;
     }
-    uint32_t last[SCHED_TASK_COUNT] = {0};
-    bool seen[SCHED_TASK_COUNT] = {false};
+    struct profile snapshot = profile;
+    profile = (struct profile){0};
+    struct record last[SCHED_TASK_COUNT] = {0};
+    struct {
+        uint32_t ordinal, caller;
+        const void *object;
+    } blocked[SCHED_TASK_COUNT] = {0};
     uint32_t total = ring_next < RING ? ring_next : RING;
     for (uint32_t i = ring_next - total; i != ring_next; i++) {
         uint32_t t = ring[i % RING].task;
         if (t < SCHED_TASK_COUNT) {
-            last[t] = i;
-            seen[t] = true;
+            last[t] = ring[i % RING];
+        }
+    }
+    for (unsigned t = 0; t < SCHED_TASK_COUNT; t++) {
+        const void *object = sched_wait_object(t);
+        if (depth[t] && object) {
+            const struct pending_call *call = &shadow[t][depth[t] - 1];
+            blocked[t].ordinal = call->ordinal;
+            blocked[t].caller = call->caller;
+            blocked[t].object = object;
         }
     }
     cpu_irq_restore(flags);
@@ -317,10 +352,13 @@ void xbox_trace_activity(void)
         }
     }
     kprintf(shown ? "\n" : " no kernel calls\n");
-    report_samples();
+    report_samples(&snapshot);
     for (unsigned t = 0; t < SCHED_TASK_COUNT; t++) {
-        if (seen[t]) {
-            const struct record *e = &ring[last[t] % RING];
+        if (blocked[t].ordinal) {
+            kprintf("  [kernel]   task %u blocked in #%u from %08x on %08x\n",
+                    t, blocked[t].ordinal, blocked[t].caller, (uint32_t)blocked[t].object);
+        } else if (last[t].ordinal) {
+            const struct record *e = &last[t];
             kprintf("  [kernel]   task %u last: #%u from %08x -> %08x%s\n", t,
                     e->ordinal, e->caller, e->result,
                     e->result == PENDING ? " (in the call)" : "");

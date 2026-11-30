@@ -174,20 +174,31 @@ static enum xdvdfs_result lookup_at(uint32_t blocks, struct xdvdfs_file root,
         while (part < length && !separator(path[part])) {
             part++;
         }
+        unsigned next = part;
+        while (next < length && separator(path[next])) {
+            next++;
+        }
+        bool intermediate = next < length;
         if (part > 255) {
-            return XDVDFS_NO_TITLE;
+            return intermediate ? XDVDFS_PATH_NOT_FOUND : XDVDFS_NO_TITLE;
         }
         enum xdvdfs_result result = find_entry(blocks, &root, path, part, file,
                                                 directory, scratch);
         if (result != XDVDFS_OK) {
+            if (intermediate && result == XDVDFS_NO_TITLE) {
+                return XDVDFS_PATH_NOT_FOUND;
+            }
             return result;
         }
         if (!*directory) {
+            if (intermediate) {
+                return XDVDFS_PATH_NOT_FOUND;
+            }
             return part == length ? XDVDFS_OK : XDVDFS_NO_TITLE;
         }
         root = *file;
-        path += part;
-        length -= part;
+        path += next;
+        length -= next;
     }
     *file = root;
     *directory = true;

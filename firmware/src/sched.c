@@ -196,6 +196,12 @@ unsigned sched_current_id(void)
     return current;
 }
 
+const void *sched_wait_object(unsigned task)
+{
+    return task < SCHED_TASK_COUNT && tasks[task].state == TASK_BLOCKED ?
+           tasks[task].wait_object : NULL;
+}
+
 void sched_set_priority(unsigned task, unsigned priority)
 {
     uint32_t flags = cpu_irq_save();

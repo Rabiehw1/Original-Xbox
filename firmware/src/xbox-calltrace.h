@@ -13,10 +13,10 @@ uint32_t xbox_trace_wrap(uint32_t ordinal, uint32_t address);
 void xbox_trace_dump(unsigned count);
 
 struct isr_frame;
-/* Timer interrupt hook: sample where title code is running. */
+/* Timer interrupt hook: sample title code and its active kernel calls. */
 void xbox_trace_sample(const struct isr_frame *frame);
 
-/* Print call counts since the last report and each task's latest call. */
+/* Report call counts, sampled sites and blocked title calls for this interval. */
 void xbox_trace_activity(void);
 
 #endif

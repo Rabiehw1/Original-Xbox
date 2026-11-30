@@ -16,6 +16,7 @@ enum xdvdfs_result {
     XDVDFS_IO,
     XDVDFS_FORMAT,
     XDVDFS_NO_TITLE,
+    XDVDFS_PATH_NOT_FOUND,
 };
 
 struct xdvdfs_entry {

@@ -678,16 +678,12 @@ int fatx_lookup(const struct fatx_volume *volume, const char *path,
     struct fatx_entry current;
     root_entry(volume, &current);
     uint32_t i = 0;
-    for (;;) {
-        while (i < length && separator(path[i])) {
-            i++;
-        }
-        if (i == length) {
-            *entry = current;
-            return FATX_OK;
-        }
+    while (i < length && separator(path[i])) {
+        i++;
+    }
+    while (i < length) {
         if (!(current.attributes & FATX_ATTR_DIRECTORY)) {
-            return FATX_NOT_DIRECTORY;
+            return FATX_PATH_NOT_FOUND;
         }
         uint32_t start = i;
         while (i < length && !separator(path[i])) {
@@ -701,16 +697,22 @@ int fatx_lookup(const struct fatx_volume *volume, const char *path,
             (n == 2 && path[start] == '.' && path[start + 1] == '.')) {
             return FATX_INVALID;
         }
-        if (!current.cluster) {
-            return FATX_NOT_FOUND;
+        while (i < length && separator(path[i])) {
+            i++;
         }
         struct fatx_entry next;
-        int status = find_in(volume, current.cluster, path + start, n, &next);
+        int status = current.cluster ? find_in(volume, current.cluster,
+                                               path + start, n, &next) : FATX_NOT_FOUND;
+        if (status == FATX_NOT_FOUND && i < length) {
+            return FATX_PATH_NOT_FOUND;
+        }
         if (status != FATX_OK) {
             return status;
         }
         current = next;
     }
+    *entry = current;
+    return FATX_OK;
 }
 
 static int valid_new_name(const char *name, uint32_t length)

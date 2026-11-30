@@ -38,6 +38,7 @@ enum fatx_status {
     FATX_NOT_EMPTY = -8,
     FATX_IS_DIRECTORY = -9,
     FATX_NOT_DIRECTORY = -10,
+    FATX_PATH_NOT_FOUND = -11,  /* a component before the final name */
 };
 
 /* Read or write one 512-byte partition-relative sector. Return 0 on

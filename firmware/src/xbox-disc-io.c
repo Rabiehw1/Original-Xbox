@@ -8,6 +8,7 @@
 #include "ata.h"
 #include "kapi.h"
 #include "console.h"
+#include "cpu.h"
 #include <stddef.h>
 
 #define STDCALL __attribute__((stdcall))
@@ -15,6 +16,7 @@
 #define STATUS_INVALID_PARAMETER 0xc000000du
 #define STATUS_INVALID_HANDLE 0xc0000008u
 #define STATUS_OBJECT_NAME_NOT_FOUND 0xc0000034u
+#define STATUS_OBJECT_PATH_NOT_FOUND 0xc000003au
 #define STATUS_NO_MEDIA_IN_DEVICE 0xc0000013u
 #define STATUS_IO_DEVICE_ERROR 0xc0000185u
 #define STATUS_END_OF_FILE 0xc0000011u
@@ -67,9 +69,19 @@ static bool drive_link;
 static uint32_t link_handles[8];
 static const char disc_target[] = "\\Device\\CdRom0";
 
+struct disc_read {
+    uint64_t offset;
+    uint32_t handle, requested, transferred, status;
+};
+static struct read_activity {
+    uint64_t bytes;
+    uint32_t calls;
+    struct disc_read last, incomplete;
+} reads;
 
 void xbox_disc_set_media(uint32_t blocks)
 {
+    reads = (struct read_activity){0};
     ata_set_cache_pages(0);
     xbox_hdd_reset();
     disc_blocks = blocks;
@@ -205,7 +217,8 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
                              &file->file, &file->directory);
     if (result != XDVDFS_OK) {
         uint32_t code = result == XDVDFS_NO_TITLE ? STATUS_OBJECT_NAME_NOT_FOUND :
-                                                   STATUS_IO_DEVICE_ERROR;
+                        result == XDVDFS_PATH_NOT_FOUND ? STATUS_OBJECT_PATH_NOT_FOUND :
+                        STATUS_IO_DEVICE_ERROR;
         return finish_io(io, code, 0);
     }
     if ((options & 1) && !file->directory) {
@@ -259,43 +272,79 @@ static uint32_t close_file_locked(uint32_t handle)
     return 0;
 }
 
-static uint32_t read_file_locked(uint32_t handle, uint32_t event, void *apc,
-                                  void *context, struct io_status *io, void *out,
-                                  uint32_t size, const int64_t *offset)
+static uint32_t read_disc(struct disc_handle *file, struct disc_read *read,
+                          struct io_status *io, void *out, const int64_t *offset)
 {
-    (void)context;
-    (void)event;
-    (void)apc;                  /* completion is signalled by the caller */
-    unsigned i = handle & 15;
-    if (!handle || files[i].handle != handle) {
+    if (!io || (read->requested && !out) ||
+        (offset && (*offset < -2 || *offset == -1))) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    read->offset = offset && *offset != -2 ? (uint64_t)*offset : file->position;
+    if (file->directory) {
+        return STATUS_FILE_IS_A_DIRECTORY;
+    }
+    if (!(file->access & 0x80000001u)) {
+        return STATUS_ACCESS_DENIED;
+    }
+    if (!read->requested) {
+        return 0;
+    }
+    if (read->offset >= file->file.size) {
+        return STATUS_END_OF_FILE;
+    }
+    uint32_t left = file->file.size - read->offset;
+    uint32_t count = read->requested < left ? read->requested : left;
+    if (xdvdfs_read(&file->file, read->offset, out, count) != XBE_READ_OK) {
+        return STATUS_IO_DEVICE_ERROR;
+    }
+    file->position = read->offset + count;
+    read->transferred = count;
+    return 0;
+}
+
+static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *out,
+                                 uint32_t size, const int64_t *offset)
+{
+    struct disc_handle *file = get_file(handle);
+    if (!file) {
         return finish_io(io, STATUS_INVALID_HANDLE, 0);
     }
-    if (!io || (size && !out) ||
-        (offset && (*offset < -2 || *offset == -1))) {
-        return finish_io(io, STATUS_INVALID_PARAMETER, 0);
+    struct disc_read read = { .handle = handle, .requested = size };
+    read.status = read_disc(file, &read, io, out, offset);
+    uint32_t flags = cpu_irq_save();
+    reads.calls++;
+    reads.bytes += read.transferred;
+    reads.last = read;
+    if (read.status || read.transferred < read.requested) {
+        reads.incomplete = read;
     }
-    if (files[i].directory) {
-        return finish_io(io, STATUS_FILE_IS_A_DIRECTORY, 0);
+    cpu_irq_restore(flags);
+    return finish_io(io, read.status, read.transferred);
+}
+
+static void print_read(const char *label, const struct disc_read *read)
+{
+    kprintf("  [kernel]   %s handle=%08x offset=%08x%08x requested=%u "
+            "transferred=%u status=%08x\n", label, read->handle,
+            (uint32_t)(read->offset >> 32), (uint32_t)read->offset, read->requested,
+            read->transferred, read->status);
+}
+
+void xbox_disc_report_reads(void)
+{
+    uint32_t flags = cpu_irq_save();
+    struct read_activity snapshot = reads;
+    reads = (struct read_activity){0};
+    cpu_irq_restore(flags);
+    kprintf("  [kernel] DVD reads completed: %u (%u KiB + %u bytes)\n",
+            snapshot.calls, (uint32_t)(snapshot.bytes >> 10), (uint32_t)snapshot.bytes & 1023u);
+    if (snapshot.calls) {
+        print_read("last read", &snapshot.last);
+        if (snapshot.incomplete.handle && !snapshot.last.status &&
+            snapshot.last.transferred == snapshot.last.requested) {
+            print_read("last short or failed read", &snapshot.incomplete);
+        }
     }
-    if (!(files[i].access & 0x80000001u)) {
-        return finish_io(io, STATUS_ACCESS_DENIED, 0);
-    }
-    uint64_t pos = offset && *offset != -2 ? (uint64_t)*offset : files[i].position;
-    if (!size) {
-        return finish_io(io, 0, 0);
-    }
-    if (pos >= files[i].file.size) {
-        return finish_io(io, STATUS_END_OF_FILE, 0);
-    }
-    uint32_t left = files[i].file.size - pos;
-    if (size > left) {
-        size = left;
-    }
-    if (xdvdfs_read(&files[i].file, pos, out, size) != XBE_READ_OK) {
-        return finish_io(io, STATUS_IO_DEVICE_ERROR, 0);
-    }
-    files[i].position = pos + size;
-    return finish_io(io, 0, size);
 }
 
 struct directory_information {
@@ -478,7 +527,7 @@ static uint32_t STDCALL read_file(uint32_t handle, uint32_t event, void *apc,
         result = xbox_hdd_read(handle, io, out, size, offset);
     } else {
         kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
-        result = read_file_locked(handle, event, apc, context, io, out, size, offset);
+        result = read_file_locked(handle, io, out, size, offset);
         kapi_mutex_unlock(&disc_handles_lock);
     }
     /* Overlapped reads complete here, synchronously. */

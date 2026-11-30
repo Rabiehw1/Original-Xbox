@@ -6,6 +6,7 @@
 
 #include "sched.h"
 #include "xbox-calltrace.h"
+#include "xbox-disc-io.h"
 #include "xbox-kernel.h"
 
 static uint16_t title_fs;
@@ -22,6 +23,7 @@ static void watchdog(void *arg)
         sched_sleep(20000);
         if (title_running && generation == title_generation) {
             xbox_trace_activity();
+            xbox_disc_report_reads();
         }
     }
 }

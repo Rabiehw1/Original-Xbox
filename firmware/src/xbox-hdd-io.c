@@ -165,6 +165,7 @@ static uint32_t fatx_status(int result)
     switch (result) {
     case FATX_OK:            return STATUS_SUCCESS;
     case FATX_NOT_FOUND:     return STATUS_OBJECT_NAME_NOT_FOUND;
+    case FATX_PATH_NOT_FOUND: return STATUS_OBJECT_PATH_NOT_FOUND;
     case FATX_EXISTS:        return STATUS_OBJECT_NAME_COLLISION;
     case FATX_FULL:          return STATUS_DISK_FULL;
     case FATX_READ_ONLY:     return STATUS_MEDIA_WRITE_PROTECTED;
