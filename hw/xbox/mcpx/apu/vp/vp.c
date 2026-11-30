@@ -957,8 +957,23 @@ static int voice_get_samples(MCPXAPUState *d, uint32_t v, float samples[][2],
         hwaddr addr = d->regs[NV_PAPU_VPSSLADDR] + page * 8;
         segment_offset = ldl_le_phys(&address_space_memory, addr);
         segment_length = ldl_le_phys(&address_space_memory, addr + 4);
-        assert(segment_offset != 0);
-        assert(segment_length != 0);
+        if (segment_offset == 0 || segment_length == 0) {
+            /* xemu issue #380: some titles (Obi-Wan, Halo 2, KOTOR, ...)
+             * start a stream voice before its stream segment list entry is
+             * filled in, and the assertion here stopped the emulator.
+             * Play nothing for this voice this frame and read the entry
+             * again next time. */
+            static unsigned warned;
+            if (warned < 8) {
+                warned++;
+                fprintf(stderr, "APU: voice %d stream segment SSL%c[%d] "
+                        "(page 0x%x) not set up yet (offset=0x%" HWADDR_PRIx
+                        " length=0x%x); skipping it this frame\n", v,
+                        'A' + ssl_index, ssl_seg, page, segment_offset,
+                        segment_length);
+            }
+            return -1;
+        }
         seg_len = (segment_length >> 0) & 0xffff;
         seg_cs = (segment_length >> 16) & 3;
         seg_spb = (segment_length >> 18) & 0x1f;
