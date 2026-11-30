@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #define SCHED_VECTOR 0x30
-#define SCHED_TASK_COUNT 16
+#define SCHED_TASK_COUNT 24
 #define SCHED_TITLE_PRIORITY 8
 #define SCHED_KERNEL_PRIORITY 16
 

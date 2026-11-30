@@ -40,7 +40,7 @@ _Static_assert(offsetof(struct title_thread, id) == 0x12c, "ETHREAD UniqueThread
 _Static_assert(sizeof(struct title_thread) == 0x140, "ETHREAD");
 _Static_assert(offsetof(struct xbe_tls, object) == 16, "OBJECT_HEADER Body");
 
-extern uint32_t xbe_fs_descriptor[9][2];
+extern uint32_t xbe_fs_descriptor[17][2];
 
 static bool inside(uint32_t base, uint32_t size, uint32_t addr, uint32_t bytes)
 {

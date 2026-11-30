@@ -39,6 +39,8 @@
 #define DISC_OPEN_OPTIONS 0x407Fu
 #define LINK_HANDLE_BASE 0x44440000u
 #define HANDLE_BASE 0x43440000u
+#define DISC_HANDLE_SLOT_BITS 6
+#define DISC_HANDLE_SLOTS (1u << DISC_HANDLE_SLOT_BITS)
 
 struct ansi_string {
     uint16_t length, capacity;
@@ -66,7 +68,7 @@ struct disc_handle {
     uint16_t nodes[64];
     struct xdvdfs_file file;
 };
-static struct disc_handle files[16];
+static struct disc_handle files[DISC_HANDLE_SLOTS];
 static uint16_t next_handle;
 static bool drive_link;
 static uint32_t link_handles[8];
@@ -149,7 +151,7 @@ bool xbox_disc_is_handle(uint32_t handle)
 
 static struct disc_handle *get_file(uint32_t handle)
 {
-    struct disc_handle *file = &files[handle & 15];
+    struct disc_handle *file = &files[handle & (DISC_HANDLE_SLOTS - 1)];
     return handle && file->handle == handle ? file : NULL;
 }
 
@@ -258,7 +260,7 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
     file->access = access;
     file->share = share;
     file->options = options;
-    files[i].handle = HANDLE_BASE | ((uint32_t)++next_handle << 4 & 0xffffu) | i;
+    files[i].handle = HANDLE_BASE | ((uint32_t)++next_handle << DISC_HANDLE_SLOT_BITS & 0xffffu) | i;
     *handle = files[i].handle;
     return finish_io(io, 0, 1); /* FILE_OPENED */
 }
@@ -413,7 +415,7 @@ static uint32_t query_directory_locked(uint32_t handle, uint32_t event, void *ap
                                         uint8_t restart)
 {
     (void)context;
-    struct disc_handle *file = &files[handle & 15];
+    struct disc_handle *file = &files[handle & (DISC_HANDLE_SLOTS - 1)];
     if (!handle || file->handle != handle) {
         return finish_io(io, STATUS_INVALID_HANDLE, 0);
     }
@@ -832,7 +834,7 @@ static uint32_t STDCALL open_link(uint32_t *handle, const struct object_attribut
         for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
             if (!link_handles[i]) {
                 *handle = link_handles[i] =
-                    LINK_HANDLE_BASE | ((uint32_t)++next_handle << 4 & 0xffffu) | i;
+                    LINK_HANDLE_BASE | ((uint32_t)++next_handle << DISC_HANDLE_SLOT_BITS & 0xffffu) | i;
                 status = 0;
                 break;
             }
