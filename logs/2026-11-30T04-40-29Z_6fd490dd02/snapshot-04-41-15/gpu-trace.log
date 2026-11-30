@@ -1,0 +1,7 @@
+CopperMine PFIFO trace v1 segment=1
+PMC read addr=00000 size=4 value=02a000a3 get=00000000 put=00000000
+PFB read addr=00200 size=4 value=00000000 get=00000000 put=00000000
+PFB read addr=0020c size=4 value=04000000 get=00000000 put=00000000
+PRMCIO read addr=003d5 size=1 value=00000000 get=00000000 put=00000000
+PRMCIO read addr=003da size=1 value=00000009 get=00000000 put=00000000
+PRMCIO read addr=003da size=1 value=00000000 get=00000000 put=00000000
