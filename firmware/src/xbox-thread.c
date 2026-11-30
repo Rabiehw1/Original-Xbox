@@ -25,6 +25,10 @@
 #define STATUS_USER_APC 0xc0u
 #define CURRENT_THREAD 0xfffffffeu
 #define THREAD_HANDLE 0x54000000u
+#define WORKER_SLOTS 16u
+#define INITIAL_THREAD_BIT WORKER_SLOTS
+#define WORKER_HANDLE_MASK (0xff000000u | INITIAL_THREAD_BIT)
+#define WORKER_GENERATION_SHIFT 5
 #define MAX_STACK (1u << 20)
 
 typedef void (STDCALL *start_routine)(void *);
@@ -43,7 +47,7 @@ static struct worker {
     start_routine start;
     system_routine system;
     void *argument;
-} workers[8];
+} workers[WORKER_SLOTS];
 
 static uint32_t image_base, image_size, tls_directory, generation, launch_task;
 static void *launch_stack;
@@ -111,7 +115,7 @@ void xbox_threads_begin(uint32_t base, uint32_t size, uint32_t tls,
     title_process.base_priority = SCHED_TITLE_PRIORITY;
     title_process.ready_list[0] = title_process.ready_list[1] = (uintptr_t)title_process.ready_list;
     title_process.thread_list[0] = title_process.thread_list[1] = (uintptr_t)title_process.thread_list;
-    init_thread_object(initial, THREAD_HANDLE | 8u, entry, false, false);
+    init_thread_object(initial, THREAD_HANDLE | INITIAL_THREAD_BIT, entry, false, false);
     initial->object.state = 2; /* Running */
     sched_set_priority(launch_task, SCHED_TITLE_PRIORITY);
     closing = false;
@@ -216,7 +220,7 @@ static uint32_t create_thread_inner(uint32_t *handle, uint32_t extension,
                                 stack, stack + pages * MM_PAGE_SIZE, slot + 1,
                                 tls_size) == XBE_OK && sched_create_with_id(run_worker, worker, &worker->task) == 0) {
                 apc_count[worker->task] = 0;
-                worker->handle = THREAD_HANDLE | ((++generation & 0xfffffu) << 4) | slot;
+                worker->handle = THREAD_HANDLE | ((++generation & 0x7ffffu) << WORKER_GENERATION_SHIFT) | slot;
                 init_thread_object(&worker->tls, worker->handle, (uintptr_t)start,
                                    suspended != 0, true);
                 worker->tls.object.state = suspended ? 5 : 1; /* Waiting or Ready */
@@ -256,11 +260,11 @@ static _Noreturn void STDCALL terminate_thread(uint32_t status)
 
 bool xbox_thread_close(uint32_t handle, uint32_t *status)
 {
-    if ((handle & 0xff000008u) != THREAD_HANDLE) {
+    if ((handle & WORKER_HANDLE_MASK) != THREAD_HANDLE) {
         return false;
     }
     uint32_t flags = cpu_irq_save();
-    struct worker *worker = &workers[handle & 7];
+    struct worker *worker = &workers[handle & (WORKER_SLOTS - 1)];
     *status = STATUS_INVALID_HANDLE;
     if (worker->handle == handle) {
         if (worker->tls.object_header.handles > 1) {
@@ -289,8 +293,8 @@ static struct xbe_tls *thread_by_handle(uint32_t handle)
                 return &workers[i].tls;
             }
         }
-    } else if ((handle & 0xff000008u) == THREAD_HANDLE) {
-        struct worker *w = &workers[handle & 7];
+    } else if ((handle & WORKER_HANDLE_MASK) == THREAD_HANDLE) {
+        struct worker *w = &workers[handle & (WORKER_SLOTS - 1)];
         if (w->handle == handle) {
             return &w->tls;
         }
@@ -407,8 +411,8 @@ static bool handle_task(uint32_t handle, unsigned *task)
         *task = sched_current_id();
         return *task < SCHED_TASK_COUNT;
     }
-    if ((handle & 0xff000008u) == THREAD_HANDLE) {
-        struct worker *worker = &workers[handle & 7];
+    if ((handle & WORKER_HANDLE_MASK) == THREAD_HANDLE) {
+        struct worker *worker = &workers[handle & (WORKER_SLOTS - 1)];
         if (worker->handle == handle && worker->running) {
             *task = worker->task;
             return true;
@@ -530,12 +534,12 @@ static uint32_t STDCALL wait_thread(uint32_t handle, int8_t mode,
     if (xbox_sync_wait(handle, ms, &status)) {
         return status;
     }
-    if ((handle & 0xff000008u) != THREAD_HANDLE) {
+    if ((handle & WORKER_HANDLE_MASK) != THREAD_HANDLE) {
         return STATUS_INVALID_HANDLE;
     }
 
     uint32_t flags = cpu_irq_save();
-    struct worker *worker = &workers[handle & 7];
+    struct worker *worker = &workers[handle & (WORKER_SLOTS - 1)];
     uint32_t result = STATUS_INVALID_HANDLE;
     if (worker->handle == handle) {
         result = 0;
@@ -577,8 +581,8 @@ static uint32_t wait_multiple_handles(uint32_t count, const uint32_t *handles,
         for (uint32_t i = 0; i < count; i++) {
             uint32_t handle = handles[i];
             bool available;
-            if ((handle & 0xff000008u) == THREAD_HANDLE) {
-                const struct worker *worker = &workers[handle & 7];
+            if ((handle & WORKER_HANDLE_MASK) == THREAD_HANDLE) {
+                const struct worker *worker = &workers[handle & (WORKER_SLOTS - 1)];
                 if (worker->handle != handle) {
                     cpu_irq_restore(flags);
                     return STATUS_INVALID_HANDLE;
@@ -622,8 +626,8 @@ static uint32_t wait_multiple_handles(uint32_t count, const uint32_t *handles,
 /* Address a waiter on the handle blocks on, for the wait trace. */
 static const void *handle_wait_key(uint32_t handle)
 {
-    if ((handle & 0xff000008u) == THREAD_HANDLE) {
-        return &workers[handle & 7];
+    if ((handle & WORKER_HANDLE_MASK) == THREAD_HANDLE) {
+        return &workers[handle & (WORKER_SLOTS - 1)];
     }
     return xbox_sync_wait_key(handle);
 }
@@ -696,10 +700,10 @@ static uint32_t STDCALL duplicate_object(uint32_t source, uint32_t *target,
         }
     }
     uint32_t status = STATUS_INVALID_HANDLE;
-    if ((handle & 0xff000008u) == THREAD_HANDLE && handle &&
-        workers[handle & 7].handle == handle) {
+    if ((handle & WORKER_HANDLE_MASK) == THREAD_HANDLE && handle &&
+        workers[handle & (WORKER_SLOTS - 1)].handle == handle) {
         if (!(options & DUPLICATE_CLOSE_SOURCE) || source == CURRENT_THREAD) {
-            workers[handle & 7].tls.object_header.handles++;
+            workers[handle & (WORKER_SLOTS - 1)].tls.object_header.handles++;
         }
         *target = handle;
         status = 0;

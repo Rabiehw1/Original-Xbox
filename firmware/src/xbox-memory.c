@@ -51,7 +51,7 @@ struct memory_information {
     uint32_t base, allocation_base, allocation_protect, bytes, state, protect, type;
 };
 
-static struct memory_run runs[128];
+static struct memory_run runs[512];
 /* Zero means reserved. Allocated committed pages retain their Xbox flags. */
 static uint16_t page_protect[MM_MAX_RAM_BYTES / MM_PAGE_SIZE];
 
@@ -191,8 +191,9 @@ static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
     sched_preempt_enable();
     if (!address) {
         kprintf("  [kernel] contiguous allocation failed: %u bytes, %08x-%08x, "
-                "alignment %08x, protect %08x, free pages %u\n", bytes, low, high,
-                alignment, protect, mm_free_page_count());
+                "alignment %08x, protect %08x, free pages %u (%s)\n", bytes, low, high,
+                alignment, protect, mm_free_page_count(),
+                run ? "no eligible physical run" : "allocation table full");
     } else if (bytes >= (16u << 20)) {
         kprintf("  [kernel] contiguous allocation: %u bytes at %08x (physical %08x)\n",
                 bytes, (uintptr_t)address, mm_physical((uintptr_t)address));
