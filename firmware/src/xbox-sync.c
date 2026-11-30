@@ -16,6 +16,8 @@
 #define STATUS_MUTANT_NOT_OWNED 0xc0000046u
 #define STATUS_TIMEOUT 0x102u
 #define STATUS_ABANDONED 0x80u
+#define STATUS_SEMAPHORE_LIMIT_EXCEEDED 0xc0000047u
+#define MAX_SYNC_OBJECTS 128
 
 struct object_attributes {
     uint32_t root;
@@ -23,7 +25,7 @@ struct object_attributes {
     uint32_t flags;
 };
 
-enum sync_type { SYNC_EVENT, SYNC_MUTANT };
+enum sync_type { SYNC_EVENT, SYNC_MUTANT, SYNC_SEMAPHORE };
 
 static struct sync_object {
     uint32_t handle, references;
@@ -32,19 +34,21 @@ static struct sync_object {
     union {
         struct kapi_event event;
         struct kapi_mutex mutant;
+        struct kapi_semaphore semaphore;
     };
-} objects[32];
+} objects[MAX_SYNC_OBJECTS];
 static uint32_t generation;
 static uint32_t wait_flags[SCHED_TASK_COUNT];
 
 static struct sync_object *find_object(uint32_t handle)
 {
-    struct sync_object *object = &objects[handle & 31];
+    struct sync_object *object = &objects[handle % MAX_SYNC_OBJECTS];
     return handle && object->handle == handle ? object : NULL;
 }
 
 static uint32_t create_object(uint32_t *handle, const struct object_attributes *attr,
-                              enum sync_type type, bool automatic, bool initial)
+                              enum sync_type type, bool automatic, uint32_t initial,
+                              uint32_t maximum)
 {
     if (!handle) {
         return STATUS_INVALID_PARAMETER;
@@ -60,12 +64,14 @@ static uint32_t create_object(uint32_t *handle, const struct object_attributes *
             continue;
         }
         *object = (struct sync_object){
-            .handle = SYNC_HANDLE | ((++generation & 0x7ffffu) << 5) | i,
+            .handle = SYNC_HANDLE | ((++generation & 0x1ffffu) << 7) | i,
             .type = type,
         };
         if (type == SYNC_EVENT) {
             kapi_event_init(&object->event, automatic);
-            object->event.signaled = initial;
+            object->event.signaled = initial != 0;
+        } else if (type == SYNC_SEMAPHORE) {
+            kapi_semaphore_init(&object->semaphore, initial, maximum);
         } else if (initial) {
             kapi_mutex_lock(&object->mutant, 0);
         }
@@ -82,14 +88,48 @@ static uint32_t STDCALL create_event(uint32_t *handle,
                                      uint32_t type, uint8_t initial)
 {
     return type > 1 ? STATUS_INVALID_PARAMETER :
-           create_object(handle, attr, SYNC_EVENT, type == 1, initial != 0);
+           create_object(handle, attr, SYNC_EVENT, type == 1, initial != 0, 0);
 }
 
 static uint32_t STDCALL create_mutant(uint32_t *handle,
                                       const struct object_attributes *attr,
                                       uint8_t initial)
 {
-    return create_object(handle, attr, SYNC_MUTANT, false, initial != 0);
+    return create_object(handle, attr, SYNC_MUTANT, false, initial != 0, 0);
+}
+
+/* NtCreateSemaphore and NtReleaseSemaphore (nxdk xboxkrnl.h). */
+static uint32_t STDCALL create_semaphore(uint32_t *handle,
+                                         const struct object_attributes *attr,
+                                         int32_t initial, int32_t maximum)
+{
+    if (maximum <= 0 || initial < 0 || initial > maximum) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    return create_object(handle, attr, SYNC_SEMAPHORE, false,
+                         (uint32_t)initial, (uint32_t)maximum);
+}
+
+static uint32_t STDCALL release_semaphore(uint32_t handle, int32_t count,
+                                          int32_t *previous)
+{
+    if (count <= 0) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    uint32_t flags = cpu_irq_save(), result = STATUS_INVALID_HANDLE;
+    struct sync_object *object = find_object(handle);
+    if (object && object->type == SYNC_SEMAPHORE) {
+        int32_t before = (int32_t)object->semaphore.count;
+        result = STATUS_SEMAPHORE_LIMIT_EXCEEDED;
+        if (kapi_semaphore_release(&object->semaphore, (uint32_t)count)) {
+            if (previous) {
+                *previous = before;
+            }
+            result = 0;
+        }
+    }
+    cpu_irq_restore(flags);
+    return result;
 }
 
 static uint32_t STDCALL set_event(uint32_t handle, int32_t *previous)
@@ -103,6 +143,24 @@ static uint32_t STDCALL set_event(uint32_t handle, int32_t *previous)
         unsigned woken = sched_wake(&object->event,
                                     object->event.auto_reset ? 1 : UINT32_MAX);
         object->event.signaled = !object->event.auto_reset || !woken;
+        result = 0;
+    }
+    cpu_irq_restore(flags);
+    return result;
+}
+
+/* NtPulseEvent: release the waiters an event set would release, then
+ * leave the event not signalled. */
+static uint32_t STDCALL pulse_event(uint32_t handle, int32_t *previous)
+{
+    uint32_t flags = cpu_irq_save(), result = STATUS_INVALID_HANDLE;
+    struct sync_object *object = find_object(handle);
+    if (object && object->type == SYNC_EVENT) {
+        if (previous) {
+            *previous = object->event.signaled;
+        }
+        sched_wake(&object->event, object->event.auto_reset ? 1 : UINT32_MAX);
+        object->event.signaled = 0;
         result = 0;
     }
     cpu_irq_restore(flags);
@@ -163,6 +221,7 @@ bool xbox_sync_wait_ready(uint32_t handle, bool *ready)
         return false;
     }
     *ready = object->type == SYNC_EVENT ? object->event.signaled :
+             object->type == SYNC_SEMAPHORE ? object->semaphore.count > 0 :
              !object->mutant.owner ||
              object->mutant.owner == sched_current_id() + 1;
     return true;
@@ -189,6 +248,9 @@ bool xbox_sync_wait(uint32_t handle, uint32_t timeout, uint32_t *status)
                 *status = timeout && sched_block(event, timeout) == SCHED_WOKEN ?
                           0 : STATUS_TIMEOUT;
             }
+        } else if (object->type == SYNC_SEMAPHORE) {
+            *status = kapi_semaphore_wait(&object->semaphore, timeout) ?
+                      0 : STATUS_TIMEOUT;
         } else if (!kapi_mutex_lock(&object->mutant, timeout)) {
             *status = STATUS_TIMEOUT;
         } else {
@@ -387,6 +449,9 @@ uint32_t xbox_sync_export(uint32_t ordinal)
     case 186: return (uintptr_t)clear_event;
     case 189: return (uintptr_t)create_event;
     case 192: return (uintptr_t)create_mutant;
+    case 193: return (uintptr_t)create_semaphore;
+    case 205: return (uintptr_t)pulse_event;
+    case 222: return (uintptr_t)release_semaphore;
     case 221: return (uintptr_t)release_mutant;
     case 225: return (uintptr_t)set_event;
     case 277: return (uintptr_t)enter_critical;
