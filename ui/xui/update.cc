@@ -22,6 +22,8 @@
 #include "viewport-manager.hh"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string>
+#include <vector>
 #include <SDL3/SDL_filesystem.h>
 #include "util/miniz/miniz.h"
 #include "coppermine-version.h"
@@ -332,7 +334,33 @@ void Updater::restart_to_updated()
 {
     char *target_exec = g_strdup_printf("%s%s", SDL_GetBasePath(), "coppermine.exe");
     DPRINTF("Restarting to updated executable %s\n", target_exec);
-    _execv(target_exec, gArgv);
+    /* _execv joins the arguments with spaces without quoting them, so a
+     * path with spaces ("F:\Original Xbox Emulator\coppermine.exe") came
+     * back as several arguments and the new instance failed to start.
+     * Quote every argument (Windows command-line rules). */
+    std::vector<std::string> quoted;
+    for (char **arg = gArgv; *arg; arg++) {
+        std::string q = "\"";
+        size_t slashes = 0;
+        for (const char *c = *arg; *c; c++) {
+            if (*c == '\\') {
+                slashes++;
+                continue;
+            }
+            q.append(*c == '"' ? slashes * 2 + 1 : slashes, '\\');
+            slashes = 0;
+            q += *c;
+        }
+        q.append(slashes * 2, '\\');
+        q += "\"";
+        quoted.push_back(q);
+    }
+    std::vector<const char *> argv;
+    for (auto &q : quoted) {
+        argv.push_back(q.c_str());
+    }
+    argv.push_back(nullptr);
+    _execv(target_exec, argv.data());
     DPRINTF("Launching updated executable failed\n");
     exit(1);
 }
