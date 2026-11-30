@@ -8,6 +8,7 @@
 #include "ata.h"
 #include "kapi.h"
 #include "kheap.h"
+#include "mm.h"
 #include "console.h"
 #include "cpu.h"
 #include <stddef.h>
@@ -703,6 +704,36 @@ static uint32_t STDCALL query_information(uint32_t handle, struct io_status *io,
     return status;
 }
 
+/* XboxDev/nxdk NtQueryFullAttributesFile returns network-open information.
+ * An attribute-only open avoids imposing data-sharing requirements. */
+static uint32_t STDCALL query_full_attributes(const struct object_attributes *object,
+                                              void *out)
+{
+    enum { FILE_READ_ATTRIBUTES = 0x80, SHARE_ALL = 7,
+           FILE_NETWORK_OPEN_INFORMATION = 34, NETWORK_INFORMATION_SIZE = 56 };
+    if (!mm_ram_range_present((uintptr_t)object, sizeof(*object)) ||
+        !mm_ram_range_present((uintptr_t)object->name, sizeof(*object->name)) ||
+        (object->name->length && !mm_ram_range_present((uintptr_t)object->name->buffer,
+                                                     object->name->length)) ||
+        !mm_ram_range_writable((uintptr_t)out, NETWORK_INFORMATION_SIZE)) {
+        return STATUS_INVALID_PARAMETER;
+    }
+
+    uint32_t handle;
+    struct io_status io;
+    uint32_t status = open_file(&handle, FILE_READ_ATTRIBUTES, object, &io, SHARE_ALL, 0);
+    if (!status) {
+        if (mm_ram_range_writable((uintptr_t)out, NETWORK_INFORMATION_SIZE)) {
+            status = query_information(handle, &io, out, NETWORK_INFORMATION_SIZE,
+                                       FILE_NETWORK_OPEN_INFORMATION);
+        } else {
+            status = STATUS_INVALID_PARAMETER;
+        }
+        close_file(handle);
+    }
+    return status;
+}
+
 static uint32_t STDCALL set_information(uint32_t handle, struct io_status *io,
                                         const void *in, uint32_t bytes, uint32_t kind)
 {
@@ -1013,6 +1044,7 @@ uint32_t xbox_disc_export(uint32_t ordinal)
     case 202: return (uintptr_t)trace_open_file;
     case 203: return (uintptr_t)trace_open_link;
     case 207: return (uintptr_t)query_directory;
+    case 210: return (uintptr_t)query_full_attributes;
     case 211: return (uintptr_t)trace_query_information;
     case 215: return (uintptr_t)query_link;
     case 218: return (uintptr_t)trace_query_volume;

@@ -5,6 +5,7 @@
  * (https://aerosoul94.github.io/blog/2020/02/25/fatx-reading-and-recovery.html).
  * FAT geometry: https://free60.org/System-Software/Systems/FATX/
  */
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -1080,6 +1081,114 @@ static int any_slot(void *state, const uint8_t *raw, uint32_t lba,
     }
     *(int *)state = 1;
     return 1;
+}
+
+static void rename_slot(uint8_t *raw, const char *name, uint32_t length)
+{
+    raw[0] = (uint8_t)length;
+    for (uint32_t i = 0; i < FATX_MAX_NAME; i++) {
+        raw[2 + i] = i < length ? (uint8_t)name[i] : 0xff;
+    }
+}
+
+int fatx_move_file(struct fatx_volume *volume, struct fatx_entry *entry,
+                   const struct fatx_entry *parent, const char *name,
+                   uint32_t length, int replace)
+{
+    if (!volume || !entry || !entry->dirent_lba || !parent ||
+        !valid_new_name(name, length)) {
+        return FATX_INVALID;
+    }
+    if (!volume->write_sector) {
+        return FATX_READ_ONLY;
+    }
+    if (entry->attributes & FATX_ATTR_DIRECTORY) {
+        return FATX_IS_DIRECTORY;
+    }
+    if (!(parent->attributes & FATX_ATTR_DIRECTORY) || !parent->cluster) {
+        return FATX_NOT_DIRECTORY;
+    }
+
+    struct fatx_entry target;
+    bool created = false;
+    int status = find_in(volume, parent->cluster, name, length, &target);
+    if (status == FATX_OK && target.dirent_lba == entry->dirent_lba &&
+        target.dirent_offset == entry->dirent_offset) {
+        uint8_t sector[FATX_SECTOR_SIZE];
+        status = read_sector(volume, entry->dirent_lba, sector);
+        if (status == FATX_OK) {
+            rename_slot(sector + entry->dirent_offset, name, length);
+            status = put_sector(volume, entry->dirent_lba, sector);
+        }
+        return status;
+    }
+    if (status == FATX_OK) {
+        if (!replace) {
+            return FATX_EXISTS;
+        }
+        if (target.attributes & FATX_ATTR_DIRECTORY) {
+            return FATX_IS_DIRECTORY;
+        }
+        if (target.attributes & FATX_ATTR_READ_ONLY) {
+            return FATX_READ_ONLY;
+        }
+    } else if (status == FATX_NOT_FOUND) {
+        status = fatx_create(volume, parent, name, length, 0, entry->times[0], &target);
+        created = status == FATX_OK;
+    }
+    if (status != FATX_OK) {
+        return status;
+    }
+
+    uint8_t source_sector[FATX_SECTOR_SIZE], target_sector[FATX_SECTOR_SIZE];
+    status = read_sector(volume, entry->dirent_lba, source_sector);
+    if (status != FATX_OK) {
+        if (created) {
+            fatx_delete(volume, &target);
+        }
+        return status;
+    }
+    bool same_sector = entry->dirent_lba == target.dirent_lba;
+    uint8_t *destination = same_sector ? source_sector : target_sector;
+    if (!same_sector) {
+        status = read_sector(volume, target.dirent_lba, target_sector);
+        if (status != FATX_OK) {
+            if (created) {
+                fatx_delete(volume, &target);
+            }
+            return status;
+        }
+    }
+    uint8_t *source_slot = source_sector + entry->dirent_offset;
+    uint8_t *target_slot = destination + target.dirent_offset;
+    uint8_t previous[FATX_DIRENT_SIZE];
+    for (unsigned i = 0; i < FATX_DIRENT_SIZE; i++) {
+        previous[i] = target_slot[i];
+        target_slot[i] = source_slot[i];
+    }
+    rename_slot(target_slot, name, length);
+    source_slot[0] = FATX_DELETED;
+    status = put_sector(volume, target.dirent_lba, destination);
+    if (status == FATX_OK && !same_sector) {
+        status = put_sector(volume, entry->dirent_lba, source_sector);
+        if (status != FATX_OK) {
+            for (unsigned i = 0; i < FATX_DIRENT_SIZE; i++) {
+                target_slot[i] = previous[i];
+            }
+            put_sector(volume, target.dirent_lba, destination);
+        }
+    }
+    if (status == FATX_OK) {
+        entry->dirent_lba = target.dirent_lba;
+        entry->dirent_offset = target.dirent_offset;
+        if (target.cluster && target.cluster != entry->cluster) {
+            free_chain(volume, target.cluster);
+        }
+    }
+    if (status != FATX_OK && created) {
+        fatx_delete(volume, &target);
+    }
+    return status;
 }
 
 int fatx_delete(struct fatx_volume *volume, const struct fatx_entry *entry)

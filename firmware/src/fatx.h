@@ -130,6 +130,11 @@ int fatx_write(struct fatx_volume *volume, struct fatx_entry *entry,
 int fatx_set_size(struct fatx_volume *volume, struct fatx_entry *entry,
                   uint32_t size, uint32_t timestamp);
 
+/* Move a regular file within one volume, optionally replacing a file. */
+int fatx_move_file(struct fatx_volume *volume, struct fatx_entry *entry,
+                   const struct fatx_entry *parent, const char *name,
+                   uint32_t length, int replace);
+
 /* Delete a file, or an empty directory. */
 int fatx_delete(struct fatx_volume *volume, const struct fatx_entry *entry);
 

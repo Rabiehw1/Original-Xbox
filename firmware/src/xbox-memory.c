@@ -52,6 +52,7 @@ struct memory_information {
 };
 
 static struct memory_run runs[512];
+static uint32_t contiguous_failures[2];
 /* Zero means reserved. Allocated committed pages retain their Xbox flags. */
 static uint16_t page_protect[MM_MAX_RAM_BYTES / MM_PAGE_SIZE];
 
@@ -188,13 +189,14 @@ static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
             address = (void *)(uintptr_t)(MM_RAM_ALIAS + run->base);
         }
     }
+    uint32_t failures = address ? 0 : ++contiguous_failures[run == NULL];
     sched_preempt_enable();
-    if (!address) {
+    if (failures && (failures <= 4 || failures % 256 == 0)) {
         kprintf("  [kernel] contiguous allocation failed: %u bytes, %08x-%08x, "
-                "alignment %08x, protect %08x, free pages %u (%s)\n", bytes, low, high,
-                alignment, protect, mm_free_page_count(),
-                run ? "no eligible physical run" : "allocation table full");
-    } else if (bytes >= (16u << 20)) {
+                "alignment %08x, protect %08x, free pages %u (%s, failure %u)\n",
+                bytes, low, high, alignment, protect, mm_free_page_count(),
+                run ? "no eligible physical run" : "allocation table full", failures);
+    } else if (address && bytes >= (16u << 20)) {
         kprintf("  [kernel] contiguous allocation: %u bytes at %08x (physical %08x)\n",
                 bytes, (uintptr_t)address, mm_physical((uintptr_t)address));
     }
@@ -537,6 +539,7 @@ uint32_t xbox_memory_scanout_allocation(uint32_t physical)
 void xbox_memory_finish(uint32_t retained_page, uint32_t scanout_base)
 {
     uint32_t retained_base = mm_physical(retained_page);
+    contiguous_failures[0] = contiguous_failures[1] = 0;
     for (unsigned i = 0; i < sizeof(runs) / sizeof(runs[0]); i++) {
         if (runs[i].base && runs[i].base != retained_base &&
             runs[i].base != scanout_base) {

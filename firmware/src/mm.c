@@ -290,21 +290,19 @@ void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
     void *result = NULL;
     if (initialized && high > low && count <= high - low && count <= available_pages) {
         uint32_t stride = alignment / MM_PAGE_SIZE;
-        uint32_t first = (high - count) & ~(stride - 1);
-        while (first >= low) {
-            uint32_t i = 0;
-            while (i < count && !run_lengths[first + i]) {
-                i++;
+        uint32_t length = 0;
+        for (uint32_t page = high; page > low;) {
+            page--;
+            if (run_lengths[page]) {
+                length = 0;
+                continue;
             }
-            if (i == count) {
-                mark_run(first, count);
-                result = (void *)(first * MM_PAGE_SIZE);
+            length++;
+            if (length >= count && !(page & (stride - 1))) {
+                mark_run(page, count);
+                result = (void *)(page * MM_PAGE_SIZE);
                 break;
             }
-            if (first < stride) {
-                break;
-            }
-            first -= stride;
         }
     }
     cpu_irq_restore(flags);

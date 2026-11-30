@@ -22,6 +22,7 @@
 #include "fatx.h"
 #include "kapi.h"
 #include "kheap.h"
+#include "mm.h"
 #include "timer.h"
 #include "xbox-hdd-io.h"
 #include "xbox-hdd-layout.h"
@@ -39,6 +40,8 @@
 #define STATUS_OBJECT_NAME_NOT_FOUND 0xc0000034u
 #define STATUS_OBJECT_NAME_COLLISION 0xc0000035u
 #define STATUS_OBJECT_PATH_NOT_FOUND 0xc000003au
+#define STATUS_SHARING_VIOLATION     0xc0000043u
+#define STATUS_NOT_SAME_DEVICE       0xc00000d4u
 #define STATUS_DISK_FULL             0xc000007fu
 #define STATUS_MEDIA_WRITE_PROTECTED 0xc00000a2u
 #define STATUS_FILE_IS_A_DIRECTORY   0xc00000bau
@@ -1040,6 +1043,88 @@ uint32_t xbox_hdd_query_information(uint32_t handle, void *iosb, void *out,
     return status;
 }
 
+/* Xbox FILE_RENAME_INFORMATION contains a counted ANSI string. */
+struct file_rename_information {
+    uint8_t replace;
+    uint32_t root;
+    struct ansi_string name;
+};
+
+_Static_assert(sizeof(struct file_rename_information) == 16, "FILE_RENAME_INFORMATION ABI");
+
+static uint32_t rename_file(struct hdd_file *f, const void *in, uint32_t bytes)
+{
+    if (bytes < sizeof(struct file_rename_information)) {
+        return STATUS_INFO_LENGTH_MISMATCH;
+    }
+    if (!mm_ram_range_present((uintptr_t)in, sizeof(struct file_rename_information))) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    const struct file_rename_information info = *(const struct file_rename_information *)in;
+    if (!info.name.length || info.name.length > info.name.capacity ||
+        !mm_ram_range_present((uintptr_t)info.name.buffer, info.name.length)) {
+        return STATUS_OBJECT_NAME_INVALID;
+    }
+
+    char path[sizeof(f->path)];
+    uint32_t number = f->part->number;
+    uint32_t length;
+    if (!info.root || info.root == 0xfffffffdu) {
+        if (!resolve(&info.name, &number, path, sizeof(path), &length)) {
+            return STATUS_OBJECT_PATH_NOT_FOUND;
+        }
+    } else {
+        const struct hdd_file *root = get(info.root);
+        if (!root || root->raw) {
+            return STATUS_INVALID_HANDLE;
+        }
+        if (!(root->entry.attributes & FATX_ATTR_DIRECTORY)) {
+            return STATUS_NOT_A_DIRECTORY;
+        }
+        number = root->part->number;
+        if (!join(path, sizeof(path), &length, root->path, root->path_length,
+                  info.name.buffer, info.name.length)) {
+            return STATUS_OBJECT_NAME_INVALID;
+        }
+    }
+    if (number != f->part->number) {
+        return STATUS_NOT_SAME_DEVICE;
+    }
+
+    struct fatx_volume *volume = &f->part->volume;
+    struct fatx_entry parent, target;
+    uint32_t parent_length, name_start;
+    split(path, length, &parent_length, &name_start);
+    int result = fatx_lookup(volume, path, parent_length, &parent);
+    if (result != FATX_OK) {
+        return fatx_status(result);
+    }
+    if (info.replace && fatx_lookup(volume, path, length, &target) == FATX_OK &&
+        !same_entry(f, f->part, &target)) {
+        for (unsigned i = 0; i < MAX_FILES; i++) {
+            if (same_entry(&files[i], f->part, &target)) {
+                return STATUS_SHARING_VIOLATION;
+            }
+        }
+    }
+    struct fatx_entry moved = f->entry;
+    const struct fatx_entry source = f->entry;
+    result = fatx_move_file(volume, &moved, &parent, path + name_start,
+                            length - name_start, info.replace);
+    if (result == FATX_OK) {
+        for (unsigned i = 0; i < MAX_FILES; i++) {
+            if (same_entry(&files[i], f->part, &source)) {
+                files[i].entry = moved;
+                files[i].path_length = length;
+                for (uint32_t j = 0; j < length; j++) {
+                    files[i].path[j] = path[j];
+                }
+            }
+        }
+    }
+    return fatx_status(result);
+}
+
 uint32_t xbox_hdd_set_information(uint32_t handle, void *iosb, const void *in,
                                   uint32_t bytes, uint32_t kind)
 {
@@ -1063,6 +1148,12 @@ uint32_t xbox_hdd_set_information(uint32_t handle, void *iosb, const void *in,
         switch (kind) {
         case 4:   /* FileBasicInformation: times and attributes kept as is */
             status = bytes >= 40 ? STATUS_SUCCESS : STATUS_INFO_LENGTH_MISMATCH;
+            break;
+        case 10:  /* FileRenameInformation */
+            status = rename_file(f, in, bytes);
+            if (status) {
+                kprintf("  [kernel] FATX file rename failed: %08x\n", status);
+            }
             break;
         case 13:  /* FileDispositionInformation */
             if (bytes < 1) {
