@@ -1,0 +1,2185 @@
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc4460 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-11-30 04:11:59
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  362 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  363 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  364 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  392 ms] Kernel memory
+  paging enabled, 14704 free pages
+  kernel PE at 80010000, 389120 bytes
+[  396 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  No game disc: insert one and restart
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc4460 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-11-30 04:12:01
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  366 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  366 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  366 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  392 ms] Kernel memory
+  paging enabled, 14704 free pages
+  kernel PE at 80010000, 389120 bytes
+[  396 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  ATAPI DVD: 1084544 blocks (read-only PIO)
+  XDVDFS PASS: opened /default.xbe (4710400 bytes)
+  ATA primary HDD: 15633072 sectors (read/write PIO)
+  XBE: base=00010000 image=5342112 stack=327680 sections=11
+  XBE: TLS directory at 003bd9a8
+  XBE: image loaded at 00010000
+  [kernel] XboxHardwareInfo flags=00000001
+  [kernel] PsCreateSystemThreadEx start=0002b111 ext=0 stack=327680 tls=20 suspended=0 debugger=0 system=0002e59c -> 00000000 handle=54000010
+  [kernel] hard disk partition 1: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition1\" root=00000000 extra=00800021 -> status=00000000 handle=48440020
+  [kernel] NtQueryVolumeInformationFile handle=48440020 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\D:" -> "\Device\CdRom0" status=c0000035
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440040
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA\4c410001" root=00000000 extra=03004021 -> status=00000000 handle=48440060
+  [kernel] IoCreateSymbolicLink "\??\T:" -> "\Device\Harddisk0\partition1\TDATA\4c410001" status=00000000
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440080
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4c410001" root=00000000 extra=03004021 -> status=00000000 handle=484400a0
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4c410001\TitleMeta.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400c1
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4c410001\TitleImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400e1
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4c410001\SaveImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48440101
+  [kernel] IoCreateSymbolicLink "\??\U:" -> "\Device\Harddisk0\partition1\UDATA\4c410001" status=00000000
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48440120
+  [kernel] hard disk partition 4: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\Partition4\" root=00000000 extra=00800021 -> status=00000000 handle=48440140
+  [kernel] NtQueryVolumeInformationFile handle=48440140 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\Z:" -> "\Device\Harddisk0\Partition4" status=00000000
+  [kernel] interrupt connected on IRQ 1
+  [kernel] USB IRQ 1 entered title ISR
+  [kernel] USB IRQ 1 title ISR returned 1
+  [kernel] interrupt connected on IRQ 6
+  [kernel] interrupt connected on IRQ 5
+  [kernel] NtCreateFile path="d:\AudioAPI_Xbox\dsstdfx.bin" root=fffffffd extra=01000060 -> status=00000000 handle=43440010
+  [kernel] NtCreateFile path="d:\__cache.res" root=fffffffd extra=01004020 -> status=00000000 handle=43440020
+  [kernel] NtCreateFile path="d:\__cache.res" root=fffffffd extra=01000060 -> status=00000000 handle=43440030
+  [kernel] NtCreateFile path="d:\data\dlg\tanis.dlg" root=fffffffd extra=01004020 -> status=00000000 handle=43440040
+  [kernel] NtCreateFile path="d:\data\dlg\tanis.dlg" root=fffffffd extra=01000060 -> status=00000000 handle=43440050
+  [kernel] NtCreateFile path="d:\data\aud\AudioTableEntries.txt" root=fffffffd extra=01004020 -> status=00000000 handle=43440060
+  [kernel] NtCreateFile path="d:\data\aud\AudioTableEntries.txt" root=fffffffd extra=01000060 -> status=00000000 handle=43440070
+  [kernel] interrupt connected on IRQ 3
+  [kernel] NtCreateFile path="d:\data\textures2\default.tbm" root=fffffffd extra=01004020 -> status=00000000 handle=43440080
+  [kernel] NtCreateFile path="d:\data\textures2\default.tbm" root=fffffffd extra=01000060 -> status=00000000 handle=43440090
+  [kernel] NtCreateFile path="d:\data\fonts\debug2.laf" root=fffffffd extra=01004020 -> status=00000000 handle=434400a0
+  [kernel] NtCreateFile path="d:\data\fonts\debug2.laf" root=fffffffd extra=01000060 -> status=00000000 handle=434400b0
+  [kernel] NtCreateFile path="d:\data\dlg\ui.dlg" root=fffffffd extra=01004020 -> status=00000000 handle=434400c0
+  [kernel] NtCreateFile path="d:\data\dlg\ui.dlg" root=fffffffd extra=01000060 -> status=00000000 handle=434400d0
+  [kernel] NtCreateFile path="d:\data\dlg\announcer.dlg" root=fffffffd extra=01004020 -> status=00000000 handle=434400e0
+  [kernel] NtCreateFile path="d:\data\dlg\announcer.dlg" root=fffffffd extra=01000060 -> status=00000000 handle=434400f0
+  [kernel] NtCreateFile path="d:\data\aud\misc\ui.aud" root=fffffffd extra=01004020 -> status=00000000 handle=43440100
+  [kernel] NtCreateFile path="d:\data\aud\misc\ui.aud" root=fffffffd extra=01000060 -> status=00000000 handle=43440110
+  [kernel] NtCreateFile path="T:\Options.script" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="T:\Options.script" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\data\levels\levellist.txt" root=fffffffd extra=01004020 -> status=00000000 handle=43440120
+  [kernel] NtCreateFile path="d:\data\levels\levellist.txt" root=fffffffd extra=01000060 -> status=00000000 handle=43440130
+  [kernel] NtCreateFile path="Z:\CurPlayerName" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="Z:\CurPlayerName" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00004021 -> status=00000000 handle=48440160
+  [kernel] NtCreateFile path="Z:\Savegame" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="z:\FrontBuffer" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="z:\FrontBuffer" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] AvSetDisplayMode regs=fd000000 step=0 mode=0801010d format=00000012 pitch=2560 frame=031f8000
+  [kernel] CRTC 07=3e 09=40 12=df 13=40 18=ff 19=20 25=00 28=03 39=ff
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerlight_15.laf" root=fffffffd extra=01004020 -> status=00000000 handle=43440140
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerlight_15.laf" root=fffffffd extra=01000060 -> status=00000000 handle=43440150
+  [kernel] NtCreateFile path="d:\data\interface\loading_bar.dds" root=fffffffd extra=01004020 -> status=00000000 handle=43440160
+  [kernel] NtCreateFile path="d:\data\interface\loading_bar.dds" root=fffffffd extra=01000060 -> status=00000000 handle=43440170
+  [kernel] NtCreateFile path="d:\data\interface\loading_barback.dds" root=fffffffd extra=01004020 -> status=00000000 handle=43440180
+  [kernel] NtCreateFile path="d:\data\interface\loading_barback.dds" root=fffffffd extra=01000060 -> status=00000000 handle=43440190
+  [kernel] NtCreateFile path="d:\data\interface\loading_image.dds" root=fffffffd extra=01004020 -> status=00000000 handle=434401a0
+  [kernel] NtCreateFile path="d:\data\interface\loading_image.dds" root=fffffffd extra=01000060 -> status=00000000 handle=434401b0
+  [kernel] NtCreateFile path="d:\data\interface\placard_loading.dds" root=fffffffd extra=01004020 -> status=00000000 handle=434401c0
+  [kernel] NtCreateFile path="d:\data\interface\placard_loading.dds" root=fffffffd extra=01000060 -> status=00000000 handle=434401d0
+  [kernel] NtCreateFile path="d:\snapshot\___ss.tx" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.tx" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.mismark" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="z:\snapshot\___ss.missing.MARK" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.missing" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="z:\snapshot\___ss.missing.MARK" root=fffffffd extra=05000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.mismark" root=fffffffd extra=05000060 -> status=c00000a2 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.wav" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.sur" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.sur" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.mesh" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.mesh" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.anim" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.anim" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.spr" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.spr" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.geo" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.geo" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.dsc" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.dsc" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.aud" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.aud" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.gen" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.gen" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.ant" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.ant" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.swng" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.swng" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.at" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.at" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.rdsc" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.rdsc" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.pjl" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.pjl" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.tai" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.tai" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.st" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.st" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.skl" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.skl" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.dlg" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.dlg" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.tzon" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.tzon" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.lit" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\___ss.lit" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__.res" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__.res" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__.res" root=fffffffd extra=05000060 -> status=c00000a2 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__.res" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__.res" root=fffffffd extra=05000060 -> status=c00000a2 handle=00000000
+  [kernel] activity: #1 x1 #2 x5 #3 x1 #14 x5 #15 x15 #17 x1 #23 x15 #24 x3 #37 x1 #44 x4 #47 x4 #65 x2 #67 x4 #97 x18 #98 x4 #107 x10 #109 x4 #113 x6 #119 x3298 #126 x187 #127 x20 #128 x1 #129 x2231 #145 x1070 #149 x28 #151 x2 #159 x4 #160 x53 #161 x2284 #165 x1 #166 x37 #168 x1 #171 x1 #173 x2436 #175 x4390 #180 x19 #181 x74 #184 x505 #187 x41 #190 x94 #199 x15 #202 x4 #207 x4 #211 x18 #218 x2 #219 x135 #226 x2 #236 x1 #255 x1 #277 x161940 #279 x32 #289 x131 #291 x23 #294 x161940 #301 x60 #305 x1
+  [kernel] CPU samples: 16828 in title, 3092 in kernel calls, counts below may undercount by up to 29
+  [kernel]   task 5 title region 002c4100 x16103 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 in #218 from 0002dd76 x2602
+  [kernel]   task 5 in #219 from 002ded0e x151
+  [kernel]   task 5 in #190 from 0002b447 x55
+  [kernel]   task 5 title region 00370640 x19 eip=00370664 eax=00000002 ebx=003771d8 ecx=0000000d edx=838d6000 esi=00000004 edi=00000011
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 134 (575 KiB + 954 bytes)
+  [kernel]   last read handle=434401d0 offset=0000000000002080 requested=53248 transferred=0 status=c0000011
+  [kernel] activity: #119 x3926 #129 x2653 #145 x1273 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 19999 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19996 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 00372100 x1 eip=00372103 eax=00000000 ebx=00000001 ecx=ffffff39 edx=00379500 esi=003793a8 edi=fd000000
+  [kernel]   task 3 title region 00372700 x1 eip=00372706 eax=003726f0 ebx=003793a8 ecx=00000000 edx=00000000 esi=01000000 edi=00000000
+  [kernel]   task 3 title region 003ba280 x1 eip=003ba2a2 eax=00000000 ebx=fed00000 ecx=03939038 edx=00004f1f esi=03939038 edi=00000004
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3950 #129 x2664 #145 x1286 #161 x2664 #173 x2664 #175 x5328
+  [kernel] CPU samples: 19995 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19993 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 003720c0 x1 eip=003720c0 eax=00000000 ebx=00000001 ecx=00000001 edx=00000000 esi=003793a8 edi=fd000000
+  [kernel]   task 3 title region 003b9ec0 x1 eip=003b9ef1 eax=8393bed0 ebx=fed00002 ecx=03939038 edx=8393a550 esi=8393bed0 edi=0393ca6a
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3924 #129 x2651 #145 x1273 #161 x2651 #173 x2651 #175 x5302
+  [kernel] CPU samples: 19998 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19997 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 003720c0 x1 eip=003720c0 eax=00000000 ebx=00000001 ecx=00000001 edx=00000000 esi=003793a8 edi=fd000000
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3926 #129 x2653 #145 x1273 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 003b9900 x1 eip=003b9936 eax=00000014 ebx=fed00002 ecx=03939038 edx=8393bed0 esi=8393bed0 edi=0393ca6a
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3936 #129 x2658 #145 x1278 #161 x2658 #173 x2658 #175 x5316
+  [kernel] CPU samples: 19993 in title, 1 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19992 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 003720c0 x1 eip=003720c0 eax=00000000 ebx=00000001 ecx=00000001 edx=00000000 esi=003793a8 edi=fd000000
+  [kernel]   task 3 in #129 from 003bb068 x1
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3928 #129 x2654 #145 x1274 #161 x2654 #173 x2654 #175 x5308
+  [kernel] CPU samples: 19998 in title, 2 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19998 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 in #173 from 003bab86 x1
+  [kernel]   task 3 in #161 from 003bb0c6 x1
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3926 #129 x2653 #145 x1273 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 19999 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3928 #129 x2654 #145 x1274 #161 x2654 #173 x2654 #175 x5308
+  [kernel] CPU samples: 19998 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19995 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 003bad80 x1 eip=003bada4 eax=8393bf50 ebx=8393a550 ecx=8393bf00 edx=00000014 esi=8393bed0 edi=0393ca6a
+  [kernel]   task 3 title region 003ba040 x1 eip=003ba04c eax=8393a550 ebx=fed00000 ecx=03939038 edx=8393bed0 esi=8393bed0 edi=0393ca6a
+  [kernel]   task 3 title region 003ba3c0 x1 eip=003ba3f8 eax=fed00000 ebx=fed00000 ecx=00000002 edx=00000000 esi=03939038 edi=00000000
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 19999 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3924 #129 x2651 #145 x1273 #161 x2651 #173 x2651 #175 x5302
+  [kernel] CPU samples: 19999 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 1 last: #119 from 003b9e3b -> 00000001
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3924 #129 x2652 #145 x1272 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 19999 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3924 #129 x2651 #145 x1273 #161 x2651 #173 x2651 #175 x5302
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3926 #129 x2653 #145 x1273 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 003b5500 x1 eip=003b5503 eax=00000000 ebx=0393cac0 ecx=0393ca18 edx=8393a550 esi=0393ca6a edi=0393ca18
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3926 #129 x2652 #145 x1274 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3924 #129 x2652 #145 x1272 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 19998 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19998 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3943 #129 x2662 #145 x1281 #161 x2662 #173 x2662 #175 x5324
+  [kernel] CPU samples: 19999 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19997 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 00372100 x1 eip=00372103 eax=00000000 ebx=00000001 ecx=ffffff39 edx=00379500 esi=003793a8 edi=fd000000
+  [kernel]   task 3 title region 003b7dc0 x1 eip=003b7ddd eax=40000000 ebx=00000000 ecx=00000002 edx=00000000 esi=0393ca6a edi=0393ca18
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 00372700 x1 eip=00372706 eax=003726f0 ebx=003793a8 ecx=00000000 edx=00000000 esi=01000000 edi=00000000
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3924 #129 x2651 #145 x1273 #161 x2651 #173 x2651 #175 x5302
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3927 #129 x2653 #145 x1274 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3928 #129 x2654 #145 x1274 #161 x2654 #173 x2654 #175 x5308
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 003bab80 x1 eip=003babb1 eax=0393ca6a ebx=00000001 ecx=03939038 edx=8393a550 esi=8393a550 edi=8393a550
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3928 #129 x2654 #145 x1274 #161 x2654 #173 x2654 #175 x5308
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3928 #129 x2655 #145 x1273 #161 x2655 #173 x2655 #175 x5310
+  [kernel] CPU samples: 19997 in title, 1 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19997 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 in #145 from 003720d2 x1
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3938 #129 x2660 #145 x1278 #161 x2660 #173 x2660 #175 x5320
+  [kernel] CPU samples: 19994 in title, 1 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19993 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 003b8a40 x1 eip=003b8a7c eax=03939038 ebx=00000000 ecx=0393c480 edx=0393ca2c esi=0393ca6a edi=0393ca18
+  [kernel]   task 3 in #161 from 003bb0c6 x1
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3930 #129 x2656 #145 x1274 #161 x2656 #173 x2656 #175 x5312
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 003ba3c0 x1 eip=003ba3ef eax=40000000 ebx=fed00000 ecx=00000002 edx=00000000 esi=03939038 edi=00000000
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3927 #129 x2653 #145 x1274 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 19999 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 19999 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3927 #129 x2653 #145 x1274 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3926 #129 x2653 #145 x1273 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 19998 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19998 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 19999 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 19999 in title, 1 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 in #175 from 003bacb3 x1
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3926 #129 x2653 #145 x1273 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3938 #129 x2659 #145 x1279 #161 x2659 #173 x2659 #175 x5318
+  [kernel] CPU samples: 19997 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19996 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 003ba380 x1 eip=003ba3b3 eax=0393bed0 ebx=fed00000 ecx=8393a084 edx=00000000 esi=03939038 edi=00000000
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3924 #129 x2652 #145 x1272 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 19999 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3927 #129 x2653 #145 x1274 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3923 #129 x2651 #145 x1272 #161 x2651 #173 x2651 #175 x5302
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3928 #129 x2654 #145 x1274 #161 x2654 #173 x2654 #175 x5308
+  [kernel] CPU samples: 19999 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3926 #129 x2653 #145 x1273 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3927 #129 x2653 #145 x1274 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 19999 in title, 1 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 in #129 from 003bb068 x1
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3926 #129 x2653 #145 x1273 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 003baf80 x1 eip=003bafbb eax=0393ca6a ebx=03939038 ecx=03939038 edx=8393a550 esi=00000000 edi=8393a550
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3927 #129 x2653 #145 x1274 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 19999 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3926 #129 x2653 #145 x1273 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 003bac00 x1 eip=003bac0e eax=00000000 ebx=8393a550 ecx=03930004 edx=8393a550 esi=0393bed0 edi=0393ca6a
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19999 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 003b9e80 x1 eip=003b9e98 eax=0393ca4a ebx=03939038 ecx=00000014 edx=8393a550 esi=8393a550 edi=0393ca6a
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3929 #129 x2655 #145 x1274 #161 x2655 #173 x2655 #175 x5310
+  [kernel] CPU samples: 19999 in title, 1 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x19998 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 title region 00372080 x1 eip=003720b6 eax=00000000 ebx=00000001 ecx=00000001 edx=00000000 esi=003793a8 edi=fd000000
+  [kernel]   task 3 in #145 from 003720d2 x1
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 1 last: #119 from 003b9e3b -> 00000001
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3924 #129 x2651 #145 x1273 #161 x2651 #173 x2651 #175 x5302
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3926 #129 x2653 #145 x1273 #161 x2653 #173 x2653 #175 x5306
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3924 #129 x2651 #145 x1273 #161 x2651 #173 x2651 #175 x5302
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3935 #129 x2658 #145 x1277 #161 x2658 #173 x2658 #175 x5316
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3925 #129 x2652 #145 x1273 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3924 #129 x2651 #145 x1273 #161 x2651 #173 x2651 #175 x5302
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #145 from 003720d2 -> 00000001
+  [kernel]   task 5 last: #119 from 00371fc1 -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] activity: #119 x3924 #129 x2652 #145 x1272 #161 x2652 #173 x2652 #175 x5304
+  [kernel] CPU samples: 20000 in title, 0 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 5 title region 002c4100 x20000 eip=002c4103 eax=03967160 ebx=00000000 ecx=000003ff edx=003bc161 esi=00000000 edi=0358f8c0
+  [kernel]   task 5 stuck at 002c4103: data at its registers (esp=03a93d10 ebp=03a93e38)
+  [kernel]     eax 03967160: 00000000 00000000 00000000 00000000
+  [kernel]         03967170: 0396aff0 00000000 00000000 00000000
+  [kernel]         03967180: 00000000 0396b010 00000000 00000000
+  [kernel]         03967190: 00000000 00000000 0396b030 00000000
+  [kernel]     edx=003bc161 points into title code; not shown
+  [kernel]     edi 0358f8c0: 0358f8c0 0358f8c0 0358f8c0 aa0000aa
+  [kernel]         0358f8d0: 4b135313 aa000101 4b135313 aa0000aa
+  [kernel]         0358f8e0: 00030004 00100102 03940510 03940510
+  [kernel]         0358f8f0: 0358f8f0 0358f8f0 0358f8f0 aa0000aa
+  [kernel]     ebp 03a93e38: 03a93e24 6e61742e 002d4500 003e43b0
+  [kernel]         03a93e48: ffffffff 00000004 0000000f 0358f5c0
+  [kernel]         03a93e58: 0358f5c0 00000064 0358f5c0 0358f510
+  [kernel]         03a93e68: 00178715 0358f5a0 00180019 03a93eb4
+  [kernel]     esp 03a93d10: 002c7438 0358f5c0 00207885 002579e2
+  [kernel]         03a93d20: 00000010 0358f5c0 00000001 00000bb9
+  [kernel]         03a93d30: 00000003 00260b45 00000010 0358f5c0
+  [kernel]         03a93d40: 00000001 003db419 00000000 0358f5c0
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #119 from 003b9e3b -> 00000001
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
