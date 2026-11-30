@@ -19,6 +19,8 @@
  */
 
 #include "qemu/osdep.h"
+#include "hw/xbox/operand-trace.h"
+#include "ui/coppermine-settings.h"
 #include "qemu/option.h"
 #include "qemu/datadir.h"
 #include "hw/hw.h"
@@ -240,6 +242,11 @@ void xbox_init_common(MachineState *machine,
     I2CBus *smbus;
     PCIBus *agp_bus;
 
+#if defined(XBOX) && defined(CONFIG_TCG) && !defined(TARGET_X86_64)
+    if (g_config.general.trace_obi_wan_operands && machine->smp.max_cpus == 1) {
+        xbox_operand_trace_init(machine->ram_size);
+    }
+#endif
     x86_cpus_init(x86ms, pcmc->default_cpu_version);
 
     if (kvm_enabled()) {

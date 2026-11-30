@@ -25,6 +25,9 @@ general:
     branch:
       type: string
       default: logs
+  trace_obi_wan_operands:
+    type: bool
+    default: false
   detailed_gpu_trace:
     type: bool
     default: false

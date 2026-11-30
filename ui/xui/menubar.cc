@@ -229,6 +229,10 @@ void ShowMainMenu()
                             &g_config.general.detailed_gpu_trace);
             ImGui::SetItemTooltip("Close and reopen Coppermine to apply. "
                                   "Configured log uploads include the trace.");
+            ImGui::MenuItem("Trace Obi-Wan loading loop", NULL,
+                            &g_config.general.trace_obi_wan_operands);
+            ImGui::SetItemTooltip("Restart Coppermine to trace CPU reads and their "
+                                  "writers in the session log. Slows emulation.");
 #ifdef CONFIG_RENDERDOC
             if (nv2a_dbg_renderdoc_available()) {
                 ImGui::MenuItem("RenderDoc: Capture", NULL, &g_capture_renderdoc_frame);

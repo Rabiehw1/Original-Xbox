@@ -34,6 +34,7 @@
 #include "decode-new.h"
 
 #include "exec/log.h"
+#include "hw/xbox/operand-trace.h"
 
 static int g_use_hard_fpu;
 
@@ -222,6 +223,10 @@ typedef struct DisasContext {
     /* TCG local temps */
     TCGv cc_srcT;
     TCGv A0;
+#if defined(XBOX) && !defined(CONFIG_USER_ONLY) && !defined(TARGET_X86_64)
+    TCGv_i32 trace_addr;
+    TCGv_i64 trace_low;
+#endif
     TCGv T0;
     TCGv T1;
 
@@ -4280,6 +4285,12 @@ static void i386_tr_init_disas_context(DisasContextBase *dcbase, CPUState *cpu)
     dc->T0 = tcg_temp_new();
     dc->T1 = tcg_temp_new();
     dc->A0 = tcg_temp_new();
+#if defined(XBOX) && !defined(CONFIG_USER_ONLY) && !defined(TARGET_X86_64)
+    if (xbox_operand_trace_enabled) {
+        dc->trace_addr = tcg_temp_new_i32();
+        dc->trace_low = tcg_temp_new_i64();
+    }
+#endif
 
     dc->tmp1_i64 = tcg_temp_new_i64();
     dc->tmp2_i32 = tcg_temp_new_i32();
@@ -4309,6 +4320,53 @@ static void i386_tr_insn_start(DisasContextBase *dcbase, CPUState *cpu)
     }
     tcg_gen_insn_start(pc_arg, dc->cc_op);
 }
+
+#if defined(XBOX) && !defined(CONFIG_USER_ONLY) && !defined(TARGET_X86_64)
+/* Instrument the emitted loads and stores, preserving the address if a load
+ * overwrites the register holding it. Record only completed accesses. */
+static void trace_xbox_operands(DisasContext *dc)
+{
+    uint32_t pc = dc->base.pc_next;
+    bool in_loop = pc >= XBOX_POLL_FIRST && pc < XBOX_POLL_END;
+    TCGOp *op = QTAILQ_NEXT(dc->base.insn_start, link);
+    if (pc == XBOX_POLL_PC) {
+        tcg_ctx->emit_before_op = op;
+        gen_helper_xbox_poll_visit(tcg_constant_i32(pc));
+        tcg_ctx->emit_before_op = NULL;
+    }
+    while (op) {
+        TCGOp *next = QTAILQ_NEXT(op, link);
+        bool store = op->opc == INDEX_op_qemu_st || op->opc == INDEX_op_qemu_st2;
+        bool load = op->opc == INDEX_op_qemu_ld || op->opc == INDEX_op_qemu_ld2;
+        if (store || (load && in_loop)) {
+            bool pair = op->opc == INDEX_op_qemu_ld2 || op->opc == INDEX_op_qemu_st2;
+            unsigned a = pair ? 2 : 1;
+            TCGTemp *value = arg_temp(op->args[0]);
+            TCGv_i64 low = dc->trace_low, high = tcg_constant_i64(0);
+
+            tcg_ctx->emit_before_op = op;
+            tcg_gen_mov_i32(dc->trace_addr, temp_tcgv_i32(arg_temp(op->args[a])));
+            tcg_ctx->emit_before_op = next;
+            if (value->type == TCG_TYPE_I64) {
+                low = temp_tcgv_i64(value);
+                if (pair) {
+                    high = temp_tcgv_i64(arg_temp(op->args[1]));
+                }
+            } else if (pair) {
+                tcg_gen_concat_i32_i64(low, temp_tcgv_i32(value),
+                                       temp_tcgv_i32(arg_temp(op->args[1])));
+            } else {
+                tcg_gen_extu_i32_i64(low, temp_tcgv_i32(value));
+            }
+            uint32_t info = op->args[a + 1] | (store ? XBOX_TRACE_STORE : 0);
+            gen_helper_xbox_operand(tcg_env, tcg_constant_i32(pc), dc->trace_addr,
+                                    tcg_constant_i32(info), low, high);
+            tcg_ctx->emit_before_op = NULL;
+        }
+        op = next;
+    }
+}
+#endif
 
 static void i386_tr_translate_insn(DisasContextBase *dcbase, CPUState *cpu)
 {
@@ -4354,6 +4412,11 @@ static void i386_tr_translate_insn(DisasContextBase *dcbase, CPUState *cpu)
      * Instruction decoding completed (possibly with #GP if the
      * 15-byte boundary was exceeded).
      */
+#if defined(XBOX) && !defined(CONFIG_USER_ONLY) && !defined(TARGET_X86_64)
+    if (xbox_operand_trace_enabled) {
+        trace_xbox_operands(dc);
+    }
+#endif
     dc->base.pc_next = dc->pc;
     if (dc->base.is_jmp == DISAS_NEXT) {
         if (dc->flags & (HF_TF_MASK | HF_INHIBIT_IRQ_MASK)) {

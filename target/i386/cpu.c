@@ -18,6 +18,7 @@
  */
 
 #include "qemu/osdep.h"
+#include "hw/xbox/operand-trace.h"
 #include "qemu/units.h"
 #include "qemu/cutils.h"
 #include "qemu/qemu-print.h"
@@ -9322,7 +9323,13 @@ static void x86_cpu_realizefn(DeviceState *dev, Error **errp)
 
 #if defined(CONFIG_TCG) && !defined(CONFIG_USER_ONLY)
     /* Use pc-relative instructions in system-mode */
-    tcg_cflags_set(cs, CF_PCREL);
+#if defined(XBOX) && !defined(TARGET_X86_64)
+    /* Diagnostic store PCs are absolute even across virtual aliases. */
+    if (!xbox_operand_trace_enabled)
+#endif
+    {
+        tcg_cflags_set(cs, CF_PCREL);
+    }
 #endif
 
     /*

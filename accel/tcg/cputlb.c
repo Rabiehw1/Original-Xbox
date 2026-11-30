@@ -47,7 +47,7 @@
 #include "tb-internal.h"
 #include "tlb-bounds.h"
 #include "internal-common.h"
-#ifdef CONFIG_PLUGIN
+#if defined(CONFIG_PLUGIN) || defined(XBOX)
 #include "qemu/plugin-memory.h"
 #endif
 #include "tcg/tcg-ldst.h"
@@ -1571,7 +1571,7 @@ tb_page_addr_t get_page_addr_code_hostp(CPUArchState *env, vaddr addr,
 /* Load/store with atomicity primitives. */
 #include "ldst_atomicity.c.inc"
 
-#ifdef CONFIG_PLUGIN
+#if defined(CONFIG_PLUGIN) || defined(XBOX)
 /*
  * Perform a TLB lookup and populate the qemu_plugin_hwaddr structure.
  * This should be a hot path as we will have just looked this path up
