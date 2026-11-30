@@ -132,8 +132,9 @@ static enum xdvdfs_result find_entry(uint32_t blocks, const struct xdvdfs_file *
     if (!root->size) {
         return XDVDFS_NO_TITLE;
     }
-    uint16_t index = 0;
-    for (unsigned depth = 0; depth < 64; depth++) {
+    uint16_t index = 0, checkpoint = 0;
+    unsigned steps = 0, interval = 1;
+    for (;;) {
         struct xdvdfs_entry entry;
         enum xdvdfs_result result = read_entry(blocks, root, index, &entry, scratch);
         if (result != XDVDFS_OK) {
@@ -150,8 +151,17 @@ static enum xdvdfs_result find_entry(uint32_t blocks, const struct xdvdfs_file *
         if (!index) {
             return XDVDFS_NO_TITLE;
         }
+        /* A search always follows the same child from any given entry.
+         * Check for a cycle without rereading sectors or limiting tree depth. */
+        if (index == checkpoint) {
+            return XDVDFS_FORMAT;
+        }
+        if (++steps == interval) {
+            checkpoint = index;
+            interval *= 2;
+            steps = 0;
+        }
     }
-    return XDVDFS_FORMAT;
 }
 
 static bool separator(char ch)
@@ -240,7 +250,7 @@ enum xdvdfs_result xdvdfs_lookup(uint32_t blocks, const char *path, unsigned len
         }
         return lookup_at(blocks, root, path, length, file, directory, scratch);
     }
-    return XDVDFS_FORMAT;
+    return XDVDFS_UNRECOGNIZED_VOLUME;
 }
 
 enum xdvdfs_result xdvdfs_open(uint32_t blocks, const char *path, unsigned length,

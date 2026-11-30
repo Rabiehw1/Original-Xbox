@@ -42,6 +42,7 @@ static bool boot_disc(void)
     enum xdvdfs_result status = xdvdfs_open_default(blocks, &file);
     if (status != XDVDFS_OK) {
         const char *reason = status == XDVDFS_IO ? "disc read error" :
+                             status == XDVDFS_UNRECOGNIZED_VOLUME ? "no XDVDFS volume" :
                              status == XDVDFS_FORMAT ? "invalid XDVDFS image" :
                              "no root default.xbe";
         kprintf("  Disc: %s\n", reason);

@@ -15,6 +15,7 @@ enum xdvdfs_result {
     XDVDFS_OK,
     XDVDFS_IO,
     XDVDFS_FORMAT,
+    XDVDFS_UNRECOGNIZED_VOLUME,
     XDVDFS_NO_TITLE,
     XDVDFS_PATH_NOT_FOUND,
 };

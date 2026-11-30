@@ -19,6 +19,9 @@
 #define STATUS_OBJECT_PATH_NOT_FOUND 0xc000003au
 #define STATUS_NO_MEDIA_IN_DEVICE 0xc0000013u
 #define STATUS_IO_DEVICE_ERROR 0xc0000185u
+#define STATUS_FILE_CORRUPT_ERROR 0xc0000102u
+#define STATUS_UNRECOGNIZED_VOLUME 0xc000014fu
+#define STATUS_INSUFFICIENT_RESOURCES 0xc000009au
 #define STATUS_END_OF_FILE 0xc0000011u
 #define STATUS_TOO_MANY_OPENED_FILES 0xc000011fu
 #define STATUS_NO_MORE_FILES 0x80000006u
@@ -159,6 +162,19 @@ static uint32_t finish_io(struct io_status *io, uint32_t code, uint32_t bytes)
     return code;
 }
 
+static uint32_t xdvdfs_status(enum xdvdfs_result result)
+{
+    switch (result) {
+    case XDVDFS_OK:                  return 0;
+    case XDVDFS_NO_TITLE:            return STATUS_OBJECT_NAME_NOT_FOUND;
+    case XDVDFS_PATH_NOT_FOUND:      return STATUS_OBJECT_PATH_NOT_FOUND;
+    case XDVDFS_FORMAT:              return STATUS_FILE_CORRUPT_ERROR;
+    case XDVDFS_UNRECOGNIZED_VOLUME: return STATUS_UNRECOGNIZED_VOLUME;
+    case XDVDFS_IO:                  return STATUS_IO_DEVICE_ERROR;
+    }
+    return STATUS_NOT_SUPPORTED;
+}
+
 static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
                                   const struct object_attributes *object,
                                   struct io_status *io, uint32_t share,
@@ -216,10 +232,7 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
                xdvdfs_lookup(disc_blocks, name->buffer + skip, name->length - skip,
                              &file->file, &file->directory);
     if (result != XDVDFS_OK) {
-        uint32_t code = result == XDVDFS_NO_TITLE ? STATUS_OBJECT_NAME_NOT_FOUND :
-                        result == XDVDFS_PATH_NOT_FOUND ? STATUS_OBJECT_PATH_NOT_FOUND :
-                        STATUS_IO_DEVICE_ERROR;
-        return finish_io(io, code, 0);
+        return finish_io(io, xdvdfs_status(result), 0);
     }
     if ((options & 1) && !file->directory) {
         return finish_io(io, STATUS_NOT_A_DIRECTORY, 0);
@@ -294,8 +307,9 @@ static uint32_t read_disc(struct disc_handle *file, struct disc_read *read,
     }
     uint32_t left = file->file.size - read->offset;
     uint32_t count = read->requested < left ? read->requested : left;
-    if (xdvdfs_read(&file->file, read->offset, out, count) != XBE_READ_OK) {
-        return STATUS_IO_DEVICE_ERROR;
+    enum xbe_read_result result = xdvdfs_read(&file->file, read->offset, out, count);
+    if (result != XBE_READ_OK) {
+        return result == XBE_READ_IO ? STATUS_IO_DEVICE_ERROR : STATUS_FILE_CORRUPT_ERROR;
     }
     file->position = read->offset + count;
     read->transferred = count;
@@ -421,9 +435,13 @@ static uint32_t query_directory_locked(uint32_t handle, uint32_t event, void *ap
     while (file->pending) {
         struct xdvdfs_entry entry;
         uint16_t index = file->nodes[file->pending - 1];
-        if (file->entries_seen >= 65536 ||
-            xdvdfs_read_entry(disc_blocks, &file->file, index, &entry) != XDVDFS_OK) {
-            return finish_io(io, STATUS_IO_DEVICE_ERROR, 0);
+        if (file->entries_seen >= 65536) {
+            return finish_io(io, STATUS_FILE_CORRUPT_ERROR, 0);
+        }
+        enum xdvdfs_result result = xdvdfs_read_entry(disc_blocks, &file->file,
+                                                      index, &entry);
+        if (result != XDVDFS_OK) {
+            return finish_io(io, xdvdfs_status(result), 0);
         }
         bool match = match_name(pattern, &entry);
         uint32_t bytes = offsetof(struct directory_information, name) + entry.length;
@@ -432,7 +450,7 @@ static uint32_t query_directory_locked(uint32_t handle, uint32_t event, void *ap
         }
         unsigned children = (entry.children[0] != 0) + (entry.children[1] != 0);
         if (file->pending - 1 + children > sizeof(file->nodes) / sizeof(file->nodes[0])) {
-            return finish_io(io, STATUS_IO_DEVICE_ERROR, 0);
+            return finish_io(io, STATUS_INSUFFICIENT_RESOURCES, 0);
         }
         file->pending--;
         file->entries_seen++;

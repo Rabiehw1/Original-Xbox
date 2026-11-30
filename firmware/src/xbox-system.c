@@ -111,6 +111,13 @@ static uint32_t STDCALL rtl_nt_status_to_dos_error(uint32_t status)
         { 0xC0000043u, 32 },   { 0xC000009Au, 1450 },{ 0xC00000A2u, 19 },
         { 0xC00000BBu, 50 },   { 0xC0000101u, 145 }, { 0xC0000120u, 995 },
         { 0x80000011u, 170 },  { 0xC000007Fu, 112 }, { 0xC0000010u, 1 },
+        { 0xC0000013u, 21 },   /* STATUS_NO_MEDIA_IN_DEVICE -> ERROR_NOT_READY */
+        { 0xC00000BAu, 5 },    /* STATUS_FILE_IS_A_DIRECTORY -> ERROR_ACCESS_DENIED */
+        { 0xC0000102u, 1392 }, /* STATUS_FILE_CORRUPT_ERROR -> ERROR_FILE_CORRUPT */
+        { 0xC0000103u, 267 },  /* STATUS_NOT_A_DIRECTORY -> ERROR_DIRECTORY */
+        { 0xC000011Fu, 4 },    /* STATUS_TOO_MANY_OPENED_FILES -> ERROR_TOO_MANY_OPEN_FILES */
+        { 0xC000014Fu, 1005 }, /* STATUS_UNRECOGNIZED_VOLUME -> ERROR_UNRECOGNIZED_VOLUME */
+        { 0xC0000185u, 1117 }, /* STATUS_IO_DEVICE_ERROR -> ERROR_IO_DEVICE */
     };
     for (unsigned i = 0; i < sizeof(map) / sizeof(map[0]); i++) {
         if (map[i][0] == status) {
