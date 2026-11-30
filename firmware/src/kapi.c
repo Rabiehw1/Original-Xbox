@@ -4,8 +4,8 @@
  *
  * Every object is a plain struct guarded by disabling interrupts, which
  * is enough on a single CPU. Waiting uses the scheduler's sched_block /
- * sched_wake, keyed by the object's address. A woken task always
- * re-checks the object, so a wake that loses a race simply waits again.
+ * sched_wake, keyed by the object's address. Semaphore releases hand a
+ * unit directly to each waiter they wake.
  * Original design, written from general operating-systems practice; it
  * does not follow any Microsoft API.
  */
@@ -26,10 +26,12 @@ void kapi_delay_ms(uint32_t ms)
     sched_sleep(ms);
 }
 
-/* Wait until try_take(object) succeeds or timeout_ms passes. Called and
- * returns with interrupts disabled. */
+enum wake_action { RECHECK_SIGNAL, GRANT_ON_WAKE };
+
+/* A release may grant the waiting task a unit directly. Other wakes
+ * require trying the object again. Called and returns with IRQs off. */
 static bool wait_for(bool (*try_take)(void *), void *object,
-                     uint32_t timeout_ms)
+                     uint32_t timeout_ms, enum wake_action action)
 {
     uint32_t start = timer_ticks();
 
@@ -51,7 +53,9 @@ static bool wait_for(bool (*try_take)(void *), void *object,
         }
 
         if (sched_running() && sched_current_id() != 0) {
-            sched_block(object, remaining);
+            if (sched_block(object, remaining) == SCHED_WOKEN && action == GRANT_ON_WAKE) {
+                return true;
+            }
         } else {
             /* Early boot or idle context: let one tick pass. */
             cpu_sti();
@@ -101,7 +105,7 @@ void kapi_event_reset(struct kapi_event *event)
 bool kapi_event_wait(struct kapi_event *event, uint32_t timeout_ms)
 {
     uint32_t flags = cpu_irq_save();
-    bool ok = wait_for(event_try, event, timeout_ms);
+    bool ok = wait_for(event_try, event, timeout_ms, RECHECK_SIGNAL);
     cpu_irq_restore(flags);
     return ok;
 }
@@ -128,7 +132,7 @@ static bool mutex_try(void *object)
 bool kapi_mutex_lock(struct kapi_mutex *mutex, uint32_t timeout_ms)
 {
     uint32_t flags = cpu_irq_save();
-    bool ok = wait_for(mutex_try, mutex, timeout_ms);
+    bool ok = wait_for(mutex_try, mutex, timeout_ms, RECHECK_SIGNAL);
     cpu_irq_restore(flags);
     return ok;
 }
@@ -173,7 +177,7 @@ static bool semaphore_try(void *object)
 bool kapi_semaphore_wait(struct kapi_semaphore *sem, uint32_t timeout_ms)
 {
     uint32_t flags = cpu_irq_save();
-    bool ok = wait_for(semaphore_try, sem, timeout_ms);
+    bool ok = wait_for(semaphore_try, sem, timeout_ms, GRANT_ON_WAKE);
     cpu_irq_restore(flags);
     return ok;
 }
@@ -184,8 +188,9 @@ bool kapi_semaphore_release(struct kapi_semaphore *sem, uint32_t count)
     bool ok = count > 0 && count <= sem->max - sem->count;
 
     if (ok) {
-        sem->count += count;
-        sched_wake(sem, count);
+        /* Grants to already blocked tasks are consumed before release
+         * returns. A second release sees only unclaimed units. */
+        sem->count += count - sched_wake(sem, count);
     }
     cpu_irq_restore(flags);
     return ok;

@@ -75,9 +75,5 @@ static void disc_loader(void *arg)
 
 bool storage_start(void)
 {
-    if (xbe_reserve() != 0) {
-        kprintf("  Disc: could not reserve the XBE load area\n");
-        return false;
-    }
     return sched_create(disc_loader, 0) == 0;
 }

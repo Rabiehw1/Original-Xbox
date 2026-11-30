@@ -3,6 +3,7 @@
 #include "xbox-sync.h"
 #include "cpu.h"
 #include "kapi.h"
+#include "mm.h"
 #include "sched.h"
 #include "xbox-kernel.h"
 #include <stddef.h>
@@ -17,6 +18,8 @@
 #define STATUS_TIMEOUT 0x102u
 #define STATUS_ABANDONED 0x80u
 #define STATUS_SEMAPHORE_LIMIT_EXCEEDED 0xc0000047u
+#define STATUS_OBJECT_TYPE_MISMATCH 0xc0000024u
+#define STATUS_ACCESS_VIOLATION 0xc0000005u
 #define MAX_SYNC_OBJECTS 128
 
 struct object_attributes {
@@ -116,6 +119,9 @@ static uint32_t STDCALL release_semaphore(uint32_t handle, int32_t count,
     if (count <= 0) {
         return STATUS_INVALID_PARAMETER;
     }
+    if (previous && !mm_ram_range_writable((uintptr_t)previous, sizeof(*previous))) {
+        return STATUS_ACCESS_VIOLATION;
+    }
     uint32_t flags = cpu_irq_save(), result = STATUS_INVALID_HANDLE;
     struct sync_object *object = find_object(handle);
     if (object && object->type == SYNC_SEMAPHORE) {
@@ -127,6 +133,27 @@ static uint32_t STDCALL release_semaphore(uint32_t handle, int32_t count,
             }
             result = 0;
         }
+    } else if (object) {
+        result = STATUS_OBJECT_TYPE_MISMATCH;
+    }
+    cpu_irq_restore(flags);
+    return result;
+}
+
+struct semaphore_information { int32_t current, maximum; };
+
+static uint32_t STDCALL query_semaphore(uint32_t handle, struct semaphore_information *out)
+{
+    if (!mm_ram_range_writable((uintptr_t)out, sizeof(*out))) {
+        return STATUS_ACCESS_VIOLATION;
+    }
+    uint32_t flags = cpu_irq_save(), result = STATUS_INVALID_HANDLE;
+    struct sync_object *object = find_object(handle);
+    if (object && object->type == SYNC_SEMAPHORE) {
+        *out = (struct semaphore_information){ object->semaphore.count, object->semaphore.max };
+        result = 0;
+    } else if (object) {
+        result = STATUS_OBJECT_TYPE_MISMATCH;
     }
     cpu_irq_restore(flags);
     return result;
@@ -451,8 +478,9 @@ uint32_t xbox_sync_export(uint32_t ordinal)
     case 192: return (uintptr_t)create_mutant;
     case 193: return (uintptr_t)create_semaphore;
     case 205: return (uintptr_t)pulse_event;
-    case 222: return (uintptr_t)release_semaphore;
+    case 214: return (uintptr_t)query_semaphore;
     case 221: return (uintptr_t)release_mutant;
+    case 222: return (uintptr_t)release_semaphore;
     case 225: return (uintptr_t)set_event;
     case 277: return (uintptr_t)enter_critical;
     case 291: return (uintptr_t)initialize_critical;

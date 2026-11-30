@@ -159,6 +159,7 @@ To implement an export, add its case to the matching `xbox_*_export()` switch; t
 | `0x00810000–0x0088FFFF` | Firmware data, BSS and boot stack |
 | `0x00890000` | Top of boot stack |
 | `0x00100000` to the framebuffer reservation | Page tables and allocatable 4 KiB pages |
+| `0x01000000` | Alternate XBE base. Only a title loaded here reserves its image pages, for the duration of its run |
 | top 4 MiB of RAM (`0x03C00000` with 64 MiB) | Reserved for the 640×480×4-byte framebuffer |
 | `0x80000000` + RAM size | All RAM again, as on the console. Contiguous memory (`MmAllocateContiguousMemory[Ex]`, `MmClaimGpuInstanceMemory`) is handed out here, and every memory call accepts either address |
 | `0xE0000000–0xFDFFFFFF` | PCI memory BARs (assigned in C) |
@@ -218,6 +219,7 @@ Record the public source for each piece as it's written.
 | `src/kernel-image.c`, `src/mm.c` | Guest kernel PE at `0x80010000`, its live data and ordinal exports, and separate backing for the low XBE | [XboxDevWiki kernel image](https://xboxdevwiki.net/Kernel), [PE/COFF format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format) and [nxdk export definitions](https://github.com/XboxDev/nxdk/blob/master/lib/xboxkrnl/xboxkrnl.exe.def) |
 | `src/sched.c`, `src/isr.asm` | Task state and interrupt-driven context switches | Intel SDM Vol. 2 (IRET, FXSAVE/FXRSTOR, FNSAVE/FRSTOR); Vol. 3, Interrupt and Exception Handling |
 | `src/kapi.c` | Native timing, events, mutexes, semaphores | Original (general operating-systems practice; not modelled on any Microsoft API) |
+| `src/xbox-sync.c`, `src/xbox-thread.c` | Semaphore creation, release, query, handle lifetime and single or multiple waits | [nxdk kernel ABI](https://github.com/XboxDev/nxdk/blob/master/lib/xboxkrnl/xboxkrnl.h), [nxdk status codes](https://github.com/XboxDev/nxdk/blob/master/lib/xboxkrnl/ntstatus.h) and [dispatcher waits](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-kewaitformultipleobjects) |
 | `src/kheap.c` | Kernel heap (size-class slabs plus page runs) | Original |
 | `src/io.h` | Port I/O helpers | Intel SDM Vol. 2 (IN/OUT) |
 | `src/ata.c` | Primary ATA drive identification and PIO reads | [T13 ATA/ATAPI-6](https://pdos.csail.mit.edu/6.828/2005/readings/hardware/ATA-d1410r3a.pdf), ATA8-ACS, PCI IDE Controller Specification and the emulated MCPX IDE in `hw/ide/piix.c` |

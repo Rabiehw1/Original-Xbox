@@ -28,6 +28,7 @@ static uint32_t hal_boot_smc_video_mode;
 
 static uint32_t logged_options[32];
 static uint32_t logged_count;
+static bool logged_field_query;
 
 /* AvSendTVEncoderOption option numbers and AV_* capability bits, as
  * documented by Cxbx-Reloaded (GPL) in src/core/kernel/common/xbox.h. */
@@ -93,10 +94,15 @@ static void STDCALL av_send_tv_encoder_option(uint32_t register_base,
     case 11: /* flicker filter */
     case 12: /* zero mode */
     case 14: /* luma filter */
-    case 15: /* guess field */
     case 18: /* CGMS */
     case 19: /* widescreen */
         break;       /* encoder settings: no visible effect in the emulator */
+    case 15: /* guess field */
+        if (!logged_field_query) {
+            logged_field_query = true;
+            kprintf("  [kernel] TV encoder field query: param=%08x result=%u\n", param, value);
+        }
+        break;
     default: {
         bool seen = false;
         for (uint32_t i = 0; i < logged_count; i++) {
@@ -158,6 +164,7 @@ static void STDCALL mm_persist_contiguous_memory(uint32_t base, uint32_t bytes,
 void xbox_gpu_finish(void)
 {
     logged_count = 0;
+    logged_field_query = false;
 }
 
 uint32_t xbox_gpu_export(uint32_t ordinal)
