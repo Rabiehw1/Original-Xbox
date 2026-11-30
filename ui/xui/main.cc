@@ -33,6 +33,7 @@
 
 #include "actions.hh"
 #include "log-upload.hh"
+#include "launcher.hh"
 #include "common.hh"
 #include "coppermine-hud.h"
 #include "misc.hh"
@@ -159,6 +160,10 @@ void coppermine_hud_init(SDL_Window* window, void* sdl_gl_context)
     InitializeStyle();
     g_main_menu.SetNextViewIndex(g_config.general.last_viewed_menu_index);
     first_boot_window.is_open = g_config.general.show_welcome;
+    if (g_config.general.launcher.show_on_start &&
+        !(g_config.sys.files.dvd_path && g_config.sys.files.dvd_path[0])) {
+        g_launcher.Open();
+    }
 }
 
 void coppermine_hud_cleanup(void)
@@ -309,6 +314,7 @@ void coppermine_hud_update(void)
     }
 
     first_boot_window.Draw();
+    if (!first_boot_window.is_open) g_launcher.Draw();
     monitor_window.Draw();
     apu_window.Draw();
     video_window.Draw();

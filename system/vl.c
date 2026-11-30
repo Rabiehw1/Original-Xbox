@@ -3128,6 +3128,12 @@ void qemu_init(int argc, char **argv)
     }
 
     const char *dvd_path = g_config.sys.files.dvd_path;
+    // With the launcher, every session starts with an empty drive and the
+    // game is chosen after launch.
+    if (g_config.general.launcher.show_on_start) {
+        dvd_path = "";
+        coppermine_settings_set_string(&g_config.sys.files.dvd_path, "");
+    }
     // Allow overriding the dvd path from command line
     for (int i = 1; i < argc; i++) {
         if (argv[i] && strcmp(argv[i], "-dvd_path") == 0) {

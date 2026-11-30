@@ -22,6 +22,7 @@
 #include <filesystem>
 #include <map>
 #include "misc.hh"
+#include "launcher.hh"
 #include "actions.hh"
 #include "font-manager.hh"
 #include "viewport-manager.hh"
@@ -361,7 +362,8 @@ public:
 
         for (const auto &[label, file_path] : sorted_file_names) {
             if (PopupMenuButton(label, ICON_FA_COMPACT_DISC)) {
-                ActionLoadDiscFile(file_path.c_str());
+                g_launcher.is_open = false;
+                ActionLaunchGame(file_path.c_str());
                 nav.ClearMenuStack();
                 pop = true;
             }
@@ -444,6 +446,10 @@ public:
         if (PopupMenuSubmenuButton("Games", ICON_FA_GAMEPAD)) {
             nav.PushFocus();
             nav.PushMenu(games);
+        }
+        if (PopupMenuButton("Quit to Launcher", ICON_FA_HOUSE)) {
+            ActionQuitToLauncher();
+            pop = true;
         }
         if (PopupMenuButton("Eject Disc", ICON_FA_EJECT)) {
             ActionEjectDisc();

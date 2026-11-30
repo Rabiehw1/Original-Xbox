@@ -112,6 +112,10 @@ xemu's documentation at [xemu.app](https://xemu.app) still applies to most of th
 
 "Xbox" is a trademark of Microsoft. Coppermine isn't affiliated with or endorsed by Microsoft or the xemu project.
 
+### Choosing a game
+
+Coppermine starts with an empty drive and shows the launcher: the `.iso` and `.xiso` discs in the games folder (and its immediate subfolders). Choose one, with a double-click, Enter or the controller's A button, and Coppermine inserts it and boots it. **Quit to Launcher** (Machine menu, or the controller menu: Guide, or Back + Start) ejects the disc and returns to the list. The chosen disc is not kept for the next launch. To keep the old behaviour, turn off `launcher.show_on_start` in `coppermine.toml`.
+
 ### Uploading logs to GitHub
 
 Coppermine can send each session's logs to the `logs` branch of this repository, so they can be read on GitHub. Each session gets a folder `logs/<start time>_<commit>/` holding `coppermine.log`, `firmware.log` and `last-session.json`.

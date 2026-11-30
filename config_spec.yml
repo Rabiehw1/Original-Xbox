@@ -2,6 +2,12 @@ general:
   show_welcome:
     type: bool
     default: true
+  launcher:
+    # Start with no disc and show the game list; the chosen disc is not
+    # kept for the next launch.
+    show_on_start:
+      type: bool
+      default: true
   updates:
     check:
       type: bool

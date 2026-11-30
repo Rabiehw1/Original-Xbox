@@ -20,6 +20,7 @@ coppermine_ss.add(files(
   'snapshot-manager.cc',
   'viewport-manager.cc',
   'welcome.cc',
+  'launcher.cc',
   'widgets.cc',
 ))
 

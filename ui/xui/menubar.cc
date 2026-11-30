@@ -24,6 +24,7 @@
 #include "widgets.hh"
 #include "monitor.hh"
 #include "debug.hh"
+#include "launcher.hh"
 #include "actions.hh"
 #include "compat.hh"
 #include "../coppermine-log.h"
@@ -142,6 +143,7 @@ void ShowMainMenu()
 
             ImGui::Separator();
 
+            if (ImGui::MenuItem("Quit to Launcher")) ActionQuitToLauncher();
             if (ImGui::MenuItem("Eject Disc", SHORTCUT_MENU_TEXT(E))) ActionEjectDisc();
             if (ImGui::MenuItem("Load Disc...", SHORTCUT_MENU_TEXT(O))) ActionLoadDisc();
 
