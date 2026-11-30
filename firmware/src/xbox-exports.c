@@ -331,6 +331,13 @@ static uintptr_t STDCALL physical_address(const void *address)
     return mm_physical((uintptr_t)address);
 }
 
+/* xbox-interlocked.asm (fastcall) */
+void xbox_interlocked_compare_exchange(void);
+void xbox_interlocked_decrement(void);
+void xbox_interlocked_increment(void);
+void xbox_interlocked_exchange(void);
+void xbox_interlocked_exchange_add(void);
+
 uint32_t xbox_export_address(uint32_t ordinal)
 {
     switch (ordinal) {
@@ -342,6 +349,11 @@ uint32_t xbox_export_address(uint32_t ordinal)
     case 17: return (uintptr_t)free_pool;
     case 23: return (uintptr_t)pool_block_size;
     case 46: return (uintptr_t)pci_space;
+    case 51: return (uintptr_t)xbox_interlocked_compare_exchange;
+    case 52: return (uintptr_t)xbox_interlocked_decrement;
+    case 53: return (uintptr_t)xbox_interlocked_increment;
+    case 54: return (uintptr_t)xbox_interlocked_exchange;
+    case 55: return (uintptr_t)xbox_interlocked_exchange_add;
     case 99: return (uintptr_t)delay_thread;
     case 156: return (uintptr_t)&fw_tick_count;
     case 165: return (uintptr_t)allocate_contiguous;

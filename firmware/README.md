@@ -139,6 +139,17 @@ A profile's controller operations are a table of `MEMOP_WRITE`, `MEMOP_POLL`, `M
 
 Tested in the emulator: the full emulator path, plus two deliberate failures (a missing GPU bridge, and a profile claiming 256 MiB on a 64 MiB machine, caught at the 64 MiB boundary).
 
+## Kernel exports not implemented yet
+
+Every export in `tools/xboxkrnl.exe.def` (the nxdk list of kernel ordinals, calling conventions and argument sizes, CC0) has a fallback, so a game that imports something the firmware does not implement yet still loads instead of stopping with "unresolved kernel imports". `tools/gen-kernel-stubs.py` generates the fallbacks (`src/xbox-kernel-stubs.asm`, `src/xbox-kernel-table.c`); rerun it with nxdk's `xboxkrnl.h` to refresh return types.
+
+- A fallback function pops the right number of argument bytes for its calling convention and returns `STATUS_NOT_IMPLEMENTED` for `NTSTATUS` exports, zero for everything else. Exports that never return (`KeBugCheck`, `HalReturnToFirmware`) stop the calling thread instead.
+- A fallback for data is 512 zeroed bytes.
+- When a game loads, the firmware log lists each fallback it imports (`XBE: not implemented yet, using a fallback: #N Name`), and the first call to each one (then every power-of-two call) is logged with the caller's address. That list is the to-do list for the game.
+- Only an ordinal no kernel has stops the load.
+
+To implement an export, add its case to the matching `xbox_*_export()` switch; the fallback is then no longer used.
+
 ## Memory map
 
 | Address | Contents |

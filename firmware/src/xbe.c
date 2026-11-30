@@ -4,6 +4,7 @@
  * from https://xboxdevwiki.net/XBE; kernel ordinals from its Kernel page.
  * The title executes in the shared supervisor address space.
  */
+#include "xbox-kernel-table.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -108,9 +109,12 @@ static enum xbe_result bind_imports(const struct xbe_section *section,
         sizeof(*table);
 
     /* A zero terminator must be present in the file-backed part of the
-     * table. Accept only the ordinals this firmware implements. */
+     * table. Ordinals the firmware does not implement yet are bound to
+     * fallbacks (xbox-kernel-fallback.c) and listed here; only ordinals
+     * no kernel exports stop the load. */
     uint32_t count = 0;
     unsigned missing = 0;
+    unsigned fallbacks = 0;
     while (count < available && table[count] != 0) {
         if (count == XBE_MAX_IMPORTS) {
             kprintf("  XBE: kernel import table exceeds %u entries\n",
@@ -121,10 +125,19 @@ static enum xbe_result bind_imports(const struct xbe_section *section,
             kprintf("  XBE: malformed import thunk %08x\n", table[count]);
             return XBE_IMPORT;
         }
+        uint32_t ordinal = table[count] & 0x7fffffffu;
         if (!resolve_import(table[count])) {
-            kprintf("  XBE: missing kernel ordinal %u\n",
-                    table[count] & 0x7fffffffu);
-            missing++;
+            const struct xbox_kernel_export_info *info =
+                xbox_kernel_export_info(ordinal);
+            if (info && xbox_kernel_fallback_address(ordinal)) {
+                kprintf("  XBE: not implemented yet, using a fallback: "
+                        "#%u %s%s\n", ordinal, info->name,
+                        info->kind == XBOX_KERNEL_DATA ? " (data, zeroed)" : "");
+                fallbacks++;
+            } else {
+                kprintf("  XBE: unknown kernel ordinal %u\n", ordinal);
+                missing++;
+            }
         }
         count++;
     }
@@ -133,13 +146,21 @@ static enum xbe_result bind_imports(const struct xbe_section *section,
         return XBE_IMPORT;
     }
     if (missing) {
-        kprintf("  XBE: %u unresolved kernel imports\n", missing);
+        kprintf("  XBE: %u unknown kernel imports\n", missing);
         return XBE_IMPORT;
+    }
+    if (fallbacks) {
+        kprintf("  XBE: %u of %u kernel imports use fallbacks\n",
+                fallbacks, count);
     }
     xbox_trace_reset();
     for (uint32_t i = 0; i < count; i++) {
-        table[i] = xbox_trace_wrap(table[i] & 0x7fffffffu,
-                                   resolve_import(table[i]));
+        uint32_t ordinal = table[i] & 0x7fffffffu;
+        uint32_t address = resolve_import(table[i]);
+        if (!address) {
+            address = xbox_kernel_fallback_address(ordinal);
+        }
+        table[i] = xbox_trace_wrap(ordinal, address);
     }
     return XBE_OK;
 }
