@@ -1,0 +1,3279 @@
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc3cb8 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-11-29 23:29:34
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  363 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  364 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  364 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  394 ms] Kernel memory
+  paging enabled, 14815 free pages
+[  397 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  ATAPI DVD: 305344 blocks (read-only PIO)
+  XDVDFS PASS: opened /default.xbe (2252800 bytes)
+  ATA primary HDD: 15633072 sectors (read/write PIO)
+  XBE: base=00010000 image=2900608 stack=65536 sections=13
+  XBE: TLS directory at 001bbb18
+  XBE: image loaded at 00010000
+  [kernel] XboxHardwareInfo flags=00000001
+  [kernel] PsCreateSystemThreadEx start=000f0d82 ext=0 stack=65536 tls=20 suspended=0 debugger=0 system=000f12af -> 00000000 handle=54000010
+  [kernel] NtOpenFile path="\Device\CdRom0" root=00000000 extra=00000020 -> status=00000000 handle=43440010
+  [kernel] SCSI direct: device=ATAPI DVD handle=43440010 path=0 target=0 lun=0 direction=in bytes=28 cdb-length=0 raw-cdb=5a 00 3e 00 00 00 00 00 1c 00 00 00 00 00 00 00
+  [kernel] DVD page 3e returned by XDVDFS image compatibility path
+  [kernel] SCSI direct completed: scsi-status=00 transferred=28 status=00000000
+  [kernel] hard disk partition 1: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition1\" root=00000000 extra=00800021 -> status=00000000 handle=48440020
+  [kernel] NtQueryVolumeInformationFile handle=48440020 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\D:" -> "\Device\CdRom0" status=c0000035
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440040
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA\49470012" root=00000000 extra=03004021 -> status=00000000 handle=48440060
+  [kernel] IoCreateSymbolicLink "\??\T:" -> "\Device\Harddisk0\partition1\TDATA\49470012" status=00000000
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440080
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\49470012" root=00000000 extra=03004021 -> status=00000000 handle=484400a0
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\49470012\TitleMeta.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400c1
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\49470012\TitleImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400e1
+  [kernel] IoCreateSymbolicLink "\??\U:" -> "\Device\Harddisk0\partition1\UDATA\49470012" status=00000000
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48440100
+  [kernel] hard disk partition 5: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\Partition5\" root=00000000 extra=00800021 -> status=00000000 handle=48440120
+  [kernel] NtQueryVolumeInformationFile handle=48440120 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\Z:" -> "\Device\Harddisk0\Partition5" status=00000000
+  [kernel] PsCreateSystemThreadEx start=000e40b0 ext=0 stack=65536 tls=20 suspended=0 debugger=0 system=000f12af -> 00000000 handle=54000021
+  [kernel] interrupt connected on IRQ 1
+  [kernel] USB IRQ 1 entered title ISR
+  [kernel] USB IRQ 1 title ISR returned 1
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00004021 -> status=00000000 handle=48440140
+  [kernel] NtCreateFile path="d:\_T_E_S_T.___" root=fffffffd extra=05000060 -> status=c00000a2 handle=00000000
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00800021 -> status=00000000 handle=48440160
+  [kernel] NtQueryVolumeInformationFile handle=48440160 class=3 room=24 -> status=00000000
+  [kernel] interrupt connected on IRQ 6
+  [kernel] interrupt connected on IRQ 5
+  [kernel] interrupt connected on IRQ 3
+  [kernel] AvSetDisplayMode regs=fd000000 step=0 mode=0801010d format=0000001e pitch=2560 frame=014d4000
+  [kernel] CRTC 07=3e 09=40 12=df 13=40 18=ff 19=20 25=00 28=03 39=ff
+  [kernel] PsCreateSystemThreadEx start=000d17e0 ext=0 stack=65536 tls=20 suspended=0 debugger=0 system=000f12af -> 00000000 handle=54000032
+  [kernel] NtCreateFile path="d:\packages\legal\legal.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440020
+  [kernel] NtCreateFile path="d:\packages\debug.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440030
+  [kernel] NtCreateFile path="d:\packages\string.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440040
+  [kernel] NtCreateFile path="d:\packages\music\music.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440050
+  [kernel] NtOpenFile path="d:\packages\" root=fffffffd extra=00004021 -> status=00000000 handle=43440061
+  [kernel] NtCreateFile path="d:\packages\zapper.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440071
+  [kernel] NtCreateFile path="d:\packages\generic.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440081
+  [kernel] NtCreateFile path="d:\packages\mplayer.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440091
+  [kernel] NtCreateFile path="d:\packages\hud.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434400a1
+  [kernel] NtCreateFile path="d:\packages\gensound.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434400b1
+  [kernel] NtCreateFile path="d:\Video\infog_30.wmv" root=fffffffd extra=0100004c -> status=00000000 handle=434400c1
+  [kernel] NtCreateFile path="d:\Video\blitz_30.wmv" root=fffffffd extra=0100004c -> status=00000000 handle=434400d1
+  [kernel] activity: #1 x1 #2 x5 #3 x1 #14 x6 #15 x6 #17 x1 #23 x6 #24 x6 #44 x4 #46 x2 #47 x4 #65 x5 #67 x4 #97 x20 #98 x4 #99 x65535 #107 x10 #109 x4 #113 x6 #119 x3325 #128 x65535 #129 x65535 #139 x6 #142 x6 #145 x1067 #149 x74 #151 x2 #153 x442 #159 x3 #160 x65535 #161 x65535 #165 x1 #166 x31 #168 x1 #171 x3 #173 x3010 #175 x4438 #180 x19 #181 x5 #184 x26 #186 x84 #187 x41 #189 x38 #190 x18 #192 x3 #196 x1 #199 x8 #202 x7 #206 x2188 #207 x30 #211 x28 #218 x3 #219 x127 #221 x671 #225 x1060 #226 x56 #234 x1738 #236 x1 #255 x3 #277 x65535 #279 x49 #289 x78 #291 x20 #294 x65535 #301 x6 #305 x4
+  [kernel] title code samples: 9261
+  [kernel]   000e092a x130 eax=00000001 ebx=d9aede75 ecx=03b43f00 edx=00000000 esi=00000000 edi=15aa1cf2
+  [kernel]   000f9340 x123 eax=1386cc10 ebx=00000001 ecx=00000064 edx=00000011 esi=0032d4f1 edi=00000000
+  [kernel]   000f1b6d x74 eax=ee6be60b ebx=d9aede75 ecx=03b43f00 edx=00000000 esi=00000000 edi=14bcca92
+  [kernel]   000f1b67 x73 eax=15dae3aa ebx=d9aede75 ecx=03b43f00 edx=00000000 esi=00000000 edi=15cdb69e
+  [kernel]   000e0951 x62 eax=15dae3aa ebx=d9aede75 ecx=00000002 edx=00000000 esi=00000000 edi=157aa764
+  [kernel]   task 5 last: #128 from 0016a74c -> 8a361df0
+  [kernel]   task 7 last: #129 from 001a20d8 -> 00000000
+  [kernel] NtCreateFile path="d:\packages\save\save.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434400e1
+  [kernel] NtCreateFile path="d:\packages\frontend.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434400f2
+  [kernel] NtCreateFile path="d:\packages\mainmenu.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440102
+  [kernel] NtCreateFile path="d:\packages\frontend.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440112
+  [kernel] NtCreateFile path="d:\packages\frontend.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440122
+  [kernel] NtCreateFile path="d:\packages\mainmenu.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440132
+  [kernel] NtCreateFile path="d:\packages\mainmenu.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440142
+  [kernel] NtCreateFile path="d:\packages\music\music.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440152
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00800021 -> status=00000000 handle=48440180
+  [kernel] NtQueryVolumeInformationFile handle=48440180 class=3 room=24 -> status=00000000
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00004021 -> status=00000000 handle=484401a0
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00800021 -> status=00000000 handle=484401c0
+  [kernel] NtQueryVolumeInformationFile handle=484401c0 class=3 room=24 -> status=00000000
+  [kernel] NtCreateFile path="d:\Video\intro_30.wmv" root=fffffffd extra=0100004c -> status=00000000 handle=43440162
+  [kernel] NtCreateFile path="d:\packages\levels\level01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440172
+  [kernel] NtCreateFile path="d:\packages\enemies\enemy01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440182
+  [kernel] NtCreateFile path="d:\packages\levels\level01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440192
+  [kernel] NtCreateFile path="d:\packages\levels\level01.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=434401a2
+  [kernel] activity: #24 x1 #99 x65535 #119 x4712 #128 x65535 #129 x65535 #139 x14 #142 x14 #145 x1279 #149 x163 #153 x454 #159 x2 #160 x65535 #161 x65535 #166 x3 #171 x6 #173 x3405 #175 x5990 #182 x6 #184 x8 #186 x53 #187 x52 #189 x19 #190 x14 #199 x16 #202 x3 #206 x1540 #207 x3 #211 x16 #218 x2 #219 x89 #221 x8498 #225 x1279 #226 x20 #232 x29 #234 x10324 #277 x65535 #289 x18 #291 x2 #294 x65535 #301 x1
+  [kernel] title code samples: 13572
+  [kernel]   000de570 x524 eax=00000000 ebx=01e64fd8 ecx=01e65030 edx=03b43958 esi=000300c2 edi=01e65018
+  [kernel]   000dc214 x503 eax=00000001 ebx=01aee168 ecx=000200c5 edx=03b43958 esi=000200c5 edi=01aee1c4
+  [kernel]   00144ec7 x290 eax=00000001 ebx=00baed18 ecx=00baf6b8 edx=00bdf6b8 esi=03b03210 edi=807d89a0
+  [kernel]   000dbaf0 x271 eax=01ae7610 ebx=00000016 ecx=00000017 edx=01ae8a30 esi=00000000 edi=01ae8a00
+  [kernel]   0014dd01 x202 eax=8d8d8d8d ebx=03a6076c ecx=00000006 edx=000002c0 esi=03b42600 edi=03a5fc6e
+  [kernel]   task 3 last: #161 from 001a872d -> 40000002
+  [kernel]   task 6 last: #119 from 001a738d -> 00000001
+  [kernel]   task 7 last: #234 from 000f10b4 -> ffffffff (in the call)
+  [kernel] NtCreateFile path="d:\packages\tiles\tiles01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434401b2
+  [kernel] NtCreateFile path="d:\packages\enemies\enemy01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434401c2
+  [kernel] NtCreateFile path="d:\packages\enemies\enemy01.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=434401d2
+  [kernel] NtCreateFile path="d:\packages\music\music.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=434401e3
+  [kernel] NtCreateFile path="d:\packages\tiles\tiles01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434401f2
+  [kernel] NtCreateFile path="d:\packages\tiles\tiles01.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440202
+  [kernel] NtCreateFile path="d:\packages\sounds\sound01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440212
+  [kernel] NtCreateFile path="d:\packages\gensound.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440222
+  [kernel] NtCreateFile path="d:\packages\music\music.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440232
+Graphics Parse error information:
+  Get: 80010000
+ Last: 18d9f64
+  Cmd: 48454258
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 80010004
+ Last: 18d9f64
+  Cmd: f14703ae
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b16f60
+ Last: 3b16f64
+  Cmd: 59595959
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b16f64
+ Last: 3b16f64
+  Cmd: 55565758
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b16f68
+ Last: 3b16f64
+  Cmd: 53535354
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b16f6c
+ Last: 3b16f64
+  Cmd: 52525353
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b16f70
+ Last: 3b16f74
+  Cmd: 51525251
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b16f74
+ Last: 3b16f74
+  Cmd: 53535253
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b16f78
+ Last: 3b16f74
+  Cmd: 53525252
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b16f7c
+ Last: 3b16f74
+  Cmd: 52525353
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b16f80
+ Last: 3b16f74
+  Cmd: 57565756
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b16f84
+ Last: 3b16f74
+  Cmd: 5b595757
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b16f88
+ Last: 3b16f8c
+  Cmd: 5b5c5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b16f8c
+ Last: 3b16f8c
+  Cmd: 50565a5e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b16f90
+ Last: 3b16f94
+  Cmd: 4645484d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b179e0
+ Last: 3b179e4
+  Cmd: 4d4e4e4d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b179e4
+ Last: 3b179e8
+  Cmd: 4d4d4d4d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b179e8
+ Last: 3b179ec
+  Cmd: 4d4d4c4d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b179ec
+ Last: 3b179f0
+  Cmd: 4d4d4e4d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b179f0
+ Last: 3b179f0
+  Cmd: 4f4e4d4c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b179f4
+ Last: 3b179f0
+  Cmd: 5150504f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b18a4c
+ Last: 3b179f0
+  Cmd: 5758575b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b18a50
+ Last: 3b179f0
+  Cmd: 59585656
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b18a54
+ Last: 3b179f0
+  Cmd: 5b5c5b5a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b18a58
+ Last: 3b18a5c
+  Cmd: 58585959
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b18a5c
+ Last: 3b18a5c
+  Cmd: 58575758
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b18a60
+ Last: 3b18a64
+  Cmd: 58575759
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2c0
+ Last: 3b18a64
+  Cmd: 8c8c8b8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2c4
+ Last: 3b18a64
+  Cmd: 8a8c8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2c8
+ Last: 3b18a64
+  Cmd: 8e8e8e8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2cc
+ Last: 3b1a2d0
+  Cmd: 8e8c8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2d0
+ Last: 3b1a2d0
+  Cmd: 8c8d8e8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2d4
+ Last: 3b1a2d8
+  Cmd: 8f8e8e8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2d8
+ Last: 3b1a2dc
+  Cmd: 8d8e8e8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2dc
+ Last: 3b1a2e0
+  Cmd: 8e8d8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2e0
+ Last: 3b1a2e0
+  Cmd: 8d8d8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2e4
+ Last: 3b1a2e8
+  Cmd: 8b8c8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2e8
+ Last: 3b1a2e8
+  Cmd: 8c8e908f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2ec
+ Last: 3b1a2e8
+  Cmd: 8d8e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2f0
+ Last: 3b1a2e8
+  Cmd: 8d8d8d8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2f4
+ Last: 3b1a2e8
+  Cmd: 8d8f8e8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2f8
+ Last: 3b1a2e8
+  Cmd: 8f8f8e8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a2fc
+ Last: 3b1a300
+  Cmd: 8d8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a300
+ Last: 3b1a300
+  Cmd: 8c8c8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a304
+ Last: 3b1a300
+  Cmd: 898b8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a308
+ Last: 3b1a300
+  Cmd: 83878688
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a30c
+ Last: 3b1a300
+  Cmd: 767c7d82
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a310
+ Last: 3b1a300
+  Cmd: 5d595a74
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a314
+ Last: 3b1a300
+  Cmd: 5a59595b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a318
+ Last: 3b1a300
+  Cmd: 5b595c5c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a31c
+ Last: 3b1a300
+  Cmd: 5c5b5b5a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a320
+ Last: 3b1a300
+  Cmd: 5b5b5b5b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a324
+ Last: 3b1a300
+  Cmd: 595c5a5b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a328
+ Last: 3b1a300
+  Cmd: 5c5b5b5a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a32c
+ Last: 3b1a300
+  Cmd: 61625d5c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a330
+ Last: 3b1a300
+  Cmd: 60616060
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a334
+ Last: 3b1a300
+  Cmd: 5f5f5f60
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a338
+ Last: 3b1a300
+  Cmd: 5f5f5e5f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a33c
+ Last: 3b1a300
+  Cmd: 5d5d5d5e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a340
+ Last: 3b1a344
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a344
+ Last: 3b1a348
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a348
+ Last: 3b1a34c
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a34c
+ Last: 3b1a350
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a350
+ Last: 3b1a354
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a354
+ Last: 3b1a358
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a358
+ Last: 3b1a35c
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a35c
+ Last: 3b1a360
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a360
+ Last: 3b1a360
+  Cmd: 66666666
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a364
+ Last: 3b1a360
+  Cmd: 66666666
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a368
+ Last: 3b1a360
+  Cmd: 66666666
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a36c
+ Last: 3b1a360
+  Cmd: 66666666
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a370
+ Last: 3b1a360
+  Cmd: 66666666
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a374
+ Last: 3b1a360
+  Cmd: 66666666
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a378
+ Last: 3b1a360
+  Cmd: 66666666
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a37c
+ Last: 3b1a360
+  Cmd: 66666666
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a380
+ Last: 3b1a360
+  Cmd: 64656666
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a384
+ Last: 3b1a360
+  Cmd: 5a5d5f62
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a388
+ Last: 3b1a360
+  Cmd: 4e525457
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a38c
+ Last: 3b1a360
+  Cmd: 4244484b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a390
+ Last: 3b1a360
+  Cmd: 4d484442
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a394
+ Last: 3b1a360
+  Cmd: 625f5a54
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a398
+ Last: 3b1a360
+  Cmd: 61626464
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a39c
+ Last: 3b1a360
+  Cmd: 5b5e6062
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3a0
+ Last: 3b1a3a4
+  Cmd: 58575759
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3a4
+ Last: 3b1a3a8
+  Cmd: 5f5d5a59
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3a8
+ Last: 3b1a3ac
+  Cmd: 5e616161
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3ac
+ Last: 3b1a3ac
+  Cmd: 5c5b5a5c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3b0
+ Last: 3b1a3ac
+  Cmd: 5c5a5b5b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3b4
+ Last: 3b1a3ac
+  Cmd: 5c58575b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3b8
+ Last: 3b1a3ac
+  Cmd: 6c69655f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3bc
+ Last: 3b1a3c0
+  Cmd: 6f6e6d6d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3c0
+ Last: 3b1a3c0
+  Cmd: 6f6f6f6e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3c4
+ Last: 3b1a3c0
+  Cmd: 7271706f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3c8
+ Last: 3b1a3c0
+  Cmd: 72737272
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3cc
+ Last: 3b1a3c0
+  Cmd: 74737373
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3d0
+ Last: 3b1a3c0
+  Cmd: 76767676
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3d4
+ Last: 3b1a3c0
+  Cmd: 77777776
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3d8
+ Last: 3b1a3c0
+  Cmd: 7b7a7a7a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3dc
+ Last: 3b1a3c0
+  Cmd: 7d7b7b7c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3e0
+ Last: 3b1a3e4
+  Cmd: 7a7b7c7d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3e4
+ Last: 3b1a3e4
+  Cmd: 7d7d7d7a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3e8
+ Last: 3b1a3e4
+  Cmd: 7f7c7f7e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3ec
+ Last: 3b1a3e4
+  Cmd: 7e7e7f7f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3f0
+ Last: 3b1a3f4
+  Cmd: 817f8081
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3f4
+ Last: 3b1a3f4
+  Cmd: 83828382
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3f8
+ Last: 3b1a3f4
+  Cmd: 7f7e8282
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a3fc
+ Last: 3b1a400
+  Cmd: 83828181
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a400
+ Last: 3b1a400
+  Cmd: 83828382
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a404
+ Last: 3b1a400
+  Cmd: 84848483
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a408
+ Last: 3b1a400
+  Cmd: 86858583
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a40c
+ Last: 3b1a400
+  Cmd: 88868686
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a410
+ Last: 3b1a400
+  Cmd: 86878687
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a414
+ Last: 3b1a400
+  Cmd: 88888888
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a418
+ Last: 3b1a400
+  Cmd: 86868686
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a41c
+ Last: 3b1a400
+  Cmd: 86868686
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a420
+ Last: 3b1a424
+  Cmd: 8a8a8889
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a424
+ Last: 3b1a424
+  Cmd: 88888888
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a428
+ Last: 3b1a424
+  Cmd: 8a898988
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a42c
+ Last: 3b1a424
+  Cmd: 8b8a898a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a430
+ Last: 3b1a434
+  Cmd: 8b8a8a89
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a434
+ Last: 3b1a434
+  Cmd: 8b8b8c8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a438
+ Last: 3b1a434
+  Cmd: 8c8b8a8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a43c
+ Last: 3b1a434
+  Cmd: 8b8a8b8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a440
+ Last: 3b1a444
+  Cmd: 8a898a89
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a444
+ Last: 3b1a444
+  Cmd: 8a8b8b8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a448
+ Last: 3b1a444
+  Cmd: 8c8c8d8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a44c
+ Last: 3b1a444
+  Cmd: 8a8c8b8a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a450
+ Last: 3b1a444
+  Cmd: 8d8b8a8a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a454
+ Last: 3b1a444
+  Cmd: 8c8b8b8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a458
+ Last: 3b1a45c
+  Cmd: 8b8c8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a45c
+ Last: 3b1a45c
+  Cmd: 8d8b8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a460
+ Last: 3b1a464
+  Cmd: 8d8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a464
+ Last: 3b1a468
+  Cmd: 8c8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a468
+ Last: 3b1a46c
+  Cmd: 8d8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a46c
+ Last: 3b1a470
+  Cmd: 8e8c8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a470
+ Last: 3b1a470
+  Cmd: 8e8e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a474
+ Last: 3b1a470
+  Cmd: 8d8e8f8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a478
+ Last: 3b1a470
+  Cmd: 8d8e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a47c
+ Last: 3b1a480
+  Cmd: 8c8c8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a480
+ Last: 3b1a484
+  Cmd: 8e8e8e8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a484
+ Last: 3b1a484
+  Cmd: 8e8d8e8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a488
+ Last: 3b1a484
+  Cmd: 8d8d8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a48c
+ Last: 3b1a490
+  Cmd: 8d8c8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a490
+ Last: 3b1a494
+  Cmd: 8c8b8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a494
+ Last: 3b1a494
+  Cmd: 8b8b8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a498
+ Last: 3b1a494
+  Cmd: 8c8b8b8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a49c
+ Last: 3b1a4a0
+  Cmd: 8e8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4a0
+ Last: 3b1a4a0
+  Cmd: 8e8d8e8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4a4
+ Last: 3b1a4a0
+  Cmd: 8d8d8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4a8
+ Last: 3b1a4a0
+  Cmd: 8c8b8b8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4ac
+ Last: 3b1a4b0
+  Cmd: 8e8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4b0
+ Last: 3b1a4b0
+  Cmd: 8d8e8f8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4b4
+ Last: 3b1a4b0
+  Cmd: 8d8d8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4b8
+ Last: 3b1a4b0
+  Cmd: 8f8f8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4bc
+ Last: 3b1a4b0
+  Cmd: 8c8d8d8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4c0
+ Last: 3b1a4c4
+  Cmd: 8b8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4c4
+ Last: 3b1a4c4
+  Cmd: 8d8b8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4c8
+ Last: 3b1a4cc
+  Cmd: 8c8c8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4cc
+ Last: 3b1a4d0
+  Cmd: 8d8e8e8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4d0
+ Last: 3b1a4d0
+  Cmd: 8b8b8b8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4d4
+ Last: 3b1a4d0
+  Cmd: 8c8c8d8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4d8
+ Last: 3b1a4dc
+  Cmd: 8b8c8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4dc
+ Last: 3b1a4dc
+  Cmd: 8c8c8c8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4e0
+ Last: 3b1a4e4
+  Cmd: 8e8e8e8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4e4
+ Last: 3b1a4e8
+  Cmd: 8c8c8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4e8
+ Last: 3b1a4ec
+  Cmd: 8c8c8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4ec
+ Last: 3b1a4ec
+  Cmd: 8c8b8b8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4f0
+ Last: 3b1a4ec
+  Cmd: 8d8d8d8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4f4
+ Last: 3b1a4ec
+  Cmd: 8b8b8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4f8
+ Last: 3b1a4ec
+  Cmd: 8b8b8b8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a4fc
+ Last: 3b1a4ec
+  Cmd: 8d8c8b8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a500
+ Last: 3b1a4ec
+  Cmd: 8e8d8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a504
+ Last: 3b1a508
+  Cmd: 8e8d8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a508
+ Last: 3b1a50c
+  Cmd: 8d8c8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a50c
+ Last: 3b1a510
+  Cmd: 8c8c8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a510
+ Last: 3b1a510
+  Cmd: 8b8c8c8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a514
+ Last: 3b1a510
+  Cmd: 8b8c8c8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a518
+ Last: 3b1a510
+  Cmd: 8d8c8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a51c
+ Last: 3b1a520
+  Cmd: 8d8c8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a520
+ Last: 3b1a520
+  Cmd: 8d8b8c8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a524
+ Last: 3b1a528
+  Cmd: 8c8b8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a528
+ Last: 3b1a528
+  Cmd: 8b8b8b8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a52c
+ Last: 3b1a528
+  Cmd: 8b8b8c8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a530
+ Last: 3b1a528
+  Cmd: 8c8c8d8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a534
+ Last: 3b1a528
+  Cmd: 8c8b8b8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a538
+ Last: 3b1a528
+  Cmd: 8c8b8b8a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a53c
+ Last: 3b1a528
+  Cmd: 8a8a8b8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a540
+ Last: 3b1a528
+  Cmd: 8a8b8b8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a544
+ Last: 3b1a528
+  Cmd: 8a8b8b8a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a548
+ Last: 3b1a528
+  Cmd: 8b8b8b8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a54c
+ Last: 3b1a528
+  Cmd: 8d8d8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a550
+ Last: 3b1a528
+  Cmd: 8f8b8c8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a554
+ Last: 3b1a558
+  Cmd: 8c8b8b8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a558
+ Last: 3b1a55c
+  Cmd: 8a8d8e8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a55c
+ Last: 3b1a55c
+  Cmd: 8c8c8b8a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a560
+ Last: 3b1a55c
+  Cmd: 8e8d8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a564
+ Last: 3b1a55c
+  Cmd: 8f8f8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a568
+ Last: 3b1a55c
+  Cmd: 8e8d8f8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a56c
+ Last: 3b1a55c
+  Cmd: 8e8e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a570
+ Last: 3b1a574
+  Cmd: 8d8f8f8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a574
+ Last: 3b1a574
+  Cmd: 908f8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a578
+ Last: 3b1a57c
+  Cmd: 8d8f9191
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a57c
+ Last: 3b1a57c
+  Cmd: 8f8e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a580
+ Last: 3b1a57c
+  Cmd: 908f8f8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a584
+ Last: 3b1a57c
+  Cmd: 90909090
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a588
+ Last: 3b1a57c
+  Cmd: 8f8f8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a58c
+ Last: 3b1a590
+  Cmd: 8e8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a590
+ Last: 3b1a594
+  Cmd: 8e8e8e8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a594
+ Last: 3b1a594
+  Cmd: 90908e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a598
+ Last: 3b1a594
+  Cmd: 8e8e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a59c
+ Last: 3b1a5a0
+  Cmd: 8e8f8f8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5a0
+ Last: 3b1a5a4
+  Cmd: 8f8f8e8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5a4
+ Last: 3b1a5a4
+  Cmd: 8f8f8f8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5a8
+ Last: 3b1a5ac
+  Cmd: 90909091
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5ac
+ Last: 3b1a5b0
+  Cmd: 8e909191
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5b0
+ Last: 3b1a5b0
+  Cmd: 8f8f8e8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5b4
+ Last: 3b1a5b0
+  Cmd: 8f8f8f8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5b8
+ Last: 3b1a5b0
+  Cmd: 8f90918f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5bc
+ Last: 3b1a5b0
+  Cmd: 8f8f8f8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5c0
+ Last: 3b1a5b0
+  Cmd: 8d8d8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5c4
+ Last: 3b1a5c8
+  Cmd: 8c8e8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5c8
+ Last: 3b1a5c8
+  Cmd: 85878788
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5cc
+ Last: 3b1a5c8
+  Cmd: 777c7f83
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5d0
+ Last: 3b1a5c8
+  Cmd: 61625974
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5d4
+ Last: 3b1a5d8
+  Cmd: 60636061
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5d8
+ Last: 3b1a5d8
+  Cmd: 605f605f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5dc
+ Last: 3b1a5d8
+  Cmd: 5758595a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5e0
+ Last: 3b1a5e4
+  Cmd: 54575255
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5e4
+ Last: 3b1a5e8
+  Cmd: 4f4f4f51
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5e8
+ Last: 3b1a5e8
+  Cmd: 51524f4f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5ec
+ Last: 3b1a5e8
+  Cmd: 5e525552
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5f0
+ Last: 3b1a5e8
+  Cmd: 5f5f5c5c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5f4
+ Last: 3b1a5e8
+  Cmd: 5f5f605f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5f8
+ Last: 3b1a5e8
+  Cmd: 5e5e5e5f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a5fc
+ Last: 3b1a5e8
+  Cmd: 5d5d5d5e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a600
+ Last: 3b1a604
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a604
+ Last: 3b1a608
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a608
+ Last: 3b1a60c
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a60c
+ Last: 3b1a610
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a610
+ Last: 3b1a614
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a614
+ Last: 3b1a618
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a618
+ Last: 3b1a61c
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a61c
+ Last: 3b1a620
+  Cmd: 5d5d5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a620
+ Last: 3b1a624
+  Cmd: 61616161
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a624
+ Last: 3b1a628
+  Cmd: 61616161
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a628
+ Last: 3b1a62c
+  Cmd: 61616161
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a62c
+ Last: 3b1a630
+  Cmd: 61616161
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a630
+ Last: 3b1a634
+  Cmd: 61616161
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a634
+ Last: 3b1a638
+  Cmd: 61616161
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a638
+ Last: 3b1a63c
+  Cmd: 61616161
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a63c
+ Last: 3b1a640
+  Cmd: 61616161
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a640
+ Last: 3b1a644
+  Cmd: 5f606161
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a644
+ Last: 3b1a644
+  Cmd: 54565a5c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a648
+ Last: 3b1a64c
+  Cmd: 494d5051
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a64c
+ Last: 3b1a64c
+  Cmd: 45444647
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a650
+ Last: 3b1a64c
+  Cmd: 58524b46
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a654
+ Last: 3b1a658
+  Cmd: 6464615d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a658
+ Last: 3b1a658
+  Cmd: 62616364
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a65c
+ Last: 3b1a660
+  Cmd: 595b5f61
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a660
+ Last: 3b1a660
+  Cmd: 5a585756
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a664
+ Last: 3b1a660
+  Cmd: 62615f5e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a668
+ Last: 3b1a66c
+  Cmd: 5c5e5f61
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a66c
+ Last: 3b1a66c
+  Cmd: 5c5b585a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a670
+ Last: 3b1a66c
+  Cmd: 5c5d5c5c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a674
+ Last: 3b1a678
+  Cmd: 5c5b5b5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a678
+ Last: 3b1a67c
+  Cmd: 6e686661
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a67c
+ Last: 3b1a67c
+  Cmd: 6f706d6f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a680
+ Last: 3b1a67c
+  Cmd: 71717170
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a684
+ Last: 3b1a688
+  Cmd: 72727271
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a688
+ Last: 3b1a688
+  Cmd: 74747473
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a68c
+ Last: 3b1a688
+  Cmd: 75757574
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a690
+ Last: 3b1a688
+  Cmd: 77777776
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a694
+ Last: 3b1a688
+  Cmd: 79797978
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a698
+ Last: 3b1a688
+  Cmd: 78787878
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a69c
+ Last: 3b1a688
+  Cmd: 7d7b7a78
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6a0
+ Last: 3b1a688
+  Cmd: 79797b7c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6a4
+ Last: 3b1a688
+  Cmd: 7c7b7a7b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6a8
+ Last: 3b1a6ac
+  Cmd: 817f7f7d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6ac
+ Last: 3b1a6ac
+  Cmd: 7d7c7f80
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6b0
+ Last: 3b1a6ac
+  Cmd: 81807f80
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6b4
+ Last: 3b1a6ac
+  Cmd: 83838382
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6b8
+ Last: 3b1a6ac
+  Cmd: 83838282
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6bc
+ Last: 3b1a6ac
+  Cmd: 81828283
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6c0
+ Last: 3b1a6c4
+  Cmd: 84848281
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6c4
+ Last: 3b1a6c4
+  Cmd: 85858584
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6c8
+ Last: 3b1a6cc
+  Cmd: 86868685
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6cc
+ Last: 3b1a6d0
+  Cmd: 87878785
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6d0
+ Last: 3b1a6d0
+  Cmd: 87878888
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6d4
+ Last: 3b1a6d8
+  Cmd: 88888889
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6d8
+ Last: 3b1a6dc
+  Cmd: 8a888989
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6dc
+ Last: 3b1a6e0
+  Cmd: 8a8a8889
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6e0
+ Last: 3b1a6e4
+  Cmd: 88898a89
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6e4
+ Last: 3b1a6e8
+  Cmd: 8a8a8a89
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6e8
+ Last: 3b1a6e8
+  Cmd: 8b898888
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6ec
+ Last: 3b1a6e8
+  Cmd: 8c8b8b8b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6f0
+ Last: 3b1a6e8
+  Cmd: 8c8b8b8a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6f4
+ Last: 3b1a6f8
+  Cmd: 8b8a8b8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6f8
+ Last: 3b1a6f8
+  Cmd: 8c8b8b8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a6fc
+ Last: 3b1a6f8
+  Cmd: 8c8b8b8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a700
+ Last: 3b1a6f8
+  Cmd: 898a8988
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a704
+ Last: 3b1a6f8
+  Cmd: 8c8d8c8a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a708
+ Last: 3b1a70c
+  Cmd: 8c8d8e8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a70c
+ Last: 3b1a70c
+  Cmd: 8b8b8a8a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a710
+ Last: 3b1a70c
+  Cmd: 8e89898a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a714
+ Last: 3b1a70c
+  Cmd: 8c8d8f8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a718
+ Last: 3b1a71c
+  Cmd: 898c8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a71c
+ Last: 3b1a71c
+  Cmd: 898a8c8a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a720
+ Last: 3b1a71c
+  Cmd: 8e8d8d8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a724
+ Last: 3b1a71c
+  Cmd: 8f8d8c8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a728
+ Last: 3b1a71c
+  Cmd: 8c8c8c8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a72c
+ Last: 3b1a71c
+  Cmd: 8c8c8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a730
+ Last: 3b1a71c
+  Cmd: 8c8d8d8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a734
+ Last: 3b1a71c
+  Cmd: 8d8d8d8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a738
+ Last: 3b1a71c
+  Cmd: 8f8f8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a73c
+ Last: 3b1a71c
+  Cmd: 908f8e8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a740
+ Last: 3b1a744
+  Cmd: 8c8c8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a744
+ Last: 3b1a748
+  Cmd: 8e8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a748
+ Last: 3b1a748
+  Cmd: 8f8f8f8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a74c
+ Last: 3b1a748
+  Cmd: 8f908e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a750
+ Last: 3b1a748
+  Cmd: 8e8d8d8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a754
+ Last: 3b1a748
+  Cmd: 8f8f8f8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a758
+ Last: 3b1a748
+  Cmd: 8f91908f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a75c
+ Last: 3b1a760
+  Cmd: 8c8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a760
+ Last: 3b1a764
+  Cmd: 8e8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a764
+ Last: 3b1a764
+  Cmd: 8f8f8f8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a768
+ Last: 3b1a764
+  Cmd: 8f908f8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a76c
+ Last: 3b1a770
+  Cmd: 8b8c8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a770
+ Last: 3b1a770
+  Cmd: 8c8c8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a774
+ Last: 3b1a770
+  Cmd: 8d8d8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a778
+ Last: 3b1a77c
+  Cmd: 8f8e8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a77c
+ Last: 3b1a77c
+  Cmd: 8d8d8d8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a780
+ Last: 3b1a77c
+  Cmd: 8d8e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a784
+ Last: 3b1a77c
+  Cmd: 8e8d8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a788
+ Last: 3b1a77c
+  Cmd: 8e8e8e8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a78c
+ Last: 3b1a77c
+  Cmd: 8e8f8f8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a790
+ Last: 3b1a794
+  Cmd: 8d8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a794
+ Last: 3b1a794
+  Cmd: 8e8e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a798
+ Last: 3b1a794
+  Cmd: 8d8d8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a79c
+ Last: 3b1a7a0
+  Cmd: 8d8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7a0
+ Last: 3b1a7a0
+  Cmd: 8e8e8f8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7a4
+ Last: 3b1a7a0
+  Cmd: 8d8e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7a8
+ Last: 3b1a7a0
+  Cmd: 8f8f9090
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7ac
+ Last: 3b1a7a0
+  Cmd: 8d8d8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7b0
+ Last: 3b1a7b4
+  Cmd: 8d8d8e8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7b4
+ Last: 3b1a7b8
+  Cmd: 8c8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7b8
+ Last: 3b1a7b8
+  Cmd: 8e8e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7bc
+ Last: 3b1a7b8
+  Cmd: 8e8e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7c0
+ Last: 3b1a7c4
+  Cmd: 8e8e8c8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7c4
+ Last: 3b1a7c4
+  Cmd: 8f8e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7c8
+ Last: 3b1a7c4
+  Cmd: 8e8d8d8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7cc
+ Last: 3b1a7c4
+  Cmd: 8e8e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7d0
+ Last: 3b1a7d4
+  Cmd: 8c8d8e8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7d4
+ Last: 3b1a7d4
+  Cmd: 8d8d8d8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7d8
+ Last: 3b1a7d4
+  Cmd: 908e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7dc
+ Last: 3b1a7d4
+  Cmd: 8e8d8d8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7e0
+ Last: 3b1a7d4
+  Cmd: 8f8d8d8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7e4
+ Last: 3b1a7d4
+  Cmd: 8f8e8e8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7e8
+ Last: 3b1a7d4
+  Cmd: 8d8e8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7ec
+ Last: 3b1a7d4
+  Cmd: 8b8b8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7f0
+ Last: 3b1a7f4
+  Cmd: 8c8c8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7f4
+ Last: 3b1a7f4
+  Cmd: 8c8c8c8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7f8
+ Last: 3b1a7fc
+  Cmd: 8e8e8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a7fc
+ Last: 3b1a800
+  Cmd: 8d8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a800
+ Last: 3b1a804
+  Cmd: 8d8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a804
+ Last: 3b1a808
+  Cmd: 8d8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a808
+ Last: 3b1a808
+  Cmd: 8d8d8d8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a80c
+ Last: 3b1a808
+  Cmd: 8c8c8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a810
+ Last: 3b1a814
+  Cmd: 8e8d8d8d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a814
+ Last: 3b1a814
+  Cmd: 8e8d8f8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a818
+ Last: 3b1a814
+  Cmd: 8f8e8f8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a81c
+ Last: 3b1a814
+  Cmd: 8e8d8f8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a820
+ Last: 3b1a814
+  Cmd: 8e8e9090
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a824
+ Last: 3b1a814
+  Cmd: 91908f8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a828
+ Last: 3b1a82c
+  Cmd: 8f8f9091
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a82c
+ Last: 3b1a82c
+  Cmd: 90908f8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a830
+ Last: 3b1a82c
+  Cmd: 90919290
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a834
+ Last: 3b1a82c
+  Cmd: 918f8f90
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a838
+ Last: 3b1a83c
+  Cmd: 90919191
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a83c
+ Last: 3b1a83c
+  Cmd: 90909090
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a840
+ Last: 3b1a83c
+  Cmd: 9090908f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a844
+ Last: 3b1a83c
+  Cmd: 918f8f90
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a848
+ Last: 3b1a83c
+  Cmd: 8f8f8f90
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a84c
+ Last: 3b1a83c
+  Cmd: 8e90908f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a850
+ Last: 3b1a83c
+  Cmd: 90918f8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a854
+ Last: 3b1a83c
+  Cmd: 91939290
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a858
+ Last: 3b1a83c
+  Cmd: 8f8f8f90
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a85c
+ Last: 3b1a83c
+  Cmd: 8f909090
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a860
+ Last: 3b1a83c
+  Cmd: 918f8f8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a864
+ Last: 3b1a83c
+  Cmd: 8f908f90
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a868
+ Last: 3b1a83c
+  Cmd: 908f8e90
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a86c
+ Last: 3b1a83c
+  Cmd: 8d8e9090
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a870
+ Last: 3b1a874
+  Cmd: 908f8f91
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a874
+ Last: 3b1a874
+  Cmd: 8d8c8d8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a878
+ Last: 3b1a874
+  Cmd: 8e8e8f8f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a87c
+ Last: 3b1a874
+  Cmd: 8f8f8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a880
+ Last: 3b1a874
+  Cmd: 8d8d8e8e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a884
+ Last: 3b1a874
+  Cmd: 8c8d8d8c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a888
+ Last: 3b1a874
+  Cmd: 87878688
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a88c
+ Last: 3b1a874
+  Cmd: 7a808082
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a890
+ Last: 3b1a874
+  Cmd: 5c5c6673
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a894
+ Last: 3b1a874
+  Cmd: 6065625e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a898
+ Last: 3b1a874
+  Cmd: 5d5f605e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a89c
+ Last: 3b1a8a0
+  Cmd: 565c5d5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a8a0
+ Last: 3b1a8a4
+  Cmd: 53535355
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a8a4
+ Last: 3b1a8a4
+  Cmd: 4c515353
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a8a8
+ Last: 3b1a8a4
+  Cmd: 504f4d4c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a8ac
+ Last: 3b1a8b0
+  Cmd: 56565351
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a8b0
+ Last: 3b1a8b0
+  Cmd: 5e5b5958
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a8b4
+ Last: 3b1a8b8
+  Cmd: 5e5e5f5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1a8b8
+ Last: 3b1a8b8
+  Cmd: 5d5d5e5e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c51c
+ Last: 3b1a8b8
+  Cmd: 5c5d5e5f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c520
+ Last: 3b1c524
+  Cmd: 5b5b5b5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c524
+ Last: 3b1c524
+  Cmd: 58595a5b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c528
+ Last: 3b1c524
+  Cmd: 51535556
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c52c
+ Last: 3b1c530
+  Cmd: 67676545
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c530
+ Last: 3b1c530
+  Cmd: 60636363
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c534
+ Last: 3b1c530
+  Cmd: 64616160
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c538
+ Last: 3b1c530
+  Cmd: 6a696867
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c53c
+ Last: 3b1c530
+  Cmd: 68696b6a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c540
+ Last: 3b1c544
+  Cmd: 62636569
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c544
+ Last: 3b1c544
+  Cmd: 5b5d5e60
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c548
+ Last: 3b1c54c
+  Cmd: 57575759
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c54c
+ Last: 3b1c54c
+  Cmd: 5d5b5a58
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c550
+ Last: 3b1c54c
+  Cmd: 5e5f605f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c554
+ Last: 3b1c558
+  Cmd: 5d5d5c5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c558
+ Last: 3b1c558
+  Cmd: 6261605e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1c55c
+ Last: 3b1c558
+  Cmd: 68666564
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1e3c4
+ Last: 3b1e3c8
+  Cmd: 5f606061
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1e3c8
+ Last: 3b1e3c8
+  Cmd: 5a5a5b5e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1e3cc
+ Last: 3b1e3c8
+  Cmd: 54555658
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1e3d0
+ Last: 3b1e3c8
+  Cmd: 54535353
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1e3d4
+ Last: 3b1e3d8
+  Cmd: 5a585755
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1e3d8
+ Last: 3b1e3dc
+  Cmd: 5d5d5b59
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1e3dc
+ Last: 3b1e3e0
+  Cmd: 5a5b5c5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b1e3e0
+ Last: 3b1e3e0
+  Cmd: 5b5a5a5a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b20144
+ Last: 3b1e3e0
+  Cmd: 69686867
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b20148
+ Last: 3b1e3e0
+  Cmd: 65676768
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2014c
+ Last: 3b1e3e0
+  Cmd: 61616263
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b20150
+ Last: 3b20154
+  Cmd: 62626161
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b20154
+ Last: 3b20154
+  Cmd: 5a5b5b5f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b20158
+ Last: 3b20154
+  Cmd: 524b4c5b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2015c
+ Last: 3b20160
+  Cmd: 66615c59
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b20160
+ Last: 3b20160
+  Cmd: 71716e6a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b20164
+ Last: 3b20160
+  Cmd: 76767372
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b20168
+ Last: 3b2016c
+  Cmd: 75757375
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2016c
+ Last: 3b2016c
+  Cmd: 74777978
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b20170
+ Last: 3b2016c
+  Cmd: 71747574
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b20174
+ Last: 3b2016c
+  Cmd: 6568696b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b20178
+ Last: 3b2016c
+  Cmd: 55595e63
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2017c
+ Last: 3b2016c
+  Cmd: 595a424c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b20180
+ Last: 3b2016c
+  Cmd: 51525356
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b20184
+ Last: 3b2016c
+  Cmd: 5a575452
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b20188
+ Last: 3b2016c
+  Cmd: 605f5e5c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b220f0
+ Last: 3b2016c
+  Cmd: 4b53534e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b220f4
+ Last: 3b2016c
+  Cmd: 32363b42
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b220f8
+ Last: 3b2016c
+  Cmd: 322d2c2b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b220fc
+ Last: 3b2016c
+  Cmd: 31323736
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22100
+ Last: 3b22104
+  Cmd: 32363c40
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22104
+ Last: 3b22108
+  Cmd: 36332f2d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22108
+ Last: 3b2210c
+  Cmd: 2f302f2d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2210c
+ Last: 3b2210c
+  Cmd: 2d2c2b2f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22110
+ Last: 3b2210c
+  Cmd: 34312e2e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22114
+ Last: 3b22118
+  Cmd: 2c343535
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22118
+ Last: 3b2211c
+  Cmd: 3130312d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2211c
+ Last: 3b22120
+  Cmd: 36383634
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22120
+ Last: 3b22124
+  Cmd: 2f2d3131
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22124
+ Last: 3b22124
+  Cmd: 653f3430
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22128
+ Last: 3b22124
+  Cmd: 6b6a6866
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2212c
+ Last: 3b22124
+  Cmd: 716e6e6c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22130
+ Last: 3b22124
+  Cmd: 7273726f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22134
+ Last: 3b22138
+  Cmd: 6e6f7071
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22138
+ Last: 3b22138
+  Cmd: 66696c6b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2213c
+ Last: 3b22140
+  Cmd: 38385561
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22140
+ Last: 3b22140
+  Cmd: 4745413e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22144
+ Last: 3b22140
+  Cmd: 3a434b4b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22148
+ Last: 3b2214c
+  Cmd: 3c3c3c3c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2214c
+ Last: 3b22150
+  Cmd: 423e3f3d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22150
+ Last: 3b22150
+  Cmd: 40434043
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22154
+ Last: 3b22158
+  Cmd: 40434741
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22158
+ Last: 3b22158
+  Cmd: 5349403f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2215c
+ Last: 3b22158
+  Cmd: 62605d5a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22160
+ Last: 3b22158
+  Cmd: 6e6a6967
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22164
+ Last: 3b22158
+  Cmd: 76747472
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22168
+ Last: 3b22158
+  Cmd: 7e7d7c7b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2216c
+ Last: 3b22158
+  Cmd: 84828280
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22170
+ Last: 3b22174
+  Cmd: 87858585
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22174
+ Last: 3b22174
+  Cmd: 85858887
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22178
+ Last: 3b22174
+  Cmd: 82858688
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2217c
+ Last: 3b22174
+  Cmd: 6c787e7c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22180
+ Last: 3b22184
+  Cmd: 37383435
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22184
+ Last: 3b22184
+  Cmd: 2d2a2e32
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22188
+ Last: 3b22184
+  Cmd: 33343633
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2218c
+ Last: 3b22190
+  Cmd: 31333635
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22190
+ Last: 3b22190
+  Cmd: 2f2f3333
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22194
+ Last: 3b22190
+  Cmd: 3c393632
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22198
+ Last: 3b22190
+  Cmd: 34343433
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2219c
+ Last: 3b221a0
+  Cmd: 39353335
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221a0
+ Last: 3b221a4
+  Cmd: 3535393c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221a4
+ Last: 3b221a8
+  Cmd: 2c313235
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221a8
+ Last: 3b221ac
+  Cmd: 29272729
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221ac
+ Last: 3b221ac
+  Cmd: 27282d2a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221b0
+ Last: 3b221b4
+  Cmd: 31332e29
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221b4
+ Last: 3b221b4
+  Cmd: 37343436
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221b8
+ Last: 3b221bc
+  Cmd: 3334363c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221bc
+ Last: 3b221bc
+  Cmd: 30303a36
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221c0
+ Last: 3b221c4
+  Cmd: 30303030
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221c4
+ Last: 3b221c8
+  Cmd: 30303030
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221c8
+ Last: 3b221cc
+  Cmd: 30303030
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221cc
+ Last: 3b221d0
+  Cmd: 30303030
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221d0
+ Last: 3b221d4
+  Cmd: 30303030
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221d4
+ Last: 3b221d8
+  Cmd: 30303030
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221d8
+ Last: 3b221dc
+  Cmd: 30303030
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221dc
+ Last: 3b221e0
+  Cmd: 30303030
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221e0
+ Last: 3b221e0
+  Cmd: 60606060
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221e4
+ Last: 3b221e0
+  Cmd: 60606060
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221e8
+ Last: 3b221e0
+  Cmd: 60606060
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221ec
+ Last: 3b221e0
+  Cmd: 60606060
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221f0
+ Last: 3b221e0
+  Cmd: 60606060
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221f4
+ Last: 3b221e0
+  Cmd: 60606060
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221f8
+ Last: 3b221e0
+  Cmd: 60606060
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b221fc
+ Last: 3b221e0
+  Cmd: 60606060
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22200
+ Last: 3b221e0
+  Cmd: 60606060
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22204
+ Last: 3b221e0
+  Cmd: 61616160
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22208
+ Last: 3b2220c
+  Cmd: 5f616161
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2220c
+ Last: 3b2220c
+  Cmd: 5c5b5c5e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22210
+ Last: 3b22214
+  Cmd: 58565759
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22214
+ Last: 3b22214
+  Cmd: 5d5a5c5a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22218
+ Last: 3b22214
+  Cmd: 61616060
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2221c
+ Last: 3b22214
+  Cmd: 62636262
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22220
+ Last: 3b22214
+  Cmd: 60605f60
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22224
+ Last: 3b22214
+  Cmd: 5e5e5e5e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22228
+ Last: 3b22214
+  Cmd: 5a5b5c5b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2222c
+ Last: 3b22214
+  Cmd: 57585a5a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22230
+ Last: 3b22214
+  Cmd: 5a59595a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22234
+ Last: 3b22214
+  Cmd: 5c5b5a5a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22238
+ Last: 3b2223c
+  Cmd: 6161605d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2223c
+ Last: 3b2223c
+  Cmd: 66656562
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22240
+ Last: 3b2223c
+  Cmd: 66666767
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22244
+ Last: 3b2223c
+  Cmd: 64646466
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22248
+ Last: 3b2223c
+  Cmd: 64636466
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2224c
+ Last: 3b2223c
+  Cmd: 60626263
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22250
+ Last: 3b22254
+  Cmd: 4a4e4e5d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22254
+ Last: 3b22254
+  Cmd: 5753524f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22258
+ Last: 3b22254
+  Cmd: 5f5b544e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2225c
+ Last: 3b22254
+  Cmd: 726f6968
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22260
+ Last: 3b22254
+  Cmd: 7c7a7673
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22264
+ Last: 3b22268
+  Cmd: 7e7d7d7d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22268
+ Last: 3b22268
+  Cmd: 82838180
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2226c
+ Last: 3b22268
+  Cmd: 82828283
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22270
+ Last: 3b22268
+  Cmd: 757a7b7f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22274
+ Last: 3b22278
+  Cmd: 676c6f71
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22278
+ Last: 3b22278
+  Cmd: 5b606266
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2227c
+ Last: 3b22278
+  Cmd: 514e4b52
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22280
+ Last: 3b22284
+  Cmd: 5d5b5855
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22284
+ Last: 3b22288
+  Cmd: 64656461
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22288
+ Last: 3b22288
+  Cmd: 61626362
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2228c
+ Last: 3b22288
+  Cmd: 5e5e5f5f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22290
+ Last: 3b22288
+  Cmd: 5c5e5e5e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22294
+ Last: 3b22288
+  Cmd: 696a6763
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22298
+ Last: 3b2229c
+  Cmd: 696b6b69
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2229c
+ Last: 3b2229c
+  Cmd: 6a686a6c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222a0
+ Last: 3b2229c
+  Cmd: 6a6b6a6a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222a4
+ Last: 3b2229c
+  Cmd: 63656467
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222a8
+ Last: 3b2229c
+  Cmd: 6358605f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222ac
+ Last: 3b2229c
+  Cmd: 5d5f6464
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222b0
+ Last: 3b222b4
+  Cmd: 5658595d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222b4
+ Last: 3b222b4
+  Cmd: 50515454
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222b8
+ Last: 3b222b4
+  Cmd: 4e4d4e50
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222bc
+ Last: 3b222b4
+  Cmd: 59575350
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222c0
+ Last: 3b222b4
+  Cmd: 5f5e5c5a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222c4
+ Last: 3b222b4
+  Cmd: 5d5f5e5f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222c8
+ Last: 3b222b4
+  Cmd: 5a5d5d5e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222cc
+ Last: 3b222b4
+  Cmd: 4a4c5357
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222d0
+ Last: 3b222d4
+  Cmd: 514e4e4d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222d4
+ Last: 3b222d8
+  Cmd: 4a4d5051
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222d8
+ Last: 3b222d8
+  Cmd: 4b494a4b
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222dc
+ Last: 3b222e0
+  Cmd: 4a4f4e4d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222e0
+ Last: 3b222e0
+  Cmd: 5151514e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222e4
+ Last: 3b222e8
+  Cmd: 46484d51
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222e8
+ Last: 3b222e8
+  Cmd: 52514e4e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222ec
+ Last: 3b222e8
+  Cmd: 53525252
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222f0
+ Last: 3b222e8
+  Cmd: 494c504e
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222f4
+ Last: 3b222e8
+  Cmd: 514e4a48
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222f8
+ Last: 3b222e8
+  Cmd: 4b4b4c4c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b222fc
+ Last: 3b22300
+  Cmd: 4c4d4f4d
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22300
+ Last: 3b22300
+  Cmd: 49494947
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22304
+ Last: 3b22300
+  Cmd: 4c4a4746
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22308
+ Last: 3b22300
+  Cmd: 4e4a4a48
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2230c
+ Last: 3b22300
+  Cmd: 4d4d4e4f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22310
+ Last: 3b22300
+  Cmd: 484b4c4c
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22314
+ Last: 3b22300
+  Cmd: 48494b4a
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22318
+ Last: 3b22300
+  Cmd: 4e4d4d48
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22e68
+ Last: 3b22300
+  Cmd: 44434446
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22e6c
+ Last: 3b22300
+  Cmd: 4b474544
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22e70
+ Last: 3b22e74
+  Cmd: 42454949
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22e74
+ Last: 3b22e74
+  Cmd: 3c3f433f
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22e78
+ Last: 3b22e7c
+  Cmd: 43474441
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22e7c
+ Last: 3b22e7c
+  Cmd: 49464444
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22e80
+ Last: 3b22e84
+  Cmd: 48434445
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22e84
+ Last: 3b22e88
+  Cmd: 40424449
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22e88
+ Last: 3b22e88
+  Cmd: 44424143
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22e8c
+ Last: 3b22e88
+  Cmd: 4d464948
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22e90
+ Last: 3b22e94
+  Cmd: 625d5551
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22e94
+ Last: 3b22e94
+  Cmd: 55575f63
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b22e98
+ Last: 3b22e94
+  Cmd: 5d585453
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b24a00
+ Last: 3b24a04
+  Cmd: 48434445
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b24a04
+ Last: 3b24a08
+  Cmd: 40424449
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b24a08
+ Last: 3b24a08
+  Cmd: 44424143
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b24a0c
+ Last: 3b24a08
+  Cmd: 4d464948
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b24a10
+ Last: 3b24a14
+  Cmd: 625d5551
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b24a14
+ Last: 3b24a14
+  Cmd: 55575f63
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b24a18
+ Last: 3b24a14
+  Cmd: 5d585453
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b26580
+ Last: 3b26584
+  Cmd: 48434445
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b26584
+ Last: 3b26588
+  Cmd: 40424449
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b26588
+ Last: 3b26588
+  Cmd: 44424143
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b2658c
+ Last: 3b26588
+  Cmd: 4d464948
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b26590
+ Last: 3b26594
+  Cmd: 625d5551
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b26594
+ Last: 3b26594
+  Cmd: 55575f63
+  #BP breakpoint at 0011322d handled, resuming
+Graphics Parse error information:
+  Get: 83b26598
+ Last: 3b26594
+  Cmd: 5d585453
+  #BP breakpoint at 0011322d handled, resuming
+  [kernel] activity: #8 x619 #99 x65535 #119 x64949 #128 x17577 #129 x2890 #139 x105 #142 x105 #145 x1276 #149 x171 #153 x12 #160 x1591 #161 x4481 #173 x2846 #175 x5317 #182 x2 #187 x10 #189 x2 #190 x8 #206 x6 #211 x11 #219 x17 #221 x3220 #225 x1276 #226 x12 #232 x14 #234 x4737 #277 x2987 #289 x10 #294 x2989
+  [kernel] title code samples: 16459
+  [kernel]   000f9340 x47 eax=1386cc10 ebx=00000008 ecx=00000064 edx=00000011 esi=00af00f0 edi=00000000
+  [kernel]   000e09c6 x45 eax=99b5a338 ebx=00000008 ecx=000000c0 edx=00000008 esi=01aedcf0 edi=998a8f6f
+  [kernel]   00032c84 x41 eax=4ca042f3 ebx=00000008 ecx=4ca042f3 edx=00000008 esi=01aedcf0 edi=4c25ab6f
+  [kernel]   000f4120 x35 eax=03b43f24 ebx=00000008 ecx=0026404b edx=00000000 esi=01aedcf0 edi=4c25ab6f
+  [kernel]   000e0a20 x31 eax=000020a3 ebx=00000008 ecx=0085efeb edx=00000000 esi=0085efeb edi=00000000
+  [kernel]   task 3 last: #119 from 00112a59 -> 00000001
+  [kernel]   task 4 last: #119 from 00112a59 -> 00000001
+  [kernel]   task 5 last: #119 from 001a738d -> 00000001
+  [kernel]   task 7 last: #234 from 000f10b4 -> ffffffff (in the call)
