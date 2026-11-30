@@ -351,6 +351,57 @@ void mm_set_page_access(uint32_t address, bool present, bool writable, bool unca
     }
 }
 
+static uint32_t *pte_slot(uint32_t virt)
+{
+    uint32_t pde = directory[virt >> 22];
+    if (!(pde & PTE_PRESENT)) {
+        return NULL;
+    }
+    return &((uint32_t *)(pde & ~PAGE_MASK))[(virt / MM_PAGE_SIZE) % TABLE_ENTRIES];
+}
+
+bool mm_probe_set_va(uint32_t virt, bool hide, uint32_t *frame)
+{
+    *frame = UINT32_MAX;
+    if (!initialized) {
+        return false;
+    }
+    uint32_t *pte = pte_slot(virt);
+    if (!pte || !*pte) {
+        return false;
+    }
+    *frame = *pte / MM_PAGE_SIZE;
+    if (hide == !(*pte & PTE_PRESENT)) {
+        return false;
+    }
+    *pte ^= PTE_PRESENT;
+    __asm__ volatile("invlpg (%0)" :: "r"(virt & ~PAGE_MASK) : "memory");
+    return true;
+}
+
+bool mm_is_paging_frame(uint32_t frame)
+{
+    if (!initialized) {
+        return true;
+    }
+    if ((uint32_t)directory / MM_PAGE_SIZE == frame) {
+        return true;
+    }
+    for (unsigned i = 0; i < TABLE_ENTRIES; i++) {
+        if ((directory[i] & PTE_PRESENT) && directory[i] / MM_PAGE_SIZE == frame) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool mm_firmware_frame(uint32_t frame)
+{
+    return frame < 0x10000u / MM_PAGE_SIZE ||
+           (frame >= (uint32_t)__firmware_ram_start / MM_PAGE_SIZE &&
+            frame < (uint32_t)__stack_top / MM_PAGE_SIZE);
+}
+
 void *mm_alloc_system_pages(uint32_t count)
 {
     uint32_t flags = cpu_irq_save();

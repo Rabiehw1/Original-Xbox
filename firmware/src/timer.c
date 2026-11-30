@@ -16,6 +16,7 @@
 #include "io.h"
 #include "pic.h"
 #include "timer.h"
+#include "wait-probe.h"
 #include "xbox-kernel.h"
 #include "xbox-calltrace.h"
 
@@ -36,6 +37,7 @@ static void timer_irq(struct isr_frame *f)
         tick_high++;
     }
     xbox_trace_sample(f);
+    wait_probe_tick(f);
     xbox_ke_tick();
 }
 

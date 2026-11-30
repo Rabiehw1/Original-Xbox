@@ -12,6 +12,7 @@
 #include "console.h"
 #include "mm.h"
 #include "xbe.h"
+#include "wait-probe.h"
 #include "xbox-calltrace.h"
 #include "xbox-kernel.h"
 #include "xbe-tls.h"
@@ -188,9 +189,12 @@ static enum xbe_result load_sections(const struct xbe_source *file,
         bool executable = (section->flags & XBE_SECTION_EXECUTABLE) != 0;
         if (i == 0) {
             xbox_title_code_reset();
+            wait_probe_title_reset();
         }
         if (executable) {
             xbox_title_code_add(section->address, section->size);
+        } else {
+            wait_probe_add_data(section->address, section->size);
         }
         if (executable && entry >= section->address &&
             entry - section->address < section->file_size) {

@@ -10,6 +10,7 @@
 #include "console.h"
 #include "cpu.h"
 #include "idt.h"
+#include "wait-probe.h"
 #include "pic.h"
 #include "sched.h"
 #include "xbox-kernel.h"
@@ -81,6 +82,10 @@ static void exception(struct isr_frame *f)
     /* Breakpoints are used as a self-test and are not fatal. */
     if (f->vector == 3) {
         kprintf("  #BP breakpoint at %08x handled, resuming\n", f->eip);
+        return;
+    }
+    /* The wait probe's single steps, watchpoints and hidden pages. */
+    if (wait_probe_exception(f)) {
         return;
     }
     /* A fault in title code goes to the title's exception handlers. */

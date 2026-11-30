@@ -54,6 +54,13 @@ static struct memory_run runs[128];
 /* Zero means reserved. Allocated committed pages retain their Xbox flags. */
 static uint16_t page_protect[MM_MAX_RAM_BYTES / MM_PAGE_SIZE];
 
+/* True if the title committed this RAM page (wait probe). */
+bool xbox_memory_title_frame(uint32_t frame)
+{
+    return frame < sizeof(page_protect) / sizeof(page_protect[0]) &&
+           page_protect[frame] != 0;
+}
+
 static uint32_t run_address(uint32_t address)
 {
     return mm_system_address(address) ? address : mm_physical(address);

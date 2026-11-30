@@ -17,6 +17,7 @@
 #include "sched.h"
 #include "xbox-calltrace.h"
 #include "wait-trace.h"
+#include "wait-probe.h"
 
 #define MAX_STUBS   400
 #define DEPTH       64
@@ -333,6 +334,11 @@ static void dump_stuck(const struct sample *s)
         { "edx", s->edx }, { "esi", s->esi }, { "edi", s->edi },
         { "ebp", s->ebp }, { "esp", s->esp },
     };
+    uint32_t values[8];
+    for (unsigned i = 0; i < 8; i++) {
+        values[i] = regs[i].value;
+    }
+    wait_probe_request(s->task, s->eip, s->esp, values);
     for (unsigned i = 0; i < sizeof(regs) / sizeof(regs[0]); i++) {
         bool repeat = false;
         for (unsigned j = 0; j < i; j++) {
@@ -442,4 +448,5 @@ void xbox_trace_activity(void)
         }
     }
     wait_trace_report();
+    wait_probe_report();
 }

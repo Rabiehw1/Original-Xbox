@@ -50,6 +50,15 @@ void mm_set_page_access(uint32_t address, bool present, bool writable,
 /* Release the exact run returned by mm_alloc_pages. Returns 0 on success. */
 int mm_free_pages(void *ptr, uint32_t count);
 
+/* Diagnostics (wait probe). Clear (hide) or set the present bit of the
+ * page-table entry for virt. *frame gets the entry's physical page, or
+ * UINT32_MAX if there is none. True if the entry changed. */
+bool mm_probe_set_va(uint32_t virt, bool hide, uint32_t *frame);
+/* True for the page directory and page tables. */
+bool mm_is_paging_frame(uint32_t frame);
+/* True for the low 64 KiB and the firmware's own image, data and stack. */
+bool mm_firmware_frame(uint32_t frame);
+
 uint32_t mm_free_page_count(void);
 
 /* Check that every page in a RAM range, given directly or through the
