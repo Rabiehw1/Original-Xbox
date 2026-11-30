@@ -1,0 +1,1879 @@
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc4490 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-11-30 17:40:47
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  361 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  362 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  362 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  391 ms] Kernel memory
+  paging enabled, 14658 free pages
+  kernel PE at 80010000, 577536 bytes
+[  394 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  No game disc: insert one and restart
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc4490 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-11-30 17:40:51
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  359 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  360 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  360 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  384 ms] Kernel memory
+  paging enabled, 14658 free pages
+  kernel PE at 80010000, 577536 bytes
+[  387 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  ATAPI DVD: 3820880 blocks (read-only PIO)
+  XDVDFS PASS: opened /default.xbe (5111808 bytes)
+  ATA primary HDD: 15633072 sectors (read/write PIO)
+  XBE: base=00010000 image=5359968 stack=65535 sections=13
+  XBE: TLS directory at 003c8b4c
+  XBE: not implemented yet, using a fallback: #220 NtReadFileScatter
+  XBE: not implemented yet, using a fallback: #237 NtWriteFileGather
+  XBE: not implemented yet, using a fallback: #243 ObOpenObjectByName
+  XBE: not implemented yet, using a fallback: #30 ExSemaphoreObjectType (data, zeroed)
+  XBE: not implemented yet, using a fallback: #22 ExMutantObjectType (data, zeroed)
+  XBE: not implemented yet, using a fallback: #194 NtCreateTimer
+  XBE: not implemented yet, using a fallback: #31 ExTimerObjectType (data, zeroed)
+  XBE: not implemented yet, using a fallback: #229 NtSetTimerEx
+  XBE: not implemented yet, using a fallback: #185 NtCancelTimer
+  XBE: not implemented yet, using a fallback: #191 NtCreateIoCompletion
+  XBE: not implemented yet, using a fallback: #227 NtSetIoCompletion
+  XBE: not implemented yet, using a fallback: #223 NtRemoveIoCompletion
+  XBE: not implemented yet, using a fallback: #260 RtlAnsiStringToUnicodeString
+  XBE: not implemented yet, using a fallback: #308 RtlUnicodeStringToAnsiString
+  XBE: not implemented yet, using a fallback: #124 KeQueryBasePriorityThread
+  XBE: not implemented yet, using a fallback: #144 KeSetDisableBoostThread
+  XBE: not implemented yet, using a fallback: #231 NtSuspendThread
+  XBE: not implemented yet, using a fallback: #157 KeTimeIncrement (data, zeroed)
+  XBE: not implemented yet, using a fallback: #286 RtlFreeAnsiString
+  XBE: not implemented yet, using a fallback: #290 RtlInitUnicodeString
+  XBE: not implemented yet, using a fallback: #285 RtlFillMemoryUlong
+  XBE: not implemented yet, using a fallback: #268 RtlCompareMemory
+  XBE: not implemented yet, using a fallback: #357 IdexChannelObject (data, zeroed)
+  XBE: not implemented yet, using a fallback: #71 IoFileObjectType (data, zeroed)
+  XBE: 24 of 152 kernel imports use fallbacks
+  XBE: image loaded at 00010000
+  [kernel] XboxHardwareInfo flags=00000001
+  [kernel] NtOpenFile path="\Device\CdRom0" root=00000000 extra=00000020 -> status=00000000 handle=43440040
+  [kernel] PsCreateSystemThreadEx start=0023a895 ext=0 stack=65535 tls=148 suspended=0 debugger=0 system=0023a2a9 -> 00000000 handle=54000020
+  [kernel] SCSI direct: device=ATAPI DVD handle=43440040 path=0 target=0 lun=0 direction=in bytes=28 cdb-length=0 raw-cdb=5a 00 3e 00 00 00 00 00 1c 00 00 00 00 00 00 00
+  [kernel] DVD page 3e returned by XDVDFS image compatibility path
+  [kernel] SCSI direct completed: scsi-status=00 transferred=28 status=00000000
+  [kernel] hard disk partition 1: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition1\" root=00000000 extra=00800021 -> status=00000000 handle=48440020
+  [kernel] NtQueryVolumeInformationFile handle=48440020 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\D:" -> "\Device\CdRom0" status=c0000035
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440040
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA\4b420001" root=00000000 extra=03004021 -> status=00000000 handle=48440060
+  [kernel] IoCreateSymbolicLink "\??\T:" -> "\Device\Harddisk0\partition1\TDATA\4b420001" status=00000000
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440080
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4b420001" root=00000000 extra=03004021 -> status=00000000 handle=484400a0
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4b420001\TitleMeta.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400c1
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4b420001\TitleImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400e1
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4b420001\SaveImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48440101
+  [kernel] IoCreateSymbolicLink "\??\U:" -> "\Device\Harddisk0\partition1\UDATA\4b420001" status=00000000
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48440120
+  [kernel] hard disk partition 3: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\Partition3\" root=00000000 extra=00800021 -> status=00000000 handle=48440140
+  [kernel] NtQueryVolumeInformationFile handle=48440140 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\Z:" -> "\Device\Harddisk0\Partition3" status=00000000
+  [kernel] NtDuplicateObject fffffffe options 2: not a thread or synchronisation handle -> c0000008
+  [kernel] NtDuplicateObject fffffffe options 2: not a thread or synchronisation handle -> c0000008
+  [kernel] NtDuplicateObject fffffffe options 2: not a thread or synchronisation handle -> c0000008
+  [kernel] NtCreateFile path="D:\alchemy.ini" root=fffffffd extra=01000060 -> status=00000000 handle=43440080
+  [kernel] NtOpenFile path="d:\" root=fffffffd extra=00004021 -> status=00000000 handle=434400c0
+  [kernel] NtCreateFile path="D:\drivers.ini" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\drivers.ini" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] interrupt connected on IRQ 3
+  [kernel] interrupt connected on IRQ 6
+  [kernel] interrupt connected on IRQ 5
+  [kernel] interrupt connected on IRQ 1
+  [kernel] USB IRQ 1 entered title ISR
+  [kernel] USB IRQ 1 title ISR returned 1
+  [kernel] NtDuplicateObject fffffffe options 2: not a thread or synchronisation handle -> c0000008
+  [kernel] NtDuplicateObject fffffffe options 2: not a thread or synchronisation handle -> c0000008
+  [kernel] NtDuplicateObject fffffffe options 2: not a thread or synchronisation handle -> c0000008
+  [kernel] NtDuplicateObject fffffffe options 2: not a thread or synchronisation handle -> c0000008
+  [kernel] NtDuplicateObject fffffffe options 2: not a thread or synchronisation handle -> c0000008
+  [kernel] NtCreateFile path="D:\DATA\MUNGE.NFO" root=fffffffd extra=01000060 -> status=00000000 handle=43440100
+  [kernel] NtCreateFile path="d:\data\munge.nfo" root=fffffffd extra=01000060 -> status=00000000 handle=43440140
+  [kernel] NtCreateFile path="d:\data\munge.dat" root=fffffffd extra=01000064 -> status=00000000 handle=43440180
+  [kernel] PsCreateSystemThreadEx start=00016fc0 ext=0 stack=65535 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=54000041
+  [kernel] PsCreateSystemThreadEx start=00016fc0 ext=0 stack=65535 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=54000062
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb01_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=434401c1
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb01-1_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440202
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb01-2_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440243
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb02_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440284
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb03_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=434402c5
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb04_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440306
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb04-1_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440347
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb05_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440388
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb05-1_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=434403c9
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb05-2_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=4344040a
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb05-3_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=4344044b
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb06_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=4344048c
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb06-1_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=434404cd
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb07_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=4344050e
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb08_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=4344054f
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb09_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440590
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb10_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=434405d1
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb11_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440612
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb12_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440653
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb13_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440694
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb13_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=434406d5
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb14_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440716
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb15_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440757
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb16_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440798
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb17_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=434407d9
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb17_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=4344081a
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb18_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=4344085b
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb19_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=4344089c
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb19-1_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=434408dd
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb19-2_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=4344091e
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb20_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=4344095f
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb20-1_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=434409a0
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb20-2_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=434409e1
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb21_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440a22
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb22_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440a63
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb23_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440aa4
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb24_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440ae5
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gj01_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440b26
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gj03_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440b67
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gj04_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440ba8
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gj05_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440be9
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gj06_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440c2a
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gj07_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440c6b
+  [kernel] NtCreateFile path="D:\DATA\STREAMS\gb13_M.WAV" root=fffffffd extra=01000060 -> status=00000000 handle=43440cac
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=54000083
+  [kernel] AvSetDisplayMode regs=fd000000 step=0 mode=0801010d format=00000012 pitch=2560 frame=0369c000
+  [kernel] CRTC 07=3e 09=40 12=df 13=40 18=ff 19=20 25=00 28=03 39=ff
+  [kernel] TV encoder field query: param=00000000 result=0
+  [kernel] NtCreateFile path="D:\DATA\Movie\movie00.wmv" root=fffffffd extra=0100004c -> status=00000000 handle=43440ced
+  [kernel] activity: #1 x1 #2 x5 #3 x1 #14 x6 #15 x276 #17 x3 #23 x278 #24 x4 #44 x4 #46 x2 #47 x5 #65 x8 #67 x4 #97 x20 #98 x4 #99 x1 #107 x10 #109 x4 #113 x6 #119 x2853 #128 x410523 #129 x1702 #145 x1002 #149 x85 #151 x2 #153 x274 #159 x4 #160 x1237290 #161 x1238992 #165 x1 #166 x46 #168 x1 #173 x2368 #175 x3519 #180 x18 #184 x803 #186 x34 #187 x16 #189 x18 #190 x58 #193 x4 #196 x1 #197 x209 #199 x5 #202 x5 #207 x1 #211 x5 #218 x2 #219 x637 #222 x207 #224 x1 #226 x366 #234 x1 #235 x206 #236 x1 #238 x651 #246 x651 #250 x651 #255 x4 #258 x1 #277 x881569 #279 x36 #289 x99 #291 x21 #294 x881568 #301 x212
+  [kernel] CPU samples: 3866 in title, 9867 in kernel calls, counts below may undercount by up to 140
+  [kernel]   task 5 in #218 from 0023e27c x2491
+  [kernel]   task 5 in #219 from 0023667a x2186
+  [kernel]   task 5 in #161 from 0032f0c3 x810
+  [kernel]   task 5 in #160 from 0032f0ab x799
+  [kernel]   task 5 in #277 from 0032f1e1 x502
+  [kernel]   task 5 last: #277 from 0032f1e1 -> 00000001
+  [wait] 496254 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/580ms 2=blocked/p16/19993ms 3=blocked/p16/0ms 4=ready*/p16/4ms 5=ready/p8/11692ms 6=blocked/p8/13199ms 7=blocked/p8/13199ms
+  [wait] task 2 blocked 19993 ms on 00875630, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 3 blocked 0 ms on 0085bb5c, no timeout: 0 signals since, 0 taken by others
+  [wait] task 6 blocked 13199 ms on 00875855, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 7 blocked 13199 ms on 008759dd, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 636 (10242 KiB + 963 bytes)
+  [kernel]   last read handle=43440ced offset=0000000000210000 requested=65536 transferred=65536 status=00000000
+  [kernel]   last short or failed read handle=43440080 offset=000000000000009e requested=4096 transferred=0 status=c0000011
+  [kernel] activity: #119 x4235 #128 x642927 #129 x2846 #145 x1201 #149 x44 #153 x402 #160 x1935473 #161 x1938319 #173 x3852 #175 x6259 #186 x43 #197 x344 #219 x43 #222 x344 #235 x344 #277 x1287829 #294 x1287830 #301 x344
+  [kernel] CPU samples: 5086 in title, 6115 in kernel calls, counts below may undercount by up to 172
+  [kernel]   task 5 in #161 from 0032f0c3 x1203
+  [kernel]   task 5 in #160 from 0032f0ab x1201
+  [kernel]   task 5 in #277 from 0032f1e1 x758
+  [kernel]   task 5 in #294 from 0033101b x599
+  [kernel]   task 5 in #219 from 00236635 x563
+  [kernel]   task 5 last: #128 from 0032f805 -> 0a112680
+  [wait] 1161348 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/577ms 2=blocked/p16/40005ms 3=blocked/p16/3ms 4=ready*/p16/1ms 5=ready/p8/31704ms 6=blocked/p8/33211ms 7=blocked/p8/33211ms
+  [wait] task 2 blocked 40005 ms on 00875630, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 3 blocked 3 ms on 0085bb5c, no timeout: 0 signals since, 0 taken by others
+  [wait] task 6 blocked 33211 ms on 00875855, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 7 blocked 33211 ms on 008759dd, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 43 (2752 KiB + 0 bytes)
+  [kernel]   last read handle=43440ced offset=00000000004c0000 requested=65536 transferred=65536 status=00000000
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=540000a4
+  [kernel] not implemented: #260 RtlAnsiStringToUnicodeString from fffd7c98 -> c0000002 (call 1)
+  [kernel] NtCreateFile path="U:\000000000002\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=c000003a handle=00000000
+  [kernel] not implemented: #260 RtlAnsiStringToUnicodeString from fffd7c98 -> c0000002 (call 2)
+  [kernel] NtCreateFile path="U:\E0867CCCD7AC\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="U:\000000003B20\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=c000003a handle=00000000
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00800021 -> status=00000000 handle=48440160
+  [kernel] NtQueryVolumeInformationFile handle=48440160 class=3 room=24 -> status=00000000
+  [kernel] not implemented: #260 RtlAnsiStringToUnicodeString from fffd7c98 -> c0000002 (call 4)
+  [kernel] NtCreateFile path="U:\751A27DD011A\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="U:\751A27DD011A\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="U:\751A27DD011A\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=c000003a handle=00000000
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=540000c5
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=540000e6
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=54000107
+  [kernel] NtCreateFile path="D:\DATA\Movie\movie02.wmv" root=fffffffd extra=0100004c -> status=00000000 handle=43440d2e
+  [kernel] NtAllocateVirtualMemory at 00000000 size 00800000 type 00002000 protect 00000004 failed: c0000017 (caller fffd7c98)
+  [kernel] NtCreateFile path="D:\DATA\Movie\movie03.wmv" root=fffffffd extra=0100004c -> status=00000000 handle=43440d6f
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=54000128
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=54000149
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=5400016a
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=5400018b
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=540001ac
+  [kernel] activity: #15 x28 #17 x32 #23 x60 #99 x164 #119 x4931 #128 x167240 #129 x3114 #145 x1613 #149 x331 #153 x332 #159 x449 #160 x525450 #161 x528564 #166 x166 #171 x23 #173 x3867 #175 x5390 #184 x270 #186 x26 #187 x58 #189 x36 #190 x8 #197 x2130 #199 x85 #202 x1 #211 x2 #218 x1 #219 x307 #222 x2129 #224 x10 #226 x64 #235 x2130 #238 x10692 #246 x10692 #250 x10692 #255 x9 #258 x9 #260 x6 #277 x432812 #289 x9 #294 x432812 #301 x2136
+  [kernel] CPU samples: 10693 in title, 4677 in kernel calls, counts below may undercount by up to 229
+  [kernel]   task 5 title region 002ee140 x4588 eip=002ee150 eax=00000002 ebx=00000002 ecx=000031bd edx=83974000 esi=000031c3 edi=00000006
+  [kernel]   task 5 in #219 from 0023667a x2057
+  [kernel]   task 5 title region 0020ebc0 x244 eip=0020ebcd eax=010f3341 ebx=010f2774 ecx=00000001 edx=00000500 esi=02745040 edi=02702a50
+  [kernel]   task 5 title region 0020ec00 x229 eip=0020ec0d eax=010dc79c ebx=010da2e0 ecx=00000000 edx=00000000 esi=02737570 edi=02702320
+  [kernel]   task 5 in #219 from 00236635 x205
+  [kernel]   task 0 last: #119 from 002f0709 -> 00000001
+  [kernel]   task 3 last: #145 from 002f0d39 -> 00000000
+  [kernel]   task 5 last: #159 from 002ee17b -> 00000000
+  [kernel]   task 7 last: #99 from 0023837a -> ffffffff (in the call)
+  [wait] 1461762 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/555ms 2=blocked/p16/60035ms 3=ready/p16/3ms 4=ready*/p16/4ms 5=ready/p8/6ms 6=blocked/p8/53241ms 7=sleeping/p8/19ms
+  [wait] task 2 blocked 60035 ms on 00875630, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 6 blocked 53241 ms on 00875855, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 307 (10430 KiB + 901 bytes)
+  [kernel]   last read handle=434401c1 offset=000000000003182c requested=18432 transferred=18432 status=00000000
+  [kernel]   last short or failed read handle=43440ced offset=00000000004f0000 requested=65536 transferred=7045 status=00000000
+  [kernel] not implemented: #231 NtSuspendThread from fffd7c98 -> c0000002 (call 1)
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=540001cd
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=540001ee
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> 00000000 handle=5400020f
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> c000009a handle=00000000
+  [kernel] ObReferenceObjectByHandle not supported for handle 0x0
+  [kernel] NtCreateFile path="D:\DATA\Movie\movie04.wmv" root=fffffffd extra=0100004c -> status=00000000 handle=43440db0
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> c000009a handle=00000000
+  [kernel] activity: #15 x14 #17 x14 #23 x28 #99 x658 #119 x6262 #128 x28875 #129 x3293 #145 x2730 #149 x447 #153 x332 #159 x1550 #160 x181485 #161 x184778 #166 x182 #171 x71 #173 x4233 #175 x5159 #184 x180 #186 x8 #187 x19 #189 x18 #190 x1 #197 x6518 #199 x123 #211 x1 #219 x283 #222 x6519 #224 x6 #226 x64 #231 x1 #235 x6519 #238 x7 #246 x7 #250 x5 #255 x5 #258 x3 #277 x314900 #289 x1 #294 x314900 #301 x6523
+  [kernel] CPU samples: 12130 in title, 3582 in kernel calls, counts below may undercount by up to 318
+  [kernel]   task 5 in #219 from 0023667a x1877
+  [kernel]   task 5 title region 002ee140 x1530 eip=002ee150 eax=00000002 ebx=00000002 ecx=00009f49 edx=83974000 esi=00009f4d edi=00000004
+  [kernel]   task 5 title region 0020ebc0 x769 eip=0020ebcd eax=03127efd ebx=031246e4 ecx=00000001 edx=00000500 esi=0271cdc0 edi=02760150
+  [kernel]   task 5 title region 0020ec00 x654 eip=0020ec0d eax=03127d7c ebx=031240e0 ecx=00000000 edx=00000000 esi=0271c1b0 edi=02760150
+  [kernel]   task 5 title region 0020ec40 x302 eip=0020ec45 eax=015ade8e ebx=015af0ac ecx=00000002 edx=00000140 esi=02756950 edi=02707c30
+  [kernel]   task 0 last: #119 from 002f0709 -> 00000001
+  [kernel]   task 3 last: #145 from 002f0d39 -> 00000000
+  [kernel]   task 5 last: #159 from 002ee17b -> ffffffff (in the call)
+  [kernel]   task 6 last: #99 from 0023837a -> ffffffff (in the call)
+  [kernel]   task 7 last: #99 from 0023837a -> ffffffff (in the call)
+  [wait] 1804672 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/665ms 2=blocked/p16/80145ms 3=ready/p16/0ms 4=ready*/p16/3ms 5=ready/p8/3ms 6=sleeping/p8/10ms 7=sleeping/p8/8ms
+  [wait] task 2 blocked 80145 ms on 00875630, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 283 (8808 KiB + 0 bytes)
+  [kernel]   last read handle=434406d5 offset=000000000001682c requested=18432 transferred=18432 status=00000000
+  [kernel] activity: #99 x1612 #119 x6998 #128 x126 #129 x3530 #145 x3412 #149 x224 #153 x226 #159 x2215 #160 x43392 #161 x46922 #173 x2741 #175 x5099 #197 x12270 #219 x48 #222 x12270 #226 x48 #235 x12270 #277 x92415 #294 x92415 #301 x12270
+  [kernel] CPU samples: 15620 in title, 923 in kernel calls, counts below may undercount by up to 369
+  [kernel]   task 5 title region 002ee140 x1830 eip=002ee150 eax=00000002 ebx=00000002 ecx=00017261 edx=83974000 esi=00017265 edi=00000004
+  [kernel]   task 5 title region 0020ebc0 x989 eip=0020ebcd eax=015b4c0f ebx=015b406c ecx=00000001 edx=00000000 esi=028a1b50 edi=0274b570
+  [kernel]   task 5 title region 0020ec00 x979 eip=0020ec0d eax=031286ca ebx=03126618 ecx=00000000 edx=00000000 esi=02720c20 edi=02760150
+  [kernel]   task 5 title region 0020ec40 x337 eip=0020ec45 eax=03128ac6 ebx=03141498 ecx=00000002 edx=00000000 esi=0272cb30 edi=02707c30
+  [kernel]   task 5 title region 00339f80 x104 eip=00339fa1 eax=807f807f ebx=00000000 ecx=00000000 edx=8356411c esi=83564110 edi=83564124
+  [kernel]   task 0 last: #119 from 002f0709 -> 00000001
+  [kernel]   task 3 last: #145 from 002f0d39 -> 00000000
+  [kernel]   task 5 last: #119 from 002f0709 -> 00000001
+  [kernel]   task 6 last: #99 from 0023837a -> ffffffff (in the call)
+  [kernel]   task 7 last: #99 from 0023837a -> ffffffff (in the call)
+  [wait] 1974566 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/665ms 2=blocked/p16/100149ms 3=blocked/p16/2ms 4=ready*/p16/2ms 5=ready/p8/3ms 6=sleeping/p8/11ms 7=sleeping/p8/6ms
+  [wait] task 2 blocked 100149 ms on 00875630, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 3 blocked 2 ms on 0085bb5c, no timeout: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 48 (864 KiB + 0 bytes)
+  [kernel]   last read handle=434406d5 offset=00000000000ee82c requested=18432 transferred=18432 status=00000000
+  [kernel] not implemented: #231 NtSuspendThread from fffd7c98 -> c0000002 (call 2)
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> c000009a handle=00000000
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> c000009a handle=00000000
+  [kernel] PsCreateSystemThreadEx start=00017f80 ext=0 stack=262144 tls=148 suspended=1 debugger=0 system=0023a2a9 -> c000009a handle=00000000
+  [kernel] activity: #15 x10 #17 x10 #23 x20 #99 x1423 #119 x6368 #128 x61 #129 x3635 #145 x2659 #149 x141 #153 x112 #159 x1458 #160 x50233 #161 x53868 #166 x35 #171 x182 #173 x2833 #175 x5049 #184 x56 #197 x4930 #199 x117 #219 x51 #222 x4931 #224 x4 #226 x28 #231 x2 #235 x4930 #238 x3 #246 x3 #255 x3 #277 x94956 #294 x94956 #301 x4941
+  [kernel] CPU samples: 16428 in title, 882 in kernel calls, counts below may undercount by up to 191
+  [kernel]   task 5 title region 002ee140 x9923 eip=002ee150 eax=00000002 ebx=00000002 ecx=0001d715 edx=83974000 esi=0001d71b edi=00000006
+  [kernel]   task 5 title region 0020ebc0 x336 eip=0020ebcd eax=03127c7d ebx=03123ce4 ecx=00000001 edx=00000780 esi=0271b9c0 edi=02760150
+  [kernel]   task 5 title region 0020ec00 x270 eip=0020ec0d eax=03127a76 ebx=031234c8 ecx=00000000 edx=00000680 esi=0271a980 edi=02760150
+  [kernel]   task 5 in #219 from 0023667a x208
+  [kernel]   task 5 title region 00339f80 x192 eip=00339fb3 eax=ffffffff ebx=00000000 ecx=00000000 edx=83504e10 esi=83504e04 edi=83504e18
+  [kernel]   task 3 last: #161 from 0035bc65 -> 40000002
+  [kernel]   task 5 last: #119 from 0035a863 -> 00000001
+  [wait] 2117736 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/669ms 2=blocked/p16/120153ms 3=blocked/p16/1ms 4=ready*/p16/1ms 5=ready/p8/2685ms 6=ready/p8/2524ms 7=ready/p8/2524ms
+  [wait] task 2 blocked 120153 ms on 00875630, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 3 blocked 1 ms on 0085bb5c, no timeout: 0 signals since, 0 taken by others
+  [wait] STARVED: task 6 (priority 8) ready but not run for 2540 ms
+  [wait] STARVED: task 7 (priority 8) ready but not run for 2540 ms
+  [kernel] DVD reads completed: 51 (1352 KiB + 0 bytes)
+  [kernel]   last read handle=43440180 offset=0000000016c08000 requested=32768 transferred=32768 status=00000000
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc4490 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-11-30 17:42:58
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  359 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  360 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  360 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  383 ms] Kernel memory
+  paging enabled, 14658 free pages
+  kernel PE at 80010000, 577536 bytes
+[  386 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  No game disc: insert one and restart
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc4490 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-11-30 17:43:00
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  365 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  365 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  366 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  395 ms] Kernel memory
+  paging enabled, 14658 free pages
+  kernel PE at 80010000, 577536 bytes
+[  398 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  ATAPI DVD: 1084544 blocks (read-only PIO)
+  XDVDFS PASS: opened /default.xbe (4710400 bytes)
+  ATA primary HDD: 15633072 sectors (read/write PIO)
+  XBE: base=00010000 image=5342112 stack=327680 sections=11
+  XBE: TLS directory at 003bd9a8
+  XBE: image loaded at 00010000
+  [kernel] XboxHardwareInfo flags=00000001
+  [kernel] PsCreateSystemThreadEx start=0002b111 ext=0 stack=327680 tls=20 suspended=0 debugger=0 system=0002e59c -> 00000000 handle=54000020
+  [kernel] hard disk partition 1: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition1\" root=00000000 extra=00800021 -> status=00000000 handle=48440020
+  [kernel] NtQueryVolumeInformationFile handle=48440020 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\D:" -> "\Device\CdRom0" status=c0000035
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440040
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA\4c410001" root=00000000 extra=03004021 -> status=00000000 handle=48440060
+  [kernel] IoCreateSymbolicLink "\??\T:" -> "\Device\Harddisk0\partition1\TDATA\4c410001" status=00000000
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440080
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4c410001" root=00000000 extra=03004021 -> status=00000000 handle=484400a0
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4c410001\TitleMeta.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400c1
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4c410001\TitleImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400e1
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\4c410001\SaveImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48440101
+  [kernel] IoCreateSymbolicLink "\??\U:" -> "\Device\Harddisk0\partition1\UDATA\4c410001" status=00000000
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48440120
+  [kernel] hard disk partition 4: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\Partition4\" root=00000000 extra=00800021 -> status=00000000 handle=48440140
+  [kernel] NtQueryVolumeInformationFile handle=48440140 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\Z:" -> "\Device\Harddisk0\Partition4" status=00000000
+  [kernel] interrupt connected on IRQ 1
+  [kernel] USB IRQ 1 entered title ISR
+  [kernel] USB IRQ 1 title ISR returned 1
+  [kernel] interrupt connected on IRQ 6
+  [kernel] interrupt connected on IRQ 5
+  [kernel] NtCreateFile path="d:\AudioAPI_Xbox\dsstdfx.bin" root=fffffffd extra=01000060 -> status=00000000 handle=43440040
+  [kernel] NtCreateFile path="d:\__cache.res" root=fffffffd extra=01004020 -> status=00000000 handle=43440080
+  [kernel] NtCreateFile path="d:\__cache.res" root=fffffffd extra=01000060 -> status=00000000 handle=434400c0
+  [kernel] NtCreateFile path="d:\data\dlg\tanis.dlg" root=fffffffd extra=01004020 -> status=00000000 handle=43440100
+  [kernel] NtCreateFile path="d:\data\dlg\tanis.dlg" root=fffffffd extra=01000060 -> status=00000000 handle=43440140
+  [kernel] NtCreateFile path="d:\data\aud\AudioTableEntries.txt" root=fffffffd extra=01004020 -> status=00000000 handle=43440180
+  [kernel] NtCreateFile path="d:\data\aud\AudioTableEntries.txt" root=fffffffd extra=01000060 -> status=00000000 handle=434401c0
+  [kernel] interrupt connected on IRQ 3
+  [kernel] NtCreateFile path="d:\intro.dds" root=fffffffd extra=01004020 -> status=00000000 handle=43440200
+  [kernel] NtCreateFile path="d:\intro.dds" root=fffffffd extra=01000060 -> status=00000000 handle=43440240
+  [kernel] AvSetDisplayMode regs=fd000000 step=0 mode=0801010d format=00000012 pitch=2560 frame=031c8000
+  [kernel] CRTC 07=3e 09=40 12=df 13=40 18=ff 19=20 25=00 28=03 39=ff
+  [kernel] TV encoder field query: param=00000000 result=0
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.tx" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.tx" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.mismark" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="z:\snapshot\__ui_ss.missing.MARK" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.missing" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="z:\snapshot\__ui_ss.missing.MARK" root=fffffffd extra=05000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.mismark" root=fffffffd extra=05000060 -> status=c00000a2 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.wav" root=fffffffd extra=01000060 -> status=00000000 handle=43440280
+  [kernel] NtCreateFile path="z:\__ui_ss.wav.MARK" root=fffffffd extra=01000060 -> status=00000000 handle=48440160
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_lec_logo.wav" root=fffffffd extra=0100004c -> status=00000000 handle=48440180
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_07_scratch.wav" root=fffffffd extra=0100004c -> status=00000000 handle=484401a1
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_loadscreen.wav" root=fffffffd extra=0100004c -> status=00000000 handle=484401c2
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_09_fpull1.wav" root=fffffffd extra=0100004c -> status=00000000 handle=484401e3
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_10_lhit1.wav" root=fffffffd extra=0100004c -> status=00000000 handle=48440204
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_11_fpull2.wav" root=fffffffd extra=0100004c -> status=00000000 handle=48440225
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_12_lhit2.wav" root=fffffffd extra=0100004c -> status=00000000 handle=48440246
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_13_fpull3.wav" root=fffffffd extra=0100004c -> status=00000000 handle=48440267
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_14_lhit3.wav" root=fffffffd extra=0100004c -> status=00000000 handle=48440288
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_mainmenu_opn.wav" root=fffffffd extra=0100004c -> status=00000000 handle=484402a9
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_mainmenu_nav.wav" root=fffffffd extra=0100004c -> status=00000000 handle=484402ca
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_entername_opn.wav" root=fffffffd extra=0100004c -> status=00000000 handle=484402eb
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_jediselect_opn.wav" root=fffffffd extra=0100004c -> status=00000000 handle=4844030c
+  [kernel] NtCreateFile path="z:\data\voice\announcer\anmpx1139.wav" root=fffffffd extra=0100004c -> status=00000000 handle=4844032d
+  [kernel] NtCreateFile path="z:\data\voice\announcer\anmpx1138.wav" root=fffffffd extra=0100004c -> status=00000000 handle=4844034e
+  [kernel] NtCreateFile path="z:\data\voice\announcer\anmpx1142.wav" root=fffffffd extra=0100004c -> status=00000000 handle=4844036f
+  [kernel] NtCreateFile path="z:\data\voice\announcer\anmpx1141.wav" root=fffffffd extra=0100004c -> status=00000000 handle=48440390
+  [kernel] NtCreateFile path="z:\data\voice\announcer\anmpx1144.wav" root=fffffffd extra=0100004c -> status=00000000 handle=484403b1
+  [kernel] NtCreateFile path="z:\data\voice\announcer\anmpx1143.wav" root=fffffffd extra=0100004c -> status=00000000 handle=484403d2
+  [kernel] NtCreateFile path="z:\data\voice\announcer\anmpx1140.wav" root=fffffffd extra=0100004c -> status=00000000 handle=484403f3
+  [kernel] NtCreateFile path="z:\data\voice\announcer\anmpx1146.wav" root=fffffffd extra=0100004c -> status=00000000 handle=48440414
+  [kernel] NtCreateFile path="z:\data\voice\announcer\anmpx1145.wav" root=fffffffd extra=0100004c -> status=00000000 handle=48440435
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_options_opn.wav" root=fffffffd extra=0100004c -> status=00000000 handle=48440456
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_controlconfig_opn.wav" root=fffffffd extra=0100004c -> status=00000000 handle=48440477
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_arenaselect_opn.wav" root=fffffffd extra=0100004c -> status=00000000 handle=48440498
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_playerselect_opn.wav" root=fffffffd extra=0100004c -> status=00000000 handle=484404b9
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_placard_opn.wav" root=fffffffd extra=0100004c -> status=00000000 handle=484404da
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\ui_placard_m.wav" root=fffffffd extra=0100004c -> status=00000000 handle=484404fb
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_missionselect_opn.wav" root=fffffffd extra=0100004c -> status=00000000 handle=4844051c
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.sur" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.sur" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.mesh" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.mesh" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.anim" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.anim" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.spr" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.spr" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.geo" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.geo" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.dsc" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.dsc" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.aud" root=fffffffd extra=01004020 -> status=00000000 handle=434402c0
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.aud" root=fffffffd extra=01000060 -> status=00000000 handle=43440300
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.gen" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.gen" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.ant" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.ant" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.swng" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.swng" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.at" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.at" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.rdsc" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.rdsc" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.pjl" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.pjl" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.tai" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.tai" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.st" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.st" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.skl" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.skl" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.dlg" root=fffffffd extra=01004020 -> status=00000000 handle=43440340
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.dlg" root=fffffffd extra=01000060 -> status=00000000 handle=43440380
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.tzon" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.tzon" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.lit" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui_ss.lit" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\snapshot\__ui.tan" root=fffffffd extra=01004020 -> status=00000000 handle=434403c0
+  [kernel] NtCreateFile path="d:\snapshot\__ui.tan" root=fffffffd extra=01000060 -> status=00000000 handle=43440400
+  [kernel] NtCreateFile path="d:\data\textures2\default.tbm" root=fffffffd extra=01004020 -> status=00000000 handle=43440440
+  [kernel] NtCreateFile path="d:\data\textures2\default.tbm" root=fffffffd extra=01000060 -> status=00000000 handle=43440480
+  [kernel] NtCreateFile path="d:\data\fonts\debug2.laf" root=fffffffd extra=01004020 -> status=00000000 handle=434404c0
+  [kernel] NtCreateFile path="d:\data\fonts\debug2.laf" root=fffffffd extra=01000060 -> status=00000000 handle=43440500
+  [kernel] NtCreateFile path="T:\Options.script" root=fffffffd extra=01004020 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="T:\Options.script" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\data\levels\levellist.txt" root=fffffffd extra=01004020 -> status=00000000 handle=43440540
+  [kernel] NtCreateFile path="d:\data\levels\levellist.txt" root=fffffffd extra=01000060 -> status=00000000 handle=43440580
+  [kernel] NtCreateFile path="Z:\CurPlayerName" root=fffffffd extra=01004020 -> status=00000000 handle=4844053d
+  [kernel] NtCreateFile path="Z:\CurPlayerName" root=fffffffd extra=01000060 -> status=00000000 handle=4844055d
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00004021 -> status=00000000 handle=4844057d
+  [kernel] NtCreateFile path="U:\10070FE0FF66\SaveMeta.xbx" root=fffffffd extra=01000060 -> status=00000000 handle=4844059e
+  [kernel] NtCreateFile path="U:\10070FE0FF66\Savegame" root=fffffffd extra=01000060 -> status=00000000 handle=484405be
+  [kernel] NtCreateFile path="Z:\Savegame" root=fffffffd extra=01000060 -> status=00000000 handle=484405dd
+  [kernel] PsCreateSystemThreadEx start=002c3e10 ext=0 stack=327680 tls=20 suspended=1 debugger=0 system=0002e59c -> 00000000 handle=54000041
+  [kernel] NtCreateFile path="z:\startup.bndl.MARK" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\startup.bndl" root=fffffffd extra=01000060 -> status=00000000 handle=434405c0
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\amb_cdistanttraffic_01.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\amb_cdistanttraffic_01.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484405fd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\amb_coruscant_alleyway_01.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\amb_coruscant_alleyway_01.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844061d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\amb_coruscant_alleyway_02.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\amb_coruscant_alleyway_02.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844063d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\c_trafficsteady_lp_01.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\c_trafficsteady_lp_01.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844065d
+  [kernel] NtCreateFile path="d:\data\interface\flash\LECLogo_domestic.swf" root=fffffffd extra=01000060 -> status=00000000 handle=43440601
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\chimneystack_lp_01.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\chimneystack_lp_01.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844067d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\firepitblaze_lp_01.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\firepitblaze_lp_01.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844069d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\wind_gust_01.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\wind_gust_01.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484406bd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\wind_gust_02.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\wind_gust_02.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484406dd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\wind_gust_03.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\ambience\wind_gust_03.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484406fd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\doors_elevators\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\doors_elevators\c_forcefield_lp_01.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\doors_elevators\c_forcefield_lp_01.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844071d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\force_powers\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\force_powers\forcepoweredup.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\force_powers\forcepoweredup.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844073d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\force_powers\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\force_powers\forcesupchrgdup.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\force_powers\forcesupchrgdup.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844075d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_arenaselect_opn.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_arenaselect_opn.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_arenaselect_opn.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_controlconfig_opn.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_controlconfig_opn.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_controlconfig_opn.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_entername_opn.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_entername_opn.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_entername_opn.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_jediselect_opn.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_jediselect_opn.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_jediselect_opn.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_mainmenu_nav.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_mainmenu_nav.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_mainmenu_nav.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_mainmenu_opn.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_mainmenu_opn.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_mainmenu_opn.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_missionselect_opn.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_missionselect_opn.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_missionselect_opn.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_options_opn.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_options_opn.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_options_opn.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_placard_opn.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_placard_opn.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_placard_opn.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_playerselect_opn.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_playerselect_opn.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\interface\ui_playerselect_opn.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\cut_1_1extro_m.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\cut_1_1extro_m.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844077d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\cut_1_1intro_m.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\cut_1_1intro_m.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844079d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_07_scratch.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_07_scratch.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_07_scratch.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_09_fpull1.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_09_fpull1.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_09_fpull1.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_10_lhit1.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_10_lhit1.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_10_lhit1.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_11_fpull2.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_11_fpull2.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_11_fpull2.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_12_lhit2.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_12_lhit2.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_12_lhit2.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_13_fpull3.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_13_fpull3.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_13_fpull3.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_14_lhit3.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_14_lhit3.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\logo_14_lhit3.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle4.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle4.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484407bd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle_07.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle_07.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484407dd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle_08.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle_08.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484407fd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle_09_lose.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle_09_lose.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844081d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle_09_lp.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle_09_lp.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844083d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle_09_win.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle_09_win.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844085d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle_10.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle_10.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844087d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle_11.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_battle_11.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844089d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_boombox_02.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_boombox_02.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484408bd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_cymbalswell_01.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_cymbalswell_01.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484408dd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_lec_logo.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_lec_logo.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_lec_logo.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_loadscreen.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_loadscreen.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_loadscreen.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_maintitle.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_maintitle.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484408fd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_obi_death.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_obi_death.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844091d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_saberarena_02_end.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_saberarena_02_end.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844093d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_saberarena_02_lose.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_saberarena_02_lose.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844095d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_saberarena_02_lp.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_saberarena_02_lp.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844097d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_saberarena_03_end.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_saberarena_03_end.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844099d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_saberarena_03_lp.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_saberarena_03_lp.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484409bd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_suspense_12.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_suspense_12.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484409dd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_suspense_13.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_suspense_13.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484409fd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_suspense_14.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_suspense_14.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440a1d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_suspense_15.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_suspense_15.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440a3d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_suspense_18.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_suspense_18.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440a5d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_02.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_02.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440a7d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_03.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_03.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440a9d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_05.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_05.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440abd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_09.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_09.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440add
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_12.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_12.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440afd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_13.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_13.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440b1d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_15.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_15.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440b3d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_16.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\m_tension_16.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440b5d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\ui_placard_m.wav" root=fffffffd extra=02000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\ui_placard_m.wav" root=fffffffd extra=01000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\music_flourish\ui_placard_m.wav" root=fffffffd extra=05000064 -> status=c0000043 handle=00000000
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\vehicles\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\vehicles\coruscanttrain_idle_01.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\vehicles\coruscanttrain_idle_01.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440b7d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\vehicles\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\vehicles\coruscanttrainpassby_01.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\sfx\vehicles\coruscanttrainpassby_01.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440b9d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\bith\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\bith\bi11x1090.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\bith\bi11x1090.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440bbd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\bith\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\bith\bi11x1091.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\bith\bi11x1091.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440bdd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\bith\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\bith\bi11x1093.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\bith\bi11x1093.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440bfd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\bith\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\bith\bi11x1095.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\bith\bi11x1095.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440c1d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\c215g05.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\c215g05.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440c3d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\c215g06.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\c215g06.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440c5d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\c215g15.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\c215g15.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440c7d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\c215g23.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\c215g23.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440c9d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\c215g27.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\civcoruscantman2\c215g27.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440cbd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\female1\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\female1\cf111x027.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\female1\cf111x027.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440cdd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\female1\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\female1\w408g45.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\female1\w408g45.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440cfd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\grtax528.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\grtax528.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440d1d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\grtax530.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\grtax530.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440d3d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\grtax532.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\grtax532.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440d5d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\grtax538.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\grtax538.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440d7d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\gt14x046.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\gt14x046.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440d9d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\gt14x799.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\gt14x799.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440dbd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\gt14x803.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\gt14x803.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440ddd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\gt14x805.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\gt14x805.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440dfd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\gt15x079.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\gt15x079.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440e1d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\gt18x089.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\gran\gt18x089.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440e3d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\male1\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\male1\cm111x021.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\male1\cm111x021.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440e5d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\male1\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\male1\ma1x712.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\male1\ma1x712.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440e7d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\male1\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\male1\ma1x833.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\male1\ma1x833.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440e9d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\ob12g19.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\ob12g19.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440ebd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\ob99g14.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\ob99g14.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440edd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\ob99g57.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\ob99g57.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440efd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\obcsx001.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\obcsx001.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440f1d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\obcsx003.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\obi-wan\obcsx003.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440f3d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\quigon\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\quigon\qgcsx002.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\quigon\qgcsx002.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440f5d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1014.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1014.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440f7d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1020.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1020.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440f9d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1022.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1022.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440fbd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1024.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1024.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440fdd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1026.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1026.wav" root=fffffffd extra=01000064 -> status=00000000 handle=48440ffd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1029.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1029.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844101d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1038.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1038.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844103d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1047.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1047.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844105d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1049.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1049.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844107d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1056.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1056.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844109d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1064.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\rodian\rttax1064.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484410bd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\trainstationvoice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\trainstationvoice\tv11x007.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\trainstationvoice\tv11x007.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484410dd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\trainstationvoice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\trainstationvoice\tv11x008.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\trainstationvoice\tv11x008.wav" root=fffffffd extra=01000064 -> status=00000000 handle=484410fd
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\trainstationvoice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\trainstationvoice\tv11x009.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\trainstationvoice\tv11x009.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844111d
+  [kernel] NtCreateFile path="z:\data\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\trainstationvoice\" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\trainstationvoice\tv11x1010.wav" root=fffffffd extra=02000064 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="z:\data\voice\trainstationvoice\tv11x1010.wav" root=fffffffd extra=01000064 -> status=00000000 handle=4844113d
+  [kernel] activity: #1 x1 #2 x5 #3 x1 #14 x5 #15 x110 #17 x81 #23 x190 #24 x3 #37 x1 #44 x4 #47 x4 #65 x2 #67 x4 #97 x18 #98 x4 #99 x537 #107 x10 #109 x4 #113 x6 #119 x3164 #126 x1039 #127 x280 #128 x302 #129 x2122 #143 x1 #145 x986 #149 x28 #151 x2 #153 x124 #159 x4 #160 x3699 #161 x5821 #165 x1 #166 x826 #168 x1 #171 x788 #173 x3572 #175 x4223 #180 x19 #181 x58 #184 x919 #187 x133 #190 x685 #199 x141 #202 x4 #207 x5 #211 x328 #218 x2 #219 x531 #224 x1 #226 x447 #232 x156 #236 x1 #246 x1 #250 x1 #255 x2 #258 x1 #277 x803724 #279 x32 #289 x722 #291 x25 #294 x803724 #301 x530 #305 x1 #335 x4 #336 x84 #337 x4
+  [kernel] CPU samples: 6703 in title, 10392 in kernel calls, counts below may undercount by up to 167
+  [kernel]   task 5 in #219 from 002df0b3 x4774
+  [kernel]   task 5 title region 00370640 x2854 eip=00370664 eax=00000002 ebx=0037743c ecx=000252f3 edx=838aa000 esi=00000004 edi=000252f7
+  [kernel]   task 5 in #218 from 0002dd76 x2240
+  [kernel]   task 5 in #294 from 0002d2fe x494
+  [kernel]   task 5 in #294 from 0002d64d x392
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #294 from 0002d64d -> 00000000
+  [wait] 846632 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/242ms 2=blocked/p16/20000ms 3=blocked/p16/0ms 4=ready*/p16/3ms 5=ready/p8/13809ms
+  [wait] task 2 blocked 20000 ms on 00875630, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 3 blocked 0 ms on 0085bb5c, no timeout: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 369 (1968 KiB + 628 bytes)
+  [kernel]   last read handle=434405c0 offset=0000000005413deb requested=512 transferred=0 status=c0000011
+  [kernel] NtCreateFile path="d:\data\interface\flash\start.swf" root=fffffffd extra=01000060 -> status=00000000 handle=43440640
+  [kernel] NtCreateFile path="z:\__l01_1_ss.wav.MARK" root=fffffffd extra=05000060 -> status=00000000 handle=4844115d
+  [kernel] NtOpenFile path="T:\" root=fffffffd extra=00800021 -> status=00000000 handle=4844117d
+  [kernel] NtQueryVolumeInformationFile handle=4844117d class=3 room=24 -> status=00000000
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00800021 -> status=00000000 handle=4844119d
+  [kernel] NtQueryVolumeInformationFile handle=4844119d class=3 room=24 -> status=00000000
+  [kernel] NtCreateFile path="d:\data\fonts\arialBold_10.laf" root=fffffffd extra=01004020 -> status=00000000 handle=43440680
+  [kernel] NtCreateFile path="d:\data\fonts\arialBold_10.laf" root=fffffffd extra=01000060 -> status=00000000 handle=434406c0
+  [kernel] NtCreateFile path="d:\data\fonts\TrademarkerLight_16.laf" root=fffffffd extra=01004020 -> status=00000000 handle=43440700
+  [kernel] NtCreateFile path="d:\data\fonts\TrademarkerLight_16.laf" root=fffffffd extra=01000060 -> status=00000000 handle=43440740
+  [kernel] NtCreateFile path="d:\data\interface\flash\mainMenu.swf" root=fffffffd extra=01000060 -> status=00000000 handle=43440780
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerLight_12.laf" root=fffffffd extra=01004020 -> status=00000000 handle=434407c0
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerLight_12.laf" root=fffffffd extra=01000060 -> status=00000000 handle=43440800
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerLight_14.laf" root=fffffffd extra=01004020 -> status=00000000 handle=43440840
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerLight_14.laf" root=fffffffd extra=01000060 -> status=00000000 handle=43440880
+  [kernel] NtCreateFile path="d:\data\interface\flash\selectPlayer.swf" root=fffffffd extra=01000060 -> status=00000000 handle=434408c0
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerLight_20.laf" root=fffffffd extra=01004020 -> status=00000000 handle=43440900
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerLight_20.laf" root=fffffffd extra=01000060 -> status=00000000 handle=43440940
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerLight_10.laf" root=fffffffd extra=01004020 -> status=00000000 handle=43440980
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerLight_10.laf" root=fffffffd extra=01000060 -> status=00000000 handle=434409c0
+  [kernel] NtCreateFile path="d:\data\interface\flash\selectMission.swf" root=fffffffd extra=01000060 -> status=00000000 handle=43440a00
+  [kernel] activity: #15 x50 #17 x60 #23 x110 #99 x817 #119 x3984 #126 x1499 #127 x410 #128 x367 #129 x2704 #145 x1200 #149 x73 #153 x170 #160 x4671 #161 x7375 #166 x1184 #171 x1162 #173 x3678 #175 x5390 #181 x14 #184 x673 #187 x19 #190 x17 #199 x906 #202 x2 #211 x6 #218 x2 #219 x231 #232 x184 #277 x839392 #289 x19 #294 x839392
+  [kernel] CPU samples: 10569 in title, 6506 in kernel calls, counts below may undercount by up to 185
+  [kernel]   task 5 title region 00370640 x5623 eip=00370664 eax=00000002 ebx=003773d0 ecx=00065e61 edx=838aa000 esi=00000004 edi=00065e65
+  [kernel]   task 5 in #219 from 002df0b3 x3663
+  [kernel]   task 5 in #294 from 0002d2fe x523
+  [kernel]   task 5 in #294 from 0002d64d x513
+  [kernel]   task 5 in #277 from 0002cd4e x223
+  [kernel]   task 3 last: #161 from 003bb0c6 -> 40000002
+  [kernel]   task 5 last: #294 from 0002d2fe -> ffffffff (in the call)
+  [wait] 1726736 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/246ms 2=blocked/p16/40004ms 3=ready/p16/0ms 4=ready*/p16/2ms 5=ready/p8/33813ms
+  [wait] task 2 blocked 40004 ms on 00875630, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 47 (1016 KiB + 660 bytes)
+  [kernel]   last read handle=43440a00 offset=00000000000599d2 requested=65536 transferred=0 status=c0000011
+  [kernel] NtCreateFile path="U:\10070FE0FF66" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="U:\10070FE0FF66\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=00000000 handle=484411bd
+  [kernel] NtCreateFile path="U:\10070FE0FF66" root=fffffffd extra=01004020 -> status=00000000 handle=484411dd
+  [kernel] NtCreateFile path="Z:\CurPlayerName" root=fffffffd extra=05000060 -> status=00000000 handle=484411fd
+  [kernel] NtCreateFile path="U:\10070FE0FF66\Savegame" root=fffffffd extra=05000060 -> status=00000000 handle=4844121d
+  [kernel] NtCreateFile path="Z:\Savegame" root=fffffffd extra=05000060 -> status=00000000 handle=4844123d
+  [kernel] NtCreateFile path="d:\data\interface\flash\L01_1.swf" root=fffffffd extra=01000060 -> status=00000000 handle=43440a40
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerLight_15.laf" root=fffffffd extra=01004020 -> status=00000000 handle=43440a80
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerLight_15.laf" root=fffffffd extra=01000060 -> status=00000000 handle=43440ac0
+  [kernel] NtCreateFile path="z:\crawldatacopied" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="Z:\DesiredWorld" root=fffffffd extra=05000060 -> status=00000000 handle=4844125d
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerlight_15.laf" root=fffffffd extra=01004020 -> status=00000000 handle=43440b00
+  [kernel] NtCreateFile path="d:\data\fonts\trademarkerlight_15.laf" root=fffffffd extra=01000060 -> status=00000000 handle=43440b40
+  [kernel] NtCreateFile path="d:\data\interface\loading_bar.dds" root=fffffffd extra=01004020 -> status=00000000 handle=43440b80
+  [kernel] NtCreateFile path="d:\data\interface\loading_bar.dds" root=fffffffd extra=01000060 -> status=00000000 handle=43440bc0
+  [kernel] NtCreateFile path="d:\data\interface\loading_barback.dds" root=fffffffd extra=01004020 -> status=00000000 handle=43440c00
+  [kernel] NtCreateFile path="d:\data\interface\loading_barback.dds" root=fffffffd extra=01000060 -> status=00000000 handle=43440c40
+  [kernel] NtCreateFile path="d:\data\interface\loading_image.dds" root=fffffffd extra=01004020 -> status=00000000 handle=43440c80
+  [kernel] NtCreateFile path="d:\data\interface\loading_image.dds" root=fffffffd extra=01000060 -> status=00000000 handle=43440cc0
+  [kernel] NtCreateFile path="d:\data\interface\placard_loading.dds" root=fffffffd extra=01004020 -> status=00000000 handle=43440d00
+  [kernel] NtCreateFile path="d:\data\interface\placard_loading.dds" root=fffffffd extra=01000060 -> status=00000000 handle=43440d40
+  [kernel] NtCreateFile path="z:\FrontBuffer" root=fffffffd extra=05000060 -> status=00000000 handle=4844127d
+  [kernel] NtOpenSymbolicLinkObject path="\??\D:" root=00000000 extra=00000000 -> status=00000000 handle=44440d80
+  [kernel] title returned to firmware (quick reboot)
+  [kernel] last 512 kernel calls, oldest first (ordinal, caller, task, result):
+  [kernel]   #119 from 003b9e3b task 5 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 5 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 5 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 5 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 5 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 5 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 5 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 5 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 5 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 5 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #294 from 002dc446 task 5 -> 00000000
+  [kernel]   #294 from 002d21bc task 5 -> 00000000
+  [kernel]   #277 from 002d2265 task 5 -> 00000001
+  [kernel]   #277 from 002dc41e task 5 -> 00000001
+  [kernel]   #187 from 0002e3f8 task 5 -> 00000000
+  [kernel]   #294 from 002dc446 task 5 -> 00000000
+  [kernel]   #294 from 002d21bc task 5 -> 00000000
+  [kernel]   #277 from 0002d4c5 task 5 -> 00000001
+  [kernel]   #294 from 0002d64d task 5 -> 00000000
+  [kernel]   ... 2 more calls repeating the lines above
+  [kernel]   #99 from 0002aedb task 5 -> 00000000
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 0 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 0 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #277 from 0002cd4e task 5 -> 00000001
+  [kernel]   #294 from 0002d2fe task 5 -> 00000000
+  [kernel]   #1 from 0036a55e task 5 -> 00000000
+  [kernel]   #166 from 0036d242 task 5 -> 824e5000
+  [kernel]   #119 from 003b9e3b task 5 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #3 from 0036a63f task 5 -> 00000000
+  [kernel]   #180 from 0036a650 task 5 -> 0012d000
+  [kernel]   #178 from 0036a65e task 5 -> 824e5000
+  [kernel]   #4 from 0036a669 task 5 -> 824e5000
+  [kernel]   #203 from 0002ae0d task 5 -> 00000000
+  [kernel]   #215 from 0002ae33 task 5 -> 00000000
+  [kernel]   #187 from 0002ae3e task 5 -> 00000000
+  [kernel]   #165 from 0002ac2e task 5 -> 838a1000
+  [kernel]   #178 from 0002ac55 task 5 -> 838a1000
+  [kernel]   #49 from 0002ad8c task 5 -> (no return yet)
+  [kernel]   #119 from 003b9e3b task 5 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 00371fc1 task 5 -> 00000001
+  [kernel]   #119 from 003b9e3b task 5 -> 00000001
+  [kernel]   #145 from 003720d2 task 3 -> 00000001
+  [kernel]   #175 from 003b9e98 task 3 -> 0390ea4a
+  [kernel]   #129 from 003bb068 task 3 -> 0390b002
+  [kernel]   #175 from 003bacb3 task 3 -> 80000000
+  [kernel]   #173 from 003bab86 task 3 -> 0390ea4a
+  [kernel]   #161 from 003bb0c6 task 3 -> 40000002
+  [kernel]   #119 from 003b9e3b task 5 -> 00000001
+  [kernel] quick reboot caller=fffd7c98 in-title=no
+  [kernel] quick reboot launch page=838a1000 type=00000000 title=4c410001 flags=00000000 target=\Device\CdRom0;default.xbe
+  [kernel] quick reboot launch data at 838a1400: 00000100 4c010001 315f3130 3f800000
+  Disc: title exited with 1
