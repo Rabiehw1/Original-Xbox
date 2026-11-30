@@ -211,6 +211,12 @@ static enum xbe_result load_sections(const struct xbe_source *file,
         }
 
         bool executable = (section->flags & XBE_SECTION_EXECUTABLE) != 0;
+        if (i == 0) {
+            xbox_title_code_reset();
+        }
+        if (executable) {
+            xbox_title_code_add(section->address, section->size);
+        }
         if (executable && entry >= section->address &&
             entry - section->address < section->file_size) {
             entry_found = true;

@@ -44,6 +44,11 @@ void xbox_gpu_finish(void);
 /* Internal helpers shared between the kernel files. */
 uint16_t xbox_title_fs(void);
 bool xbox_in_title_image(uint32_t address);
+
+/* Executable title sections, recorded by the XBE loader. */
+void xbox_title_code_reset(void);
+void xbox_title_code_add(uint32_t address, uint32_t size);
+bool xbox_in_title_code(uint32_t start, uint32_t size);
 /* Call title code fn(args[0..nargs-1]) with FS set to fs. Works for both
  * stdcall and cdecl callees. Returns EAX. (xbox-kernel.asm) */
 uint32_t xbox_call_title(uint16_t fs, uint32_t fn, uint32_t nargs,

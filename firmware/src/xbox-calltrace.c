@@ -5,6 +5,7 @@
  * keep the last calls -- ordinal, caller, result -- and print them when a
  * title crashes or gives up. Data exports are left alone. Original code.
  */
+#include "mm.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -51,7 +52,7 @@ static uint32_t depth[SCHED_TASK_COUNT];
 #define REGION_MASK 63u
 struct sample {
     uint32_t site, ordinal, task, count, eip;
-    uint32_t eax, ebx, ecx, edx, esi, edi;
+    uint32_t eax, ebx, ecx, edx, esi, edi, ebp, esp;
 };
 static struct profile {
     struct sample sites[SAMPLES];
@@ -272,12 +273,63 @@ void xbox_trace_sample(const struct isr_frame *f)
     *slot = (struct sample){
         .site = site, .ordinal = ordinal, .task = t, .count = slot->count + 1,
         .eip = f->eip, .eax = f->eax, .ebx = f->ebx, .ecx = f->ecx,
-        .edx = f->edx, .esi = f->esi, .edi = f->edi,
+        .edx = f->edx, .esi = f->esi, .edi = f->edi, .ebp = f->ebp,
+        /* Same-privilege interrupt: the interrupted stack starts just
+         * past eip, cs and eflags. */
+        .esp = (uint32_t)(uintptr_t)&f->eflags + 4,
     };
+}
+
+/*
+ * A title thread that spends nearly a whole report period at one place
+ * without kernel calls is usually polling memory or hardware. Print the
+ * data its registers point to (64 bytes each), so the log shows what it
+ * waits on. Bytes from executable title sections are never printed.
+ */
+#define DUMP_BYTES 64
+
+static void dump_pointer(const char *reg, uint32_t address)
+{
+    uint32_t start = address & ~3u;
+    if (start < 0x1000 || !mm_ram_range_present(start, DUMP_BYTES)) {
+        return;
+    }
+    if (xbox_in_title_code(start, DUMP_BYTES)) {
+        kprintf("  [kernel]     %s=%08x points into title code; not shown\n",
+                reg, address);
+        return;
+    }
+    const volatile uint32_t *words = (const volatile uint32_t *)(uintptr_t)start;
+    for (unsigned row = 0; row < DUMP_BYTES / 16; row++) {
+        kprintf("  [kernel]     %s %08x: %08x %08x %08x %08x\n",
+                row ? "   " : reg, start + row * 16, words[row * 4],
+                words[row * 4 + 1], words[row * 4 + 2], words[row * 4 + 3]);
+    }
+}
+
+static void dump_stuck(const struct sample *s)
+{
+    kprintf("  [kernel]   task %u stuck at %08x: data at its registers "
+            "(esp=%08x ebp=%08x)\n", s->task, s->eip, s->esp, s->ebp);
+    const struct { const char *name; uint32_t value; } regs[] = {
+        { "eax", s->eax }, { "ebx", s->ebx }, { "ecx", s->ecx },
+        { "edx", s->edx }, { "esi", s->esi }, { "edi", s->edi },
+        { "ebp", s->ebp }, { "esp", s->esp },
+    };
+    for (unsigned i = 0; i < sizeof(regs) / sizeof(regs[0]); i++) {
+        bool repeat = false;
+        for (unsigned j = 0; j < i; j++) {
+            repeat |= (regs[j].value & ~3u) == (regs[i].value & ~3u);
+        }
+        if (!repeat) {
+            dump_pointer(regs[i].name, regs[i].value);
+        }
+    }
 }
 
 static void report_samples(struct profile *snapshot)
 {
+    uint32_t ticks = snapshot->title_ticks + snapshot->kernel_ticks;
     kprintf("  [kernel] CPU samples: %u in title, %u in kernel calls, "
             "counts below may undercount by up to %u\n",
             snapshot->title_ticks, snapshot->kernel_ticks, snapshot->reductions);
@@ -300,6 +352,9 @@ static void report_samples(struct profile *snapshot)
                     "eax=%08x ebx=%08x ecx=%08x edx=%08x esi=%08x edi=%08x\n",
                     best->task, best->site, best->count, best->eip,
                     best->eax, best->ebx, best->ecx, best->edx, best->esi, best->edi);
+            if (ticks && best->count >= ticks / 10 * 9) {
+                dump_stuck(best);
+            }
         }
         best->count = 0;
     }

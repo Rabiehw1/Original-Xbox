@@ -67,6 +67,45 @@ bool xbox_in_title_image(uint32_t address)
     return title_running && address >= title_base && address < title_end;
 }
 
+/* Executable sections of the running title. Diagnostics never print
+ * bytes from these: the clean-room rules do not allow reading title
+ * code. */
+#define MAX_CODE_RANGES 32
+static struct { uint32_t start, end; } code_ranges[MAX_CODE_RANGES];
+static unsigned code_range_count;
+static bool code_ranges_full;
+
+void xbox_title_code_reset(void)
+{
+    code_range_count = 0;
+    code_ranges_full = false;
+}
+
+void xbox_title_code_add(uint32_t address, uint32_t size)
+{
+    if (code_range_count == MAX_CODE_RANGES) {
+        code_ranges_full = true;
+        return;
+    }
+    code_ranges[code_range_count].start = address;
+    code_ranges[code_range_count].end = address + size;
+    code_range_count++;
+}
+
+bool xbox_in_title_code(uint32_t start, uint32_t size)
+{
+    if (code_ranges_full) {
+        /* Not every range is known: treat the whole image as code. */
+        return start < title_end && start + size > title_base;
+    }
+    for (unsigned i = 0; i < code_range_count; i++) {
+        if (start < code_ranges[i].end && start + size > code_ranges[i].start) {
+            return true;
+        }
+    }
+    return false;
+}
+
 uint32_t xbox_kernel_export(uint32_t ordinal)
 {
     uint32_t (*const tables[])(uint32_t) = {
