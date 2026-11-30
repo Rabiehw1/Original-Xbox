@@ -115,8 +115,16 @@ typedef struct NV2AState {
         char *trace_earlier_path;
         size_t trace_bytes;
         uint64_t trace_segment;
-        uint64_t trace_last_read;
-        uint32_t trace_read_repeats;
+        /* Serialises the trace; reads arrive without the FIFO lock. */
+        QemuRecMutex trace_lock;
+        int64_t trace_flushed_us;
+        /* Recently traced register reads (block, address, value) and
+         * how often each repeated, so polling loops stay short. */
+        struct {
+            uint64_t key;
+            const char *block;
+            uint32_t repeats;
+        } trace_reads[8];
         QemuMutex lock;
         QemuThread thread;
         QemuCond fifo_cond;
@@ -184,6 +192,9 @@ extern const NV2ABlockInfo blocktable[NV_NUM_BLOCKS];
 
 void nv2a_update_irq(NV2AState *d);
 
+void nv2a_trace_reg_read(const char *block, hwaddr addr, unsigned int size,
+                         uint64_t value);
+
 static inline
 void nv2a_reg_log_read(int block, hwaddr addr, unsigned int size, uint64_t val)
 {
@@ -192,6 +203,7 @@ void nv2a_reg_log_read(int block, hwaddr addr, unsigned int size, uint64_t val)
         block_name = blocktable[block].name;
     }
     trace_nv2a_reg_read(block_name, addr, size, val);
+    nv2a_trace_reg_read(block_name, addr, size, val);
 }
 
 static inline

@@ -84,7 +84,10 @@ void pfifo_trace_close(NV2AState *d)
     g_clear_pointer(&d->pfifo.trace_earlier_path, g_free);
 }
 
-/* The FIFO lock serializes GPU execution and guest register writes. */
+static void pfifo_trace_account(NV2AState *d, int count);
+
+/* trace_lock serialises the trace file; register reads arrive without the
+ * FIFO lock. */
 G_GNUC_PRINTF(2, 3)
 static void pfifo_trace(NV2AState *d, const char *format, ...)
 {
@@ -92,17 +95,43 @@ static void pfifo_trace(NV2AState *d, const char *format, ...)
     if (!file) {
         return;
     }
+    qemu_rec_mutex_lock(&d->pfifo.trace_lock);
+    file = d->pfifo.trace_file;
+    if (!file) {
+        qemu_rec_mutex_unlock(&d->pfifo.trace_lock);
+        return;
+    }
     va_list args;
     va_start(args, format);
     int count = vfprintf(file, format, args);
     va_end(args);
+    qemu_rec_mutex_unlock(&d->pfifo.trace_lock);
+    pfifo_trace_account(d, count);
+}
+
+static void pfifo_trace_account(NV2AState *d, int count)
+{
+    qemu_rec_mutex_lock(&d->pfifo.trace_lock);
+    FILE *file = d->pfifo.trace_file;
+    if (!file) {
+        qemu_rec_mutex_unlock(&d->pfifo.trace_lock);
+        return;
+    }
     if (count < 0) {
         fprintf(stderr, "NV2A: could not write GPU trace: %s\n",
                 strerror(errno));
         pfifo_trace_close(d);
+        qemu_rec_mutex_unlock(&d->pfifo.trace_lock);
         return;
     }
     d->pfifo.trace_bytes += count;
+    /* Flush at least once a second, so a log uploaded while the guest is
+     * stuck shows the latest lines. */
+    int64_t now = g_get_monotonic_time();
+    if (now - d->pfifo.trace_flushed_us > G_USEC_PER_SEC) {
+        d->pfifo.trace_flushed_us = now;
+        fflush(file);
+    }
     if (d->pfifo.trace_bytes >= PFIFO_TRACE_SEGMENT_BYTES) {
         fclose(file);
         d->pfifo.trace_file = NULL;
@@ -113,6 +142,7 @@ static void pfifo_trace(NV2AState *d, const char *format, ...)
                     strerror(errno));
         }
     }
+    qemu_rec_mutex_unlock(&d->pfifo.trace_lock);
 }
 
 static void pfifo_trace_flush(NV2AState *d)
@@ -134,24 +164,70 @@ void pfifo_trace_mmio(NV2AState *d, const char *block, hwaddr addr,
 
 /* Guests poll these registers; repeats of one value are counted, not
  * written out line by line. */
+static void pfifo_trace_read_flush(NV2AState *d)
+{
+    for (unsigned i = 0; i < ARRAY_SIZE(d->pfifo.trace_reads); i++) {
+        if (d->pfifo.trace_reads[i].repeats > 1) {
+            pfifo_trace(d, "  %s read addr=%05x value=%08x repeated %u times\n",
+                        d->pfifo.trace_reads[i].block,
+                        (uint32_t)(d->pfifo.trace_reads[i].key >> 32),
+                        (uint32_t)d->pfifo.trace_reads[i].key,
+                        d->pfifo.trace_reads[i].repeats);
+        }
+        d->pfifo.trace_reads[i].repeats = 0;
+    }
+}
+
+/*
+ * Register reads. A guest that polls (one register, or a few in a loop)
+ * is written out once per register and value; repeats are counted and
+ * reported when the pattern changes, and every 4096 repeats while it
+ * lasts, so a stuck poll shows up in the trace.
+ */
 void pfifo_trace_read(NV2AState *d, const char *block, hwaddr addr,
                       uint64_t value, unsigned int size)
 {
     if (!d->pfifo.trace_file) {
         return;
     }
+    qemu_rec_mutex_lock(&d->pfifo.trace_lock);
     uint64_t key = ((uint64_t)addr << 32) | (uint32_t)value;
-    if (key == d->pfifo.trace_last_read && d->pfifo.trace_read_repeats) {
-        d->pfifo.trace_read_repeats++;
-        return;
+    unsigned free = ARRAY_SIZE(d->pfifo.trace_reads);
+    for (unsigned i = 0; i < ARRAY_SIZE(d->pfifo.trace_reads); i++) {
+        typeof(d->pfifo.trace_reads[0]) *r = &d->pfifo.trace_reads[i];
+        if (r->repeats && r->key == key && r->block == block) {
+            if (++r->repeats % 4096 == 0) {
+                pfifo_trace(d, "  %s read addr=%05x value=%08x repeated %u "
+                            "times so far\n", block, (uint32_t)addr,
+                            (uint32_t)value, r->repeats);
+            }
+            qemu_rec_mutex_unlock(&d->pfifo.trace_lock);
+            return;
+        }
+        if (!r->repeats && free == ARRAY_SIZE(d->pfifo.trace_reads)) {
+            free = i;
+        }
     }
-    if (d->pfifo.trace_read_repeats > 1) {
-        pfifo_trace(d, "  last read repeated %u times\n",
-                    d->pfifo.trace_read_repeats);
+    if (free == ARRAY_SIZE(d->pfifo.trace_reads)) {
+        pfifo_trace_read_flush(d);
+        free = 0;
     }
-    d->pfifo.trace_last_read = key;
-    d->pfifo.trace_read_repeats = 1;
-    pfifo_trace_mmio(d, block, addr, value, size);
+    d->pfifo.trace_reads[free].key = key;
+    d->pfifo.trace_reads[free].block = block;
+    d->pfifo.trace_reads[free].repeats = 1;
+    pfifo_trace(d, "%s read addr=%05" HWADDR_PRIx " size=%u value=%08" PRIx64
+                " get=%08x put=%08x\n", block, addr, size, value,
+                d->pfifo.regs[NV_PFIFO_CACHE1_DMA_GET],
+                d->pfifo.regs[NV_PFIFO_CACHE1_DMA_PUT]);
+    qemu_rec_mutex_unlock(&d->pfifo.trace_lock);
+}
+
+void nv2a_trace_reg_read(const char *block, hwaddr addr, unsigned int size,
+                         uint64_t value)
+{
+    if (g_nv2a && g_nv2a->pfifo.trace_file) {
+        pfifo_trace_read(g_nv2a, block, addr, value, size);
+    }
 }
 
 /*
@@ -250,9 +326,6 @@ uint64_t pfifo_read(void *opaque, hwaddr addr, unsigned int size)
     default:
         r = d->pfifo.regs[addr];
         break;
-    }
-    if (addr == NV_PFIFO_CACHE1_DMA_GET || addr == NV_PFIFO_CACHE1_DMA_PUT) {
-        pfifo_trace_read(d, "PFIFO read", addr, r, size);
     }
 
     qemu_mutex_unlock(&d->pfifo.lock);

@@ -374,6 +374,7 @@ static void nv2a_realize(PCIDevice *dev, Error **errp)
     qemu_mutex_init(&d->pfifo.lock);
     qemu_cond_init(&d->pfifo.fifo_cond);
     qemu_cond_init(&d->pfifo.fifo_idle_cond);
+    qemu_rec_mutex_init(&d->pfifo.trace_lock);
     if (g_config.general.detailed_gpu_trace) {
         pfifo_trace_open(d, coppermine_log_dir());
     }

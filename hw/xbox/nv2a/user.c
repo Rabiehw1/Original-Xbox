@@ -50,11 +50,11 @@ uint64_t user_read(void *opaque, hwaddr addr, unsigned int size)
                 r = d->pfifo.regs[NV_PFIFO_CACHE1_DMA_GET];
                 /* Shows whether the title checks GPU progress before it
                  * reuses pushbuffer space. */
-                pfifo_trace_read(d, "USER read", addr, r, size);
+                pfifo_trace_read(d, "USER", addr, r, size);
                 break;
             case NV_USER_REF:
                 r = d->pfifo.regs[NV_PFIFO_CACHE1_REF];
-                pfifo_trace_read(d, "USER read", addr, r, size);
+                pfifo_trace_read(d, "USER", addr, r, size);
                 break;
             default:
                 break;
