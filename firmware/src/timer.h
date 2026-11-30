@@ -8,6 +8,7 @@
 
 void timer_init(void);
 uint32_t timer_ticks(void);     /* milliseconds since timer_init */
+uint64_t timer_ticks64(void);
 extern volatile uint32_t fw_tick_count;
 void sleep_ms(uint32_t ms);
 

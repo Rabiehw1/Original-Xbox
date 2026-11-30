@@ -32,6 +32,7 @@ static uint32_t first_page;
 static uint32_t end_page;
 static uint32_t available_pages;
 static uint32_t *directory;
+static uint32_t *system_ptes;
 static int initialized;
 
 extern uint8_t __firmware_ram_start[];
@@ -129,6 +130,24 @@ static int map_identity(uint32_t start, uint32_t pages, uint32_t flags)
 
 static uint32_t total_ram;
 
+/* One PTE per potentially resident system page (64 KiB on a retail Xbox). */
+static bool init_system_window(uint32_t ram_bytes)
+{
+    uint32_t bytes_per_table = MM_PAGE_SIZE * TABLE_ENTRIES;
+    unsigned tables = (ram_bytes + bytes_per_table - 1) / bytes_per_table;
+    uint32_t first = take_run(tables);
+    if (!first) {
+        return false;
+    }
+    system_ptes = (uint32_t *)(first * MM_PAGE_SIZE);
+    zero_pages(system_ptes, tables);
+    for (unsigned i = 0; i < tables; i++) {
+        directory[(MM_SYSTEM_BASE >> 22) + i] =
+            ((first + i) * MM_PAGE_SIZE) | PTE_PRESENT | PTE_WRITE;
+    }
+    return true;
+}
+
 int mm_init(uint32_t ram_bytes, uint32_t reserved_top_bytes)
 {
     uint32_t flags = cpu_irq_save();
@@ -161,7 +180,8 @@ int mm_init(uint32_t ram_bytes, uint32_t reserved_top_bytes)
         map_identity(MMIO_START, (FLASH_START - MMIO_START) / MM_PAGE_SIZE,
                      PTE_WRITE | PTE_PWT | PTE_PCD) != 0 ||
         map_identity(FLASH_START, FLASH_BYTES / MM_PAGE_SIZE, 0) != 0 ||
-        map_range(PHYSICAL_ALIAS, 0, ram_bytes / MM_PAGE_SIZE, PTE_WRITE) != 0) {
+        map_range(PHYSICAL_ALIAS, 0, ram_bytes / MM_PAGE_SIZE, PTE_WRITE) != 0 ||
+        !init_system_window(ram_bytes)) {
         /* A failed init never enables paging. Return the internal pages so
          * the caller can retry with a corrected layout. */
         for (uint32_t i = first_page; i < end_page; i++) {
@@ -270,6 +290,11 @@ void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
 
 uint32_t mm_physical(uint32_t address)
 {
+    if (mm_system_address(address)) {
+        uint32_t off = address - MM_SYSTEM_BASE;
+        uint32_t frame = off < total_ram ? system_ptes[off / MM_PAGE_SIZE] & ~PAGE_MASK : 0;
+        return frame ? frame + (off & PAGE_MASK) : 0;
+    }
     if (address >= PHYSICAL_ALIAS && address - PHYSICAL_ALIAS < total_ram) {
         return address - PHYSICAL_ALIAS;
     }
@@ -292,6 +317,52 @@ void mm_set_page_access(uint32_t address, bool present, bool writable, bool unca
     if (phys < total_ram) {
         set_pte(PHYSICAL_ALIAS + phys, phys, bits);
     }
+    if (mm_system_address(address)) {
+        set_pte(address & ~PAGE_MASK, phys, bits);
+    }
+}
+
+void *mm_alloc_system_pages(uint32_t count)
+{
+    uint32_t flags = cpu_irq_save();
+    if (!count || count > available_pages) {
+        cpu_irq_restore(flags);
+        return NULL;
+    }
+
+    uint32_t end = 0, length = 0;
+    while (end < total_ram / MM_PAGE_SIZE && length < count) {
+        length = system_ptes[end++] ? 0 : length + 1;
+    }
+    if (length != count) {
+        cpu_irq_restore(flags);
+        return NULL;
+    }
+
+    uint32_t first = end - count;
+    uint32_t phys = end_page;
+    for (uint32_t i = first; i < end; i++) {
+        do {
+            phys--;
+        } while (run_lengths[phys]);
+        mark_run(phys, 1);
+        system_ptes[i] = phys * MM_PAGE_SIZE | PTE_PRESENT | PTE_WRITE;
+    }
+    cpu_irq_restore(flags);
+    void *address = (void *)(MM_SYSTEM_BASE + first * MM_PAGE_SIZE);
+    zero_pages(address, count);
+    return address;
+}
+
+void mm_free_system_pages(uint32_t address, uint32_t count)
+{
+    uint32_t flags = cpu_irq_save();
+    for (uint32_t i = 0; i < count; i++, address += MM_PAGE_SIZE) {
+        uint32_t phys = mm_physical(address);
+        set_pte(address, 0, 0);
+        mm_free_pages((void *)phys, 1);
+    }
+    cpu_irq_restore(flags);
 }
 
 int mm_free_pages(void *ptr, uint32_t count)
@@ -320,10 +391,19 @@ int mm_free_pages(void *ptr, uint32_t count)
 static bool ram_range_access(uint32_t address, uint32_t size, uint32_t mask)
 {
     uint32_t limit = end_page * MM_PAGE_SIZE;
-    uint32_t physical = mm_physical(address);
-    if (!initialized || !size || physical < MM_PAGE_SIZE ||
-        physical >= limit || size > limit - physical) {
+    if (!initialized || !size) {
         return false;
+    }
+    if (mm_system_address(address)) {
+        uint32_t offset = address - MM_SYSTEM_BASE;
+        if (offset >= total_ram || size > total_ram - offset) {
+            return false;
+        }
+    } else {
+        uint32_t physical = mm_physical(address);
+        if (physical < MM_PAGE_SIZE || physical >= limit || size > limit - physical) {
+            return false;
+        }
     }
     uint32_t first = address / MM_PAGE_SIZE;
     uint32_t last = (address + size - 1) / MM_PAGE_SIZE;

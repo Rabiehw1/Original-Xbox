@@ -30,6 +30,15 @@ void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
  * map). The kernel hands out contiguous memory there, and titles turn GPU
  * addresses into pointers by adding it. */
 #define MM_RAM_ALIAS 0x80000000u
+/* Separate kernel VA window. Consecutive system pages may map disjoint RAM. */
+#define MM_SYSTEM_BASE 0xd0000000u
+static inline bool mm_system_address(uint32_t address)
+{
+    return address - MM_SYSTEM_BASE < MM_MAX_RAM_BYTES;
+}
+
+void *mm_alloc_system_pages(uint32_t count);
+void mm_free_system_pages(uint32_t address, uint32_t count);
 
 /* Physical address of a RAM address given directly or through the alias. */
 uint32_t mm_physical(uint32_t address);

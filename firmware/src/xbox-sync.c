@@ -229,7 +229,7 @@ static void STDCALL initialize_event(struct dispatcher_event *event,
 static int32_t STDCALL signal_event(struct dispatcher_event *event,
                                     int32_t increment, uint8_t wait)
 {
-    (void)increment; /* CopperMine currently uses round-robin priority. */
+    (void)increment; /* Temporary wake-up boosts are not implemented. */
     uint32_t flags = cpu_irq_save();
     if (!is_event(event)) {
         cpu_irq_restore(flags);

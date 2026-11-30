@@ -31,6 +31,7 @@ struct fp_state {
 
 struct task {
     enum task_state state;
+    unsigned priority;
     struct isr_frame *frame;
     void *stack;
     void (*entry)(void *);
@@ -127,6 +128,7 @@ int sched_create_with_id(void (*entry)(void *), void *arg, unsigned *id)
     task->entry = entry;
     task->arg = arg;
     task->fp_saved = false;
+    task->priority = SCHED_KERNEL_PRIORITY;
     task->state = TASK_READY;
     if (id) {
         *id = slot;
@@ -194,6 +196,16 @@ unsigned sched_current_id(void)
     return current;
 }
 
+void sched_set_priority(unsigned task, unsigned priority)
+{
+    uint32_t flags = cpu_irq_save();
+    if (task && task < SCHED_TASK_COUNT && tasks[task].priority != priority) {
+        tasks[task].priority = priority;
+        resched_pending = true;
+    }
+    cpu_irq_restore(flags);
+}
+
 int sched_block(const void *object, uint32_t timeout_ms)
 {
     struct task *task = &tasks[current];
@@ -258,14 +270,12 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
     }
 
     uint32_t now = timer_ticks();
-    if (!force && !resched_pending && current &&
-        (int32_t)(now - slice_end) < 0) {
-        return frame;
-    }
+    bool keep_slice = !force && !resched_pending && current &&
+                      (int32_t)(now - slice_end) < 0;
     resched_pending = false;
 
     reap_exited();
-    unsigned next = 0;
+    unsigned next = keep_slice ? current : 0;
     for (unsigned offset = 1; offset <= SCHED_TASK_COUNT; offset++) {
         unsigned i = (current + offset) % SCHED_TASK_COUNT;
         if (!i) {
@@ -281,13 +291,15 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
             task->wake_result = SCHED_TIMED_OUT;
             task->state = TASK_READY;
         }
-        if (task->state == TASK_READY) {
+        if (task->state == TASK_READY &&
+            (!next || task->priority > tasks[next].priority)) {
             next = i;
-            break;
         }
     }
 
-    slice_end = now + SLICE_MS;
+    if (!keep_slice || next != current) {
+        slice_end = now + SLICE_MS;
+    }
     if (next == current) {
         return frame;
     }

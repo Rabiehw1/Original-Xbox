@@ -377,9 +377,9 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
                     kprintf("  XBE: image loaded at %08x\n", base);
                     xbox_kernel_begin(thread.selector, base, image_size, file,
                                       section_table, count, section_loaded);
-                    xbox_threads_begin(base, image_size, tls);
+                    xbox_threads_begin(base, image_size, tls, &thread, entry);
                     *exit_code = xbox_threads_run(entry, thread.stack_top, thread.selector);
-                    xbox_threads_finish();
+                    xbox_threads_finish(*exit_code);
                     xbox_kernel_finish();
                     xbox_exports_finish();
                     xbe_tls_release(&thread);

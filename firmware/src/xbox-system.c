@@ -43,6 +43,7 @@
 #include <stdint.h>
 
 #include "console.h"
+#include "ata.h"
 #include "cpu.h"
 #include "gpu.h"
 #include "mm.h"
@@ -384,6 +385,7 @@ static uint32_t STDCALL mm_query_statistics(struct mm_statistics *s)
         .length = sizeof(*s), .total_pages = total, .available_pages = free,
         .committed = (total - free) * MM_PAGE_SIZE,
         .reserved = (total - free) * MM_PAGE_SIZE,
+        .cache = ata_cache_pages(),
     };
     return STATUS_SUCCESS;
 }
@@ -395,20 +397,16 @@ static uint32_t STDCALL ob_reference_object_by_handle(uint32_t handle,
                                                       void **object)
 {
     static uint32_t seen[8];
-    (void)type;
-    /* Firmware handles are table indexes, not kernel objects, so there is
-     * nothing to hand out yet. Log so the next run shows who asks. */
-    log_once(seen, 8, "ObReferenceObjectByHandle not supported for handle",
-             handle);
-    if (object) {
-        *object = NULL;
+    uint32_t status = xbox_thread_reference(handle, type, object);
+    if (status == STATUS_INVALID_HANDLE) {
+        log_once(seen, 8, "ObReferenceObjectByHandle not supported for handle", handle);
     }
-    return STATUS_INVALID_HANDLE;
+    return status;
 }
 
 static void FASTCALL obf_dereference_object(void *object)
 {
-    (void)object;
+    xbox_thread_dereference(object);
 }
 
 static uint32_t STDCALL nt_queue_apc_thread(uint32_t thread, uint32_t routine,

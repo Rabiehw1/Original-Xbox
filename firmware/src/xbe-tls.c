@@ -15,14 +15,6 @@ struct tls_directory {
     uint32_t start, end, index, callbacks, zero_fill, characteristics;
 };
 
-/* ABI prefixes used by title startup. The remaining kernel object fields
- * are introduced alongside the exports that implement their semantics. */
-struct title_thread {
-    uint32_t dispatcher_and_time[7];
-    void *stack_base, *stack_limit, *kernel_stack;
-    uint32_t *tls;
-};
-
 struct title_pcr {
     uint32_t exception_list;
     void *stack_base, *stack_limit;
@@ -35,13 +27,18 @@ struct title_pcr {
 
 struct title_env {
     struct title_pcr pcr;
-    struct title_thread thread;
     uint32_t tls_vector;
     uint8_t tls_data[];
 };
 
 _Static_assert(offsetof(struct title_pcr, current_thread) == 0x28, "KPCR ABI");
 _Static_assert(offsetof(struct title_thread, tls) == 0x28, "KTHREAD ABI");
+_Static_assert(offsetof(struct title_thread, priority) == 0x32, "KTHREAD Priority");
+_Static_assert(offsetof(struct title_thread, base_priority) == 0x70, "KTHREAD BasePriority");
+_Static_assert(offsetof(struct title_thread, suspend_count) == 0x75, "KTHREAD SuspendCount");
+_Static_assert(offsetof(struct title_thread, id) == 0x12c, "ETHREAD UniqueThread");
+_Static_assert(sizeof(struct title_thread) == 0x140, "ETHREAD");
+_Static_assert(offsetof(struct xbe_tls, object) == 16, "OBJECT_HEADER Body");
 
 extern uint32_t xbe_fs_descriptor[9][2];
 
@@ -105,7 +102,7 @@ enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
         *(uint32_t *)(uintptr_t)tls.index = 0;
     }
     env->tls_vector = (uintptr_t)env->tls_data;
-    env->thread.tls = &env->tls_vector;
+    thread->object.tls = &env->tls_vector;
     /* Titles reach TLS through FS:[4], NT_TIB.StackBase, as the TLS
      * vector (nxdk's _tls_array.s: __tls_array = 0x04). As on the console,
      * the vector sits at the top of the thread's stack and StackBase
@@ -114,11 +111,11 @@ enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
     vector[0] = (uintptr_t)env->tls_data;
     vector[1] = vector[2] = vector[3] = 0;
     thread->stack_top = vector;
-    env->thread.stack_base = env->pcr.stack_base = vector;
-    env->thread.stack_limit = env->pcr.stack_limit = stack;
+    thread->object.stack_base = env->pcr.stack_base = vector;
+    thread->object.stack_limit = env->pcr.stack_limit = stack;
     env->pcr.exception_list = UINT32_MAX;
     env->pcr.tib_self = env->pcr.self = &env->pcr;
-    env->pcr.current_thread = &env->thread;
+    env->pcr.current_thread = &thread->object;
     env->pcr.prcb = &env->pcr.current_thread;
 
     uint32_t address = (uintptr_t)&env->pcr;

@@ -103,6 +103,12 @@ static bool running;
 static uint64_t boot_time_100ns;
 static uint32_t tsc_per_us = 1;
 
+/* The MCPX exposes a 32-bit 3.375 MHz clock in LPC BAR0 + 8.
+ * See hw/xbox/acpi_xbox.c and include/hw/acpi/acpi.h. */
+#define MCPX_PM_HZ 3375000u
+static uint16_t pm_timer_port;
+static uint64_t pm_counter;
+
 #define MAX_DPCS   64
 #define MAX_TIMERS 64
 static struct kdpc *dpc_queue[MAX_DPCS];
@@ -132,9 +138,31 @@ static uint64_t div_u64(uint64_t n, uint32_t d, uint32_t *rem)
     return ((uint64_t)q_hi << 32) | q_lo;
 }
 
-static uint64_t system_time(void)
+static uint64_t STDCALL ke_query_interrupt_time(void)
 {
-    return boot_time_100ns + (uint64_t)timer_ticks() * 10000u;
+    return timer_ticks64() * (10000000u / TIMER_HZ);
+}
+
+static uint64_t STDCALL ke_query_performance_frequency(void)
+{
+    return MCPX_PM_HZ;
+}
+
+static uint64_t STDCALL ke_query_performance_counter(void)
+{
+    if (!pm_timer_port) {
+        return timer_ticks64() * (MCPX_PM_HZ / TIMER_HZ);
+    }
+    uint32_t flags = cpu_irq_save();
+    pm_counter += (uint32_t)(inl(pm_timer_port) - (uint32_t)pm_counter);
+    uint64_t value = pm_counter;
+    cpu_irq_restore(flags);
+    return value;
+}
+
+uint64_t xbox_system_time(void)
+{
+    return boot_time_100ns + ke_query_interrupt_time();
 }
 
 /* Days from 1970-01-01 to y-m-d (proleptic Gregorian; the public-domain
@@ -358,7 +386,7 @@ uint32_t xbox_timeout_ms(const int64_t *timeout)
     if (t < 0) {
         span = 0u - (uint64_t)t;
     } else {
-        uint64_t now = system_time();
+        uint64_t now = xbox_system_time();
         span = (uint64_t)t > now ? (uint64_t)t - now : 0;
     }
     uint32_t rem;
@@ -542,6 +570,10 @@ static uint8_t STDCALL ke_cancel_timer(struct ktimer *timer)
 
 void xbox_ke_tick(void)
 {
+    /* Sample between 32-bit wraps even if no title queries the clock. */
+    if (pm_timer_port && !(timer_ticks() & 0xffffu)) {
+        ke_query_performance_counter();
+    }
     if (!running || !timer_count) {
         return;
     }
@@ -554,7 +586,7 @@ void xbox_ke_tick(void)
         }
         xbox_ke_signal_object(t);
         if (t->dpc) {
-            uint64_t st = system_time();
+            uint64_t st = xbox_system_time();
             queue_dpc(t->dpc, (uint32_t)st, (uint32_t)(st >> 32));
         }
         if (timers[i].period) {
@@ -569,7 +601,7 @@ void xbox_ke_tick(void)
 
 static void STDCALL ke_query_system_time(int64_t *out)
 {
-    *out = (int64_t)system_time();
+    *out = (int64_t)xbox_system_time();
 }
 
 /* ---- interrupts --------------------------------------------------------------- */
@@ -760,8 +792,19 @@ void xbox_ke_begin(void)
     int64_t days = (int64_t)days_from_civil(t.year, t.month, t.day) + 134774;
     uint64_t seconds = (uint64_t)days * 86400u + t.hour * 3600u +
                        t.minute * 60u + t.second;
-    boot_time_100ns = seconds * 10000000u -
-                      (uint64_t)timer_ticks() * 10000u;
+    boot_time_100ns = seconds * 10000000u - ke_query_interrupt_time();
+
+    uint8_t bus, dev, fn;
+    if (!pm_timer_port && pci_find(0x10de, 0x01b2, &bus, &dev, &fn) == 0) {
+        uint32_t bar = pci_read32(bus, dev, fn, PCI_BAR0);
+        uint32_t base = bar & ~3u;
+        if ((bar & 1u) && base && base <= UINT16_MAX - 8u) {
+            uint32_t flags = cpu_irq_save();
+            pm_timer_port = base + 8;
+            pm_counter = inl(pm_timer_port);
+            cpu_irq_restore(flags);
+        }
+    }
 
     calibrate_stall();
     irql = PASSIVE_LEVEL;
@@ -809,6 +852,9 @@ uint32_t xbox_ke_export(uint32_t ordinal)
     case 109: return (uint32_t)ke_initialize_interrupt;
     case 113: return (uint32_t)ke_initialize_timer_ex;
     case 119: return (uint32_t)ke_insert_queue_dpc;
+    case 125: return (uint32_t)ke_query_interrupt_time;
+    case 126: return (uint32_t)ke_query_performance_counter;
+    case 127: return (uint32_t)ke_query_performance_frequency;
     case 128: return (uint32_t)ke_query_system_time;
     case 129: return (uint32_t)ke_raise_irql_to_dpc_level;
     case 137: return (uint32_t)ke_remove_queue_dpc;

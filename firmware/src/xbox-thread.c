@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Xbox thread export signatures from XboxDev/nxdk's xboxkrnl.h. */
 #include "xbox-thread.h"
+#include "xbox-exports.h"
 #include "xbox-sync.h"
 #include "xbe-tls.h"
 #include "cpu.h"
@@ -16,6 +17,8 @@
 #define STATUS_NOT_SUPPORTED 0xc00000bbu
 #define STATUS_INVALID_PARAMETER 0xc000000du
 #define STATUS_INVALID_HANDLE 0xc0000008u
+#define STATUS_OBJECT_TYPE_MISMATCH 0xc0000024u
+#define STATUS_ACCESS_VIOLATION 0xc0000005u
 #define STATUS_INSUFFICIENT_RESOURCES 0xc000009au
 #define STATUS_TIMEOUT 0x102u
 #define STATUS_USER_APC 0xc0u
@@ -46,12 +49,70 @@ static void *launch_stack;
 static bool active, closing;
 static uint32_t apc_count[SCHED_TASK_COUNT];
 
-void xbox_threads_begin(uint32_t base, uint32_t size, uint32_t tls)
+/* Public OBJECT_TYPE. A thread's dispatcher header starts at offset zero,
+ * so DefaultObject is zero. The object type itself is imported as data. */
+static struct {
+    uintptr_t allocate, free, close, destroy, parse, default_object;
+    uint32_t pool_tag;
+} thread_type = { .pool_tag = 0x65726854u }; /* "Thre" */
+
+static struct {
+    uintptr_t ready_list[2], thread_list[2];
+    uint32_t stack_count, quantum;
+    int8_t base_priority;
+    uint8_t disable_boost, disable_quantum;
+} title_process;
+static struct xbe_tls *launch_thread;
+
+static void init_thread_object(struct xbe_tls *tls, uint32_t id, uint32_t start,
+                               bool suspended, bool has_handle)
+{
+    struct title_thread *obj = &tls->object;
+    obj->type = 6; /* ThreadObject */
+    obj->size = offsetof(struct title_thread, create_time) / 4;
+    obj->wait_next = obj->wait_prev = (uintptr_t)&obj->wait_next;
+    obj->mutant_next = obj->mutant_prev = (uintptr_t)&obj->mutant_next;
+    obj->process = &title_process;
+    obj->priority = obj->base_priority = title_process.base_priority;
+    obj->suspend_count = suspended;
+    obj->id = id;
+    obj->start_address = start;
+    obj->create_time = xbox_system_time();
+    obj->exit_status = 0x103; /* STATUS_PENDING */
+    tls->object_header.type = &thread_type;
+    tls->object_header.handles = has_handle;
+    tls->object_header.pointers = 1 + has_handle; /* executing thread + handle */
+}
+
+/* Called with interrupts disabled, before releasing either stack. */
+static void thread_exited(struct xbe_tls *tls, uint32_t status)
+{
+    struct title_thread *obj = &tls->object;
+    obj->exit_status = status;
+    obj->exit_time = xbox_system_time();
+    obj->terminated = 1;
+    obj->state = 4; /* Terminated */
+    obj->tls = obj->stack_base = obj->stack_limit = obj->kernel_stack = NULL;
+    xbox_ke_signal_object(obj);
+    tls->object_header.pointers--;
+}
+
+void xbox_threads_begin(uint32_t base, uint32_t size, uint32_t tls,
+                        struct xbe_tls *initial, uint32_t entry)
 {
     image_base = base;
     image_size = size;
     tls_directory = tls;
     launch_task = sched_current_id();
+    launch_thread = initial;
+    thread_type.allocate = xbox_export_address(15);
+    thread_type.free = xbox_export_address(17);
+    title_process.base_priority = SCHED_TITLE_PRIORITY;
+    title_process.ready_list[0] = title_process.ready_list[1] = (uintptr_t)title_process.ready_list;
+    title_process.thread_list[0] = title_process.thread_list[1] = (uintptr_t)title_process.thread_list;
+    init_thread_object(initial, THREAD_HANDLE | 8u, entry, false, false);
+    initial->object.state = 2; /* Running */
+    sched_set_priority(launch_task, SCHED_TITLE_PRIORITY);
     closing = false;
     active = true;
 }
@@ -74,13 +135,20 @@ static uint32_t worker_entry(struct worker *worker)
 static void run_worker(void *argument)
 {
     struct worker *worker = argument;
-    xbe_call_on_stack((uintptr_t)worker_entry, worker->tls.stack_top,
-                      worker->tls.selector, &worker->kernel_stack, worker);
+    uint32_t flags = cpu_irq_save();
+    while (worker->tls.object.suspend_count) {
+        sched_block(&worker->tls.object.suspend_count, SCHED_FOREVER);
+    }
+    worker->tls.object.state = 2;
+    cpu_irq_restore(flags);
+    uint32_t status = xbe_call_on_stack((uintptr_t)worker_entry, worker->tls.stack_top,
+                                        worker->tls.selector, &worker->kernel_stack, worker);
     xbox_sync_thread_exit();
+    flags = cpu_irq_save();
+    thread_exited(&worker->tls, status);
     xbe_tls_release(&worker->tls);
     mm_free_pages(worker->stack, worker->pages);
 
-    uint32_t flags = cpu_irq_save();
     apc_count[worker->task] = 0;
     worker->running = false;
     sched_wake(worker, UINT32_MAX);
@@ -115,7 +183,7 @@ static uint32_t create_thread_inner(uint32_t *handle, uint32_t extension,
                                     uint8_t suspended, uint8_t debugger,
                                     system_routine system)
 {
-    if (extension || suspended || debugger) {
+    if (extension || debugger) {
         return STATUS_NOT_SUPPORTED;
     }
     if (!handle || !start || stack_size > MAX_STACK || tls_size > MAX_STACK) {
@@ -130,7 +198,7 @@ static uint32_t create_thread_inner(uint32_t *handle, uint32_t extension,
     }
     unsigned slot = 0;
     while (slot < sizeof(workers) / sizeof(workers[0]) &&
-           (workers[slot].running || workers[slot].handle)) {
+           (workers[slot].running || workers[slot].tls.object_header.pointers)) {
         slot++;
     }
     uint32_t result = STATUS_INSUFFICIENT_RESOURCES;
@@ -148,6 +216,10 @@ static uint32_t create_thread_inner(uint32_t *handle, uint32_t extension,
                                 tls_size) == XBE_OK && sched_create_with_id(run_worker, worker, &worker->task) == 0) {
                 apc_count[worker->task] = 0;
                 worker->handle = THREAD_HANDLE | ((++generation & 0xfffffu) << 4) | slot;
+                init_thread_object(&worker->tls, worker->handle, (uintptr_t)start,
+                                   suspended != 0, true);
+                worker->tls.object.state = suspended ? 5 : 1; /* Waiting or Ready */
+                sched_set_priority(worker->task, SCHED_TITLE_PRIORITY);
                 *handle = worker->handle;
                 if (id) {
                     *id = worker->handle;
@@ -191,10 +263,125 @@ bool xbox_thread_close(uint32_t handle, uint32_t *status)
     *status = STATUS_INVALID_HANDLE;
     if (worker->handle == handle) {
         worker->handle = 0;
+        worker->tls.object_header.handles = 0;
+        worker->tls.object_header.pointers--;
         *status = 0;
     }
     cpu_irq_restore(flags);
     return true;
+}
+
+/* Call with interrupts disabled. A handle may outlive its running task. */
+static struct xbe_tls *thread_by_handle(uint32_t handle)
+{
+    if (handle == CURRENT_THREAD) {
+        unsigned task = sched_current_id();
+        if (launch_thread && task == launch_task) {
+            return launch_thread;
+        }
+        for (unsigned i = 0; i < sizeof(workers) / sizeof(workers[0]); i++) {
+            if (workers[i].running && workers[i].task == task) {
+                return &workers[i].tls;
+            }
+        }
+    } else if ((handle & 0xff000008u) == THREAD_HANDLE) {
+        struct worker *w = &workers[handle & 7];
+        if (w->handle == handle) {
+            return &w->tls;
+        }
+    }
+    return NULL;
+}
+
+static struct xbe_tls *thread_by_object(void *object, unsigned *task)
+{
+    if (launch_thread && &launch_thread->object == object) {
+        *task = launch_task;
+        return launch_thread;
+    }
+    for (unsigned i = 0; i < sizeof(workers) / sizeof(workers[0]); i++) {
+        struct worker *w = &workers[i];
+        if (&w->tls.object == object && w->tls.object_header.pointers) {
+            *task = w->task;
+            return &w->tls;
+        }
+    }
+    return NULL;
+}
+
+uint32_t xbox_thread_reference(uint32_t handle, void *type, void **object)
+{
+    if (!mm_ram_range_writable((uintptr_t)object, sizeof(*object))) {
+        return STATUS_ACCESS_VIOLATION;
+    }
+    uint32_t flags = cpu_irq_save();
+    struct xbe_tls *tls = thread_by_handle(handle);
+    uint32_t status = STATUS_INVALID_HANDLE;
+    *object = NULL;
+    if (tls) {
+        status = STATUS_OBJECT_TYPE_MISMATCH;
+        if (!type || type == &thread_type) {
+            tls->object_header.pointers++;
+            *object = &tls->object;
+            status = 0;
+        }
+    }
+    cpu_irq_restore(flags);
+    return status;
+}
+
+void xbox_thread_dereference(void *object)
+{
+    uint32_t flags = cpu_irq_save();
+    unsigned task;
+    struct xbe_tls *tls = thread_by_object(object, &task);
+    if (tls && tls->object_header.pointers >
+               tls->object_header.handles + !tls->object.terminated) {
+        tls->object_header.pointers--;
+    }
+    cpu_irq_restore(flags);
+}
+
+static uint32_t STDCALL resume_thread(uint32_t handle, uint32_t *previous)
+{
+    if (previous && !mm_ram_range_writable((uintptr_t)previous, sizeof(*previous))) {
+        return STATUS_ACCESS_VIOLATION;
+    }
+    uint32_t flags = cpu_irq_save();
+    struct xbe_tls *tls = thread_by_handle(handle);
+    if (tls) {
+        uint8_t *count = &tls->object.suspend_count;
+        if (previous) {
+            *previous = *count;
+        }
+        if (*count && !--*count) {
+            tls->object.state = 1;
+            sched_wake(count, 1);
+        }
+    }
+    cpu_irq_restore(flags);
+    return tls ? 0 : STATUS_INVALID_HANDLE;
+}
+
+static int32_t STDCALL set_base_priority(struct title_thread *obj, int32_t increment)
+{
+    uint32_t flags = cpu_irq_save();
+    unsigned task;
+    int32_t previous = 0;
+    if (thread_by_object(obj, &task)) {
+        int base = title_process.base_priority;
+        previous = obj->saturation ? 16 * obj->saturation : obj->base_priority - base;
+        obj->saturation = increment >= 16 ? 1 : increment <= -16 ? -1 : 0;
+        /* A variable-priority process has thread priorities 1 through 15. */
+        int priority = increment >= 15 - base ? 15 :
+                       increment <= 1 - base ? 1 : base + increment;
+        obj->priority = obj->base_priority = priority;
+        if (!obj->terminated) {
+            sched_set_priority(task, priority);
+        }
+    }
+    cpu_irq_restore(flags);
+    return previous;
 }
 
 /* ---- user APCs ------------------------------------------------------------
@@ -433,10 +620,12 @@ static uint32_t STDCALL wait_thread_default(uint32_t handle, uint8_t alertable,
     return wait_thread(handle, 0, alertable, time);
 }
 
-void xbox_threads_finish(void)
+void xbox_threads_finish(uint32_t exit_status)
 {
     xbox_sync_thread_exit();
     uint32_t flags = cpu_irq_save();
+    thread_exited(launch_thread, exit_status);
+    sched_set_priority(launch_task, SCHED_KERNEL_PRIORITY);
     /* A title's first thread often ends right after starting its main
      * thread (PsTerminateSystemThread); the title runs on. Wait until no
      * thread of the title is left, letting running threads create more. */
@@ -456,20 +645,25 @@ void xbox_threads_finish(void)
     closing = true;
     for (unsigned i = 0; i < sizeof(workers) / sizeof(workers[0]); i++) {
         workers[i].handle = 0;
+        workers[i].tls.object_header.pointers = 0;
     }
     active = false;
     launch_stack = NULL;
+    launch_thread = NULL;
     cpu_irq_restore(flags);
 }
 
 uint32_t xbox_thread_export(uint32_t ordinal)
 {
     switch (ordinal) {
+    case 143: return (uintptr_t)set_base_priority;
+    case 224: return (uintptr_t)resume_thread;
     case 233: return (uintptr_t)wait_thread_default;
     case 234: return (uintptr_t)wait_thread;
     case 235: return (uintptr_t)wait_multiple;
     case 255: return (uintptr_t)create_thread;
     case 258: return (uintptr_t)terminate_thread;
+    case 259: return (uintptr_t)&thread_type;
     default: return 0;
     }
 }

@@ -7,6 +7,8 @@
 
 #define SCHED_VECTOR 0x30
 #define SCHED_TASK_COUNT 16
+#define SCHED_TITLE_PRIORITY 8
+#define SCHED_KERNEL_PRIORITY 16
 
 struct isr_frame;
 
@@ -29,6 +31,7 @@ bool sched_running(void);
 
 /* Slot number of the running task; 0 is the idle/boot context. */
 unsigned sched_current_id(void);
+void sched_set_priority(unsigned task, unsigned priority);
 
 /* Blocking waits, used by the synchronisation objects in kapi.c.
  *

@@ -70,6 +70,7 @@ static const char disc_target[] = "\\Device\\CdRom0";
 
 void xbox_disc_set_media(uint32_t blocks)
 {
+    ata_set_cache_pages(0);
     xbox_hdd_reset();
     disc_blocks = blocks;
     drive_link = blocks != 0;
@@ -916,9 +917,17 @@ static uint32_t STDCALL trace_query_information(uint32_t handle,
     return status;
 }
 
+static uint32_t STDCALL set_cache_size(uint32_t pages)
+{
+    return ata_set_cache_pages(pages) ? 0 : 0xc000009au; /* insufficient resources */
+}
+
 uint32_t xbox_disc_export(uint32_t ordinal)
 {
     switch (ordinal) {
+    case 35: return (uintptr_t)ata_cache_pages;
+    case 36: return (uintptr_t)ata_invalidate_cache;
+    case 37: return (uintptr_t)set_cache_size;
     case 67: return (uintptr_t)trace_create_link;
     case 69: return (uintptr_t)trace_delete_link;
     case 187: return (uintptr_t)close_file;

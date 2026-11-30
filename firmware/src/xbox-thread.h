@@ -4,10 +4,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-void xbox_threads_begin(uint32_t base, uint32_t size, uint32_t tls);
+struct xbe_tls;
+void xbox_threads_begin(uint32_t base, uint32_t size, uint32_t tls,
+                        struct xbe_tls *initial, uint32_t entry);
 uint32_t xbox_threads_run(uint32_t entry, void *top, uint32_t fs);
-void xbox_threads_finish(void);
+void xbox_threads_finish(uint32_t exit_status);
 bool xbox_thread_close(uint32_t handle, uint32_t *status);
+uint32_t xbox_thread_reference(uint32_t handle, void *type, void **object);
+void xbox_thread_dereference(void *object);
 uint32_t xbox_thread_export(uint32_t ordinal);
 
 /* NtQueueApcThread: queue a user APC for a thread handle (or

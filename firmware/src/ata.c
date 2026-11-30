@@ -13,6 +13,8 @@
 #include "ata.h"
 #include "io.h"
 #include "kapi.h"
+#include "kheap.h"
+#include "mm.h"
 #include "pci.h"
 #include "timer.h"
 
@@ -64,6 +66,114 @@ static uint16_t control_port;
 static uint32_t sectors;
 /* One transfer at a time: other callers wait their turn (any task). */
 static struct kapi_mutex channel_lock;
+
+/* Shared, clean read cache under channel_lock. HDD sectors and DVD blocks
+ * occupy separate tags. Large HDD reads retain the multi-sector PIO path. */
+#define DVD_CACHE_TAG (1u << 31)
+struct cache_page {
+    uint8_t *data;
+    uint32_t tag;
+    uint8_t valid;
+};
+static struct cache_page *cache;
+static uint32_t cache_count;
+
+uint32_t ata_cache_pages(void)
+{
+    return __atomic_load_n(&cache_count, __ATOMIC_RELAXED);
+}
+
+bool ata_set_cache_pages(uint32_t pages)
+{
+    kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+    uint32_t old = ata_cache_pages();
+    if (pages > old) {
+        if (pages - old > mm_free_page_count()) {
+            goto failed;
+        }
+        struct cache_page *grown = kmalloc(pages * sizeof(*grown));
+        if (!grown) {
+            goto failed;
+        }
+        for (uint32_t i = 0; i < old; i++) {
+            grown[i] = cache[i];
+        }
+        for (uint32_t i = old; i < pages; i++) {
+            grown[i] = (struct cache_page){ .data = mm_alloc_pages(1) };
+            if (!grown[i].data) {
+                while (i > old) {
+                    mm_free_pages(grown[--i].data, 1);
+                }
+                kfree(grown);
+                goto failed;
+            }
+        }
+        kfree(cache);
+        cache = grown;
+    } else {
+        for (uint32_t i = pages; i < old; i++) {
+            mm_free_pages(cache[i].data, 1);
+        }
+        if (!pages) {
+            kfree(cache);
+            cache = NULL;
+        }
+    }
+    __atomic_store_n(&cache_count, pages, __ATOMIC_RELAXED);
+    kapi_mutex_unlock(&channel_lock);
+    return true;
+
+failed:
+    kapi_mutex_unlock(&channel_lock);
+    return false;
+}
+
+static void invalidate_blocks(uint32_t first_tag, uint32_t last_tag)
+{
+    for (uint32_t i = 0; i < cache_count; i++) {
+        if (cache[i].valid && cache[i].tag >= first_tag && cache[i].tag <= last_tag) {
+            cache[i].valid = 0;
+        }
+    }
+}
+
+void ata_invalidate_cache(void)
+{
+    kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+    invalidate_blocks(0, UINT32_MAX);
+    kapi_mutex_unlock(&channel_lock);
+}
+
+/* Each valid bit describes one block of this device within the page. */
+static struct cache_page *cache_slot(uint32_t tag)
+{
+    if (!cache_count) {
+        return NULL;
+    }
+    struct cache_page *slot = &cache[tag % cache_count];
+    if (slot->tag != tag) {
+        slot->tag = tag;
+        slot->valid = 0;
+    }
+    return slot;
+}
+
+static bool cache_hit(struct cache_page *slot, unsigned block, unsigned bytes, void *out)
+{
+    if (!slot || !(slot->valid & (1u << block))) {
+        return false;
+    }
+    __builtin_memcpy(out, slot->data + block * bytes, bytes);
+    return true;
+}
+
+static void cache_fill(struct cache_page *slot, unsigned block, unsigned bytes, const void *in)
+{
+    if (slot) {
+        __builtin_memcpy(slot->data + block * bytes, in, bytes);
+        slot->valid |= 1u << block;
+    }
+}
 
 static enum ata_result configure_ports(void)
 {
@@ -216,6 +326,7 @@ static enum ata_result identify_drive(void)
 enum ata_result ata_init(void)
 {
     kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+    invalidate_blocks(0, DVD_CACHE_TAG - 1);
     __atomic_store_n(&sectors, 0, __ATOMIC_RELAXED);
     enum ata_result result = configure_ports();
     if (result == ATA_OK) {
@@ -273,6 +384,16 @@ enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer)
         result = ATA_ABSENT;
     } else if (lba >= capacity || count > capacity - lba) {
         result = ATA_RANGE;
+    } else if (count == 1 && cache_count) {
+        unsigned per_page = MM_PAGE_SIZE / ATA_SECTOR_SIZE;
+        struct cache_page *slot = cache_slot(lba / per_page);
+        unsigned block = lba % per_page;
+        if (!cache_hit(slot, block, ATA_SECTOR_SIZE, buffer)) {
+            result = read_chunk(lba, 1, buffer);
+            if (result == ATA_OK) {
+                cache_fill(slot, block, ATA_SECTOR_SIZE, buffer);
+            }
+        }
     } else {
         uint8_t *out = buffer;
         while (count) {
@@ -343,6 +464,8 @@ enum ata_result ata_write_sectors(uint32_t lba, uint32_t count,
         result = ATA_RANGE;
     } else {
         const uint8_t *in = buffer;
+        unsigned per_page = MM_PAGE_SIZE / ATA_SECTOR_SIZE;
+        invalidate_blocks(lba / per_page, (lba + count - 1) / per_page);
         while (count) {
             uint32_t chunk = count < ATA_READ_MAX_SECTORS ? count :
                                                             ATA_READ_MAX_SECTORS;
@@ -466,6 +589,7 @@ enum ata_result atapi_capacity(uint32_t *blocks)
     *blocks = 0;
 
     kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+    invalidate_blocks(DVD_CACHE_TAG, UINT32_MAX);
     enum ata_result result = configure_ports();
     if (result == ATA_OK) {
         outb(control_port, ATA_CTL_NIEN);
@@ -516,7 +640,18 @@ enum ata_result atapi_read_block(uint32_t lba, void *buffer)
     uint8_t read[12] = {0xA8, 0, lba >> 24, lba >> 16, lba >> 8, lba,
                         0, 0, 0, 1};
     kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
-    enum ata_result result = packet_read(read, buffer, ATAPI_BLOCK_SIZE);
+    unsigned per_page = MM_PAGE_SIZE / ATAPI_BLOCK_SIZE;
+    struct cache_page *slot = cache_slot(DVD_CACHE_TAG | (lba / per_page));
+    unsigned block = lba % per_page;
+    enum ata_result result = ATA_OK;
+    if (!cache_hit(slot, block, ATAPI_BLOCK_SIZE, buffer)) {
+        result = packet_read(read, buffer, ATAPI_BLOCK_SIZE);
+        if (result == ATA_OK) {
+            cache_fill(slot, block, ATAPI_BLOCK_SIZE, buffer);
+        } else {
+            invalidate_blocks(DVD_CACHE_TAG, UINT32_MAX);
+        }
+    }
     kapi_mutex_unlock(&channel_lock);
     return result;
 }

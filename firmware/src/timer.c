@@ -28,10 +28,13 @@
 #define PIT_CH0_MODE2_LOHI 0x34  /* channel 0, lo/hi byte, mode 2, binary */
 
 volatile uint32_t fw_tick_count;
+static uint32_t tick_high;
 
 static void timer_irq(struct isr_frame *f)
 {
-    fw_tick_count++;
+    if (++fw_tick_count == 0) {
+        tick_high++;
+    }
     xbox_trace_sample(f);
     xbox_ke_tick();
 }
@@ -51,6 +54,14 @@ void timer_init(void)
 uint32_t timer_ticks(void)
 {
     return fw_tick_count;
+}
+
+uint64_t timer_ticks64(void)
+{
+    uint32_t flags = cpu_irq_save();
+    uint64_t ticks = ((uint64_t)tick_high << 32) | fw_tick_count;
+    cpu_irq_restore(flags);
+    return ticks;
 }
 
 void sleep_ms(uint32_t ms)

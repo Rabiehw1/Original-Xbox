@@ -4,7 +4,35 @@
 
 #include "xbe.h"
 
+/* The title sees this ETHREAD both through FS:[0x28] and through a
+ * referenced thread handle. Offsets and sizes follow nxdk's xboxkrnl.h. */
+struct title_thread {
+    uint8_t type, absolute, size, inserted;
+    int32_t signal;
+    uintptr_t wait_next, wait_prev, mutant_next, mutant_prev;
+    uint32_t kernel_time;
+    void *stack_base, *stack_limit, *kernel_stack, *tls;
+    uint8_t state, alerted[2], alertable, npx_state;
+    int8_t saturation, priority;
+    uint8_t reserved_33[0x44 - 0x33];
+    void *process;
+    uint8_t reserved_48[0x70 - 0x48];
+    int8_t base_priority;
+    uint8_t reserved_71[4], suspend_count, preempted, terminated;
+    uint8_t reserved_78[0x110 - 0x78];
+    uint64_t create_time, exit_time;
+    uint32_t exit_status, reaper_list[2], id, start_address;
+    uint8_t reserved_134[0x140 - 0x134];
+};
+
 struct xbe_tls {
+    /* OBJECT_HEADER immediately precedes its aligned Body. */
+    struct {
+        int32_t pointers, handles;
+        void *type;
+        uint32_t flags;
+    } object_header;
+    _Alignas(8) struct title_thread object;
     void *allocation;
     uint32_t pages;
     uint32_t selector;

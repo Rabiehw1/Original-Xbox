@@ -3,6 +3,7 @@
 #define FW_ATA_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
 #define ATA_SECTOR_SIZE 512u
 #define ATAPI_BLOCK_SIZE 2048u
@@ -38,6 +39,9 @@ enum ata_result ata_flush(void);
 /* Probe the primary-slave optical drive and read 2048-byte blocks. */
 enum ata_result atapi_capacity(uint32_t *blocks);
 enum ata_result atapi_read_block(uint32_t lba, void *buffer);
+bool ata_set_cache_pages(uint32_t pages);
+uint32_t ata_cache_pages(void);
+void ata_invalidate_cache(void);
 /* Read the drive-provided DVD authentication mode page, with optional sense. */
 enum ata_result atapi_read_dvd_auth(void *buffer, uint8_t sense[3]);
 
