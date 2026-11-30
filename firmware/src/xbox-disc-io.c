@@ -7,6 +7,7 @@
 #include "xdvdfs.h"
 #include "ata.h"
 #include "kapi.h"
+#include "kheap.h"
 #include "console.h"
 #include "cpu.h"
 #include <stddef.h>
@@ -38,8 +39,8 @@
  * buffering and open-for-backup: all fine for read-only disc files. */
 #define DISC_OPEN_OPTIONS 0x407Fu
 #define LINK_HANDLE_BASE 0x44440000u
-#define HANDLE_BASE 0x43440000u
-#define DISC_HANDLE_SLOT_BITS 6
+#define HANDLE_BASE 0x43000000u
+#define DISC_HANDLE_SLOT_BITS 8
 #define DISC_HANDLE_SLOTS (1u << DISC_HANDLE_SLOT_BITS)
 
 struct ansi_string {
@@ -68,7 +69,7 @@ struct disc_handle {
     uint16_t nodes[64];
     struct xdvdfs_file file;
 };
-static struct disc_handle files[DISC_HANDLE_SLOTS];
+static struct disc_handle *files;
 static uint16_t next_handle;
 static bool drive_link;
 static uint32_t link_handles[8];
@@ -94,9 +95,8 @@ void xbox_disc_set_media(uint32_t blocks)
     for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
         link_handles[i] = 0;
     }
-    for (unsigned i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
-        files[i].handle = 0;
-    }
+    kfree(files);
+    files = NULL;
 }
 
 static unsigned prefix(const struct ansi_string *name, const char *start)
@@ -151,8 +151,11 @@ bool xbox_disc_is_handle(uint32_t handle)
 
 static struct disc_handle *get_file(uint32_t handle)
 {
+    if (!files || !handle) {
+        return NULL;
+    }
     struct disc_handle *file = &files[handle & (DISC_HANDLE_SLOTS - 1)];
-    return handle && file->handle == handle ? file : NULL;
+    return file->handle == handle ? file : NULL;
 }
 
 static uint32_t finish_io(struct io_status *io, uint32_t code, uint32_t bytes)
@@ -220,11 +223,17 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
         }
     }
 
+    if (!files) {
+        files = kzalloc(DISC_HANDLE_SLOTS * sizeof(*files));
+        if (!files) {
+            return finish_io(io, STATUS_INSUFFICIENT_RESOURCES, 0);
+        }
+    }
     unsigned i = 0;
-    while (i < sizeof(files) / sizeof(files[0]) && files[i].handle) {
+    while (i < DISC_HANDLE_SLOTS && files[i].handle) {
         i++;
     }
-    if (i == sizeof(files) / sizeof(files[0])) {
+    if (i == DISC_HANDLE_SLOTS) {
         return finish_io(io, STATUS_TOO_MANY_OPENED_FILES, 0);
     }
     struct disc_handle *file = &files[i];
@@ -247,7 +256,7 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
     file->nodes[0] = 0;
     /* Extent identity is sufficient for nonempty read-only files. Empty
      * files can share an extent, so avoid conflating their share modes. */
-    for (unsigned j = 0; file->file.size && j < sizeof(files) / sizeof(files[0]); j++) {
+    for (unsigned j = 0; file->file.size && j < DISC_HANDLE_SLOTS; j++) {
         const struct disc_handle *other = &files[j];
         if (other->handle && other->directory == file->directory &&
             file->file.lba == other->file.lba && file->file.size == other->file.size &&
@@ -260,7 +269,7 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
     file->access = access;
     file->share = share;
     file->options = options;
-    files[i].handle = HANDLE_BASE | ((uint32_t)++next_handle << DISC_HANDLE_SLOT_BITS & 0xffffu) | i;
+    files[i].handle = HANDLE_BASE | ((uint32_t)++next_handle << DISC_HANDLE_SLOT_BITS) | i;
     *handle = files[i].handle;
     return finish_io(io, 0, 1); /* FILE_OPENED */
 }
@@ -279,11 +288,11 @@ static uint32_t close_file_locked(uint32_t handle)
         *link = 0;
         return 0;
     }
-    unsigned i = handle & 15;
-    if (!handle || files[i].handle != handle) {
+    struct disc_handle *file = get_file(handle);
+    if (!file) {
         return STATUS_INVALID_HANDLE;
     }
-    files[i].handle = 0;
+    file->handle = 0;
     return 0;
 }
 
@@ -415,8 +424,8 @@ static uint32_t query_directory_locked(uint32_t handle, uint32_t event, void *ap
                                         uint8_t restart)
 {
     (void)context;
-    struct disc_handle *file = &files[handle & (DISC_HANDLE_SLOTS - 1)];
-    if (!handle || file->handle != handle) {
+    struct disc_handle *file = get_file(handle);
+    if (!file) {
         return finish_io(io, STATUS_INVALID_HANDLE, 0);
     }
     if (!file->directory) {
@@ -834,7 +843,7 @@ static uint32_t STDCALL open_link(uint32_t *handle, const struct object_attribut
         for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
             if (!link_handles[i]) {
                 *handle = link_handles[i] =
-                    LINK_HANDLE_BASE | ((uint32_t)++next_handle << DISC_HANDLE_SLOT_BITS & 0xffffu) | i;
+                    LINK_HANDLE_BASE | ((uint32_t)++next_handle << 6 & 0xffffu) | i;
                 status = 0;
                 break;
             }

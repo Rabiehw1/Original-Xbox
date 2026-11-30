@@ -7,19 +7,24 @@
 #include "timer.h"
 #include "xbe.h"
 #include "xbox-disc-io.h"
+#include "xbox-exports.h"
+#include "xbox-kernel.h"
+#include "xbox-memory.h"
 #include "xdvdfs.h"
 
-static void launch_title(const struct xbe_source *source, const char *media)
+static bool launch_title(const struct xbe_source *source, const char *media)
 {
     uint32_t exit_code;
     enum xbe_result result = xbe_launch(source, &exit_code);
     if (result != XBE_OK) {
         kprintf("  %s FAIL: XBE: %s\n", media, xbe_result_string(result));
+        return false;
     } else if (exit_code != 0) {
         kprintf("  %s: title exited with %u\n", media, exit_code);
     } else {
         kprintf("  %s: title exited\n", media);
     }
+    return true;
 }
 
 static bool boot_disc(void)
@@ -60,7 +65,17 @@ static bool boot_disc(void)
     }
     const struct xbe_source source = {file.size, &file, xdvdfs_read};
     xbox_disc_set_media(blocks);
-    launch_title(&source, "Disc");
+    bool launched = launch_title(&source, "Disc");
+    while (launched && xbox_system_take_disc_relaunch()) {
+        xbox_disc_set_media(blocks);
+        kprintf("  Disc: relaunching /default.xbe with preserved launch data\n");
+        launched = launch_title(&source, "Disc");
+        if (!launched) {
+            xbox_system_finish();
+            xbox_exports_restore_boot_screen();
+            xbox_memory_finish(0, 0);
+        }
+    }
     xbox_disc_set_media(0);
     return true;
 }

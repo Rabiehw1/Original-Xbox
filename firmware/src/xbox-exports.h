@@ -6,5 +6,6 @@
 
 uint32_t xbox_export_address(uint32_t ordinal);
 void xbox_exports_finish(void);
+void xbox_exports_restore_boot_screen(void);
 
 #endif

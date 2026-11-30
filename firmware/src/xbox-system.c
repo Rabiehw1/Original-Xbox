@@ -10,8 +10,8 @@
  * region at 0x58) and SMC power-off command from xboxdevwiki. Original code.
  *
  * Where each data value comes from:
- *   LaunchDataPage (164)       NULL at cold boot; titles can set it
- *                              with launch data, i.e. always a cold boot.
+ *   LaunchDataPage (164)       NULL at cold boot; retained for a supported
+ *                              same-disc quick reboot.
  *   HalDiskCachePartitionCount 3: the console's three cache partitions
  *     (40)                     (X:, Y:, Z:), per xboxdevwiki's HDD layout.
  *   XboxKrnlVersion (324)      1.0.5838.1, a version number from the
@@ -53,6 +53,7 @@
 #include "xbox-hdd-io.h"
 #include "xbox-calltrace.h"
 #include "xbox-kernel.h"
+#include "xbox-memory.h"
 #include "xbox-thread.h"
 
 #define STDCALL  __attribute__((stdcall))
@@ -73,6 +74,7 @@
 /* ---- data exports --------------------------------------------------------- */
 
 static uint32_t launch_data_page;                 /* NULL: cold boot */
+static uint32_t pending_launch_page;
 static uint32_t disk_cache_partition_count = 3;
 static uint8_t hd_key[16];                        /* placeholder, see top */
 static uint8_t signature_key[16];                 /* placeholder, see top */
@@ -659,6 +661,36 @@ static void trace_quick_reboot(uint32_t caller)
     }
 }
 
+static bool disc_restart_path(const char *path)
+{
+    static const char target[] = "\\device\\cdrom0;default.xbe";
+    for (unsigned i = 0; i < sizeof(target); i++) {
+        char ch = path[i];
+        if (ch >= 'A' && ch <= 'Z') {
+            ch += 'a' - 'A';
+        }
+        if (ch != target[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+uint32_t xbox_system_pending_launch_page(void)
+{
+    return pending_launch_page;
+}
+
+bool xbox_system_take_disc_relaunch(void)
+{
+    if (!pending_launch_page) {
+        return false;
+    }
+    launch_data_page = pending_launch_page;
+    pending_launch_page = 0;
+    return true;
+}
+
 /* Routines: 0 halt, 1 reboot, 2 quick reboot, 3 return to dashboard,
  * 4 fatal error (nxdk RETURN_FIRMWARE). */
 static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t routine)
@@ -669,6 +701,13 @@ static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t ro
             routine < 5 ? names[routine] : "unknown");
     if (routine == 2) {
         trace_quick_reboot((uintptr_t)__builtin_return_address(0));
+        uint32_t address = launch_data_page;
+        if (xbox_memory_is_launch_page(address)) {
+            const struct launch_header *header = (const void *)(uintptr_t)address;
+            if (header->type == 0 && disc_restart_path(header->path)) {
+                pending_launch_page = address;
+            }
+        }
     }
     run_shutdown_notifications();
     if (routine == 0) {
@@ -677,9 +716,8 @@ static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t ro
     if (routine == 1) {
         smc_power(0x01, "reboot");
     }
-    /* Quick reboot, dashboard and fatal error end the title and go back
-     * to the firmware's launcher. From a worker thread this ends only
-     * that thread; the main thread still has to return. */
+    /* Return through normal title teardown so only the pending launch page
+     * survives a same-disc reboot. */
     ((terminate_fn)xbox_thread_export(258))(routine == 4 ? 0xC0000001u : 0);
 }
 
@@ -692,6 +730,7 @@ void xbox_system_finish(void)
     }
     shutdown_count = 0;
     shutdown_pending = 0;
+    launch_data_page = pending_launch_page;
     cpu_irq_restore(flags);
 }
 

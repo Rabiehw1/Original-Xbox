@@ -67,6 +67,8 @@ uint32_t xbox_gpu_export(uint32_t ordinal);
 uint32_t xbox_system_export(uint32_t ordinal);
 void xbox_system_begin(void);
 void xbox_system_finish(void);
+uint32_t xbox_system_pending_launch_page(void);
+bool xbox_system_take_disc_relaunch(void);
 uint64_t xbox_system_time(void);
 
 /* Nonzero while a title interrupt service routine runs. */

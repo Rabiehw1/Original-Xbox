@@ -520,10 +520,26 @@ static void STDCALL set_protect(void *address, uint32_t bytes, uint32_t protect)
     protect_virtual(&address, &bytes, protect, &old);
 }
 
-void xbox_memory_finish(void)
+bool xbox_memory_is_launch_page(uint32_t address)
 {
+    uint32_t base = mm_physical(address);
+    const struct memory_run *run = find_run(base);
+    return run && run->kind == CONTIGUOUS && run->base == base &&
+           run->bytes == MM_PAGE_SIZE && mm_ram_range_writable(address, MM_PAGE_SIZE);
+}
+
+uint32_t xbox_memory_scanout_allocation(uint32_t physical)
+{
+    const struct memory_run *run = find_run(physical);
+    return run && run->kind == CONTIGUOUS ? run->base : 0;
+}
+
+void xbox_memory_finish(uint32_t retained_page, uint32_t scanout_base)
+{
+    uint32_t retained_base = mm_physical(retained_page);
     for (unsigned i = 0; i < sizeof(runs) / sizeof(runs[0]); i++) {
-        if (runs[i].base) {
+        if (runs[i].base && runs[i].base != retained_base &&
+            runs[i].base != scanout_base) {
             release_run(&runs[i]);
         }
     }

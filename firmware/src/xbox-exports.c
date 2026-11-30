@@ -24,6 +24,7 @@
 #define FORMAT_A8R8G8B8 0x12u
 
 static uint32_t *boot_pixels;
+static uint32_t held_scanout_base;
 static void *saved_video_data;
 
 static uint32_t __attribute__((cdecl)) dbg_print(const char *format, ...)
@@ -169,18 +170,44 @@ static void STDCALL set_saved_video_data(void *address)
 }
 
 
-static void restore_scanout(void)
+static void release_held_scanout(void)
 {
-    if (boot_pixels) {
-        sched_preempt_disable();
-        g_fb.pixels = boot_pixels;
-        video_set_title_pitch(g_fb.pitch);
-        video_set_scanout((uintptr_t)boot_pixels);
-        boot_pixels = NULL;
-        fb_set_title_active(0);
-        boot_screen_restore();
-        sched_preempt_enable();
+    if (held_scanout_base) {
+        xbox_memory_free_contiguous((void *)(uintptr_t)held_scanout_base);
+        held_scanout_base = 0;
     }
+}
+
+static void restore_scanout(bool relaunch)
+{
+    sched_preempt_disable();
+    if (boot_pixels) {
+        uint32_t scanout = relaunch ? video_get_scanout() : 0;
+        uint32_t scanout_base = scanout ? xbox_memory_scanout_allocation(scanout) : 0;
+        if (scanout_base) {
+            /* Keep the actual NV2A surface live, including a frame held by
+             * the host renderer that has not been copied back to guest RAM. */
+            if (held_scanout_base != scanout_base) {
+                release_held_scanout();
+                held_scanout_base = scanout_base;
+            }
+            kprintf("  [kernel] holding title scanout %08x for quick reboot\n", scanout);
+        } else {
+            g_fb.pixels = boot_pixels;
+            boot_pixels = NULL;
+            video_set_title_pitch(g_fb.pitch);
+            video_set_scanout((uintptr_t)g_fb.pixels);
+            release_held_scanout();
+            fb_set_title_active(0);
+            boot_screen_restore();
+        }
+    }
+    sched_preempt_enable();
+}
+
+void xbox_exports_restore_boot_screen(void)
+{
+    restore_scanout(false);
 }
 
 static void *STDCALL allocate_contiguous(uint32_t bytes)
@@ -198,7 +225,7 @@ static void STDCALL free_contiguous(void *base)
     sched_preempt_disable();
     if (boot_pixels && mm_physical((uintptr_t)g_fb.pixels) ==
                        mm_physical((uintptr_t)base)) {
-        restore_scanout();
+        restore_scanout(xbox_system_pending_launch_page() != 0);
     }
     xbox_memory_free_contiguous(base);
     sched_preempt_enable();
@@ -250,6 +277,9 @@ static uint32_t retail_display_mode(void *registers, uint32_t step,
         }
     }
     video_set_scanout(physical);
+    if (held_scanout_base && xbox_memory_scanout_allocation(physical) != held_scanout_base) {
+        release_held_scanout();
+    }
     sched_preempt_enable();
     return 0;
 }
@@ -275,7 +305,11 @@ static uint32_t STDCALL set_display_mode(void *registers, uint32_t step,
     fb_set_title_active(1);
     g_fb.pixels = (uint32_t *)(uintptr_t)frame;
     fb_flush();
-    video_set_scanout(mm_physical(frame));
+    uint32_t physical = mm_physical(frame);
+    video_set_scanout(physical);
+    if (held_scanout_base && physical != held_scanout_base) {
+        release_held_scanout();
+    }
     sched_preempt_enable();
     return 0;
 }
@@ -396,10 +430,10 @@ uint32_t xbox_export_address(uint32_t ordinal)
 void xbox_exports_finish(void)
 {
     xbox_sync_finish();
-    restore_scanout();
+    restore_scanout(xbox_system_pending_launch_page() != 0);
     saved_video_data = NULL;
     while (pool_blocks) {
         free_pool(pool_blocks->data);
     }
-    xbox_memory_finish();
+    xbox_memory_finish(xbox_system_pending_launch_page(), held_scanout_base);
 }

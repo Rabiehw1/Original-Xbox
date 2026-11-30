@@ -21,6 +21,7 @@
 #include "console.h"
 #include "fatx.h"
 #include "kapi.h"
+#include "kheap.h"
 #include "timer.h"
 #include "xbox-hdd-io.h"
 #include "xbox-hdd-layout.h"
@@ -45,6 +46,7 @@
 #define STATUS_DIRECTORY_NOT_EMPTY   0xc0000101u
 #define STATUS_FILE_CORRUPT_ERROR    0xc0000102u
 #define STATUS_NOT_A_DIRECTORY       0xc0000103u
+#define STATUS_INSUFFICIENT_RESOURCES 0xc000009au
 #define STATUS_TOO_MANY_OPENED_FILES 0xc000011fu
 #define STATUS_UNRECOGNIZED_VOLUME   0xc000014fu
 #define STATUS_IO_DEVICE_ERROR       0xc0000185u
@@ -70,8 +72,9 @@
 #define CAN_READ     0x80000001u   /* GENERIC_READ, FILE_READ_DATA */
 #define CAN_WRITE    0x40000006u   /* GENERIC_WRITE, write/append data */
 
-#define HDD_HANDLE_BASE 0x48440000u
-#define MAX_FILES 32
+#define HDD_HANDLE_BASE 0x48000000u
+#define HDD_HANDLE_SLOT_BITS 8
+#define MAX_FILES (1 << HDD_HANDLE_SLOT_BITS)
 #define MAX_LINKS 16
 
 struct ansi_string {
@@ -351,7 +354,7 @@ struct hdd_file {
     char path[256];              /* partition-relative, for relative opens */
     uint32_t path_length;
 };
-static struct hdd_file files[MAX_FILES];
+static struct hdd_file *files;
 
 static bool same_entry(const struct hdd_file *f, const struct partition *part,
                        const struct fatx_entry *entry)
@@ -389,7 +392,7 @@ static uint16_t serial;
 
 static struct hdd_file *get(uint32_t handle)
 {
-    if ((handle & 0xFFFF0000u) != HDD_HANDLE_BASE) {
+    if (!files || (handle & 0xFF000000u) != HDD_HANDLE_BASE) {
         return NULL;
     }
     struct hdd_file *f = &files[handle & (MAX_FILES - 1)];
@@ -541,6 +544,13 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
         return finish(io, STATUS_INVALID_PARAMETER, 0);
     }
     take_lock();
+    if (!files) {
+        files = kzalloc(MAX_FILES * sizeof(*files));
+        if (!files) {
+            drop_lock();
+            return finish(io, STATUS_INSUFFICIENT_RESOURCES, 0);
+        }
+    }
     uint32_t status;
     char path[256];
     uint32_t length = 0, number = 0;
@@ -598,7 +608,7 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
                     .part = &partitions[0], .raw = true, .raw_start = 0,
                     .raw_sectors = ata_sector_count(),
                 };
-                f->handle = HDD_HANDLE_BASE | ((uint32_t)++serial << 5 & 0xFFFFu) |
+                f->handle = HDD_HANDLE_BASE | ((uint32_t)++serial << HDD_HANDLE_SLOT_BITS) |
                             (uint32_t)slot;
                 *handle = f->handle;
                 drop_lock();
@@ -639,7 +649,7 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
                 .raw_sectors = sectors,
                 .raw_writable = xbox_hdd_partitions[number].writable,
             };
-            f->handle = HDD_HANDLE_BASE | ((uint32_t)++serial << 5 & 0xFFFFu) |
+            f->handle = HDD_HANDLE_BASE | ((uint32_t)++serial << HDD_HANDLE_SLOT_BITS) |
                         (uint32_t)slot;
             *handle = f->handle;
             drop_lock();
@@ -765,7 +775,7 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
     for (uint32_t i = 0; i < length; i++) {
         f->path[i] = path[i];
     }
-    f->handle = HDD_HANDLE_BASE | ((uint32_t)++serial << 5 & 0xFFFFu) |
+    f->handle = HDD_HANDLE_BASE | ((uint32_t)++serial << HDD_HANDLE_SLOT_BITS) |
                 (uint32_t)slot;
     *handle = f->handle;
     drop_lock();
@@ -1395,9 +1405,8 @@ bool xbox_hdd_delete_link(const void *name_string, uint32_t *status)
 void xbox_hdd_reset(void)
 {
     take_lock();
-    for (int i = 0; i < MAX_FILES; i++) {
-        files[i].handle = 0;
-    }
+    kfree(files);
+    files = NULL;
     for (int i = 0; i < MAX_LINKS; i++) {
         links[i].letter = 0;
     }
