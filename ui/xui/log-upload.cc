@@ -320,6 +320,7 @@ void LogUploader::Run(bool previous)
     }
 
     int uploaded = 0;
+    std::string failed;
     for (gsize i = 0; i < G_N_ELEMENTS(files); i++) {
         if (!present[i]) {
             continue;
@@ -334,8 +335,22 @@ void LogUploader::Run(bool previous)
             {"branch", branch},
         };
         json reply;
-        int status = api.Call("PUT", "/contents/" + remote, &body, &reply);
-        if (previous && (status == 409 || status == 422)) {
+        int status = -1;
+        /* GitHub refuses commits to a branch that arrive too quickly
+         * (409) and sometimes fails a request (5xx, or no response).
+         * Retry a few times before giving up on this file. */
+        for (int attempt = 0; attempt < 4; attempt++) {
+            if (attempt) {
+                g_usleep((1u << attempt) * G_USEC_PER_SEC / 2);
+            }
+            status = api.Call("PUT", "/contents/" + remote, &body, &reply);
+            if (status == 200 || status == 201 || status == 422 ||
+                (status >= 400 && status < 500 && status != 409 &&
+                 status != 429)) {
+                break;
+            }
+        }
+        if (status == 409 || status == 422) {
             // A previous partial upload may have created this file already.
             g_autofree char *ref = g_uri_escape_string(branch.c_str(), NULL, FALSE);
             if (api.Call("GET", "/contents/" + folder + "?ref=" + ref,
@@ -351,14 +366,17 @@ void LogUploader::Run(bool previous)
             }
         }
         if (status != 201 && status != 200) {
-            SetStatus("Log upload failed for " + remote + " (HTTP " +
-                      std::to_string(status) + ")");
-            return;
+            /* Keep going: the other files are still worth having. */
+            if (!failed.empty()) {
+                failed += ", ";
+            }
+            failed += filename + " (HTTP " + std::to_string(status) + ")";
+            continue;
         }
         uploaded++;
     }
 
-    if (previous && unreadable.empty()) {
+    if (previous && unreadable.empty() && failed.empty()) {
         done += started + "\n";
         g_file_set_contents(marker, done.c_str(), done.size(), NULL);
     }
@@ -366,6 +384,9 @@ void LogUploader::Run(bool previous)
                          branch + ":" + folder;
     if (!unreadable.empty()) {
         status += ". Could not read " + unreadable;
+    }
+    if (!failed.empty()) {
+        status += ". Upload failed for " + failed;
     }
     SetStatus(status);
 }
