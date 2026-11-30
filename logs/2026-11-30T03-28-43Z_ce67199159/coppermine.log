@@ -1,0 +1,16 @@
+coppermine_log: logs in C:\Users\Will\AppData\Roaming\coppermine\coppermine\logs (default)
+coppermine_version: 0.1.27
+coppermine_commit: ce6719915998a51c087cb3b6d26b7020b2831db6
+coppermine_date: Mon Nov 30 03:20:21 UTC 2026
+coppermine_settings_get_path: config path: C:\Users\Will\AppData\Roaming\coppermine\coppermine\coppermine.toml
+CPU: AMD Ryzen 7 3800XT 8-Core Processor            
+OS_Version:  21H2
+GL_VENDOR: ATI Technologies Inc.
+GL_RENDERER: AMD Radeon RX 5700 XT
+GL_VERSION: 4.0.0 Core Profile Context 26.11.2.261112
+GL_SHADING_LANGUAGE_VERSION: 4.60
+GL geometry shader winding: 0, 0, 0, 0
+Created QEMU launch parameters: F:\Original -machine xbox,kernel-irqchip=off,avpack=hdtv -device smbus-storage,file=C:\Users\Will\AppData\Roaming\coppermine\coppermine\eeprom.bin -bios F:\Original Xbox Emulator\coppermine-firmware.bin -m 64 -drive index=1,media=cdrom,file= -chardev file,id=coppermine-fwlog,path=C:\Users\Will\AppData\Roaming\coppermine\coppermine\logs\firmware.log -device isa-debugcon,iobase=0xe9,chardev=coppermine-fwlog -display coppermine -device usb-hub,port=1,ports=4 Xbox Emulator\coppermine.exe 
+win32_dxgi_present: DXGI Presentation Helper successfully initialized (mode=flip, tearing=supported)
+log upload: Uploading logs...
+F:\Original: Xbox: Could not open 'Xbox': The system cannot find the file specified.
