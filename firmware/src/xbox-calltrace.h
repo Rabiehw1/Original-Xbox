@@ -12,6 +12,9 @@ uint32_t xbox_trace_wrap(uint32_t ordinal, uint32_t address);
 /* Print the last count kernel calls (at most 512). */
 void xbox_trace_dump(unsigned count);
 
+/* Record a rejected NtWaitForSingleObjectEx handle for the activity report. */
+void xbox_trace_invalid_wait(uint32_t handle);
+
 struct isr_frame;
 /* Timer interrupt hook: sample title code and its active kernel calls. */
 void xbox_trace_sample(const struct isr_frame *frame);

@@ -20,7 +20,7 @@
 #define STATUS_SEMAPHORE_LIMIT_EXCEEDED 0xc0000047u
 #define STATUS_OBJECT_TYPE_MISMATCH 0xc0000024u
 #define STATUS_ACCESS_VIOLATION 0xc0000005u
-#define MAX_SYNC_OBJECTS 128
+#define SYNC_BUCKETS 128
 
 struct object_attributes {
     uint32_t root;
@@ -30,23 +30,44 @@ struct object_attributes {
 
 enum sync_type { SYNC_EVENT, SYNC_MUTANT, SYNC_SEMAPHORE };
 
-static struct sync_object {
+struct sync_object {
+    struct sync_object *next;
     uint32_t handle, references;
     enum sync_type type;
-    bool abandoned;
+    bool abandoned, closed;
     union {
         struct kapi_event event;
         struct kapi_mutex mutant;
         struct kapi_semaphore semaphore;
     };
-} objects[MAX_SYNC_OBJECTS];
+};
+static struct sync_object *objects[SYNC_BUCKETS];
 static uint32_t generation;
 static uint32_t wait_flags[SCHED_TASK_COUNT];
 
+/* Handles remain unique while an object is live, including while a waiter
+ * holds the final reference after NtClose. IRQs protect all bucket links. */
+static struct sync_object **object_link(uint32_t handle)
+{
+    struct sync_object **link = &objects[(handle >> 2) % SYNC_BUCKETS];
+    while (*link && (*link)->handle != handle) {
+        link = &(*link)->next;
+    }
+    return link;
+}
+
 static struct sync_object *find_object(uint32_t handle)
 {
-    struct sync_object *object = &objects[handle % MAX_SYNC_OBJECTS];
-    return handle && object->handle == handle ? object : NULL;
+    struct sync_object *object = *object_link(handle);
+    return object && !object->closed ? object : NULL;
+}
+
+static void drop_reference(struct sync_object *object)
+{
+    if (--object->references == 0) {
+        *object_link(object->handle) = object->next;
+        kapi_free(object);
+    }
 }
 
 static uint32_t create_object(uint32_t *handle, const struct object_attributes *attr,
@@ -60,30 +81,31 @@ static uint32_t create_object(uint32_t *handle, const struct object_attributes *
      * so nothing else can open the object by name. */
     (void)attr;
     uint32_t flags = cpu_irq_save();
-    uint32_t result = STATUS_INSUFFICIENT_RESOURCES;
-    for (unsigned i = 0; i < sizeof(objects) / sizeof(objects[0]); i++) {
-        struct sync_object *object = &objects[i];
-        if (object->handle || object->references) {
-            continue;
-        }
-        *object = (struct sync_object){
-            .handle = SYNC_HANDLE | ((++generation & 0x1ffffu) << 7) | i,
-            .type = type,
-        };
-        if (type == SYNC_EVENT) {
-            kapi_event_init(&object->event, automatic);
-            object->event.signaled = initial != 0;
-        } else if (type == SYNC_SEMAPHORE) {
-            kapi_semaphore_init(&object->semaphore, initial, maximum);
-        } else if (initial) {
-            kapi_mutex_lock(&object->mutant, 0);
-        }
-        *handle = object->handle;
-        result = 0;
-        break;
+    struct sync_object *object = kapi_alloc_zeroed(sizeof(*object));
+    if (!object) {
+        cpu_irq_restore(flags);
+        return STATUS_INSUFFICIENT_RESOURCES;
     }
+
+    struct sync_object **link;
+    do {
+        object->handle = SYNC_HANDLE | ((++generation << 2) & 0x00ffffffu);
+        link = object_link(object->handle);
+    } while (*link);
+    object->references = 1; /* Open handle; pending waits take their own reference. */
+    object->type = type;
+    if (type == SYNC_EVENT) {
+        kapi_event_init(&object->event, automatic);
+        object->event.signaled = initial != 0;
+    } else if (type == SYNC_SEMAPHORE) {
+        kapi_semaphore_init(&object->semaphore, initial, maximum);
+    } else if (initial) {
+        kapi_mutex_lock(&object->mutant, 0);
+    }
+    *link = object;
+    *handle = object->handle;
     cpu_irq_restore(flags);
-    return result;
+    return 0;
 }
 
 static uint32_t STDCALL create_event(uint32_t *handle,
@@ -233,7 +255,8 @@ bool xbox_sync_close(uint32_t handle, uint32_t *status)
     struct sync_object *object = find_object(handle);
     *status = STATUS_INVALID_HANDLE;
     if (object) {
-        object->handle = 0;
+        object->closed = true;
+        drop_reference(object);
         *status = 0;
     }
     cpu_irq_restore(flags);
@@ -284,7 +307,7 @@ bool xbox_sync_wait(uint32_t handle, uint32_t timeout, uint32_t *status)
             *status = object->abandoned ? STATUS_ABANDONED : 0;
             object->abandoned = false;
         }
-        object->references--;
+        drop_reference(object);
     }
     cpu_irq_restore(flags);
     return true;
@@ -389,13 +412,13 @@ void xbox_sync_thread_exit(void)
         wait_flags[task] = 0;
     }
     uint32_t owner = task + 1;
-    for (unsigned i = 0; i < sizeof(objects) / sizeof(objects[0]); i++) {
-        struct sync_object *object = &objects[i];
-        if ((object->handle || object->references) && object->type == SYNC_MUTANT &&
-            object->mutant.owner == owner) {
-            object->mutant = (struct kapi_mutex){0};
-            object->abandoned = true;
-            sched_wake(&object->mutant, 1);
+    for (unsigned i = 0; i < SYNC_BUCKETS; i++) {
+        for (struct sync_object *object = objects[i]; object; object = object->next) {
+            if (object->type == SYNC_MUTANT && object->mutant.owner == owner) {
+                object->mutant = (struct kapi_mutex){0};
+                object->abandoned = true;
+                sched_wake(&object->mutant, 1);
+            }
         }
     }
     cpu_irq_restore(flags);
@@ -403,9 +426,16 @@ void xbox_sync_thread_exit(void)
 
 void xbox_sync_finish(void)
 {
-    for (unsigned i = 0; i < sizeof(objects) / sizeof(objects[0]); i++) {
-        objects[i].handle = 0;
+    /* xbox_threads_finish has joined every worker. */
+    uint32_t flags = cpu_irq_save();
+    for (unsigned i = 0; i < SYNC_BUCKETS; i++) {
+        while (objects[i]) {
+            struct sync_object *object = objects[i];
+            objects[i] = object->next;
+            kapi_free(object);
+        }
     }
+    cpu_irq_restore(flags);
 }
 
 struct critical_section {

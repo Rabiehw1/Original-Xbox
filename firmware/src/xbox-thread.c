@@ -614,6 +614,16 @@ static uint32_t STDCALL wait_multiple(uint32_t count, const uint32_t *handles,
     }
 }
 
+static uint32_t STDCALL wait_single_ex(uint32_t handle, int8_t mode,
+                                       uint8_t alertable, const int64_t *time)
+{
+    uint32_t status = wait_thread(handle, mode, alertable, time);
+    if (status == STATUS_INVALID_HANDLE) {
+        xbox_trace_invalid_wait(handle);
+    }
+    return status;
+}
+
 static uint32_t STDCALL wait_thread_default(uint32_t handle, uint8_t alertable,
                                             const int64_t *time)
 {
@@ -659,7 +669,7 @@ uint32_t xbox_thread_export(uint32_t ordinal)
     case 143: return (uintptr_t)set_base_priority;
     case 224: return (uintptr_t)resume_thread;
     case 233: return (uintptr_t)wait_thread_default;
-    case 234: return (uintptr_t)wait_thread;
+    case 234: return (uintptr_t)wait_single_ex;
     case 235: return (uintptr_t)wait_multiple;
     case 255: return (uintptr_t)create_thread;
     case 258: return (uintptr_t)terminate_thread;

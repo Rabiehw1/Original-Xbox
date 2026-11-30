@@ -54,7 +54,11 @@ struct sample {
     uint32_t site, ordinal, task, count, eip;
     uint32_t eax, ebx, ecx, edx, esi, edi, ebp, esp;
 };
+struct invalid_wait {
+    uint32_t count, handle, caller;
+};
 static struct profile {
+    struct invalid_wait invalid_waits[SCHED_TASK_COUNT];
     struct sample sites[SAMPLES];
     uint32_t title_ticks, kernel_ticks, reductions;
 } profile;
@@ -102,6 +106,18 @@ static uint32_t task(void)
 {
     uint32_t id = sched_running() ? sched_current_id() : 0;
     return id < SCHED_TASK_COUNT ? id : 0;
+}
+
+void xbox_trace_invalid_wait(uint32_t handle)
+{
+    uint32_t flags = cpu_irq_save();
+    uint32_t t = task();
+    struct invalid_wait *wait = &profile.invalid_waits[t];
+    if (wait->count++ == 0) {
+        wait->handle = handle;
+        wait->caller = depth[t] ? shadow[t][depth[t] - 1].caller : 0;
+    }
+    cpu_irq_restore(flags);
 }
 
 /* Entries at or below a new call's return slot belong to calls that
@@ -409,6 +425,11 @@ void xbox_trace_activity(void)
     kprintf(shown ? "\n" : " no kernel calls\n");
     report_samples(&snapshot);
     for (unsigned t = 0; t < SCHED_TASK_COUNT; t++) {
+        const struct invalid_wait *wait = &snapshot.invalid_waits[t];
+        if (wait->count) {
+            kprintf("  [kernel]   task %u: %u invalid waits in #234; first handle=%08x "
+                    "caller=%08x\n", t, wait->count, wait->handle, wait->caller);
+        }
         if (blocked[t].ordinal) {
             kprintf("  [kernel]   task %u blocked in #%u from %08x on %08x\n",
                     t, blocked[t].ordinal, blocked[t].caller, (uint32_t)blocked[t].object);
