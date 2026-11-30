@@ -14,6 +14,7 @@
 
 #define STACK_PAGES 2
 #define SLICE_MS 10
+#define TITLE_STARVATION_MS 250
 #define KERNEL_CODE_SELECTOR 0x08
 #define KERNEL_DATA_SELECTOR 0x10
 #define INITIAL_EFLAGS 0x202 /* reserved bit 1 and IF */
@@ -62,6 +63,7 @@ static const struct fp_state initial_fp = {
 static struct task tasks[SCHED_TASK_COUNT];
 static unsigned current; /* slot zero is the boot stack and idle task */
 static uint32_t slice_end;
+static bool slice_boosted;
 static bool active;
 static bool resched_pending;    /* a wake made a task ready: switch soon */
 static volatile uint32_t preempt_off; /* >0: no timer-driven task switch */
@@ -343,6 +345,8 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
 
     reap_exited();
     unsigned next = keep_slice ? current : 0;
+    bool boosted = keep_slice && slice_boosted;
+    uint32_t oldest_wait = 0;
     for (unsigned offset = 1; offset <= SCHED_TASK_COUNT; offset++) {
         unsigned i = (current + offset) % SCHED_TASK_COUNT;
         if (!i) {
@@ -359,20 +363,36 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
             task->wake_result = SCHED_TIMED_OUT;
             set_state(task, TASK_READY);
         }
-        if (task->state == TASK_READY &&
-            (!next || task->priority > tasks[next].priority)) {
+        if (task->state != TASK_READY || (keep_slice && i == current)) {
+            continue;
+        }
+        uint32_t since_ready = now - task->state_since;
+        uint32_t since_run = now - task->last_run;
+        uint32_t waited = since_ready < since_run ? since_ready : since_run;
+        bool starved = i != current && task->priority < SCHED_KERNEL_PRIORITY &&
+                       waited >= TITLE_STARVATION_MS;
+        /* One guest quantum ahead of other title threads. Firmware tasks
+         * retain precedence, and the guest's base priority is unchanged. */
+        unsigned rank = starved ? 2 * SCHED_KERNEL_PRIORITY - 1 : 2 * task->priority;
+        unsigned best = boosted ? 2 * SCHED_KERNEL_PRIORITY - 1 : 2 * tasks[next].priority;
+        if (!next || rank > best || (starved && rank == best &&
+                                    next != current && waited > oldest_wait)) {
             next = i;
+            boosted = starved;
+            oldest_wait = waited;
         }
     }
 
     if (!keep_slice || next != current) {
         slice_end = now + SLICE_MS;
+        slice_boosted = boosted;
     }
     if (next == current) {
         return frame;
     }
 
     tasks[current].frame = frame;
+    tasks[current].last_run = now;
     tasks[next].last_run = now;
     switch_fp(&tasks[current], &tasks[next]);
     current = next;

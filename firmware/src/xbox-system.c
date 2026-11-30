@@ -296,6 +296,89 @@ static void STDCALL xc_sha_final(struct sha1 *s, uint8_t *digest)
 
 _Static_assert(sizeof(struct sha1) == 92, "SHA context fits XAPI's buffer");
 
+/* Public XcRC4 and XcHMAC signatures from nxdk. The RC4 state belongs to
+ * the caller and is reused across successive in-place transforms. */
+struct rc4_state {
+    uint8_t i, j;
+    uint8_t permutation[256];
+};
+
+_Static_assert(sizeof(struct rc4_state) == 258, "RC4 context size");
+
+static void STDCALL xc_rc4_key(struct rc4_state *state, uint32_t bytes,
+                               const uint8_t *key)
+{
+    if (!state || !bytes || !key) {
+        return;
+    }
+    state->i = state->j = 0;
+    for (unsigned i = 0; i < sizeof(state->permutation); i++) {
+        state->permutation[i] = i;
+    }
+    uint8_t j = 0;
+    for (unsigned i = 0; i < sizeof(state->permutation); i++) {
+        uint8_t value = state->permutation[i];
+        j += value + key[i % bytes];
+        state->permutation[i] = state->permutation[j];
+        state->permutation[j] = value;
+    }
+}
+
+static void STDCALL xc_rc4_crypt(struct rc4_state *state, uint32_t bytes,
+                                 uint8_t *buffer)
+{
+    if (!state || !buffer) {
+        return;
+    }
+    for (uint32_t n = 0; n < bytes; n++) {
+        uint8_t i = ++state->i;
+        uint8_t value = state->permutation[i];
+        state->j += value;
+        uint8_t j = state->j;
+        state->permutation[i] = state->permutation[j];
+        state->permutation[j] = value;
+        buffer[n] ^= state->permutation[(uint8_t)(state->permutation[i] + value)];
+    }
+}
+
+static void STDCALL xc_hmac(const uint8_t *key, uint32_t key_bytes,
+                            const uint8_t *first, uint32_t first_bytes,
+                            const uint8_t *second, uint32_t second_bytes,
+                            uint8_t *digest)
+{
+    if ((!key && key_bytes) || (!first && first_bytes) ||
+        (!second && second_bytes) || !digest) {
+        return;
+    }
+    struct sha1 hash;
+    uint8_t pad[64] = {0};
+    uint8_t inner[20];
+    if (key_bytes > sizeof(pad)) {
+        xc_sha_init(&hash);
+        xc_sha_update(&hash, key, key_bytes);
+        xc_sha_final(&hash, pad);
+    } else {
+        for (uint32_t i = 0; i < key_bytes; i++) {
+            pad[i] = key[i];
+        }
+    }
+    for (unsigned i = 0; i < sizeof(pad); i++) {
+        pad[i] ^= 0x36;
+    }
+    xc_sha_init(&hash);
+    xc_sha_update(&hash, pad, sizeof(pad));
+    xc_sha_update(&hash, first, first_bytes);
+    xc_sha_update(&hash, second, second_bytes);
+    xc_sha_final(&hash, inner);
+    for (unsigned i = 0; i < sizeof(pad); i++) {
+        pad[i] ^= 0x36 ^ 0x5c;
+    }
+    xc_sha_init(&hash);
+    xc_sha_update(&hash, pad, sizeof(pad));
+    xc_sha_update(&hash, inner, sizeof(inner));
+    xc_sha_final(&hash, digest);
+}
+
 /* ---- settings ----------------------------------------------------------------- */
 
 #define REG_DWORD  4
@@ -734,6 +817,87 @@ void xbox_system_finish(void)
     cpu_irq_restore(flags);
 }
 
+/* MCPX Ethernet MDIO registers mirror the controller in hw/xbox/mcpx/nvnet. */
+enum {
+    PHY_MDIO_ADDR = 0x190 / 4, PHY_MDIO_DATA = 0x194 / 4,
+    PHY_BUSY = 0x8000, PHY_WRITE = 0x0400, PHY_ADDRESS = 1 << 5,
+    PHY_BMCR = 0, PHY_BMSR = 1, PHY_ANAR = 4, PHY_ANLPAR = 5,
+    PHY_AUTO = 0x1000, PHY_FULL_DUPLEX = 0x0100,
+    PHY_LINK_UP = 0x0004,
+};
+
+static uint32_t phy_cached_link;
+
+static volatile uint32_t *phy_controller(void)
+{
+    if (!MEMPROFILE_EMULATOR || pci_read32(0, 4, 0, 0) != 0x01c310deu) {
+        return NULL;
+    }
+    uint32_t bar = pci_bar_address(0, 4, 0, 0);
+    return bar && bar != 0xfffffff0u ? (volatile uint32_t *)(uintptr_t)bar : NULL;
+}
+
+static uint16_t phy_read(volatile uint32_t *nic, unsigned reg)
+{
+    nic[PHY_MDIO_ADDR] = PHY_BUSY | PHY_ADDRESS | reg;
+    for (unsigned retry = 0; retry < 256; retry++) {
+        if (!(nic[PHY_MDIO_ADDR] & PHY_BUSY)) {
+            return nic[PHY_MDIO_DATA];
+        }
+    }
+    return UINT16_MAX;
+}
+
+static uint32_t phy_poll_link(volatile uint32_t *nic)
+{
+    uint16_t status = phy_read(nic, PHY_BMSR);
+    if (status == UINT16_MAX || !(status & PHY_LINK_UP)) {
+        return 0;
+    }
+    uint16_t local = phy_read(nic, PHY_ANAR);
+    uint16_t partner = phy_read(nic, PHY_ANLPAR);
+    uint16_t common = local != UINT16_MAX && partner != UINT16_MAX ? local & partner : 0;
+    if (common & 0x100) return 0x01 | 0x02 | 0x08; /* 100BASE-TX full duplex */
+    if (common & 0x280) return 0x01 | 0x02 | 0x10; /* 100BASE-TX/T4 half duplex */
+    if (common & 0x040) return 0x01 | 0x04 | 0x08; /* 10BASE-T full duplex */
+    if (common & 0x020) return 0x01 | 0x04 | 0x10; /* 10BASE-T half duplex */
+    return 0x01;
+}
+
+static uint32_t STDCALL phy_get_link_state(uint8_t update)
+{
+    if (update) {
+        uint32_t flags = cpu_irq_save();
+        volatile uint32_t *nic = phy_controller();
+        phy_cached_link = nic ? phy_poll_link(nic) : 0;
+        cpu_irq_restore(flags);
+    }
+    return phy_cached_link;
+}
+
+static uint32_t STDCALL phy_initialize(uint8_t force_reset, void *parameter)
+{
+    (void)parameter;
+    uint32_t flags = cpu_irq_save();
+    volatile uint32_t *nic = phy_controller();
+    if (!nic || phy_read(nic, PHY_BMSR) == UINT16_MAX) {
+        phy_cached_link = 0;
+        cpu_irq_restore(flags);
+        return STATUS_NOT_IMPLEMENTED;
+    }
+    if (force_reset) {
+        /* The virtual PHY stores BMCR verbatim. Reapply its power-on mode
+         * without resetting DMA or changing the host-controlled link. */
+        nic[PHY_MDIO_DATA] = PHY_AUTO | PHY_FULL_DUPLEX;
+        nic[PHY_MDIO_ADDR] = PHY_BUSY | PHY_WRITE | PHY_ADDRESS | PHY_BMCR;
+    }
+    phy_cached_link = phy_poll_link(nic);
+    uint32_t link = phy_cached_link;
+    cpu_irq_restore(flags);
+    kprintf("  [kernel] Ethernet PHY initialized: link flags=%02x\n", link);
+    return STATUS_SUCCESS;
+}
+
 /* ---- exports --------------------------------------------------------------------- */
 
 void xbox_system_begin(void)
@@ -769,9 +933,14 @@ uint32_t xbox_system_export(uint32_t ordinal)
     case 323: return (uint32_t)hd_key;
     case 324: return (uint32_t)&kernel_version;
     case 325: return (uint32_t)signature_key;
+    case 252: return (uint32_t)phy_get_link_state;
+    case 253: return (uint32_t)phy_initialize;
     case 335: return (uint32_t)xc_sha_init;
     case 336: return (uint32_t)xc_sha_update;
     case 337: return (uint32_t)xc_sha_final;
+    case 338: return (uint32_t)xc_rc4_key;
+    case 339: return (uint32_t)xc_rc4_crypt;
+    case 340: return (uint32_t)xc_hmac;
     case 354: return (uint32_t)alternate_signature_keys;
     case 358: return (uint32_t)hal_is_reset_or_shutdown_pending;
     case 360: return (uint32_t)hal_initiate_shutdown;
