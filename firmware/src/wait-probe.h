@@ -22,5 +22,7 @@ void wait_probe_tick(struct isr_frame *f);
 bool wait_probe_exception(struct isr_frame *f);
 /* Activity report, task context. */
 void wait_probe_report(void);
+/* True once after the probe has results nobody printed yet. */
+bool wait_probe_has_news(void);
 
 #endif

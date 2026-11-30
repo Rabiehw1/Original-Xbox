@@ -81,6 +81,7 @@ static struct watch {
     bool disabled;
 } watches[WATCHES];
 static uint32_t dr7_value;
+static bool news_printed;
 static unsigned watch_count;
 
 static inline uint32_t read_dr6(void)
@@ -165,6 +166,7 @@ void wait_probe_title_reset(void)
     }
     probe = (__typeof__(probe)){0};
     record_count = records_dropped = watch_count = 0;
+    news_printed = false;
     data_range_count = 0;
     cpu_irq_restore(flags);
 }
@@ -509,6 +511,11 @@ static const char *where(uint32_t eip)
            eip >= 0xFF000000u ? "firmware" : "other";
 }
 
+bool wait_probe_has_news(void)
+{
+    return probe.state == DONE && !news_printed;
+}
+
 void wait_probe_report(void)
 {
     uint32_t flags = cpu_irq_save();
@@ -523,9 +530,8 @@ void wait_probe_report(void)
                 state == ARMED ? "waiting for a tick in the spin" : "running");
         return;
     }
-    static bool printed;
-    if (!printed) {
-        printed = true;
+    if (!news_printed) {
+        news_printed = true;
         kprintf("  [probe] task %u spinning at %08x: %u steps, %u pages hidden, "
                 "%u data faults (%u by other tasks, %u code pages), ended by %s\n",
                 probe.task, probe.hot, probe.steps, probe.hidden_pages,

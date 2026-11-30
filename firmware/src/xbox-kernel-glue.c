@@ -8,6 +8,7 @@
 #include "xbox-calltrace.h"
 #include "xbox-disc-io.h"
 #include "xbox-kernel.h"
+#include "wait-probe.h"
 
 static uint16_t title_fs;
 static volatile bool title_running;
@@ -20,7 +21,12 @@ static void watchdog(void *arg)
     (void)arg;
     for (;;) {
         uint32_t generation = title_generation;
-        sched_sleep(20000);
+        for (unsigned second = 0; second < 20; second++) {
+            sched_sleep(1000);
+            if (title_running && wait_probe_has_news()) {
+                wait_probe_report();
+            }
+        }
         if (title_running && generation == title_generation) {
             xbox_trace_activity();
             xbox_disc_report_reads();

@@ -263,9 +263,13 @@ bool xbox_thread_close(uint32_t handle, uint32_t *status)
     struct worker *worker = &workers[handle & 7];
     *status = STATUS_INVALID_HANDLE;
     if (worker->handle == handle) {
-        worker->handle = 0;
-        worker->tls.object_header.handles = 0;
-        worker->tls.object_header.pointers--;
+        if (worker->tls.object_header.handles > 1) {
+            worker->tls.object_header.handles--;   /* a duplicate */
+        } else {
+            worker->handle = 0;
+            worker->tls.object_header.handles = 0;
+            worker->tls.object_header.pointers--;
+        }
         *status = 0;
     }
     cpu_irq_restore(flags);
@@ -670,6 +674,54 @@ static uint32_t STDCALL wait_thread_default(uint32_t handle, uint8_t alertable,
     return wait_thread(handle, 0, alertable, time);
 }
 
+/* NtDuplicateObject. Thread and synchronisation handles are counted
+ * opens of one handle value, so the duplicate is the same value and each
+ * NtClose drops one open. NtCurrentThread() becomes the worker's handle. */
+#define DUPLICATE_CLOSE_SOURCE 1u
+static uint32_t STDCALL duplicate_object(uint32_t source, uint32_t *target,
+                                         uint32_t options)
+{
+    if (!target) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    uint32_t flags = cpu_irq_save();
+    uint32_t handle = source;
+    if (source == CURRENT_THREAD) {
+        handle = 0;
+        unsigned task = sched_current_id();
+        for (unsigned i = 0; i < sizeof(workers) / sizeof(workers[0]); i++) {
+            if (workers[i].running && workers[i].task == task) {
+                handle = workers[i].handle;
+            }
+        }
+    }
+    uint32_t status = STATUS_INVALID_HANDLE;
+    if ((handle & 0xff000008u) == THREAD_HANDLE && handle &&
+        workers[handle & 7].handle == handle) {
+        if (!(options & DUPLICATE_CLOSE_SOURCE) || source == CURRENT_THREAD) {
+            workers[handle & 7].tls.object_header.handles++;
+        }
+        *target = handle;
+        status = 0;
+    } else if (xbox_sync_duplicate(handle)) {
+        *target = handle;
+        status = 0;
+        if (options & DUPLICATE_CLOSE_SOURCE) {
+            uint32_t ignored;
+            xbox_sync_close(handle, &ignored);
+        }
+    }
+    cpu_irq_restore(flags);
+    if (status) {
+        static unsigned reported;
+        if (reported++ < 8) {
+            kprintf("  [kernel] NtDuplicateObject %08x options %x: not a thread "
+                    "or synchronisation handle -> %08x\n", source, options, status);
+        }
+    }
+    return status;
+}
+
 /* NtSignalAndWaitForSingleObjectEx. On one CPU nothing runs between the
  * signal and the start of the wait unless the signal wakes a thread of
  * higher priority, which is what the real kernel does too. */
@@ -724,6 +776,7 @@ uint32_t xbox_thread_export(uint32_t ordinal)
     case 143: return (uintptr_t)set_base_priority;
     case 224: return (uintptr_t)resume_thread;
     case 233: return (uintptr_t)wait_thread_default;
+    case 197: return (uintptr_t)duplicate_object;
     case 230: return (uintptr_t)signal_and_wait;
     case 234: return (uintptr_t)wait_single_ex;
     case 235: return (uintptr_t)wait_multiple;

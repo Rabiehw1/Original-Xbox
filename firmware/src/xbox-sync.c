@@ -36,7 +36,7 @@ enum sync_type { SYNC_EVENT, SYNC_MUTANT, SYNC_SEMAPHORE };
 
 struct sync_object {
     struct sync_object *next;
-    uint32_t handle, references;
+    uint32_t handle, references, opens;
     enum sync_type type;
     bool abandoned, closed;
     union {
@@ -97,6 +97,7 @@ static uint32_t create_object(uint32_t *handle, const struct object_attributes *
         link = object_link(object->handle);
     } while (*link);
     object->references = 1; /* Open handle; pending waits take their own reference. */
+    object->opens = 1;      /* NtDuplicateObject returns the same handle again. */
     object->type = type;
     if (type == SYNC_EVENT) {
         kapi_event_init(&object->event, automatic);
@@ -266,12 +267,25 @@ bool xbox_sync_close(uint32_t handle, uint32_t *status)
     struct sync_object *object = find_object(handle);
     *status = STATUS_INVALID_HANDLE;
     if (object) {
-        object->closed = true;
+        object->closed = --object->opens == 0;
         drop_reference(object);
         *status = 0;
     }
     cpu_irq_restore(flags);
     return true;
+}
+
+bool xbox_sync_duplicate(uint32_t handle)
+{
+    uint32_t flags = cpu_irq_save();
+    struct sync_object *object = (handle & 0xff000000u) == SYNC_HANDLE ?
+                                 find_object(handle) : NULL;
+    if (object) {
+        object->opens++;
+        object->references++;
+    }
+    cpu_irq_restore(flags);
+    return object != NULL;
 }
 
 /* The address a waiter on this handle blocks on, for the wait trace. */

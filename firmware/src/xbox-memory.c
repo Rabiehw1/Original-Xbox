@@ -38,6 +38,7 @@
 #define MEM_PRIVATE 0x20000u
 #define MEM_IMAGE 0x1000000u
 #define MEM_TOP_DOWN 0x100000u
+#define MEM_NOZERO 0x800000u   /* Xbox: contents need not be zeroed */
 
 enum memory_kind { VIRTUAL, CONTIGUOUS, SYSTEM };
 
@@ -296,7 +297,7 @@ static uint32_t STDCALL allocate_virtual_inner(void **address, uint32_t zero_bit
         return STATUS_INVALID_PARAMETER;
     }
     if (!(type & (MEM_RESERVE | MEM_COMMIT)) ||
-        (type & ~(MEM_RESERVE | MEM_COMMIT | MEM_TOP_DOWN))) {
+        (type & ~(MEM_RESERVE | MEM_COMMIT | MEM_TOP_DOWN | MEM_NOZERO))) {
         return STATUS_NOT_SUPPORTED;
     }
     uint32_t start = (uintptr_t)*address;
