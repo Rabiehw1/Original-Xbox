@@ -8,6 +8,7 @@
  * address of a page. */
 #include "console.h"
 #include "xbox-memory.h"
+#include "kernel-image.h"
 #include "mm.h"
 #include "sched.h"
 #include <stddef.h>
@@ -35,6 +36,7 @@
 #define MEM_RELEASE 0x8000u
 #define MEM_FREE 0x10000u
 #define MEM_PRIVATE 0x20000u
+#define MEM_IMAGE 0x1000000u
 #define MEM_TOP_DOWN 0x100000u
 
 enum memory_kind { VIRTUAL, CONTIGUOUS, SYSTEM };
@@ -379,17 +381,51 @@ static uint32_t STDCALL free_virtual(void **address, uint32_t *size, uint32_t ty
     return result;
 }
 
+/* Page-aligned regions of the guest PE as reported by the memory APIs. */
+static uint32_t kernel_region(uint32_t address, uint32_t *protect)
+{
+    uint32_t rva = (address & ~PAGE_MASK) - KERNEL_IMAGE_BASE;
+    if (rva >= kernel_image.size) {
+        return 0;
+    }
+    if (rva < MM_PAGE_SIZE) {
+        *protect = PAGE_READONLY;
+        return MM_PAGE_SIZE - rva;
+    }
+    if (rva < kernel_image.exports_rva) {
+        *protect = PAGE_EXECUTE_READ;
+        return kernel_image.exports_rva - rva;
+    }
+    if (rva < kernel_image.data_rva) {
+        *protect = PAGE_READONLY;
+        return kernel_image.data_rva - rva;
+    }
+    *protect = PAGE_READWRITE;
+    return kernel_image.size - rva;
+}
+
 static uint32_t STDCALL query_virtual(const void *address, struct memory_information *out)
 {
+    if (!out) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    uint32_t protect;
+    uint32_t bytes = kernel_region((uintptr_t)address, &protect);
+    if (bytes) {
+        *out = (struct memory_information){
+            (uintptr_t)address & ~PAGE_MASK, KERNEL_IMAGE_BASE, PAGE_READONLY,
+            bytes, MEM_COMMIT, protect, MEM_IMAGE,
+        };
+        return 0;
+    }
     uint32_t alias = (uintptr_t)address - run_address((uintptr_t)address);
     uint32_t base = run_address((uintptr_t)address) & ~PAGE_MASK;
-    if (!out || (base >= MM_MAX_RAM_BYTES && !mm_system_address(base))) {
+    if (base >= MM_MAX_RAM_BYTES && !mm_system_address(base)) {
         return STATUS_INVALID_PARAMETER;
     }
     sched_preempt_disable();
     const struct memory_run *run = find_run(base);
-    uint32_t protect = run ? *protection_at(base) : 0;
-    uint32_t bytes = 0;
+    protect = run ? *protection_at(base) : 0;
     if (run) {
         do {
             bytes += MM_PAGE_SIZE;
@@ -414,6 +450,10 @@ static uint32_t STDCALL query_virtual(const void *address, struct memory_informa
 
 static uint32_t STDCALL query_protect(const void *address)
 {
+    uint32_t protect;
+    if (kernel_region((uintptr_t)address, &protect)) {
+        return protect;
+    }
     uint32_t page = mm_physical((uintptr_t)address) / MM_PAGE_SIZE;
     return page < sizeof(page_protect) / sizeof(page_protect[0]) ?
            page_protect[page] : 0;

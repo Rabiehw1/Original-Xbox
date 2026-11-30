@@ -9,6 +9,7 @@
 #include <stdint.h>
 
 #include "cpu.h"
+#include "kernel-image.h"
 #include "mm.h"
 
 #define BOOT_RAM_BYTES   (1u << 20)
@@ -130,6 +131,31 @@ static int map_identity(uint32_t start, uint32_t pages, uint32_t flags)
 
 static uint32_t total_ram;
 
+/* The low title and the high kernel have different images. Keep the
+ * physical alias usable for DMA from either image: give the overlapping
+ * title pages their own contiguous frames, and share the kernel's live
+ * globals with the PE data section. All of its VAs fall in the first MiB
+ * of the high mapping, outside the contiguous page allocator. */
+static bool map_kernel_image(void)
+{
+    uint32_t low = KERNEL_IMAGE_BASE - PHYSICAL_ALIAS;
+    if (!kernel_image_build((void *)low, BOOT_RAM_BYTES - low)) {
+        return false;
+    }
+    uint32_t pages = kernel_image.size / MM_PAGE_SIZE;
+    uint32_t first = take_run(pages);
+    if (!first) {
+        return false;
+    }
+    run_lengths[first] = UINT16_MAX;
+    zero_pages((void *)(first * MM_PAGE_SIZE), pages);
+    uint32_t data = kernel_image.data_rva;
+    return map_range(low, first * MM_PAGE_SIZE, pages, PTE_WRITE) == 0 &&
+           map_range(KERNEL_IMAGE_BASE, low, data / MM_PAGE_SIZE, 0) == 0 &&
+           map_range(KERNEL_IMAGE_BASE + data, kernel_image.data_physical,
+                     (kernel_image.size - data) / MM_PAGE_SIZE, PTE_WRITE) == 0;
+}
+
 /* One PTE per potentially resident system page (64 KiB on a retail Xbox). */
 static bool init_system_window(uint32_t ram_bytes)
 {
@@ -181,7 +207,7 @@ int mm_init(uint32_t ram_bytes, uint32_t reserved_top_bytes)
                      PTE_WRITE | PTE_PWT | PTE_PCD) != 0 ||
         map_identity(FLASH_START, FLASH_BYTES / MM_PAGE_SIZE, 0) != 0 ||
         map_range(PHYSICAL_ALIAS, 0, ram_bytes / MM_PAGE_SIZE, PTE_WRITE) != 0 ||
-        !init_system_window(ram_bytes)) {
+        !init_system_window(ram_bytes) || !map_kernel_image()) {
         /* A failed init never enables paging. Return the internal pages so
          * the caller can retry with a corrected layout. */
         for (uint32_t i = first_page; i < end_page; i++) {
@@ -290,15 +316,18 @@ void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
 
 uint32_t mm_physical(uint32_t address)
 {
-    if (mm_system_address(address)) {
-        uint32_t off = address - MM_SYSTEM_BASE;
-        uint32_t frame = off < total_ram ? system_ptes[off / MM_PAGE_SIZE] & ~PAGE_MASK : 0;
-        return frame ? frame + (off & PAGE_MASK) : 0;
+    if (!initialized || (address >= total_ram && address - PHYSICAL_ALIAS >= total_ram &&
+                         !mm_system_address(address))) {
+        return address;
     }
-    if (address >= PHYSICAL_ALIAS && address - PHYSICAL_ALIAS < total_ram) {
-        return address - PHYSICAL_ALIAS;
+    uint32_t pde = directory[address >> 22];
+    if (!(pde & PTE_PRESENT)) {
+        return 0;
     }
-    return address;
+    const uint32_t *table = (const uint32_t *)(pde & ~PAGE_MASK);
+    uint32_t pte = table[(address / MM_PAGE_SIZE) % TABLE_ENTRIES];
+    /* Reserved system pages retain their frame with the present bit clear. */
+    return pte ? (pte & ~PAGE_MASK) | (address & PAGE_MASK) : 0;
 }
 
 static void set_pte(uint32_t virt, uint32_t phys, uint32_t bits)
@@ -400,8 +429,8 @@ static bool ram_range_access(uint32_t address, uint32_t size, uint32_t mask)
             return false;
         }
     } else {
-        uint32_t physical = mm_physical(address);
-        if (physical < MM_PAGE_SIZE || physical >= limit || size > limit - physical) {
+        uint32_t offset = address >= PHYSICAL_ALIAS ? address - PHYSICAL_ALIAS : address;
+        if (offset < MM_PAGE_SIZE || offset >= limit || size > limit - offset) {
             return false;
         }
     }

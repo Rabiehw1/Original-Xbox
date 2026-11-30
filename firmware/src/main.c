@@ -37,6 +37,7 @@
 #include "gpu.h"
 #include "idt.h"
 #include "mm.h"
+#include "kernel-image.h"
 #include "pci.h"
 #include "pic.h"
 #include "sched.h"
@@ -293,6 +294,7 @@ void fw_main(uint32_t qualified_mib)
         boot_failure("memory manager initialization failed");
     }
     kprintf("  paging enabled, %u free pages\n", mm_free_page_count());
+    kprintf("  kernel PE at %08x, %u bytes\n", KERNEL_IMAGE_BASE, kernel_image.size);
 
     step("Kernel scheduler");
     if (g_fb.pixels && sched_create(display_uptime, 0) != 0) {

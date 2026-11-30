@@ -215,6 +215,7 @@ Record the public source for each piece as it's written.
 | `src/string.c` | `memcpy`, `memmove`, `memset` | Original |
 | `src/main.c` | Boot sequence, RAM probe, boot screen | Original |
 | `src/mm.c` | Identity paging and physical page allocation | Intel SDM Vol. 3A, Paging; project link layout, PCI BAR allocator and XboxDevWiki memory map |
+| `src/kernel-image.c`, `src/mm.c` | Guest kernel PE at `0x80010000`, its live data and ordinal exports, and separate backing for the low XBE | [XboxDevWiki kernel image](https://xboxdevwiki.net/Kernel), [PE/COFF format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format) and [nxdk export definitions](https://github.com/XboxDev/nxdk/blob/master/lib/xboxkrnl/xboxkrnl.exe.def) |
 | `src/sched.c`, `src/isr.asm` | Task state and interrupt-driven context switches | Intel SDM Vol. 2 (IRET, FXSAVE/FXRSTOR, FNSAVE/FRSTOR); Vol. 3, Interrupt and Exception Handling |
 | `src/kapi.c` | Native timing, events, mutexes, semaphores | Original (general operating-systems practice; not modelled on any Microsoft API) |
 | `src/kheap.c` | Kernel heap (size-class slabs plus page runs) | Original |

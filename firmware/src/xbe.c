@@ -34,7 +34,6 @@
 #define XBE_STACK_OVERHEAD     (2u * MM_PAGE_SIZE)
 #define XBE_HOME_BASE           0x01000000u
 #define XBE_HOME_CAPACITY       (4u << 20)
-#define XBE_ORDINAL_DBG_PRINT   0x80000008u
 
 struct xbe_section {
     uint32_t flags;
@@ -81,23 +80,9 @@ static bool overlaps(uint32_t start, uint32_t size, uint32_t other,
            (uint64_t)other < (uint64_t)start + size;
 }
 
-static uint32_t __attribute__((cdecl)) dbg_print(const char *format, ...)
-{
-    va_list args;
-    va_start(args, format);
-    kvprintf(format, args);
-    va_end(args);
-    return 0;
-}
-
 static uint32_t resolve_import(uint32_t ordinal)
 {
-    switch (ordinal) {
-    case XBE_ORDINAL_DBG_PRINT:
-        return (uint32_t)(uintptr_t)dbg_print;
-    default:
-        return ordinal & 0x80000000u ? xbox_export_address(ordinal & 0x7fffffffu) : 0;
-    }
+    return ordinal & 0x80000000u ? xbox_export_address(ordinal & 0x7fffffffu) : 0;
 }
 
 static enum xbe_result bind_imports(const struct xbe_section *section,

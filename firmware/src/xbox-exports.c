@@ -25,6 +25,15 @@
 static uint32_t *boot_pixels;
 static void *saved_video_data;
 
+static uint32_t __attribute__((cdecl)) dbg_print(const char *format, ...)
+{
+    va_list args;
+    va_start(args, format);
+    kvprintf(format, args);
+    va_end(args);
+    return 0;
+}
+
 struct ansi_string {
     uint16_t length, maximum_length;
     const char *buffer;
@@ -327,7 +336,6 @@ static uint32_t STDCALL delay_thread(int8_t mode, uint8_t alertable,
 
 static uintptr_t STDCALL physical_address(const void *address)
 {
-    /* RAM is identity-mapped, and mapped again at 0x80000000 (mm.c). */
     return mm_physical((uintptr_t)address);
 }
 
@@ -344,6 +352,7 @@ uint32_t xbox_export_address(uint32_t ordinal)
     case 1: return (uintptr_t)get_saved_video_data;
     case 3: return (uintptr_t)set_display_mode;
     case 4: return (uintptr_t)set_saved_video_data;
+    case 8: return (uintptr_t)dbg_print;
     case 14: return (uintptr_t)allocate_pool;
     case 15: return (uintptr_t)allocate_pool_tagged;
     case 17: return (uintptr_t)free_pool;

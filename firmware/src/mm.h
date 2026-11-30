@@ -8,7 +8,7 @@
 #define MM_PAGE_SIZE 4096u
 #define MM_MAX_RAM_BYTES (128u << 20)
 
-/* Enable supervisor-only identity paging and initialize the page allocator.
+/* Enable supervisor paging and initialize the page allocator.
  * Reserve the first MiB (including the standard XBE window), the linker
  * firmware storage range, and reserved_top_bytes at the top of RAM.
  * Both byte counts must be page-aligned. Returns 0 on success. */
@@ -26,9 +26,8 @@ void *mm_alloc_pages_at(uint32_t address, uint32_t count);
 void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
                              uint32_t alignment);
 
-/* All RAM is mapped a second time at MM_RAM_ALIAS (xboxdevwiki memory
- * map). The kernel hands out contiguous memory there, and titles turn GPU
- * addresses into pointers by adding it. */
+/* Physical alias for title and allocated RAM (xboxdevwiki memory map).
+ * Titles turn GPU addresses into pointers by adding this base. */
 #define MM_RAM_ALIAS 0x80000000u
 /* Separate kernel VA window. Consecutive system pages may map disjoint RAM. */
 #define MM_SYSTEM_BASE 0xd0000000u
@@ -40,7 +39,7 @@ static inline bool mm_system_address(uint32_t address)
 void *mm_alloc_system_pages(uint32_t count);
 void mm_free_system_pages(uint32_t address, uint32_t count);
 
-/* Physical address of a RAM address given directly or through the alias. */
+/* Translate a title, kernel, system or physical-alias VA to its frame. */
 uint32_t mm_physical(uint32_t address);
 
 /* Change permissions for a page inside an owned RAM run, given by its

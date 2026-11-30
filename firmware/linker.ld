@@ -24,9 +24,11 @@ SECTIONS
 {
     .text :
     {
+        __text_start = .;
         *(.text.entry32)
         *(.text .text.*)
         *(.rodata .rodata.*)
+        __text_end = .;
     } > FLASH =0xFF
 
     .data : AT(LOADADDR(.text) + SIZEOF(.text))
