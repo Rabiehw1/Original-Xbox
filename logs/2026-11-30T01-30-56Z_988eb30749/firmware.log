@@ -1,0 +1,223 @@
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc4094 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-11-30 01:30:58
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  361 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  362 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  363 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  392 ms] Kernel memory
+  paging enabled, 14799 free pages
+[  395 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  ATAPI DVD: 305344 blocks (read-only PIO)
+  XDVDFS PASS: opened /default.xbe (2252800 bytes)
+  ATA primary HDD: 15633072 sectors (read/write PIO)
+  XBE: base=00010000 image=2900608 stack=65536 sections=13
+  XBE: TLS directory at 001bbb18
+  XBE: image loaded at 00010000
+  [kernel] XboxHardwareInfo flags=00000001
+  [kernel] PsCreateSystemThreadEx start=000f0d82 ext=0 stack=65536 tls=20 suspended=0 debugger=0 system=000f12af -> 00000000 handle=54000010
+  [kernel] NtOpenFile path="\Device\CdRom0" root=00000000 extra=00000020 -> status=00000000 handle=43440010
+  [kernel] SCSI direct: device=ATAPI DVD handle=43440010 path=0 target=0 lun=0 direction=in bytes=28 cdb-length=0 raw-cdb=5a 00 3e 00 00 00 00 00 1c 00 00 00 00 00 00 00
+  [kernel] DVD page 3e returned by XDVDFS image compatibility path
+  [kernel] SCSI direct completed: scsi-status=00 transferred=28 status=00000000
+  [kernel] hard disk partition 1: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition1\" root=00000000 extra=00800021 -> status=00000000 handle=48440020
+  [kernel] NtQueryVolumeInformationFile handle=48440020 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\D:" -> "\Device\CdRom0" status=c0000035
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440040
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA\49470012" root=00000000 extra=03004021 -> status=00000000 handle=48440060
+  [kernel] IoCreateSymbolicLink "\??\T:" -> "\Device\Harddisk0\partition1\TDATA\49470012" status=00000000
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440080
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\49470012" root=00000000 extra=03004021 -> status=00000000 handle=484400a0
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\49470012\TitleMeta.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400c1
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\49470012\TitleImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400e1
+  [kernel] IoCreateSymbolicLink "\??\U:" -> "\Device\Harddisk0\partition1\UDATA\49470012" status=00000000
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48440100
+  [kernel] hard disk partition 5: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\Partition5\" root=00000000 extra=00800021 -> status=00000000 handle=48440120
+  [kernel] NtQueryVolumeInformationFile handle=48440120 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\Z:" -> "\Device\Harddisk0\Partition5" status=00000000
+  [kernel] PsCreateSystemThreadEx start=000e40b0 ext=0 stack=65536 tls=20 suspended=0 debugger=0 system=000f12af -> 00000000 handle=54000021
+  [kernel] interrupt connected on IRQ 1
+  [kernel] USB IRQ 1 entered title ISR
+  [kernel] USB IRQ 1 title ISR returned 1
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00004021 -> status=00000000 handle=48440140
+  [kernel] NtCreateFile path="d:\_T_E_S_T.___" root=fffffffd extra=05000060 -> status=c00000a2 handle=00000000
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00800021 -> status=00000000 handle=48440160
+  [kernel] NtQueryVolumeInformationFile handle=48440160 class=3 room=24 -> status=00000000
+  [kernel] interrupt connected on IRQ 6
+  [kernel] interrupt connected on IRQ 5
+  [kernel] interrupt connected on IRQ 3
+  [kernel] AvSetDisplayMode regs=fd000000 step=0 mode=0801010d format=0000001e pitch=2560 frame=014c4000
+  [kernel] CRTC 07=3e 09=40 12=df 13=40 18=ff 19=20 25=00 28=03 39=ff
+  [kernel] PsCreateSystemThreadEx start=000d17e0 ext=0 stack=65536 tls=20 suspended=0 debugger=0 system=000f12af -> 00000000 handle=54000032
+  [kernel] NtCreateFile path="d:\packages\legal\legal.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440020
+  [kernel] NtCreateFile path="d:\packages\debug.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440030
+  [kernel] NtCreateFile path="d:\packages\string.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440040
+  [kernel] NtCreateFile path="d:\packages\music\music.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440050
+  [kernel] NtOpenFile path="d:\packages\" root=fffffffd extra=00004021 -> status=00000000 handle=43440061
+  [kernel] NtCreateFile path="d:\packages\zapper.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440071
+  [kernel] NtCreateFile path="d:\packages\generic.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440081
+  [kernel] NtCreateFile path="d:\packages\mplayer.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440091
+  [kernel] NtCreateFile path="d:\packages\hud.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434400a1
+  [kernel] NtCreateFile path="d:\packages\gensound.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434400b1
+  [kernel] NtCreateFile path="d:\Video\infog_30.wmv" root=fffffffd extra=0100004c -> status=00000000 handle=434400c1
+  [kernel] NtCreateFile path="d:\Video\blitz_30.wmv" root=fffffffd extra=0100004c -> status=00000000 handle=434400d1
+  [kernel] activity: #1 x1 #2 x5 #3 x1 #14 x6 #15 x6 #17 x1 #23 x6 #24 x6 #44 x4 #46 x2 #47 x4 #65 x5 #67 x4 #97 x20 #98 x4 #99 x106534 #107 x10 #109 x4 #113 x6 #119 x3326 #128 x151443 #129 x152920 #145 x1066 #149 x30 #151 x2 #153 x452 #159 x3 #160 x457365 #161 x610285 #165 x1 #166 x31 #168 x1 #171 x3 #173 x3012 #175 x4441 #180 x19 #181 x5 #184 x26 #186 x84 #187 x41 #189 x38 #190 x18 #192 x3 #196 x1 #199 x8 #202 x7 #206 x389 #207 x30 #211 x28 #218 x3 #219 x127 #221 x671 #225 x1060 #226 x56 #234 x911 #236 x1 #255 x3 #277 x303537 #279 x49 #289 x78 #291 x20 #294 x303537 #301 x6 #305 x4
+  [kernel] CPU samples: 7996 in title, 9141 in kernel calls, counts below may undercount by up to 268
+  [kernel]   task 5 in #218 from 000f382b x2364
+  [kernel]   task 5 in #219 from 000f1c26 x2316
+  [kernel]   task 5 in #219 from 000f1be1 x1188
+  [kernel]   task 5 title region 0014dd00 x500 eip=0014dd01 eax=54545454 ebx=03a8328a ecx=00000004 edx=000002c0 esi=03b325e0 edi=03a8278c
+  [kernel]   task 5 title region 000dc200 x362 eip=000dc214 eax=00000001 ebx=81addda8 ecx=000100bf edx=03b33914 esi=000100bf edi=81addde8
+  [kernel]   task 3 last: #161 from 001a872d -> 40000002
+  [kernel]   task 5 last: #119 from 001a738d -> 00000001
+  [kernel] DVD reads completed: 126 (15169 KiB + 725 bytes)
+  [kernel]   last read handle=434400d1 offset=0000000000160000 requested=65536 transferred=65536 status=00000000
+  [kernel]   last short or failed read handle=434400c1 offset=00000000003c0000 requested=65536 transferred=55253 status=00000000
+  [kernel] NtCreateFile path="d:\packages\save\save.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434400e1
+  [kernel] NtCreateFile path="d:\packages\frontend.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434400f2
+  [kernel] NtCreateFile path="d:\packages\mainmenu.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440102
+  [kernel] NtCreateFile path="d:\packages\frontend.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440112
+  [kernel] NtCreateFile path="d:\packages\frontend.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440122
+  [kernel] NtCreateFile path="d:\packages\mainmenu.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440132
+  [kernel] NtCreateFile path="d:\packages\mainmenu.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440142
+  [kernel] NtCreateFile path="d:\packages\music\music.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440152
+  [kernel] activity: #24 x1 #99 x490703 #119 x5509 #128 x82661 #129 x83102 #145 x1894 #153 x188 #159 x608 #160 x244339 #161 x327441 #171 x3 #173 x3135 #175 x5672 #182 x3 #186 x17 #187 x25 #189 x1 #190 x8 #199 x8 #206 x11 #211 x8 #219 x43 #221 x12906 #225 x1287 #226 x12 #232 x20 #234 x14708 #277 x169292 #289 x9 #291 x2 #294 x169292
+  [kernel] CPU samples: 5762 in title, 4047 in kernel calls, counts below may undercount by up to 200
+  [kernel]   task 5 in #99 from 000f1106 x1389
+  [kernel]   task 6 in #219 from 000f2105 x876
+  [kernel]   task 5 title region 00110680 x427 eip=00110698 eax=fd000000 ebx=00119300 ecx=00000000 edx=818af028 esi=00119300 edi=00001a91
+  [kernel]   task 5 title region 000dc200 x140 eip=000dc214 eax=00000001 ebx=81addda8 ecx=00000000 edx=00000000 esi=000000bf edi=81adddcc
+  [kernel]   task 3 title region 00113080 x82 eip=001130a9 eax=00100000 ebx=0011b6c0 ecx=0011b6c0 edx=00000000 esi=fd000000 edi=fd000000
+  [kernel]   task 0 last: #119 from 00112a59 -> 00000001
+  [kernel]   task 3 last: #145 from 00112f8f -> 00000000
+  [kernel]   task 5 last: #99 from 000f1106 -> ffffffff (in the call)
+  [kernel]   task 6 blocked in #234 from 000f10b4 on 00846e08
+  [kernel]   task 7 blocked in #234 from 000f10b4 on 00846e50
+  [kernel] DVD reads completed: 43 (4918 KiB + 297 bytes)
+  [kernel]   last read handle=43440152 offset=0000000001526000 requested=129024 transferred=129024 status=00000000
+  [kernel]   last short or failed read handle=434400d1 offset=0000000000270000 requested=65536 transferred=33065 status=00000000
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00800021 -> status=00000000 handle=48440180
+  [kernel] NtQueryVolumeInformationFile handle=48440180 class=3 room=24 -> status=00000000
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00004021 -> status=00000000 handle=484401a0
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00800021 -> status=00000000 handle=484401c0
+  [kernel] NtQueryVolumeInformationFile handle=484401c0 class=3 room=24 -> status=00000000
+  [kernel] NtCreateFile path="d:\Video\intro_30.wmv" root=fffffffd extra=0100004c -> status=00000000 handle=43440162
+  [kernel] NtCreateFile path="d:\packages\levels\level01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440172
+  [kernel] NtCreateFile path="d:\packages\enemies\enemy01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440182
+  [kernel] NtCreateFile path="d:\packages\tiles\tiles01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440192
+  [kernel] NtCreateFile path="d:\packages\music\music.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=434401a2
+  [kernel] NtCreateFile path="d:\packages\levels\level01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434401b3
+  [kernel] NtCreateFile path="d:\packages\levels\level01.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=434401c3
+  [kernel] NtCreateFile path="d:\packages\enemies\enemy01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434401d3
+  [kernel] NtCreateFile path="d:\packages\enemies\enemy01.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=434401e3
+  [kernel] NtCreateFile path="d:\packages\tiles\tiles01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=434401f3
+  [kernel] NtCreateFile path="d:\packages\tiles\tiles01.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440203
+  [kernel] NtCreateFile path="d:\packages\sounds\sound01.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440213
+  [kernel] NtCreateFile path="d:\packages\gensound.xbp" root=fffffffd extra=01000060 -> status=00000000 handle=43440223
+  [kernel] NtCreateFile path="d:\packages\music\music.xbp" root=fffffffd extra=01000048 -> status=00000000 handle=43440232
+  [kernel] activity: #99 x593495 #119 x5437 #128 x12608 #129 x6517 #145 x1808 #149 x172 #153 x110 #159 x528 #160 x14479 #161 x20996 #166 x3 #171 x3 #173 x2996 #175 x5503 #182 x5 #184 x8 #186 x13 #187 x37 #189 x20 #190 x14 #199 x8 #202 x3 #206 x19 #207 x3 #211 x19 #218 x2 #219 x48 #221 x12501 #225 x1282 #226 x20 #232 x31 #234 x14489 #277 x17051 #289 x19 #294 x17051 #301 x1
+  [kernel] CPU samples: 4543 in title, 4592 in kernel calls, counts below may undercount by up to 143
+  [kernel]   task 5 in #99 from 000f1106 x1790
+  [kernel]   task 6 in #219 from 000f2105 x1538
+  [kernel]   task 5 in #219 from 000f1c26 x320
+  [kernel]   task 5 title region 00110900 x316 eip=00110900 eax=00000022 ebx=00000001 ecx=000034ed edx=819d3000 esi=00003511 edi=00000024
+  [kernel]   task 5 title region 00110680 x193 eip=00110698 eax=fd000000 ebx=818a8d30 ecx=00000000 edx=818a8d48 esi=00119300 edi=818ca000
+  [kernel]   task 0 last: #161 from 0016d705 -> 00000015
+  [kernel]   task 3 last: #153 from 0016df27 -> 00000001
+  [kernel]   task 5 blocked in #159 from 0011092b on 0011b864
+  [kernel]   task 6 blocked in #234 from 000f10b4 on 00846e08
+  [kernel]   task 7 blocked in #234 from 000f10b4 on 00846e50
+  [kernel] DVD reads completed: 48 (8397 KiB + 256 bytes)
+  [kernel]   last read handle=43440232 offset=00000000060ee000 requested=110592 transferred=110592 status=00000000
+  [kernel]   last short or failed read handle=43440223 offset=00000000000b5000 requested=4096 transferred=1536 status=00000000
+  [kernel] activity: #99 x1493 #119 x4493 #128 x6008 #129 x2912 #145 x1521 #149 x747 #153 x98 #159 x246 #160 x4827 #161 x7739 #173 x2846 #175 x5407 #206 x19 #219 x19 #221 x11392 #225 x1275 #232 x19 #234 x12897 #277 x8121 #294 x8121
+  [kernel] CPU samples: 2407 in title, 690 in kernel calls, counts below may undercount by up to 77
+  [kernel]   task 6 in #219 from 000f2105 x479
+  [kernel]   task 5 title region 00110900 x26 eip=00110900 eax=0000001e ebx=00000001 ecx=000042e9 edx=819d3000 esi=00004309 edi=00000020
+  [kernel]   task 3 title region 00113080 x22 eip=001130a9 eax=00100000 ebx=0011b6c0 ecx=0011b6c0 edx=00000000 esi=fd000000 edi=fd000000
+  [kernel]   task 5 title region 00110680 x2 eip=00110698 eax=fd000000 ebx=00119300 ecx=00000000 edx=818817ac esi=00119300 edi=818ca000
+  [kernel]   task 5 title region 000d0100 x2 eip=000d0139 eax=0028de50 ebx=00000001 ecx=00000200 edx=0028de90 esi=00000000 edi=0028de90
+  [kernel]   task 0 last: #119 from 00112a59 -> 00000001
+  [kernel]   task 3 last: #161 from 001a872d -> 40000002
+  [kernel]   task 5 blocked in #159 from 0011092b on 0011b864
+  [kernel]   task 6 blocked in #234 from 000f10b4 on 00846e08
+  [kernel]   task 7 blocked in #234 from 000f10b4 on 00846e50
+  [kernel] DVD reads completed: 19 (2052 KiB + 0 bytes)
+  [kernel]   last read handle=43440232 offset=00000000062ef000 requested=110592 transferred=110592 status=00000000
+  [kernel] activity: #119 x4540 #128 x11867 #129 x2941 #145 x1557 #149 x1109 #153 x116 #159 x283 #160 x5083 #161 x8024 #173 x2774 #175 x5405 #206 x19 #219 x19 #221 x10584 #225 x1274 #232 x19 #234 x12126 #277 x8958 #294 x8958
+  [kernel] CPU samples: 2452 in title, 681 in kernel calls, counts below may undercount by up to 77
+  [kernel]   task 6 in #219 from 000f2105 x472
+  [kernel]   task 3 title region 00113080 x57 eip=001130a9 eax=00100000 ebx=0011b6c0 ecx=0011b6c0 edx=00000000 esi=fd000000 edi=fd000000
+  [kernel]   task 5 title region 00110680 x14 eip=00110698 eax=fd000000 ebx=03b330d8 ecx=00000000 edx=8188931c esi=00119300 edi=0000565d
+  [kernel]   task 5 in #128 from 0016eeb1 x8
+  [kernel]   task 5 title region 00110900 x8 eip=00110900 eax=00000020 ebx=00000001 ecx=000055eb edx=819d3000 esi=0000560d edi=00000022
+  [kernel]   task 0 last: #119 from 00112a59 -> 00000001
+  [kernel]   task 3 last: #225 from 000f0fe7 -> 00000000
+  [kernel]   task 5 blocked in #159 from 0011092b on 0011b864
+  [kernel]   task 7 last: #234 from 000f10b4 -> ffffffff (in the call)
+  [kernel] DVD reads completed: 19 (2052 KiB + 0 bytes)
+  [kernel]   last read handle=43440232 offset=00000000064f0000 requested=110592 transferred=110592 status=00000000
