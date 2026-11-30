@@ -1,0 +1,74 @@
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc4490 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-11-30 13:27:53
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  361 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  362 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  363 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  568 ms] Kernel memory
+  paging enabled, 14671 free pages
+  kernel PE at 80010000, 524288 bytes
+[  586 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  No game disc: insert one and restart
