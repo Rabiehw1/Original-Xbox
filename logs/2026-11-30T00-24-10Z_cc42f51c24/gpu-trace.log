@@ -1,0 +1,2523 @@
+CopperMine PFIFO trace v1 segment=1
+PFIFO write addr=00210 size=4 value=03000000 get=00000000 put=00000000
+PFIFO write addr=00214 size=4 value=00090010 get=00000000 put=00000000
+PGRAPH write addr=00780 size=4 value=0000010a get=00000000 put=00000000
+PFIFO write addr=01210 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01270 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01240 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01244 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01058 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01258 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=00504 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=00508 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=0050c size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01228 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=00410 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=00420 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00720 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00080 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00084 size=4 value=00118700 get=00000000 put=00000000
+PGRAPH write addr=00880 size=4 value=0028c3ff get=00000000 put=00000000
+PGRAPH write addr=0008c size=4 value=f3de0479 get=00000000 put=00000000
+PGRAPH write addr=00090 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00094 size=4 value=00000004 get=00000000 put=00000000
+PGRAPH write addr=00b80 size=4 value=45ead10e get=00000000 put=00000000
+PGRAPH write addr=00b84 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00098 size=4 value=00000078 get=00000000 put=00000000
+PGRAPH write addr=0009c size=4 value=00000040 get=00000000 put=00000000
+PGRAPH write addr=00b88 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00780 size=4 value=0000010a get=00000000 put=00000000
+PGRAPH write addr=00904 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0030 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00908 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0050 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00900 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0010 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00914 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0034 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00918 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0054 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00910 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0014 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00924 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0038 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00928 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0058 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00920 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0018 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00934 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea003c get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00938 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea005c get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00930 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea001c get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00944 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0040 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00948 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0060 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00940 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0020 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00954 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0044 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00958 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0064 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00950 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0024 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00964 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0048 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00968 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0068 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00960 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0028 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00974 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea004c get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00978 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea006c get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00970 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea002c get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00980 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0090 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00984 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0094 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00988 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0098 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=0098c size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea009c get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00990 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea00a0 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00994 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea00a4 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00998 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea00a8 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=0099c size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea00ac get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=009a0 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea000c get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=009a4 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0000 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=009a8 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00750 size=4 value=00ea0004 get=00000000 put=00000000
+PGRAPH write addr=00754 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=0014c size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00150 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00154 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00158 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00144 size=4 value=10000000 get=00000000 put=00000000
+PGRAPH write addr=00764 size=4 value=08000000 get=00000000 put=00000000
+PGRAPH write addr=00720 size=4 value=00000000 get=00000000 put=00000000
+PGRAPH write addr=00144 size=4 value=10000100 get=00000000 put=00000000
+PGRAPH write addr=00764 size=4 value=08000000 get=00000000 put=00000000
+PGRAPH write addr=00720 size=4 value=00000001 get=00000000 put=00000000
+PGRAPH write addr=00100 size=4 value=ffffffff get=00000000 put=00000000
+PGRAPH write addr=00140 size=4 value=ffffffff get=00000000 put=00000000
+PFIFO write addr=01224 size=4 value=000f0078 get=00000000 put=00000000
+PFIFO write addr=00044 size=4 value=0101ffff get=00000000 put=00000000
+PFIFO write addr=00040 size=4 value=000000ff get=00000000 put=00000000
+PFIFO write addr=00500 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01000 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01050 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01200 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01250 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01220 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=00500 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01200 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01250 size=4 value=00000000 get=00000000 put=00000000
+PFIFO read addr=01240 size=4 value=00000000 get=00000000 put=00000000
+PFIFO read addr=01244 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01204 size=4 value=00000001 get=00000000 put=00000000
+PFIFO write addr=01240 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01244 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01248 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=0122c size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01228 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01224 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01280 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01254 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01268 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01264 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01260 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=0126c size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=0124c size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=0004c size=4 value=001fffff get=00000000 put=00000000
+PFIFO write addr=01250 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01200 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=00500 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01210 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01270 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01250 size=4 value=00000001 get=00000000 put=00000000
+PFIFO write addr=01200 size=4 value=00000001 get=00000000 put=00000000
+PFIFO write addr=00500 size=4 value=00000001 get=00000000 put=00000000
+PFIFO write addr=00500 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=00100 size=4 value=ffffffff get=00000000 put=00000000
+PFIFO write addr=00140 size=4 value=01111111 get=00000000 put=00000000
+PFIFO write addr=00500 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=00504 size=4 value=00000001 get=00000000 put=00000000
+PFIFO write addr=01200 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01250 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01204 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01204 size=4 value=00000100 get=00000000 put=00000000
+PFIFO write addr=01240 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01244 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=0122c size=4 value=0000011c get=00000000 put=00000000
+PFIFO write addr=01230 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01228 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01280 size=4 value=00000000 get=00000000 put=00000000
+PFIFO write addr=01224 size=4 value=00086078 get=00000000 put=00000000
+PFIFO write addr=01220 size=4 value=00000001 get=00000000 put=00000000
+PFIFO write addr=01250 size=4 value=00000001 get=00000000 put=00000000
+PFIFO write addr=01200 size=4 value=00000001 get=00000000 put=00000000
+PFIFO write addr=00500 size=4 value=00000001 get=00000000 put=00000000
+USER write addr=00040 size=4 value=0185a000 get=00000000 put=00000000
+packet get=00000000 put=0185a000 word=0185a001 sub=00000000
+branch get=00000000 target=0185a000
+USER read addr=00044 size=4 value=0185a000 get=0185a000 put=0185a000
+PFIFO write addr=01220 size=4 value=00000000 get=0185a000 put=0185a000
+PGRAPH write addr=00904 size=4 value=01857fff get=0185a000 put=0185a000
+PGRAPH write addr=00908 size=4 value=00001400 get=0185a000 put=0185a000
+PGRAPH write addr=00900 size=4 value=01600001 get=0185a000 put=0185a000
+PGRAPH write addr=00750 size=4 value=00ea0010 get=0185a000 put=0185a000
+PGRAPH write addr=00754 size=4 value=01600001 get=0185a000 put=0185a000
+PGRAPH write addr=00750 size=4 value=00ea0030 get=0185a000 put=0185a000
+PGRAPH write addr=00754 size=4 value=01857fff get=0185a000 put=0185a000
+PGRAPH write addr=00750 size=4 value=00ea0050 get=0185a000 put=0185a000
+PGRAPH write addr=00754 size=4 value=00001400 get=0185a000 put=0185a000
+PFIFO write addr=01220 size=4 value=00000001 get=0185a000 put=0185a000
+PFIFO write addr=01220 size=4 value=00000000 get=0185a000 put=0185a000
+PGRAPH write addr=00914 size=4 value=00ffffff get=0185a000 put=0185a000
+PGRAPH write addr=00918 size=4 value=00001400 get=0185a000 put=0185a000
+PGRAPH write addr=00910 size=4 value=00da8003 get=0185a000 put=0185a000
+PGRAPH write addr=00750 size=4 value=00ea0014 get=0185a000 put=0185a000
+PGRAPH write addr=00754 size=4 value=00da8003 get=0185a000 put=0185a000
+PGRAPH write addr=00750 size=4 value=00ea0034 get=0185a000 put=0185a000
+PGRAPH write addr=00754 size=4 value=00ffffff get=0185a000 put=0185a000
+PGRAPH write addr=00750 size=4 value=00ea0054 get=0185a000 put=0185a000
+PGRAPH write addr=00754 size=4 value=00001400 get=0185a000 put=0185a000
+PGRAPH write addr=00984 size=4 value=84000000 get=0185a000 put=0185a000
+PGRAPH write addr=00750 size=4 value=00ea0094 get=0185a000 put=0185a000
+PGRAPH write addr=00754 size=4 value=84000000 get=0185a000 put=0185a000
+PFIFO write addr=01220 size=4 value=00000001 get=0185a000 put=0185a000
+USER write addr=00040 size=4 value=0185b158 get=0185a000 put=0185a000
+packet get=0185a000 put=0185b158 word=00042000 sub=00000000
+dispatch get=0185a004 put=0185b158 state=00042000 word=0000000e
+pull stalled get=0185a004 put=0185b158 method=0000 word=0000000e
+PGRAPH write addr=00720 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00100 size=4 value=00001000 get=0185a004 put=0185b158
+PGRAPH write addr=00720 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00080 size=4 value=00070000 get=0185a004 put=0185b158
+PGRAPH write addr=00080 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00750 size=4 value=003d0000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00754 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00084 size=4 value=01118700 get=0185a004 put=0185b158
+PGRAPH write addr=00148 size=4 value=00000000 get=0185a004 put=0185b158
+PGRAPH write addr=00784 size=4 value=0000011d get=0185a004 put=0185b158
+PGRAPH write addr=00788 size=4 value=00000001 get=0185a004 put=0185b158
+PGRAPH write addr=00148 size=4 value=00000001 get=0185a004 put=0185b158
+PGRAPH write addr=00144 size=4 value=10010100 get=0185a004 put=0185b158
+PGRAPH write addr=00764 size=4 value=08000000 get=0185a004 put=0185b158
+PGRAPH write addr=00720 size=4 value=00000001 get=0185a004 put=0185b158
+dispatch get=0185a004 put=0185b158 state=00042000 word=0000000e
+retire get=0185a004 put=0185b158 state=00042000 words=1
+packet get=0185a008 put=0185b158 word=00044000 sub=00000000
+dispatch get=0185a00c put=0185b158 state=00044000 word=00000010
+retire get=0185a00c put=0185b158 state=00044000 words=1
+packet get=0185a010 put=0185b158 word=00046000 sub=00000000
+dispatch get=0185a014 put=0185b158 state=00046000 word=00000011
+retire get=0185a014 put=0185b158 state=00046000 words=1
+packet get=0185a018 put=0185b158 word=00040000 sub=00000000
+dispatch get=0185a01c put=0185b158 state=00040000 word=0000000d
+retire get=0185a01c put=0185b158 state=00040000 words=1
+packet get=0185a020 put=0185b158 word=00042180 sub=00000000
+dispatch get=0185a024 put=0185b158 state=00042180 word=00000007
+retire get=0185a024 put=0185b158 state=00042180 words=1
+packet get=0185a028 put=0185b158 word=000442fc sub=00000000
+dispatch get=0185a02c put=0185b158 state=000442fc word=00000003
+retire get=0185a02c put=0185b158 state=000442fc words=1
+packet get=0185a030 put=0185b158 word=00086184 sub=00000000
+dispatch get=0185a034 put=0185b158 state=00086184 word=00000003
+retire get=0185a034 put=0185b158 state=00086184 words=1
+dispatch get=0185a038 put=0185b158 state=00046188 word=0000000b
+retire get=0185a038 put=0185b158 state=00046188 words=1
+packet get=0185a03c put=0185b158 word=001c4184 sub=00000000
+dispatch get=0185a040 put=0185b158 state=001c4184 word=00000019
+retire get=0185a040 put=0185b158 state=001c4184 words=1
+dispatch get=0185a044 put=0185b158 state=00184188 word=00000019
+retire get=0185a044 put=0185b158 state=00184188 words=1
+dispatch get=0185a048 put=0185b158 state=0014418c word=00000019
+retire get=0185a048 put=0185b158 state=0014418c words=1
+dispatch get=0185a04c put=0185b158 state=00104190 word=00000019
+retire get=0185a04c put=0185b158 state=00104190 words=1
+dispatch get=0185a050 put=0185b158 state=000c4194 word=00000019
+retire get=0185a050 put=0185b158 state=000c4194 words=1
+dispatch get=0185a054 put=0185b158 state=00084198 word=00000019
+retire get=0185a054 put=0185b158 state=00084198 words=1
+dispatch get=0185a058 put=0185b158 state=0004419c word=00000011
+retire get=0185a058 put=0185b158 state=0004419c words=1
+packet get=0185a05c put=0185b158 word=000c0180 sub=00000000
+dispatch get=0185a060 put=0185b158 state=000c0180 word=00000002
+USER write addr=00040 size=4 value=0185b170 get=0185a060 put=0185b158
+retire get=0185a060 put=0185b158 state=000c0180 words=1
+dispatch get=0185a064 put=0185b170 state=00080184 word=00000003
+retire get=0185a064 put=0185b170 state=00080184 words=1
+dispatch get=0185a068 put=0185b170 state=00040188 word=00000003
+retire get=0185a068 put=0185b170 state=00040188 words=1
+packet get=0185a06c put=0185b170 word=00180190 sub=00000000
+dispatch get=0185a070 put=0185b170 state=00180190 word=00000004
+retire get=0185a070 put=0185b170 state=00180190 words=1
+dispatch get=0185a074 put=0185b170 state=00140194 word=00000009
+retire get=0185a074 put=0185b170 state=00140194 words=1
+dispatch get=0185a078 put=0185b170 state=00100198 word=0000000a
+retire get=0185a078 put=0185b170 state=00100198 words=1
+dispatch get=0185a07c put=0185b170 state=000c019c word=00000003
+retire get=0185a07c put=0185b170 state=000c019c words=1
+dispatch get=0185a080 put=0185b170 state=000801a0 word=00000003
+retire get=0185a080 put=0185b170 state=000801a0 words=1
+dispatch get=0185a084 put=0185b170 state=000401a4 word=00000008
+retire get=0185a084 put=0185b170 state=000401a4 words=1
+packet get=0185a088 put=0185b170 word=000401a8 sub=00000000
+dispatch get=0185a08c put=0185b170 state=000401a8 word=0000000c
+retire get=0185a08c put=0185b170 state=000401a8 words=1
+packet get=0185a090 put=0185b170 word=00041d6c sub=00000000
+dispatch get=0185a094 put=0185b170 state=00041d6c word=00000000
+retire get=0185a094 put=0185b170 state=00041d6c words=1
+packet get=0185a098 put=0185b170 word=000409fc sub=00000000
+dispatch get=0185a09c put=0185b170 state=000409fc word=00000001
+retire get=0185a09c put=0185b170 state=000409fc words=1
+packet get=0185a0a0 put=0185b170 word=00100a50 sub=00000000
+dispatch get=0185a0a4 put=0185b170 state=00100a50 word=00000000
+retire get=0185a0a4 put=0185b170 state=00100a50 words=4
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=3f800000
+packet get=0185a0b4 put=0185b170 word=000416bc sub=00000000
+dispatch get=0185a0b8 put=0185b170 state=000416bc word=00000001
+retire get=0185a0b8 put=0185b170 state=000416bc words=1
+packet get=0185a0bc put=0185b170 word=00041e78 sub=00000000
+dispatch get=0185a0c0 put=0185b170 state=00041e78 word=00210000
+retire get=0185a0c0 put=0185b170 state=00041e78 words=1
+packet get=0185a0c4 put=0185b170 word=00041d80 sub=00000000
+dispatch get=0185a0c8 put=0185b170 state=00041d80 word=00000001
+retire get=0185a0c8 put=0185b170 state=00041d80 words=1
+packet get=0185a0cc put=0185b170 word=00041e68 sub=00000000
+dispatch get=0185a0d0 put=0185b170 state=00041e68 word=7f800000
+retire get=0185a0d0 put=0185b170 state=00041e68 words=1
+packet get=0185a0d4 put=0185b170 word=00041ea4 sub=00000000
+dispatch get=0185a0d8 put=0185b170 state=00041ea4 word=0000003c
+retire get=0185a0d8 put=0185b170 state=00041ea4 words=1
+packet get=0185a0dc put=0185b170 word=00300b80 sub=00000000
+dispatch get=0185a0e0 put=0185b170 state=00300b80 word=00000000
+retire get=0185a0e0 put=0185b170 state=00300b80 words=12
+  word[1]=3f000000
+  word[2]=3f800000
+  word[3]=40000000
+  word[4]=bf800000
+  word[5]=00000000
+  word[6]=3f800000
+  word[7]=40000000
+  word[8]=00000000
+  word[9]=00000000
+  word[10]=bf800000
+  word[11]=00000000
+packet get=0185a110 put=0185b170 word=00400840 sub=00000000
+dispatch get=0185a114 put=0185b170 state=00400840 word=3f800000
+retire get=0185a114 put=0185b170 state=00400840 words=16
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=3f800000
+  word[6]=00000000
+  word[7]=00000000
+  word[8]=00000000
+  word[9]=00000000
+  word[10]=3f800000
+  word[11]=00000000
+  word[12]=00000000
+  word[13]=00000000
+  word[14]=00000000
+  word[15]=3f800000
+packet get=0185a154 put=0185b170 word=00400880 sub=00000000
+dispatch get=0185a158 put=0185b170 state=00400880 word=3f800000
+retire get=0185a158 put=0185b170 state=00400880 words=16
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=3f800000
+  word[6]=00000000
+  word[7]=00000000
+  word[8]=00000000
+  word[9]=00000000
+  word[10]=3f800000
+  word[11]=00000000
+  word[12]=00000000
+  word[13]=00000000
+  word[14]=00000000
+  word[15]=3f800000
+packet get=0185a198 put=0185b170 word=004008c0 sub=00000000
+dispatch get=0185a19c put=0185b170 state=004008c0 word=3f800000
+retire get=0185a19c put=0185b170 state=004008c0 words=16
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=3f800000
+  word[6]=00000000
+  word[7]=00000000
+  word[8]=00000000
+  word[9]=00000000
+  word[10]=3f800000
+  word[11]=00000000
+  word[12]=00000000
+  word[13]=00000000
+  word[14]=00000000
+  word[15]=3f800000
+packet get=0185a1dc put=0185b170 word=00400900 sub=00000000
+dispatch get=0185a1e0 put=0185b170 state=00400900 word=3f800000
+retire get=0185a1e0 put=0185b170 state=00400900 words=16
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=3f800000
+  word[6]=00000000
+  word[7]=00000000
+  word[8]=00000000
+  word[9]=00000000
+  word[10]=3f800000
+  word[11]=00000000
+  word[12]=00000000
+  word[13]=00000000
+  word[14]=00000000
+  word[15]=3f800000
+packet get=0185a220 put=0185b170 word=001009d0 sub=00000000
+dispatch get=0185a224 put=0185b170 state=001009d0 word=00000000
+retire get=0185a224 put=0185b170 state=001009d0 words=4
+  word[1]=00000000
+  word[2]=3f800000
+  word[3]=00000000
+packet get=0185a234 put=0185b170 word=000c0120 sub=00000000
+dispatch get=0185a238 put=0185b170 state=000c0120 word=00000000
+retire get=0185a238 put=0185b170 state=000c0120 words=1
+dispatch get=0185a23c put=0185b170 state=00080124 word=00000001
+retire get=0185a23c put=0185b170 state=00080124 words=1
+dispatch get=0185a240 put=0185b170 state=00040128 word=00000002
+retire get=0185a240 put=0185b170 state=00040128 words=1
+packet get=0185a244 put=0185b170 word=0004194c sub=00000000
+dispatch get=0185a248 put=0185b170 state=0004194c word=ffffffff
+USER read addr=00044 size=4 value=0185a248 get=0185a248 put=0185b170
+retire get=0185a248 put=0185b170 state=0004194c words=1
+packet get=0185a24c put=0185b170 word=00041950 sub=00000000
+dispatch get=0185a250 put=0185b170 state=00041950 word=00000000
+retire get=0185a250 put=0185b170 state=00041950 words=1
+packet get=0185a254 put=0185b170 word=0004195c sub=00000000
+dispatch get=0185a258 put=0185b170 state=0004195c word=ffffffff
+retire get=0185a258 put=0185b170 state=0004195c words=1
+packet get=0185a25c put=0185b170 word=00041960 sub=00000000
+dispatch get=0185a260 put=0185b170 state=00041960 word=00000000
+retire get=0185a260 put=0185b170 state=00041960 words=1
+packet get=0185a264 put=0185b170 word=00041e94 sub=00000000
+dispatch get=0185a268 put=0185b170 state=00041e94 word=00000004
+retire get=0185a268 put=0185b170 state=00041e94 words=1
+packet get=0185a26c put=0185b170 word=00100a20 sub=00000000
+dispatch get=0185a270 put=0185b170 state=00100a20 word=00000000
+retire get=0185a270 put=0185b170 state=00100a20 words=4
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185a280 put=0185b170 word=00080394 sub=00000000
+dispatch get=0185a284 put=0185b170 state=00080394 word=00000000
+retire get=0185a284 put=0185b170 state=00080394 words=1
+dispatch get=0185a288 put=0185b170 state=00040398 word=00000000
+retire get=0185a288 put=0185b170 state=00040398 words=1
+packet get=0185a28c put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a290 put=0185b170 state=00040100 word=00000000
+retire get=0185a290 put=0185b170 state=00040100 words=1
+packet get=0185a294 put=0185b170 word=0004020c sub=00000000
+dispatch get=0185a298 put=0185b170 state=0004020c word=14001400
+retire get=0185a298 put=0185b170 state=0004020c words=1
+packet get=0185a29c put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a2a0 put=0185b170 state=00040100 word=00000000
+retire get=0185a2a0 put=0185b170 state=00040100 words=1
+packet get=0185a2a4 put=0185b170 word=00040110 sub=00000000
+dispatch get=0185a2a8 put=0185b170 state=00040110 word=00000000
+retire get=0185a2a8 put=0185b170 state=00040110 words=1
+packet get=0185a2ac put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a2b0 put=0185b170 state=00040100 word=00000000
+retire get=0185a2b0 put=0185b170 state=00040100 words=1
+packet get=0185a2b4 put=0185b170 word=00040210 sub=00000000
+dispatch get=0185a2b8 put=0185b170 state=00040210 word=01600000
+retire get=0185a2b8 put=0185b170 state=00040210 words=1
+packet get=0185a2bc put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a2c0 put=0185b170 state=00040100 word=00000000
+retire get=0185a2c0 put=0185b170 state=00040100 words=1
+packet get=0185a2c4 put=0185b170 word=00040110 sub=00000000
+dispatch get=0185a2c8 put=0185b170 state=00040110 word=00000000
+retire get=0185a2c8 put=0185b170 state=00040110 words=1
+packet get=0185a2cc put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a2d0 put=0185b170 state=00040100 word=00000000
+retire get=0185a2d0 put=0185b170 state=00040100 words=1
+packet get=0185a2d4 put=0185b170 word=00040214 sub=00000000
+dispatch get=0185a2d8 put=0185b170 state=00040214 word=00da8000
+retire get=0185a2d8 put=0185b170 state=00040214 words=1
+packet get=0185a2dc put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a2e0 put=0185b170 state=00040100 word=00000000
+retire get=0185a2e0 put=0185b170 state=00040100 words=1
+packet get=0185a2e4 put=0185b170 word=00040110 sub=00000000
+dispatch get=0185a2e8 put=0185b170 state=00040110 word=00000000
+retire get=0185a2e8 put=0185b170 state=00040110 words=1
+packet get=0185a2ec put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a2f0 put=0185b170 state=00040100 word=00000000
+retire get=0185a2f0 put=0185b170 state=00040100 words=1
+packet get=0185a2f4 put=0185b170 word=0004020c sub=00000000
+dispatch get=0185a2f8 put=0185b170 state=0004020c word=14001400
+retire get=0185a2f8 put=0185b170 state=0004020c words=1
+packet get=0185a2fc put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a300 put=0185b170 state=00040100 word=00000000
+retire get=0185a300 put=0185b170 state=00040100 words=1
+packet get=0185a304 put=0185b170 word=00040110 sub=00000000
+dispatch get=0185a308 put=0185b170 state=00040110 word=00000000
+retire get=0185a308 put=0185b170 state=00040110 words=1
+packet get=0185a30c put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a310 put=0185b170 state=00040100 word=00000000
+retire get=0185a310 put=0185b170 state=00040100 words=1
+packet get=0185a314 put=0185b170 word=00040210 sub=00000000
+dispatch get=0185a318 put=0185b170 state=00040210 word=01600000
+retire get=0185a318 put=0185b170 state=00040210 words=1
+packet get=0185a31c put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a320 put=0185b170 state=00040100 word=00000000
+retire get=0185a320 put=0185b170 state=00040100 words=1
+packet get=0185a324 put=0185b170 word=00040110 sub=00000000
+dispatch get=0185a328 put=0185b170 state=00040110 word=00000000
+retire get=0185a328 put=0185b170 state=00040110 words=1
+packet get=0185a32c put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a330 put=0185b170 state=00040100 word=00000000
+retire get=0185a330 put=0185b170 state=00040100 words=1
+packet get=0185a334 put=0185b170 word=00040214 sub=00000000
+dispatch get=0185a338 put=0185b170 state=00040214 word=00da8000
+retire get=0185a338 put=0185b170 state=00040214 words=1
+packet get=0185a33c put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a340 put=0185b170 state=00040100 word=00000000
+retire get=0185a340 put=0185b170 state=00040100 words=1
+packet get=0185a344 put=0185b170 word=00040110 sub=00000000
+dispatch get=0185a348 put=0185b170 state=00040110 word=00000000
+retire get=0185a348 put=0185b170 state=00040110 words=1
+packet get=0185a34c put=0185b170 word=00080200 sub=00000000
+dispatch get=0185a350 put=0185b170 state=00080200 word=02800000
+retire get=0185a350 put=0185b170 state=00080200 words=1
+dispatch get=0185a354 put=0185b170 state=00040204 word=01e00000
+retire get=0185a354 put=0185b170 state=00040204 words=1
+packet get=0185a358 put=0185b170 word=00040290 sub=00000000
+dispatch get=0185a35c put=0185b170 state=00040290 word=00100001
+retire get=0185a35c put=0185b170 state=00040290 words=1
+packet get=0185a360 put=0185b170 word=0004030c sub=00000000
+dispatch get=0185a364 put=0185b170 state=0004030c word=00000000
+retire get=0185a364 put=0185b170 state=0004030c words=1
+packet get=0185a368 put=0185b170 word=0004032c sub=00000000
+dispatch get=0185a36c put=0185b170 state=0004032c word=00000000
+retire get=0185a36c put=0185b170 state=0004032c words=1
+packet get=0185a370 put=0185b170 word=00040208 sub=00000000
+dispatch get=0185a374 put=0185b170 state=00040208 word=00001124
+retire get=0185a374 put=0185b170 state=00040208 words=1
+packet get=0185a378 put=0185b170 word=00040380 sub=00000000
+dispatch get=0185a37c put=0185b170 state=00040380 word=00000000
+retire get=0185a37c put=0185b170 state=00040380 words=1
+packet get=0185a380 put=0185b170 word=000402b4 sub=00000000
+dispatch get=0185a384 put=0185b170 state=000402b4 word=00000000
+retire get=0185a384 put=0185b170 state=000402b4 words=1
+packet get=0185a388 put=0185b170 word=000402c0 sub=00000000
+dispatch get=0185a38c put=0185b170 state=000402c0 word=027f0000
+retire get=0185a38c put=0185b170 state=000402c0 words=1
+packet get=0185a390 put=0185b170 word=000402e0 sub=00000000
+dispatch get=0185a394 put=0185b170 state=000402e0 word=01df0000
+retire get=0185a394 put=0185b170 state=000402e0 words=1
+packet get=0185a398 put=0185b170 word=00100a20 sub=00000000
+dispatch get=0185a39c put=0185b170 state=00100a20 word=00000000
+retire get=0185a39c put=0185b170 state=00100a20 words=4
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185a3ac put=0185b170 word=00080394 sub=00000000
+dispatch get=0185a3b0 put=0185b170 state=00080394 word=00000000
+retire get=0185a3b0 put=0185b170 state=00080394 words=1
+dispatch get=0185a3b4 put=0185b170 state=00040398 word=4b7fffff
+retire get=0185a3b4 put=0185b170 state=00040398 words=1
+packet get=0185a3b8 put=0185b170 word=00040354 sub=00000000
+dispatch get=0185a3bc put=0185b170 state=00040354 word=00000203
+retire get=0185a3bc put=0185b170 state=00040354 words=1
+packet get=0185a3c0 put=0185b170 word=0004033c sub=00000000
+dispatch get=0185a3c4 put=0185b170 state=0004033c word=00000207
+retire get=0185a3c4 put=0185b170 state=0004033c words=1
+packet get=0185a3c8 put=0185b170 word=00040304 sub=00000000
+dispatch get=0185a3cc put=0185b170 state=00040304 word=00000000
+retire get=0185a3cc put=0185b170 state=00040304 words=1
+packet get=0185a3d0 put=0185b170 word=00040300 sub=00000000
+dispatch get=0185a3d4 put=0185b170 state=00040300 word=00000000
+retire get=0185a3d4 put=0185b170 state=00040300 words=1
+packet get=0185a3d8 put=0185b170 word=00040340 sub=00000000
+dispatch get=0185a3dc put=0185b170 state=00040340 word=00000000
+retire get=0185a3dc put=0185b170 state=00040340 words=1
+packet get=0185a3e0 put=0185b170 word=00040344 sub=00000000
+dispatch get=0185a3e4 put=0185b170 state=00040344 word=00000001
+retire get=0185a3e4 put=0185b170 state=00040344 words=1
+packet get=0185a3e8 put=0185b170 word=00040348 sub=00000000
+dispatch get=0185a3ec put=0185b170 state=00040348 word=00000000
+retire get=0185a3ec put=0185b170 state=00040348 words=1
+packet get=0185a3f0 put=0185b170 word=0004035c sub=00000000
+dispatch get=0185a3f4 put=0185b170 state=0004035c word=00000001
+retire get=0185a3f4 put=0185b170 state=0004035c words=1
+packet get=0185a3f8 put=0185b170 word=00040310 sub=00000000
+dispatch get=0185a3fc put=0185b170 state=00040310 word=00000000
+retire get=0185a3fc put=0185b170 state=00040310 words=1
+packet get=0185a400 put=0185b170 word=0004037c sub=00000000
+dispatch get=0185a404 put=0185b170 state=0004037c word=00001d01
+retire get=0185a404 put=0185b170 state=0004037c words=1
+packet get=0185a408 put=0185b170 word=00040358 sub=00000000
+dispatch get=0185a40c put=0185b170 state=00040358 word=01010101
+retire get=0185a40c put=0185b170 state=00040358 words=1
+packet get=0185a410 put=0185b170 word=00040374 sub=00000000
+dispatch get=0185a414 put=0185b170 state=00040374 word=00001e00
+retire get=0185a414 put=0185b170 state=00040374 words=1
+packet get=0185a418 put=0185b170 word=00040378 sub=00000000
+dispatch get=0185a41c put=0185b170 state=00040378 word=00001e00
+retire get=0185a41c put=0185b170 state=00040378 words=1
+packet get=0185a420 put=0185b170 word=00040364 sub=00000000
+dispatch get=0185a424 put=0185b170 state=00040364 word=00000207
+retire get=0185a424 put=0185b170 state=00040364 words=1
+packet get=0185a428 put=0185b170 word=00040368 sub=00000000
+dispatch get=0185a42c put=0185b170 state=00040368 word=00000000
+retire get=0185a42c put=0185b170 state=00040368 words=1
+packet get=0185a430 put=0185b170 word=0004036c sub=00000000
+dispatch get=0185a434 put=0185b170 state=0004036c word=ffffffff
+retire get=0185a434 put=0185b170 state=0004036c words=1
+packet get=0185a438 put=0185b170 word=00040360 sub=00000000
+dispatch get=0185a43c put=0185b170 state=00040360 word=ffffffff
+retire get=0185a43c put=0185b170 state=00040360 words=1
+packet get=0185a440 put=0185b170 word=00040350 sub=00000000
+dispatch get=0185a444 put=0185b170 state=00040350 word=00008006
+retire get=0185a444 put=0185b170 state=00040350 words=1
+packet get=0185a448 put=0185b170 word=0004034c sub=00000000
+dispatch get=0185a44c put=0185b170 state=0004034c word=00000000
+retire get=0185a44c put=0185b170 state=0004034c words=1
+packet get=0185a450 put=0185b170 word=000409f8 sub=00000000
+dispatch get=0185a454 put=0185b170 state=000409f8 word=00000004
+retire get=0185a454 put=0185b170 state=000409f8 words=1
+packet get=0185a458 put=0185b170 word=00040384 sub=00000000
+dispatch get=0185a45c put=0185b170 state=00040384 word=00000000
+retire get=0185a45c put=0185b170 state=00040384 words=1
+packet get=0185a460 put=0185b170 word=00040388 sub=00000000
+dispatch get=0185a464 put=0185b170 state=00040388 word=00000000
+retire get=0185a464 put=0185b170 state=00040388 words=1
+packet get=0185a468 put=0185b170 word=00040330 sub=00000000
+dispatch get=0185a46c put=0185b170 state=00040330 word=00000000
+retire get=0185a46c put=0185b170 state=00040330 words=1
+packet get=0185a470 put=0185b170 word=00040334 sub=00000000
+dispatch get=0185a474 put=0185b170 state=00040334 word=00000000
+retire get=0185a474 put=0185b170 state=00040334 words=1
+packet get=0185a478 put=0185b170 word=00040338 sub=00000000
+dispatch get=0185a47c put=0185b170 state=00040338 word=00000000
+retire get=0185a47c put=0185b170 state=00040338 words=1
+packet get=0185a480 put=0185b170 word=00041d78 sub=00000000
+dispatch get=0185a484 put=0185b170 state=00041d78 word=00000001
+retire get=0185a484 put=0185b170 state=00041d78 words=1
+packet get=0185a488 put=0185b170 word=0004147c sub=00000000
+dispatch get=0185a48c put=0185b170 state=0004147c word=00000000
+retire get=0185a48c put=0185b170 state=0004147c words=1
+packet get=0185a490 put=0185b170 word=00041d90 sub=00000000
+dispatch get=0185a494 put=0185b170 state=00041d90 word=00000000
+retire get=0185a494 put=0185b170 state=00041d90 words=1
+packet get=0185a498 put=0185b170 word=00041d90 sub=00000000
+dispatch get=0185a49c put=0185b170 state=00041d90 word=00000000
+retire get=0185a49c put=0185b170 state=00041d90 words=1
+packet get=0185a4a0 put=0185b170 word=00041d90 sub=00000000
+dispatch get=0185a4a4 put=0185b170 state=00041d90 word=00000000
+retire get=0185a4a4 put=0185b170 state=00041d90 words=1
+packet get=0185a4a8 put=0185b170 word=00041d90 sub=00000000
+dispatch get=0185a4ac put=0185b170 state=00041d90 word=00000000
+retire get=0185a4ac put=0185b170 state=00041d90 words=1
+packet get=0185a4b0 put=0185b170 word=00041d90 sub=00000000
+dispatch get=0185a4b4 put=0185b170 state=00041d90 word=00000000
+retire get=0185a4b4 put=0185b170 state=00041d90 words=1
+packet get=0185a4b8 put=0185b170 word=00041d90 sub=00000000
+dispatch get=0185a4bc put=0185b170 state=00041d90 word=00000000
+retire get=0185a4bc put=0185b170 state=00041d90 words=1
+packet get=0185a4c0 put=0185b170 word=00041d90 sub=00000000
+dispatch get=0185a4c4 put=0185b170 state=00041d90 word=00000000
+retire get=0185a4c4 put=0185b170 state=00041d90 words=1
+packet get=0185a4c8 put=0185b170 word=00041d90 sub=00000000
+dispatch get=0185a4cc put=0185b170 state=00041d90 word=00000000
+retire get=0185a4cc put=0185b170 state=00041d90 words=1
+packet get=0185a4d0 put=0185b170 word=00040328 sub=00000000
+dispatch get=0185a4d4 put=0185b170 state=00040328 word=00000000
+retire get=0185a4d4 put=0185b170 state=00040328 words=1
+packet get=0185a4d8 put=0185b170 word=000402a8 sub=00000000
+dispatch get=0185a4dc put=0185b170 state=000402a8 word=00000000
+retire get=0185a4dc put=0185b170 state=000402a8 words=1
+packet get=0185a4e0 put=0185b170 word=0008038c sub=00000000
+dispatch get=0185a4e4 put=0185b170 state=0008038c word=00001b02
+retire get=0185a4e4 put=0185b170 state=0008038c words=1
+dispatch get=0185a4e8 put=0185b170 state=00040390 word=00001b02
+retire get=0185a4e8 put=0185b170 state=00040390 words=1
+packet get=0185a4ec put=0185b170 word=0008038c sub=00000000
+dispatch get=0185a4f0 put=0185b170 state=0008038c word=00001b02
+retire get=0185a4f0 put=0185b170 state=0008038c words=1
+dispatch get=0185a4f4 put=0185b170 state=00040390 word=00001b02
+retire get=0185a4f4 put=0185b170 state=00040390 words=1
+packet get=0185a4f8 put=0185b170 word=0008038c sub=00000000
+dispatch get=0185a4fc put=0185b170 state=0008038c word=00001b02
+retire get=0185a4fc put=0185b170 state=0008038c words=1
+dispatch get=0185a500 put=0185b170 state=00040390 word=00001b02
+retire get=0185a500 put=0185b170 state=00040390 words=1
+packet get=0185a504 put=0185b170 word=000403a4 sub=00000000
+dispatch get=0185a508 put=0185b170 state=000403a4 word=00000000
+retire get=0185a508 put=0185b170 state=000403a4 words=1
+packet get=0185a50c put=0185b170 word=0004030c sub=00000000
+dispatch get=0185a510 put=0185b170 state=0004030c word=00000001
+retire get=0185a510 put=0185b170 state=0004030c words=1
+packet get=0185a514 put=0185b170 word=00041d78 sub=00000000
+dispatch get=0185a518 put=0185b170 state=00041d78 word=00000001
+retire get=0185a518 put=0185b170 state=00041d78 words=1
+packet get=0185a51c put=0185b170 word=00040290 sub=00000000
+dispatch get=0185a520 put=0185b170 state=00040290 word=00110001
+retire get=0185a520 put=0185b170 state=00040290 words=1
+packet get=0185a524 put=0185b170 word=00100a20 sub=00000000
+dispatch get=0185a528 put=0185b170 state=00100a20 word=00000000
+retire get=0185a528 put=0185b170 state=00100a20 words=4
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185a538 put=0185b170 word=00080394 sub=00000000
+dispatch get=0185a53c put=0185b170 state=00080394 word=4b7fffff
+retire get=0185a53c put=0185b170 state=00080394 words=1
+dispatch get=0185a540 put=0185b170 state=00040398 word=4b7fffff
+retire get=0185a540 put=0185b170 state=00040398 words=1
+packet get=0185a544 put=0185b170 word=00041d84 sub=00000000
+dispatch get=0185a548 put=0185b170 state=00041d84 word=00000000
+retire get=0185a548 put=0185b170 state=00041d84 words=1
+packet get=0185a54c put=0185b170 word=0004032c sub=00000000
+dispatch get=0185a550 put=0185b170 state=0004032c word=00000000
+retire get=0185a550 put=0185b170 state=0004032c words=1
+packet get=0185a554 put=0185b170 word=00041d84 sub=00000000
+dispatch get=0185a558 put=0185b170 state=00041d84 word=00000000
+retire get=0185a558 put=0185b170 state=00041d84 words=1
+packet get=0185a55c put=0185b170 word=00040370 sub=00000000
+dispatch get=0185a560 put=0185b170 state=00040370 word=00001e00
+retire get=0185a560 put=0185b170 state=00040370 words=1
+packet get=0185a564 put=0185b170 word=000403a0 sub=00000000
+dispatch get=0185a568 put=0185b170 state=000403a0 word=00000900
+retire get=0185a568 put=0185b170 state=000403a0 words=1
+packet get=0185a56c put=0185b170 word=00040308 sub=00000000
+dispatch get=0185a570 put=0185b170 state=00040308 word=00000000
+retire get=0185a570 put=0185b170 state=00040308 words=1
+packet get=0185a574 put=0185b170 word=00040308 sub=00000000
+dispatch get=0185a578 put=0185b170 state=00040308 word=00000001
+retire get=0185a578 put=0185b170 state=00040308 words=1
+packet get=0185a57c put=0185b170 word=0004039c sub=00000000
+dispatch get=0185a580 put=0185b170 state=0004039c word=00000405
+retire get=0185a580 put=0185b170 state=0004039c words=1
+packet get=0185a584 put=0185b170 word=00400a60 sub=00000000
+dispatch get=0185a588 put=0185b170 state=00400a60 word=ffffffff
+retire get=0185a588 put=0185b170 state=00400a60 words=8
+  word[1]=ffffffff
+  word[2]=ffffffff
+  word[3]=ffffffff
+  word[4]=ffffffff
+  word[5]=ffffffff
+  word[6]=ffffffff
+  word[7]=ffffffff
+dispatch get=0185a5a8 put=0185b170 state=00200a80 word=ffffffff
+retire get=0185a5a8 put=0185b170 state=00200a80 words=8
+  word[1]=ffffffff
+  word[2]=ffffffff
+  word[3]=ffffffff
+  word[4]=ffffffff
+  word[5]=ffffffff
+  word[6]=ffffffff
+  word[7]=ffffffff
+packet get=0185a5c8 put=0185b170 word=00040384 sub=00000000
+dispatch get=0185a5cc put=0185b170 state=00040384 word=80000000
+retire get=0185a5cc put=0185b170 state=00040384 words=1
+packet get=0185a5d0 put=0185b170 word=00040388 sub=00000000
+dispatch get=0185a5d4 put=0185b170 state=00040388 word=80000000
+retire get=0185a5d4 put=0185b170 state=00040388 words=1
+packet get=0185a5d8 put=0185b170 word=00040330 sub=00000000
+dispatch get=0185a5dc put=0185b170 state=00040330 word=00000000
+retire get=0185a5dc put=0185b170 state=00040330 words=1
+packet get=0185a5e0 put=0185b170 word=00040334 sub=00000000
+dispatch get=0185a5e4 put=0185b170 state=00040334 word=00000000
+retire get=0185a5e4 put=0185b170 state=00040334 words=1
+packet get=0185a5e8 put=0185b170 word=00040338 sub=00000000
+dispatch get=0185a5ec put=0185b170 state=00040338 word=00000000
+retire get=0185a5ec put=0185b170 state=00040338 words=1
+packet get=0185a5f0 put=0185b170 word=000417bc sub=00000000
+dispatch get=0185a5f4 put=0185b170 state=000417bc word=00000000
+retire get=0185a5f4 put=0185b170 state=000417bc words=1
+packet get=0185a5f8 put=0185b170 word=00080320 sub=00000000
+dispatch get=0185a5fc put=0185b170 state=00080320 word=00000000
+retire get=0185a5fc put=0185b170 state=00080320 words=1
+dispatch get=0185a600 put=0185b170 state=00040324 word=00000000
+retire get=0185a600 put=0185b170 state=00040324 words=1
+packet get=0185a604 put=0185b170 word=00041d7c sub=00000000
+dispatch get=0185a608 put=0185b170 state=00041d7c word=00000001
+retire get=0185a608 put=0185b170 state=00041d7c words=1
+packet get=0185a60c put=0185b170 word=00100a20 sub=00000000
+dispatch get=0185a610 put=0185b170 state=00100a20 word=bf000000
+retire get=0185a610 put=0185b170 state=00100a20 words=4
+  word[1]=bf000000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185a620 put=0185b170 word=00080394 sub=00000000
+dispatch get=0185a624 put=0185b170 state=00080394 word=4b7fffff
+retire get=0185a624 put=0185b170 state=00080394 words=1
+dispatch get=0185a628 put=0185b170 state=00040398 word=4b7fffff
+retire get=0185a628 put=0185b170 state=00040398 words=1
+packet get=0185a62c put=0185b170 word=00041d7c sub=00000000
+dispatch get=0185a630 put=0185b170 state=00041d7c word=ffff0001
+retire get=0185a630 put=0185b170 state=00041d7c words=1
+packet get=0185a634 put=0185b170 word=00041e6c sub=00000000
+dispatch get=0185a638 put=0185b170 state=00041e6c word=00000000
+retire get=0185a638 put=0185b170 state=00041e6c words=1
+packet get=0185a63c put=0185b170 word=00040380 sub=00000000
+dispatch get=0185a640 put=0185b170 state=00040380 word=00000008
+retire get=0185a640 put=0185b170 state=00040380 words=1
+packet get=0185a644 put=0185b170 word=00041d7c sub=00000000
+dispatch get=0185a648 put=0185b170 state=00041d7c word=ffff0001
+retire get=0185a648 put=0185b170 state=00041d7c words=1
+packet get=0185a64c put=0185b170 word=00040110 sub=00000000
+dispatch get=0185a650 put=0185b170 state=00040110 word=00000000
+retire get=0185a650 put=0185b170 state=00040110 words=1
+packet get=0185a654 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a658 put=0185b170 state=00040100 word=00000028
+retire get=0185a658 put=0185b170 state=00040100 words=1
+PGRAPH write addr=00720 size=4 value=00000000 get=0185a65c put=0185b170
+PGRAPH write addr=00100 size=4 value=00100000 get=0185a65c put=0185b170
+PGRAPH write addr=00750 size=4 value=00e00050 get=0185a65c put=0185b170
+PGRAPH write addr=00754 size=4 value=00000001 get=0185a65c put=0185b170
+PGRAPH write addr=00750 size=4 value=00df0008 get=0185a65c put=0185b170
+PGRAPH write addr=00754 size=4 value=00000001 get=0185a65c put=0185b170
+PGRAPH write addr=00720 size=4 value=00000001 get=0185a65c put=0185b170
+packet get=0185a65c put=0185b170 word=00040290 sub=00000000
+dispatch get=0185a660 put=0185b170 state=00040290 word=00110001
+retire get=0185a660 put=0185b170 state=00040290 words=1
+packet get=0185a664 put=0185b170 word=00041d84 sub=00000000
+dispatch get=0185a668 put=0185b170 state=00041d84 word=00000001
+retire get=0185a668 put=0185b170 state=00041d84 words=1
+packet get=0185a66c put=0185b170 word=00041d84 sub=00000000
+dispatch get=0185a670 put=0185b170 state=00041d84 word=00000003
+retire get=0185a670 put=0185b170 state=00041d84 words=1
+packet get=0185a674 put=0185b170 word=00040110 sub=00000000
+dispatch get=0185a678 put=0185b170 state=00040110 word=00000000
+retire get=0185a678 put=0185b170 state=00040110 words=1
+packet get=0185a67c put=0185b170 word=00081d8c sub=00000000
+dispatch get=0185a680 put=0185b170 state=00081d8c word=00400094
+retire get=0185a680 put=0185b170 state=00081d8c words=1
+dispatch get=0185a684 put=0185b170 state=00041d90 word=00000004
+retire get=0185a684 put=0185b170 state=00041d90 words=1
+packet get=0185a688 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a68c put=0185b170 state=00040100 word=00000009
+retire get=0185a68c put=0185b170 state=00040100 words=1
+PGRAPH write addr=00720 size=4 value=00000000 get=0185a690 put=0185b170
+PGRAPH write addr=00100 size=4 value=00100000 get=0185a690 put=0185b170
+PGRAPH write addr=00094 size=4 value=00000004 get=0185a690 put=0185b170
+PGRAPH write addr=00720 size=4 value=00000001 get=0185a690 put=0185b170
+packet get=0185a690 put=0185b170 word=00081d8c sub=00000000
+dispatch get=0185a694 put=0185b170 state=00081d8c word=00400b80
+retire get=0185a694 put=0185b170 state=00081d8c words=1
+dispatch get=0185a698 put=0185b170 state=00041d90 word=45ead10e
+retire get=0185a698 put=0185b170 state=00041d90 words=1
+packet get=0185a69c put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a6a0 put=0185b170 state=00040100 word=00000009
+retire get=0185a6a0 put=0185b170 state=00040100 words=1
+PGRAPH write addr=00720 size=4 value=00000000 get=0185a6a4 put=0185b170
+PGRAPH write addr=00100 size=4 value=00100000 get=0185a6a4 put=0185b170
+PGRAPH write addr=00b80 size=4 value=45ead10e get=0185a6a4 put=0185b170
+PGRAPH write addr=00720 size=4 value=00000001 get=0185a6a4 put=0185b170
+packet get=0185a6a4 put=0185b170 word=00040110 sub=00000000
+dispatch get=0185a6a8 put=0185b170 state=00040110 word=00000000
+retire get=0185a6a8 put=0185b170 state=00040110 words=1
+packet get=0185a6ac put=0185b170 word=00081d8c sub=00000000
+dispatch get=0185a6b0 put=0185b170 state=00081d8c word=00400094
+retire get=0185a6b0 put=0185b170 state=00081d8c words=1
+dispatch get=0185a6b4 put=0185b170 state=00041d90 word=00000004
+retire get=0185a6b4 put=0185b170 state=00041d90 words=1
+packet get=0185a6b8 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a6bc put=0185b170 state=00040100 word=00000009
+retire get=0185a6bc put=0185b170 state=00040100 words=1
+PGRAPH write addr=00720 size=4 value=00000000 get=0185a6c0 put=0185b170
+PGRAPH write addr=00100 size=4 value=00100000 get=0185a6c0 put=0185b170
+PGRAPH write addr=00094 size=4 value=00000004 get=0185a6c0 put=0185b170
+PGRAPH write addr=00720 size=4 value=00000001 get=0185a6c0 put=0185b170
+packet get=0185a6c0 put=0185b170 word=00081d8c sub=00000000
+dispatch get=0185a6c4 put=0185b170 state=00081d8c word=00400b80
+retire get=0185a6c4 put=0185b170 state=00081d8c words=1
+dispatch get=0185a6c8 put=0185b170 state=00041d90 word=45ead10e
+retire get=0185a6c8 put=0185b170 state=00041d90 words=1
+packet get=0185a6cc put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a6d0 put=0185b170 state=00040100 word=00000009
+retire get=0185a6d0 put=0185b170 state=00040100 words=1
+PGRAPH write addr=00720 size=4 value=00000000 get=0185a6d4 put=0185b170
+PGRAPH write addr=00100 size=4 value=00100000 get=0185a6d4 put=0185b170
+PGRAPH write addr=00b80 size=4 value=45ead10e get=0185a6d4 put=0185b170
+PGRAPH write addr=00720 size=4 value=00000001 get=0185a6d4 put=0185b170
+packet get=0185a6d4 put=0185b170 word=00040110 sub=00000000
+dispatch get=0185a6d8 put=0185b170 state=00040110 word=00000000
+retire get=0185a6d8 put=0185b170 state=00040110 words=1
+packet get=0185a6dc put=0185b170 word=00081d8c sub=00000000
+dispatch get=0185a6e0 put=0185b170 state=00081d8c word=00400094
+retire get=0185a6e0 put=0185b170 state=00081d8c words=1
+dispatch get=0185a6e4 put=0185b170 state=00041d90 word=00000004
+retire get=0185a6e4 put=0185b170 state=00041d90 words=1
+packet get=0185a6e8 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a6ec put=0185b170 state=00040100 word=00000009
+retire get=0185a6ec put=0185b170 state=00040100 words=1
+PGRAPH write addr=00720 size=4 value=00000000 get=0185a6f0 put=0185b170
+PGRAPH write addr=00100 size=4 value=00100000 get=0185a6f0 put=0185b170
+PGRAPH write addr=00094 size=4 value=00000004 get=0185a6f0 put=0185b170
+PGRAPH write addr=00720 size=4 value=00000001 get=0185a6f0 put=0185b170
+packet get=0185a6f0 put=0185b170 word=00081d8c sub=00000000
+dispatch get=0185a6f4 put=0185b170 state=00081d8c word=00400b80
+retire get=0185a6f4 put=0185b170 state=00081d8c words=1
+dispatch get=0185a6f8 put=0185b170 state=00041d90 word=45ead10e
+retire get=0185a6f8 put=0185b170 state=00041d90 words=1
+packet get=0185a6fc put=0185b170 word=00040100 sub=00000000
+dispatch get=0185a700 put=0185b170 state=00040100 word=00000009
+retire get=0185a700 put=0185b170 state=00040100 words=1
+PGRAPH write addr=00720 size=4 value=00000000 get=0185a704 put=0185b170
+PGRAPH write addr=00100 size=4 value=00100000 get=0185a704 put=0185b170
+PGRAPH write addr=00b80 size=4 value=45ead10e get=0185a704 put=0185b170
+PGRAPH write addr=00720 size=4 value=00000001 get=0185a704 put=0185b170
+packet get=0185a704 put=0185b170 word=0004030c sub=00000000
+dispatch get=0185a708 put=0185b170 state=0004030c word=00000001
+retire get=0185a708 put=0185b170 state=0004030c words=1
+packet get=0185a70c put=0185b170 word=00041d78 sub=00000000
+dispatch get=0185a710 put=0185b170 state=00041d78 word=00000001
+retire get=0185a710 put=0185b170 state=00041d78 words=1
+packet get=0185a714 put=0185b170 word=00040290 sub=00000000
+dispatch get=0185a718 put=0185b170 state=00040290 word=00100001
+retire get=0185a718 put=0185b170 state=00040290 words=1
+packet get=0185a71c put=0185b170 word=00100a20 sub=00000000
+dispatch get=0185a720 put=0185b170 state=00100a20 word=bf000000
+retire get=0185a720 put=0185b170 state=00100a20 words=4
+  word[1]=bf000000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185a730 put=0185b170 word=00080394 sub=00000000
+dispatch get=0185a734 put=0185b170 state=00080394 word=00000000
+retire get=0185a734 put=0185b170 state=00080394 words=1
+dispatch get=0185a738 put=0185b170 state=00040398 word=4b7fffff
+retire get=0185a738 put=0185b170 state=00040398 words=1
+packet get=0185a73c put=0185b170 word=00041b68 sub=00000000
+dispatch get=0185a740 put=0185b170 state=00041b68 word=00000000
+retire get=0185a740 put=0185b170 state=00041b68 words=1
+packet get=0185a744 put=0185b170 word=00041b6c sub=00000000
+dispatch get=0185a748 put=0185b170 state=00041b6c word=00000000
+retire get=0185a748 put=0185b170 state=00041b6c words=1
+packet get=0185a74c put=0185b170 word=00041b70 sub=00000000
+dispatch get=0185a750 put=0185b170 state=00041b70 word=00000000
+retire get=0185a750 put=0185b170 state=00041b70 words=1
+packet get=0185a754 put=0185b170 word=00041b74 sub=00000000
+dispatch get=0185a758 put=0185b170 state=00041b74 word=00000000
+retire get=0185a758 put=0185b170 state=00041b74 words=1
+packet get=0185a75c put=0185b170 word=00041b78 sub=00000000
+dispatch get=0185a760 put=0185b170 state=00041b78 word=00000000
+retire get=0185a760 put=0185b170 state=00041b78 words=1
+packet get=0185a764 put=0185b170 word=00041b7c sub=00000000
+dispatch get=0185a768 put=0185b170 state=00041b7c word=00000000
+retire get=0185a768 put=0185b170 state=00041b7c words=1
+packet get=0185a76c put=0185b170 word=000c03c0 sub=00000000
+dispatch get=0185a770 put=0185b170 state=000c03c0 word=00000000
+retire get=0185a770 put=0185b170 state=000c03c0 words=1
+dispatch get=0185a774 put=0185b170 state=000803c4 word=00000000
+retire get=0185a774 put=0185b170 state=000803c4 words=1
+dispatch get=0185a778 put=0185b170 state=000403c8 word=00000000
+retire get=0185a778 put=0185b170 state=000403c8 words=1
+packet get=0185a77c put=0185b170 word=00041b24 sub=00000000
+dispatch get=0185a780 put=0185b170 state=00041b24 word=00000000
+retire get=0185a780 put=0185b170 state=00041b24 words=1
+packet get=0185a784 put=0185b170 word=00040ae0 sub=00000000
+dispatch get=0185a788 put=0185b170 state=00040ae0 word=00000000
+retire get=0185a788 put=0185b170 state=00040ae0 words=1
+packet get=0185a78c put=0185b170 word=000c03c0 sub=00000000
+dispatch get=0185a790 put=0185b170 state=000c03c0 word=00000000
+retire get=0185a790 put=0185b170 state=000c03c0 words=1
+dispatch get=0185a794 put=0185b170 state=000803c4 word=00000000
+retire get=0185a794 put=0185b170 state=000803c4 words=1
+dispatch get=0185a798 put=0185b170 state=000403c8 word=00000000
+retire get=0185a798 put=0185b170 state=000403c8 words=1
+packet get=0185a79c put=0185b170 word=00041b0c sub=00000000
+dispatch get=0185a7a0 put=0185b170 state=00041b0c word=00000000
+retire get=0185a7a0 put=0185b170 state=00041b0c words=1
+packet get=0185a7a4 put=0185b170 word=00041ba8 sub=00000000
+dispatch get=0185a7a8 put=0185b170 state=00041ba8 word=00000000
+retire get=0185a7a8 put=0185b170 state=00041ba8 words=1
+packet get=0185a7ac put=0185b170 word=00041bac sub=00000000
+dispatch get=0185a7b0 put=0185b170 state=00041bac word=00000000
+retire get=0185a7b0 put=0185b170 state=00041bac words=1
+packet get=0185a7b4 put=0185b170 word=00041bb0 sub=00000000
+dispatch get=0185a7b8 put=0185b170 state=00041bb0 word=00000000
+retire get=0185a7b8 put=0185b170 state=00041bb0 words=1
+packet get=0185a7bc put=0185b170 word=00041bb4 sub=00000000
+dispatch get=0185a7c0 put=0185b170 state=00041bb4 word=00000000
+retire get=0185a7c0 put=0185b170 state=00041bb4 words=1
+packet get=0185a7c4 put=0185b170 word=00041bb8 sub=00000000
+dispatch get=0185a7c8 put=0185b170 state=00041bb8 word=00000000
+retire get=0185a7c8 put=0185b170 state=00041bb8 words=1
+packet get=0185a7cc put=0185b170 word=00041bbc sub=00000000
+dispatch get=0185a7d0 put=0185b170 state=00041bbc word=00000000
+retire get=0185a7d0 put=0185b170 state=00041bbc words=1
+packet get=0185a7d4 put=0185b170 word=000c03d0 sub=00000000
+dispatch get=0185a7d8 put=0185b170 state=000c03d0 word=00000000
+retire get=0185a7d8 put=0185b170 state=000c03d0 words=1
+dispatch get=0185a7dc put=0185b170 state=000803d4 word=00000000
+retire get=0185a7dc put=0185b170 state=000803d4 words=1
+dispatch get=0185a7e0 put=0185b170 state=000403d8 word=00000000
+retire get=0185a7e0 put=0185b170 state=000403d8 words=1
+packet get=0185a7e4 put=0185b170 word=00041b64 sub=00000000
+dispatch get=0185a7e8 put=0185b170 state=00041b64 word=00000000
+retire get=0185a7e8 put=0185b170 state=00041b64 words=1
+packet get=0185a7ec put=0185b170 word=00040ae4 sub=00000000
+dispatch get=0185a7f0 put=0185b170 state=00040ae4 word=00000000
+retire get=0185a7f0 put=0185b170 state=00040ae4 words=1
+packet get=0185a7f4 put=0185b170 word=000c03d0 sub=00000000
+dispatch get=0185a7f8 put=0185b170 state=000c03d0 word=00000000
+retire get=0185a7f8 put=0185b170 state=000c03d0 words=1
+dispatch get=0185a7fc put=0185b170 state=000803d4 word=00000000
+retire get=0185a7fc put=0185b170 state=000803d4 words=1
+dispatch get=0185a800 put=0185b170 state=000403d8 word=00000000
+retire get=0185a800 put=0185b170 state=000403d8 words=1
+packet get=0185a804 put=0185b170 word=00041b4c sub=00000000
+dispatch get=0185a808 put=0185b170 state=00041b4c word=00000000
+retire get=0185a808 put=0185b170 state=00041b4c words=1
+packet get=0185a80c put=0185b170 word=00041be8 sub=00000000
+dispatch get=0185a810 put=0185b170 state=00041be8 word=00000000
+retire get=0185a810 put=0185b170 state=00041be8 words=1
+packet get=0185a814 put=0185b170 word=00041bec sub=00000000
+dispatch get=0185a818 put=0185b170 state=00041bec word=00000000
+retire get=0185a818 put=0185b170 state=00041bec words=1
+packet get=0185a81c put=0185b170 word=00041bf0 sub=00000000
+dispatch get=0185a820 put=0185b170 state=00041bf0 word=00000000
+retire get=0185a820 put=0185b170 state=00041bf0 words=1
+packet get=0185a824 put=0185b170 word=00041bf4 sub=00000000
+dispatch get=0185a828 put=0185b170 state=00041bf4 word=00000000
+retire get=0185a828 put=0185b170 state=00041bf4 words=1
+packet get=0185a82c put=0185b170 word=00041bf8 sub=00000000
+dispatch get=0185a830 put=0185b170 state=00041bf8 word=00000000
+retire get=0185a830 put=0185b170 state=00041bf8 words=1
+packet get=0185a834 put=0185b170 word=00041bfc sub=00000000
+dispatch get=0185a838 put=0185b170 state=00041bfc word=00000000
+retire get=0185a838 put=0185b170 state=00041bfc words=1
+packet get=0185a83c put=0185b170 word=000c03e0 sub=00000000
+dispatch get=0185a840 put=0185b170 state=000c03e0 word=00000000
+retire get=0185a840 put=0185b170 state=000c03e0 words=1
+dispatch get=0185a844 put=0185b170 state=000803e4 word=00000000
+retire get=0185a844 put=0185b170 state=000803e4 words=1
+dispatch get=0185a848 put=0185b170 state=000403e8 word=00000000
+retire get=0185a848 put=0185b170 state=000403e8 words=1
+packet get=0185a84c put=0185b170 word=00041ba4 sub=00000000
+dispatch get=0185a850 put=0185b170 state=00041ba4 word=00000000
+retire get=0185a850 put=0185b170 state=00041ba4 words=1
+packet get=0185a854 put=0185b170 word=00040ae8 sub=00000000
+dispatch get=0185a858 put=0185b170 state=00040ae8 word=00000000
+retire get=0185a858 put=0185b170 state=00040ae8 words=1
+packet get=0185a85c put=0185b170 word=000c03e0 sub=00000000
+dispatch get=0185a860 put=0185b170 state=000c03e0 word=00000000
+retire get=0185a860 put=0185b170 state=000c03e0 words=1
+dispatch get=0185a864 put=0185b170 state=000803e4 word=00000000
+retire get=0185a864 put=0185b170 state=000803e4 words=1
+dispatch get=0185a868 put=0185b170 state=000403e8 word=00000000
+retire get=0185a868 put=0185b170 state=000403e8 words=1
+packet get=0185a86c put=0185b170 word=00041b8c sub=00000000
+dispatch get=0185a870 put=0185b170 state=00041b8c word=00000000
+retire get=0185a870 put=0185b170 state=00041b8c words=1
+packet get=0185a874 put=0185b170 word=000c03f0 sub=00000000
+dispatch get=0185a878 put=0185b170 state=000c03f0 word=00000000
+retire get=0185a878 put=0185b170 state=000c03f0 words=1
+dispatch get=0185a87c put=0185b170 state=000803f4 word=00000000
+retire get=0185a87c put=0185b170 state=000803f4 words=1
+dispatch get=0185a880 put=0185b170 state=000403f8 word=00000000
+retire get=0185a880 put=0185b170 state=000403f8 words=1
+packet get=0185a884 put=0185b170 word=00041be4 sub=00000000
+dispatch get=0185a888 put=0185b170 state=00041be4 word=00000000
+retire get=0185a888 put=0185b170 state=00041be4 words=1
+packet get=0185a88c put=0185b170 word=00040aec sub=00000000
+dispatch get=0185a890 put=0185b170 state=00040aec word=00000000
+retire get=0185a890 put=0185b170 state=00040aec words=1
+packet get=0185a894 put=0185b170 word=000c03f0 sub=00000000
+dispatch get=0185a898 put=0185b170 state=000c03f0 word=00000000
+retire get=0185a898 put=0185b170 state=000c03f0 words=1
+dispatch get=0185a89c put=0185b170 state=000803f4 word=00000000
+retire get=0185a89c put=0185b170 state=000803f4 words=1
+dispatch get=0185a8a0 put=0185b170 state=000403f8 word=00000000
+retire get=0185a8a0 put=0185b170 state=000403f8 words=1
+packet get=0185a8a4 put=0185b170 word=00041bcc sub=00000000
+dispatch get=0185a8a8 put=0185b170 state=00041bcc word=00000000
+retire get=0185a8a8 put=0185b170 state=00041bcc words=1
+packet get=0185a8ac put=0185b170 word=00100a20 sub=00000000
+dispatch get=0185a8b0 put=0185b170 state=00100a20 word=3d000000
+retire get=0185a8b0 put=0185b170 state=00100a20 words=4
+  word[1]=3d000000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185a8c0 put=0185b170 word=00080394 sub=00000000
+dispatch get=0185a8c4 put=0185b170 state=00080394 word=00000000
+retire get=0185a8c4 put=0185b170 state=00080394 words=1
+dispatch get=0185a8c8 put=0185b170 state=00040398 word=4b7fffff
+retire get=0185a8c8 put=0185b170 state=00040398 words=1
+packet get=0185a8cc put=0185b170 word=00081d98 sub=00000000
+dispatch get=0185a8d0 put=0185b170 state=00081d98 word=027f0000
+retire get=0185a8d0 put=0185b170 state=00081d98 words=1
+dispatch get=0185a8d4 put=0185b170 state=00041d9c word=01df0000
+retire get=0185a8d4 put=0185b170 state=00041d9c words=1
+packet get=0185a8d8 put=0185b170 word=000c1d8c sub=00000000
+dispatch get=0185a8dc put=0185b170 state=000c1d8c word=ffffff00
+retire get=0185a8dc put=0185b170 state=000c1d8c words=1
+dispatch get=0185a8e0 put=0185b170 state=00081d90 word=00000000
+retire get=0185a8e0 put=0185b170 state=00081d90 words=1
+dispatch get=0185a8e4 put=0185b170 state=00041d94 word=00000003
+retire get=0185a8e4 put=0185b170 state=00041d94 words=1
+packet get=0185a8e8 put=0185b170 word=00041950 sub=00000000
+dispatch get=0185a8ec put=0185b170 state=00041950 word=00000000
+retire get=0185a8ec put=0185b170 state=00041950 words=1
+packet get=0185a8f0 put=0185b170 word=0004195c sub=00000000
+dispatch get=0185a8f4 put=0185b170 state=0004195c word=ffffffff
+retire get=0185a8f4 put=0185b170 state=0004195c words=1
+packet get=0185a8f8 put=0185b170 word=00041960 sub=00000000
+dispatch get=0185a8fc put=0185b170 state=00041960 word=00000000
+retire get=0185a8fc put=0185b170 state=00041960 words=1
+packet get=0185a900 put=0185b170 word=00041e94 sub=00000000
+dispatch get=0185a904 put=0185b170 state=00041e94 word=00000004
+retire get=0185a904 put=0185b170 state=00041e94 words=1
+packet get=0185a908 put=0185b170 word=00100a20 sub=00000000
+dispatch get=0185a90c put=0185b170 state=00100a20 word=3d000000
+retire get=0185a90c put=0185b170 state=00100a20 words=4
+  word[1]=3d000000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185a91c put=0185b170 word=00080394 sub=00000000
+dispatch get=0185a920 put=0185b170 state=00080394 word=00000000
+retire get=0185a920 put=0185b170 state=00080394 words=1
+dispatch get=0185a924 put=0185b170 state=00040398 word=4b7fffff
+retire get=0185a924 put=0185b170 state=00040398 words=1
+packet get=0185a928 put=0185b170 word=000402b4 sub=00000000
+dispatch get=0185a92c put=0185b170 state=000402b4 word=00000000
+retire get=0185a92c put=0185b170 state=000402b4 words=1
+packet get=0185a930 put=0185b170 word=000402c0 sub=00000000
+dispatch get=0185a934 put=0185b170 state=000402c0 word=027f0000
+retire get=0185a934 put=0185b170 state=000402c0 words=1
+packet get=0185a938 put=0185b170 word=000402e0 sub=00000000
+dispatch get=0185a93c put=0185b170 state=000402e0 word=01df0000
+retire get=0185a93c put=0185b170 state=000402e0 words=1
+packet get=0185a940 put=0185b170 word=00100a20 sub=00000000
+dispatch get=0185a944 put=0185b170 state=00100a20 word=3d000000
+retire get=0185a944 put=0185b170 state=00100a20 words=4
+  word[1]=3d000000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185a954 put=0185b170 word=00080394 sub=00000000
+dispatch get=0185a958 put=0185b170 state=00080394 word=00000000
+retire get=0185a958 put=0185b170 state=00080394 words=1
+dispatch get=0185a95c put=0185b170 state=00040398 word=4b7fffff
+retire get=0185a95c put=0185b170 state=00040398 words=1
+packet get=0185a960 put=0185b170 word=000402b4 sub=00000000
+dispatch get=0185a964 put=0185b170 state=000402b4 word=00000000
+retire get=0185a964 put=0185b170 state=000402b4 words=1
+packet get=0185a968 put=0185b170 word=000402c0 sub=00000000
+dispatch get=0185a96c put=0185b170 state=000402c0 word=027f0000
+retire get=0185a96c put=0185b170 state=000402c0 words=1
+packet get=0185a970 put=0185b170 word=000402e0 sub=00000000
+dispatch get=0185a974 put=0185b170 state=000402e0 word=01df0000
+retire get=0185a974 put=0185b170 state=000402e0 words=1
+packet get=0185a978 put=0185b170 word=00100a20 sub=00000000
+dispatch get=0185a97c put=0185b170 state=00100a20 word=3d000000
+retire get=0185a97c put=0185b170 state=00100a20 words=4
+  word[1]=3d000000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185a98c put=0185b170 word=00080394 sub=00000000
+dispatch get=0185a990 put=0185b170 state=00080394 word=00000000
+retire get=0185a990 put=0185b170 state=00080394 words=1
+dispatch get=0185a994 put=0185b170 state=00040398 word=4b7fffff
+retire get=0185a994 put=0185b170 state=00040398 words=1
+packet get=0185a998 put=0185b170 word=00040308 sub=00000000
+dispatch get=0185a99c put=0185b170 state=00040308 word=00000000
+retire get=0185a99c put=0185b170 state=00040308 words=1
+packet get=0185a9a0 put=0185b170 word=0004035c sub=00000000
+dispatch get=0185a9a4 put=0185b170 state=0004035c word=00000001
+retire get=0185a9a4 put=0185b170 state=0004035c words=1
+packet get=0185a9a8 put=0185b170 word=00040304 sub=00000000
+dispatch get=0185a9ac put=0185b170 state=00040304 word=00000000
+retire get=0185a9ac put=0185b170 state=00040304 words=1
+packet get=0185a9b0 put=0185b170 word=00040354 sub=00000000
+dispatch get=0185a9b4 put=0185b170 state=00040354 word=00000201
+retire get=0185a9b4 put=0185b170 state=00040354 words=1
+packet get=0185a9b8 put=0185b170 word=00040350 sub=00000000
+dispatch get=0185a9bc put=0185b170 state=00040350 word=00008006
+retire get=0185a9bc put=0185b170 state=00040350 words=1
+packet get=0185a9c0 put=0185b170 word=00040344 sub=00000000
+dispatch get=0185a9c4 put=0185b170 state=00040344 word=00000302
+retire get=0185a9c4 put=0185b170 state=00040344 words=1
+packet get=0185a9c8 put=0185b170 word=00040348 sub=00000000
+dispatch get=0185a9cc put=0185b170 state=00040348 word=00000303
+retire get=0185a9cc put=0185b170 state=00040348 words=1
+packet get=0185a9d0 put=0185b170 word=00040358 sub=00000000
+dispatch get=0185a9d4 put=0185b170 state=00040358 word=01010101
+retire get=0185a9d4 put=0185b170 state=00040358 words=1
+packet get=0185a9d8 put=0185b170 word=00040300 sub=00000000
+dispatch get=0185a9dc put=0185b170 state=00040300 word=00000001
+retire get=0185a9dc put=0185b170 state=00040300 words=1
+packet get=0185a9e0 put=0185b170 word=0004033c sub=00000000
+dispatch get=0185a9e4 put=0185b170 state=0004033c word=00000205
+retire get=0185a9e4 put=0185b170 state=0004033c words=1
+packet get=0185a9e8 put=0185b170 word=00040340 sub=00000000
+dispatch get=0185a9ec put=0185b170 state=00040340 word=00000000
+retire get=0185a9ec put=0185b170 state=00040340 words=1
+packet get=0185a9f0 put=0185b170 word=00040310 sub=00000000
+dispatch get=0185a9f4 put=0185b170 state=00040310 word=00000001
+retire get=0185a9f4 put=0185b170 state=00040310 words=1
+packet get=0185a9f8 put=0185b170 word=000c03c0 sub=00000000
+dispatch get=0185a9fc put=0185b170 state=000c03c0 word=00000000
+retire get=0185a9fc put=0185b170 state=000c03c0 words=1
+dispatch get=0185aa00 put=0185b170 state=000803c4 word=00000000
+retire get=0185aa00 put=0185b170 state=000803c4 words=1
+dispatch get=0185aa04 put=0185b170 state=000403c8 word=00000000
+retire get=0185aa04 put=0185b170 state=000403c8 words=1
+packet get=0185aa08 put=0185b170 word=000c03d0 sub=00000000
+dispatch get=0185aa0c put=0185b170 state=000c03d0 word=00000000
+retire get=0185aa0c put=0185b170 state=000c03d0 words=1
+dispatch get=0185aa10 put=0185b170 state=000803d4 word=00000000
+retire get=0185aa10 put=0185b170 state=000803d4 words=1
+dispatch get=0185aa14 put=0185b170 state=000403d8 word=00000000
+retire get=0185aa14 put=0185b170 state=000403d8 words=1
+packet get=0185aa18 put=0185b170 word=000402a8 sub=00000000
+dispatch get=0185aa1c put=0185b170 state=000402a8 word=ff000000
+retire get=0185aa1c put=0185b170 state=000402a8 words=1
+packet get=0185aa20 put=0185b170 word=00081d98 sub=00000000
+dispatch get=0185aa24 put=0185b170 state=00081d98 word=027f0000
+retire get=0185aa24 put=0185b170 state=00081d98 words=1
+dispatch get=0185aa28 put=0185b170 state=00041d9c word=01df0000
+retire get=0185aa28 put=0185b170 state=00041d9c words=1
+packet get=0185aa2c put=0185b170 word=000c1d8c sub=00000000
+dispatch get=0185aa30 put=0185b170 state=000c1d8c word=ffffff00
+retire get=0185aa30 put=0185b170 state=000c1d8c words=1
+dispatch get=0185aa34 put=0185b170 state=00081d90 word=00000000
+retire get=0185aa34 put=0185b170 state=00081d90 words=1
+dispatch get=0185aa38 put=0185b170 state=00041d94 word=000000f3
+retire get=0185aa38 put=0185b170 state=00041d94 words=1
+packet get=0185aa3c put=0185b170 word=00041d70 sub=00000000
+dispatch get=0185aa40 put=0185b170 state=00041d70 word=00000005
+retire get=0185aa40 put=0185b170 state=00041d70 words=1
+packet get=0185aa44 put=0185b170 word=00041d90 sub=00000000
+dispatch get=0185aa48 put=0185b170 state=00041d90 word=00000000
+retire get=0185aa48 put=0185b170 state=00041d90 words=1
+packet get=0185aa4c put=0185b170 word=00041d90 sub=00000000
+dispatch get=0185aa50 put=0185b170 state=00041d90 word=00000000
+retire get=0185aa50 put=0185b170 state=00041d90 words=1
+packet get=0185aa54 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185aa58 put=0185b170 state=00040100 word=00000000
+retire get=0185aa58 put=0185b170 state=00040100 words=1
+packet get=0185aa5c put=0185b170 word=0004020c sub=00000000
+dispatch get=0185aa60 put=0185b170 state=0004020c word=0a000a00
+retire get=0185aa60 put=0185b170 state=0004020c words=1
+packet get=0185aa64 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185aa68 put=0185b170 state=00040100 word=00000000
+retire get=0185aa68 put=0185b170 state=00040100 words=1
+packet get=0185aa6c put=0185b170 word=00040110 sub=00000000
+dispatch get=0185aa70 put=0185b170 state=00040110 word=00000000
+retire get=0185aa70 put=0185b170 state=00040110 words=1
+packet get=0185aa74 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185aa78 put=0185b170 state=00040100 word=00000000
+retire get=0185aa78 put=0185b170 state=00040100 words=1
+packet get=0185aa7c put=0185b170 word=00040210 sub=00000000
+dispatch get=0185aa80 put=0185b170 state=00040210 word=014d4000
+retire get=0185aa80 put=0185b170 state=00040210 words=1
+packet get=0185aa84 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185aa88 put=0185b170 state=00040100 word=00000000
+retire get=0185aa88 put=0185b170 state=00040100 words=1
+packet get=0185aa8c put=0185b170 word=00040110 sub=00000000
+dispatch get=0185aa90 put=0185b170 state=00040110 word=00000000
+retire get=0185aa90 put=0185b170 state=00040110 words=1
+packet get=0185aa94 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185aa98 put=0185b170 state=00040100 word=00000000
+retire get=0185aa98 put=0185b170 state=00040100 words=1
+packet get=0185aa9c put=0185b170 word=00040214 sub=00000000
+dispatch get=0185aaa0 put=0185b170 state=00040214 word=00000000
+retire get=0185aaa0 put=0185b170 state=00040214 words=1
+packet get=0185aaa4 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185aaa8 put=0185b170 state=00040100 word=00000000
+retire get=0185aaa8 put=0185b170 state=00040100 words=1
+packet get=0185aaac put=0185b170 word=00040110 sub=00000000
+dispatch get=0185aab0 put=0185b170 state=00040110 word=00000000
+retire get=0185aab0 put=0185b170 state=00040110 words=1
+packet get=0185aab4 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185aab8 put=0185b170 state=00040100 word=00000000
+retire get=0185aab8 put=0185b170 state=00040100 words=1
+packet get=0185aabc put=0185b170 word=0004020c sub=00000000
+dispatch get=0185aac0 put=0185b170 state=0004020c word=0a000a00
+retire get=0185aac0 put=0185b170 state=0004020c words=1
+packet get=0185aac4 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185aac8 put=0185b170 state=00040100 word=00000000
+retire get=0185aac8 put=0185b170 state=00040100 words=1
+packet get=0185aacc put=0185b170 word=00040110 sub=00000000
+dispatch get=0185aad0 put=0185b170 state=00040110 word=00000000
+retire get=0185aad0 put=0185b170 state=00040110 words=1
+packet get=0185aad4 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185aad8 put=0185b170 state=00040100 word=00000000
+retire get=0185aad8 put=0185b170 state=00040100 words=1
+packet get=0185aadc put=0185b170 word=00040210 sub=00000000
+dispatch get=0185aae0 put=0185b170 state=00040210 word=014d4000
+retire get=0185aae0 put=0185b170 state=00040210 words=1
+packet get=0185aae4 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185aae8 put=0185b170 state=00040100 word=00000000
+retire get=0185aae8 put=0185b170 state=00040100 words=1
+packet get=0185aaec put=0185b170 word=00040110 sub=00000000
+dispatch get=0185aaf0 put=0185b170 state=00040110 word=00000000
+retire get=0185aaf0 put=0185b170 state=00040110 words=1
+packet get=0185aaf4 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185aaf8 put=0185b170 state=00040100 word=00000000
+retire get=0185aaf8 put=0185b170 state=00040100 words=1
+packet get=0185aafc put=0185b170 word=00040214 sub=00000000
+dispatch get=0185ab00 put=0185b170 state=00040214 word=00000000
+retire get=0185ab00 put=0185b170 state=00040214 words=1
+packet get=0185ab04 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185ab08 put=0185b170 state=00040100 word=00000000
+retire get=0185ab08 put=0185b170 state=00040100 words=1
+packet get=0185ab0c put=0185b170 word=00040110 sub=00000000
+dispatch get=0185ab10 put=0185b170 state=00040110 word=00000000
+retire get=0185ab10 put=0185b170 state=00040110 words=1
+packet get=0185ab14 put=0185b170 word=00080200 sub=00000000
+dispatch get=0185ab18 put=0185b170 state=00080200 word=02800000
+retire get=0185ab18 put=0185b170 state=00080200 words=1
+dispatch get=0185ab1c put=0185b170 state=00040204 word=01e00000
+retire get=0185ab1c put=0185b170 state=00040204 words=1
+packet get=0185ab20 put=0185b170 word=00040290 sub=00000000
+dispatch get=0185ab24 put=0185b170 state=00040290 word=00100001
+retire get=0185ab24 put=0185b170 state=00040290 words=1
+packet get=0185ab28 put=0185b170 word=0004030c sub=00000000
+dispatch get=0185ab2c put=0185b170 state=0004030c word=00000000
+retire get=0185ab2c put=0185b170 state=0004030c words=1
+packet get=0185ab30 put=0185b170 word=0004032c sub=00000000
+dispatch get=0185ab34 put=0185b170 state=0004032c word=00000000
+retire get=0185ab34 put=0185b170 state=0004032c words=1
+packet get=0185ab38 put=0185b170 word=00040208 sub=00000000
+dispatch get=0185ab3c put=0185b170 state=00040208 word=00000124
+retire get=0185ab3c put=0185b170 state=00040208 words=1
+packet get=0185ab40 put=0185b170 word=000402b4 sub=00000000
+dispatch get=0185ab44 put=0185b170 state=000402b4 word=00000000
+retire get=0185ab44 put=0185b170 state=000402b4 words=1
+packet get=0185ab48 put=0185b170 word=000402c0 sub=00000000
+dispatch get=0185ab4c put=0185b170 state=000402c0 word=027f0000
+retire get=0185ab4c put=0185b170 state=000402c0 words=1
+packet get=0185ab50 put=0185b170 word=000402e0 sub=00000000
+dispatch get=0185ab54 put=0185b170 state=000402e0 word=01df0000
+retire get=0185ab54 put=0185b170 state=000402e0 words=1
+packet get=0185ab58 put=0185b170 word=00100a20 sub=00000000
+dispatch get=0185ab5c put=0185b170 state=00100a20 word=3f080000
+retire get=0185ab5c put=0185b170 state=00100a20 words=4
+  word[1]=3f080000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185ab6c put=0185b170 word=00080394 sub=00000000
+dispatch get=0185ab70 put=0185b170 state=00080394 word=00000000
+retire get=0185ab70 put=0185b170 state=00080394 words=1
+dispatch get=0185ab74 put=0185b170 state=00040398 word=4b7fffff
+retire get=0185ab74 put=0185b170 state=00040398 words=1
+packet get=0185ab78 put=0185b170 word=00081b00 sub=00000000
+dispatch get=0185ab7c put=0185b170 state=00081b00 word=01600000
+retire get=0185ab7c put=0185b170 state=00081b00 words=1
+dispatch get=0185ab80 put=0185b170 state=00041b04 word=00011e29
+retire get=0185ab80 put=0185b170 state=00041b04 words=1
+packet get=0185ab84 put=0185b170 word=00041b10 sub=00000000
+dispatch get=0185ab88 put=0185b170 state=00041b10 word=14000000
+retire get=0185ab88 put=0185b170 state=00041b10 words=1
+packet get=0185ab8c put=0185b170 word=00041b1c sub=00000000
+dispatch get=0185ab90 put=0185b170 state=00041b1c word=050001e0
+retire get=0185ab90 put=0185b170 state=00041b1c words=1
+packet get=0185ab94 put=0185b170 word=00041b0c sub=00000000
+dispatch get=0185ab98 put=0185b170 state=00041b0c word=00000000
+retire get=0185ab98 put=0185b170 state=00041b0c words=1
+packet get=0185ab9c put=0185b170 word=00040300 sub=00000000
+dispatch get=0185aba0 put=0185b170 state=00040300 word=00000000
+retire get=0185aba0 put=0185b170 state=00040300 words=1
+packet get=0185aba4 put=0185b170 word=000409f8 sub=00000000
+dispatch get=0185aba8 put=0185b170 state=000409f8 word=0000000f
+retire get=0185aba8 put=0185b170 state=000409f8 words=1
+packet get=0185abac put=0185b170 word=00400a60 sub=00000000
+dispatch get=0185abb0 put=0185b170 state=00400a60 word=ffffffff
+retire get=0185abb0 put=0185b170 state=00400a60 words=8
+  word[1]=ffffffff
+  word[2]=ffffffff
+  word[3]=ffffffff
+  word[4]=ffffffff
+  word[5]=ffffffff
+  word[6]=ffffffff
+  word[7]=ffffffff
+dispatch get=0185abd0 put=0185b170 state=00200a80 word=ffffffff
+retire get=0185abd0 put=0185b170 state=00200a80 words=8
+  word[1]=ffffffff
+  word[2]=ffffffff
+  word[3]=ffffffff
+  word[4]=ffffffff
+  word[5]=ffffffff
+  word[6]=ffffffff
+  word[7]=ffffffff
+packet get=0185abf0 put=0185b170 word=00181b68 sub=00000000
+dispatch get=0185abf4 put=0185b170 state=00181b68 word=00000000
+retire get=0185abf4 put=0185b170 state=00181b68 words=1
+dispatch get=0185abf8 put=0185b170 state=00141b6c word=00000000
+retire get=0185abf8 put=0185b170 state=00141b6c words=1
+dispatch get=0185abfc put=0185b170 state=00101b70 word=00000000
+retire get=0185abfc put=0185b170 state=00101b70 words=1
+dispatch get=0185ac00 put=0185b170 state=000c1b74 word=00000000
+retire get=0185ac00 put=0185b170 state=000c1b74 words=1
+dispatch get=0185ac04 put=0185b170 state=00081b78 word=00000000
+retire get=0185ac04 put=0185b170 state=00081b78 words=1
+dispatch get=0185ac08 put=0185b170 state=00041b7c word=00000000
+retire get=0185ac08 put=0185b170 state=00041b7c words=1
+packet get=0185ac0c put=0185b170 word=00181ba8 sub=00000000
+dispatch get=0185ac10 put=0185b170 state=00181ba8 word=00000000
+retire get=0185ac10 put=0185b170 state=00181ba8 words=1
+dispatch get=0185ac14 put=0185b170 state=00141bac word=00000000
+retire get=0185ac14 put=0185b170 state=00141bac words=1
+dispatch get=0185ac18 put=0185b170 state=00101bb0 word=00000000
+retire get=0185ac18 put=0185b170 state=00101bb0 words=1
+dispatch get=0185ac1c put=0185b170 state=000c1bb4 word=00000000
+retire get=0185ac1c put=0185b170 state=000c1bb4 words=1
+dispatch get=0185ac20 put=0185b170 state=00081bb8 word=00000000
+retire get=0185ac20 put=0185b170 state=00081bb8 words=1
+dispatch get=0185ac24 put=0185b170 state=00041bbc word=00000000
+retire get=0185ac24 put=0185b170 state=00041bbc words=1
+packet get=0185ac28 put=0185b170 word=00181be8 sub=00000000
+dispatch get=0185ac2c put=0185b170 state=00181be8 word=00000000
+retire get=0185ac2c put=0185b170 state=00181be8 words=1
+dispatch get=0185ac30 put=0185b170 state=00141bec word=00000000
+retire get=0185ac30 put=0185b170 state=00141bec words=1
+dispatch get=0185ac34 put=0185b170 state=00101bf0 word=00000000
+retire get=0185ac34 put=0185b170 state=00101bf0 words=1
+dispatch get=0185ac38 put=0185b170 state=000c1bf4 word=00000000
+retire get=0185ac38 put=0185b170 state=000c1bf4 words=1
+dispatch get=0185ac3c put=0185b170 state=00081bf8 word=00000000
+retire get=0185ac3c put=0185b170 state=00081bf8 words=1
+dispatch get=0185ac40 put=0185b170 state=00041bfc word=00000000
+retire get=0185ac40 put=0185b170 state=00041bfc words=1
+packet get=0185ac44 put=0185b170 word=00041e78 sub=00000000
+dispatch get=0185ac48 put=0185b170 state=00041e78 word=00210000
+retire get=0185ac48 put=0185b170 state=00041e78 words=1
+packet get=0185ac4c put=0185b170 word=00080318 sub=00000000
+dispatch get=0185ac50 put=0185b170 state=00080318 word=00000000
+retire get=0185ac50 put=0185b170 state=00080318 words=1
+dispatch get=0185ac54 put=0185b170 state=0004031c word=00000000
+retire get=0185ac54 put=0185b170 state=0004031c words=1
+packet get=0185ac58 put=0185b170 word=0004043c sub=00000000
+dispatch get=0185ac5c put=0185b170 state=0004043c word=00000008
+retire get=0185ac5c put=0185b170 state=0004043c words=1
+packet get=0185ac60 put=0185b170 word=00041e60 sub=00000000
+dispatch get=0185ac64 put=0185b170 state=00041e60 word=00000001
+retire get=0185ac64 put=0185b170 state=00041e60 words=1
+packet get=0185ac68 put=0185b170 word=00200ac0 sub=00000000
+dispatch get=0185ac6c put=0185b170 state=00200ac0 word=08200000
+retire get=0185ac6c put=0185b170 state=00200ac0 words=8
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=00000000
+  word[6]=00000000
+  word[7]=00000000
+packet get=0185ac8c put=0185b170 word=00201e40 sub=00000000
+dispatch get=0185ac90 put=0185b170 state=00201e40 word=00000c00
+retire get=0185ac90 put=0185b170 state=00201e40 words=8
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=00000000
+  word[6]=00000000
+  word[7]=00000000
+packet get=0185acb0 put=0185b170 word=00200260 sub=00000000
+dispatch get=0185acb4 put=0185b170 state=00200260 word=14200000
+retire get=0185acb4 put=0185b170 state=00200260 words=8
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=00000000
+  word[6]=00000000
+  word[7]=00000000
+packet get=0185acd4 put=0185b170 word=00200aa0 sub=00000000
+dispatch get=0185acd8 put=0185b170 state=00200aa0 word=00000c00
+retire get=0185acd8 put=0185b170 state=00200aa0 words=8
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=00000000
+  word[6]=00000000
+  word[7]=00000000
+packet get=0185acf8 put=0185b170 word=00041e70 sub=00000000
+dispatch get=0185acfc put=0185b170 state=00041e70 word=00000001
+retire get=0185acfc put=0185b170 state=00041e70 words=1
+packet get=0185ad00 put=0185b170 word=00081b08 sub=00000000
+dispatch get=0185ad04 put=0185b170 state=00081b08 word=00010303
+retire get=0185ad04 put=0185b170 state=00081b08 words=1
+dispatch get=0185ad08 put=0185b170 state=00041b0c word=4003ffc0
+retire get=0185ad08 put=0185b170 state=00041b0c words=1
+packet get=0185ad0c put=0185b170 word=00041b14 sub=00000000
+dispatch get=0185ad10 put=0185b170 state=00041b14 word=04072000
+retire get=0185ad10 put=0185b170 state=00041b14 words=1
+packet get=0185ad14 put=0185b170 word=00081b48 sub=00000000
+dispatch get=0185ad18 put=0185b170 state=00081b48 word=00010101
+retire get=0185ad18 put=0185b170 state=00081b48 words=1
+dispatch get=0185ad1c put=0185b170 state=00041b4c word=0003ffc0
+retire get=0185ad1c put=0185b170 state=00041b4c words=1
+packet get=0185ad20 put=0185b170 word=00041b54 sub=00000000
+dispatch get=0185ad24 put=0185b170 state=00041b54 word=02022000
+retire get=0185ad24 put=0185b170 state=00041b54 words=1
+packet get=0185ad28 put=0185b170 word=00081b88 sub=00000000
+dispatch get=0185ad2c put=0185b170 state=00081b88 word=00010101
+retire get=0185ad2c put=0185b170 state=00081b88 words=1
+dispatch get=0185ad30 put=0185b170 state=00041b8c word=0003ffc0
+retire get=0185ad30 put=0185b170 state=00041b8c words=1
+packet get=0185ad34 put=0185b170 word=00041b94 sub=00000000
+dispatch get=0185ad38 put=0185b170 state=00041b94 word=02022000
+retire get=0185ad38 put=0185b170 state=00041b94 words=1
+packet get=0185ad3c put=0185b170 word=00081bc8 sub=00000000
+dispatch get=0185ad40 put=0185b170 state=00081bc8 word=00010101
+retire get=0185ad40 put=0185b170 state=00081bc8 words=1
+dispatch get=0185ad44 put=0185b170 state=00041bcc word=0003ffc0
+retire get=0185ad44 put=0185b170 state=00041bcc words=1
+packet get=0185ad48 put=0185b170 word=00041bd4 sub=00000000
+dispatch get=0185ad4c put=0185b170 state=00041bd4 word=02022000
+retire get=0185ad4c put=0185b170 state=00041bd4 words=1
+packet get=0185ad50 put=0185b170 word=000402a4 sub=00000000
+dispatch get=0185ad54 put=0185b170 state=000402a4 word=00000000
+retire get=0185ad54 put=0185b170 state=000402a4 words=1
+packet get=0185ad58 put=0185b170 word=00080288 sub=00000000
+dispatch get=0185ad5c put=0185b170 state=00080288 word=0000000c
+retire get=0185ad5c put=0185b170 state=00080288 words=1
+dispatch get=0185ad60 put=0185b170 state=0004028c word=00001c80
+retire get=0185ad60 put=0185b170 state=0004028c words=1
+packet get=0185ad64 put=0185b170 word=00040420 sub=00000000
+dispatch get=0185ad68 put=0185b170 state=00040420 word=00000000
+retire get=0185ad68 put=0185b170 state=00040420 words=1
+packet get=0185ad6c put=0185b170 word=00040424 sub=00000000
+dispatch get=0185ad70 put=0185b170 state=00040424 word=00000000
+retire get=0185ad70 put=0185b170 state=00040424 words=1
+packet get=0185ad74 put=0185b170 word=00040428 sub=00000000
+dispatch get=0185ad78 put=0185b170 state=00040428 word=00000000
+retire get=0185ad78 put=0185b170 state=00040428 words=1
+packet get=0185ad7c put=0185b170 word=0004042c sub=00000000
+dispatch get=0185ad80 put=0185b170 state=0004042c word=00000000
+retire get=0185ad80 put=0185b170 state=0004042c words=1
+packet get=0185ad84 put=0185b170 word=00040314 sub=00000000
+dispatch get=0185ad88 put=0185b170 state=00040314 word=00000000
+retire get=0185ad88 put=0185b170 state=00040314 words=1
+packet get=0185ad8c put=0185b170 word=000403b8 sub=00000000
+dispatch get=0185ad90 put=0185b170 state=000403b8 word=00000000
+retire get=0185ad90 put=0185b170 state=000403b8 words=1
+packet get=0185ad94 put=0185b170 word=00040294 sub=00000000
+dispatch get=0185ad98 put=0185b170 state=00040294 word=00020001
+retire get=0185ad98 put=0185b170 state=00040294 words=1
+packet get=0185ad9c put=0185b170 word=000417c4 sub=00000000
+dispatch get=0185ada0 put=0185b170 state=000417c4 word=00000000
+retire get=0185ada0 put=0185b170 state=000417c4 words=1
+packet get=0185ada4 put=0185b170 word=00400480 sub=00000000
+dispatch get=0185ada8 put=0185b170 state=00400480 word=3f800000
+retire get=0185ada8 put=0185b170 state=00400480 words=16
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=3f800000
+  word[6]=00000000
+  word[7]=00000000
+  word[8]=00000000
+  word[9]=00000000
+  word[10]=3f800000
+  word[11]=00000000
+  word[12]=00000000
+  word[13]=00000000
+  word[14]=00000000
+  word[15]=3f800000
+packet get=0185ade8 put=0185b170 word=00400680 sub=00000000
+dispatch get=0185adec put=0185b170 state=00400680 word=43e480f2
+retire get=0185adec put=0185b170 state=00400680 words=16
+  word[1]=00000000
+  word[2]=43a00000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=c3f355ff
+  word[6]=43700000
+  word[7]=00000000
+  word[8]=00000000
+  word[9]=00000000
+  word[10]=4b800346
+  word[11]=cb800346
+  word[12]=00000000
+  word[13]=00000000
+  word[14]=3f800000
+  word[15]=00000000
+packet get=0185ae2c put=0185b170 word=00041e9c sub=00000000
+dispatch get=0185ae30 put=0185b170 state=00041e9c word=00000000
+retire get=0185ae30 put=0185b170 state=00041e9c words=1
+packet get=0185ae34 put=0185b170 word=00200b00 sub=00000000
+dispatch get=0185ae38 put=0185b170 state=00200b00 word=00000000
+retire get=0185ae38 put=0185b170 state=00200b00 words=8
+  word[1]=0020001b
+  word[2]=0836106c
+  word[3]=2070f800
+  word[4]=00000000
+  word[5]=0020121b
+  word[6]=0836106c
+  word[7]=2070f849
+packet get=0185ae58 put=0185b170 word=00081e94 sub=00000000
+dispatch get=0185ae5c put=0185b170 state=00081e94 word=00000006
+retire get=0185ae5c put=0185b170 state=00081e94 words=1
+dispatch get=0185ae60 put=0185b170 state=00041e98 word=00000000
+retire get=0185ae60 put=0185b170 state=00041e98 words=1
+packet get=0185ae64 put=0185b170 word=00041ea0 sub=00000000
+dispatch get=0185ae68 put=0185b170 state=00041ea0 word=00000000
+retire get=0185ae68 put=0185b170 state=00041ea0 words=1
+packet get=0185ae6c put=0185b170 word=00080394 sub=00000000
+dispatch get=0185ae70 put=0185b170 state=00080394 word=00000000
+retire get=0185ae70 put=0185b170 state=00080394 words=1
+dispatch get=0185ae74 put=0185b170 state=00040398 word=4b7fffff
+retire get=0185ae74 put=0185b170 state=00040398 words=1
+packet get=0185ae78 put=0185b170 word=00040110 sub=00000000
+dispatch get=0185ae7c put=0185b170 state=00040110 word=00000000
+retire get=0185ae7c put=0185b170 state=00040110 words=1
+packet get=0185ae80 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185ae84 put=0185b170 state=00040100 word=29a80021
+retire get=0185ae84 put=0185b170 state=00040100 words=1
+PGRAPH write addr=00720 size=4 value=00000000 get=0185ae88 put=0185b170
+PGRAPH write addr=00100 size=4 value=00100000 get=0185ae88 put=0185b170
+PGRAPH write addr=00720 size=4 value=00000001 get=0185ae88 put=0185b170
+packet get=0185ae88 put=0185b170 word=0004012c sub=00000000
+dispatch get=0185ae8c put=0185b170 state=0004012c word=00000000
+retire get=0185ae8c put=0185b170 state=0004012c words=1
+packet get=0185ae90 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185ae94 put=0185b170 state=00040100 word=00000000
+retire get=0185ae94 put=0185b170 state=00040100 words=1
+packet get=0185ae98 put=0185b170 word=00040130 sub=00000000
+dispatch get=0185ae9c put=0185b170 state=00040130 word=00000000
+PFIFO read addr=01240 size=4 value=0185b170 get=0185ae9c put=0185b170
+retire get=0185ae9c put=0185b170 state=00040130 words=1
+packet get=0185aea0 put=0185b170 word=000417fc sub=00000000
+dispatch get=0185aea4 put=0185b170 state=000417fc word=00000005
+pull stalled get=0185aea4 put=0185b170 method=17fc word=00000005
+PGRAPH write addr=0071c size=4 value=00000002 get=0185aea4 put=0185b170
+dispatch get=0185aea4 put=0185b170 state=000417fc word=00000005
+retire get=0185aea4 put=0185b170 state=000417fc words=1
+packet get=0185aea8 put=0185b170 word=000818c8 sub=00000000
+dispatch get=0185aeac put=0185b170 state=000818c8 word=3f000000
+retire get=0185aeac put=0185b170 state=000818c8 words=2
+  word[1]=00000000
+packet get=0185aeb4 put=0185b170 word=00101518 sub=00000000
+dispatch get=0185aeb8 put=0185b170 state=00101518 word=00000000
+retire get=0185aeb8 put=0185b170 state=00101518 words=4
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=3f800000
+packet get=0185aec8 put=0185b170 word=000818c8 sub=00000000
+dispatch get=0185aecc put=0185b170 state=000818c8 word=45a00400
+retire get=0185aecc put=0185b170 state=000818c8 words=2
+  word[1]=00000000
+packet get=0185aed4 put=0185b170 word=00101518 sub=00000000
+dispatch get=0185aed8 put=0185b170 state=00101518 word=45200000
+retire get=0185aed8 put=0185b170 state=00101518 words=4
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=3f800000
+packet get=0185aee8 put=0185b170 word=000818c8 sub=00000000
+dispatch get=0185aeec put=0185b170 state=000818c8 word=3f000000
+retire get=0185aeec put=0185b170 state=000818c8 words=2
+  word[1]=44f00000
+packet get=0185aef4 put=0185b170 word=00101518 sub=00000000
+dispatch get=0185aef8 put=0185b170 state=00101518 word=00000000
+retire get=0185aef8 put=0185b170 state=00101518 words=4
+  word[1]=44f00000
+  word[2]=00000000
+  word[3]=3f800000
+packet get=0185af08 put=0185b170 word=000417fc sub=00000000
+dispatch get=0185af0c put=0185b170 state=000417fc word=00000000
+retire get=0185af0c put=0185b170 state=000417fc words=1
+packet get=0185af10 put=0185b170 word=00400a60 sub=00000000
+dispatch get=0185af14 put=0185b170 state=00400a60 word=ffffffff
+retire get=0185af14 put=0185b170 state=00400a60 words=8
+  word[1]=ffffffff
+  word[2]=ffffffff
+  word[3]=ffffffff
+  word[4]=ffffffff
+  word[5]=ffffffff
+  word[6]=ffffffff
+  word[7]=ffffffff
+dispatch get=0185af34 put=0185b170 state=00200a80 word=ffffffff
+retire get=0185af34 put=0185b170 state=00200a80 words=8
+  word[1]=ffffffff
+  word[2]=ffffffff
+  word[3]=ffffffff
+  word[4]=ffffffff
+  word[5]=ffffffff
+  word[6]=ffffffff
+  word[7]=ffffffff
+packet get=0185af54 put=0185b170 word=00181b68 sub=00000000
+dispatch get=0185af58 put=0185b170 state=00181b68 word=00000000
+retire get=0185af58 put=0185b170 state=00181b68 words=1
+dispatch get=0185af5c put=0185b170 state=00141b6c word=00000000
+retire get=0185af5c put=0185b170 state=00141b6c words=1
+dispatch get=0185af60 put=0185b170 state=00101b70 word=00000000
+retire get=0185af60 put=0185b170 state=00101b70 words=1
+dispatch get=0185af64 put=0185b170 state=000c1b74 word=00000000
+retire get=0185af64 put=0185b170 state=000c1b74 words=1
+dispatch get=0185af68 put=0185b170 state=00081b78 word=00000000
+retire get=0185af68 put=0185b170 state=00081b78 words=1
+dispatch get=0185af6c put=0185b170 state=00041b7c word=00000000
+retire get=0185af6c put=0185b170 state=00041b7c words=1
+packet get=0185af70 put=0185b170 word=00181ba8 sub=00000000
+dispatch get=0185af74 put=0185b170 state=00181ba8 word=00000000
+retire get=0185af74 put=0185b170 state=00181ba8 words=1
+dispatch get=0185af78 put=0185b170 state=00141bac word=00000000
+retire get=0185af78 put=0185b170 state=00141bac words=1
+dispatch get=0185af7c put=0185b170 state=00101bb0 word=00000000
+retire get=0185af7c put=0185b170 state=00101bb0 words=1
+dispatch get=0185af80 put=0185b170 state=000c1bb4 word=00000000
+retire get=0185af80 put=0185b170 state=000c1bb4 words=1
+dispatch get=0185af84 put=0185b170 state=00081bb8 word=00000000
+retire get=0185af84 put=0185b170 state=00081bb8 words=1
+dispatch get=0185af88 put=0185b170 state=00041bbc word=00000000
+retire get=0185af88 put=0185b170 state=00041bbc words=1
+packet get=0185af8c put=0185b170 word=00181be8 sub=00000000
+dispatch get=0185af90 put=0185b170 state=00181be8 word=00000000
+retire get=0185af90 put=0185b170 state=00181be8 words=1
+dispatch get=0185af94 put=0185b170 state=00141bec word=00000000
+retire get=0185af94 put=0185b170 state=00141bec words=1
+dispatch get=0185af98 put=0185b170 state=00101bf0 word=00000000
+retire get=0185af98 put=0185b170 state=00101bf0 words=1
+dispatch get=0185af9c put=0185b170 state=000c1bf4 word=00000000
+retire get=0185af9c put=0185b170 state=000c1bf4 words=1
+dispatch get=0185afa0 put=0185b170 state=00081bf8 word=00000000
+retire get=0185afa0 put=0185b170 state=00081bf8 words=1
+dispatch get=0185afa4 put=0185b170 state=00041bfc word=00000000
+retire get=0185afa4 put=0185b170 state=00041bfc words=1
+packet get=0185afa8 put=0185b170 word=00041e78 sub=00000000
+dispatch get=0185afac put=0185b170 state=00041e78 word=00210000
+retire get=0185afac put=0185b170 state=00041e78 words=1
+packet get=0185afb0 put=0185b170 word=00040300 sub=00000000
+dispatch get=0185afb4 put=0185b170 state=00040300 word=00000001
+retire get=0185afb4 put=0185b170 state=00040300 words=1
+packet get=0185afb8 put=0185b170 word=000409f8 sub=00000000
+dispatch get=0185afbc put=0185b170 state=000409f8 word=00000004
+retire get=0185afbc put=0185b170 state=000409f8 words=1
+packet get=0185afc0 put=0185b170 word=00041e9c sub=00000000
+dispatch get=0185afc4 put=0185b170 state=00041e9c word=00000000
+retire get=0185afc4 put=0185b170 state=00041e9c words=1
+packet get=0185afc8 put=0185b170 word=00200b00 sub=00000000
+dispatch get=0185afcc put=0185b170 state=00200b00 word=00000000
+retire get=0185afcc put=0185b170 state=00200b00 words=8
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=00000000
+  word[6]=00000000
+  word[7]=00000000
+packet get=0185afec put=0185b170 word=00041e94 sub=00000000
+dispatch get=0185aff0 put=0185b170 state=00041e94 word=00000004
+retire get=0185aff0 put=0185b170 state=00041e94 words=1
+packet get=0185aff4 put=0185b170 word=00100a20 sub=00000000
+dispatch get=0185aff8 put=0185b170 state=00100a20 word=3f080000
+retire get=0185aff8 put=0185b170 state=00100a20 words=4
+  word[1]=3f080000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185b008 put=0185b170 word=00080394 sub=00000000
+dispatch get=0185b00c put=0185b170 state=00080394 word=00000000
+retire get=0185b00c put=0185b170 state=00080394 words=1
+dispatch get=0185b010 put=0185b170 state=00040398 word=4b7fffff
+retire get=0185b010 put=0185b170 state=00040398 words=1
+packet get=0185b014 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185b018 put=0185b170 state=00040100 word=00000000
+retire get=0185b018 put=0185b170 state=00040100 words=1
+packet get=0185b01c put=0185b170 word=0004020c sub=00000000
+dispatch get=0185b020 put=0185b170 state=0004020c word=14001400
+retire get=0185b020 put=0185b170 state=0004020c words=1
+packet get=0185b024 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185b028 put=0185b170 state=00040100 word=00000000
+retire get=0185b028 put=0185b170 state=00040100 words=1
+packet get=0185b02c put=0185b170 word=00040110 sub=00000000
+dispatch get=0185b030 put=0185b170 state=00040110 word=00000000
+retire get=0185b030 put=0185b170 state=00040110 words=1
+packet get=0185b034 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185b038 put=0185b170 state=00040100 word=00000000
+retire get=0185b038 put=0185b170 state=00040100 words=1
+packet get=0185b03c put=0185b170 word=00040210 sub=00000000
+dispatch get=0185b040 put=0185b170 state=00040210 word=01600000
+retire get=0185b040 put=0185b170 state=00040210 words=1
+packet get=0185b044 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185b048 put=0185b170 state=00040100 word=00000000
+retire get=0185b048 put=0185b170 state=00040100 words=1
+packet get=0185b04c put=0185b170 word=00040110 sub=00000000
+dispatch get=0185b050 put=0185b170 state=00040110 word=00000000
+retire get=0185b050 put=0185b170 state=00040110 words=1
+packet get=0185b054 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185b058 put=0185b170 state=00040100 word=00000000
+retire get=0185b058 put=0185b170 state=00040100 words=1
+packet get=0185b05c put=0185b170 word=00040214 sub=00000000
+dispatch get=0185b060 put=0185b170 state=00040214 word=00da8000
+retire get=0185b060 put=0185b170 state=00040214 words=1
+packet get=0185b064 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185b068 put=0185b170 state=00040100 word=00000000
+retire get=0185b068 put=0185b170 state=00040100 words=1
+packet get=0185b06c put=0185b170 word=00040110 sub=00000000
+dispatch get=0185b070 put=0185b170 state=00040110 word=00000000
+retire get=0185b070 put=0185b170 state=00040110 words=1
+packet get=0185b074 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185b078 put=0185b170 state=00040100 word=00000000
+retire get=0185b078 put=0185b170 state=00040100 words=1
+packet get=0185b07c put=0185b170 word=0004020c sub=00000000
+dispatch get=0185b080 put=0185b170 state=0004020c word=14001400
+retire get=0185b080 put=0185b170 state=0004020c words=1
+packet get=0185b084 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185b088 put=0185b170 state=00040100 word=00000000
+retire get=0185b088 put=0185b170 state=00040100 words=1
+packet get=0185b08c put=0185b170 word=00040110 sub=00000000
+dispatch get=0185b090 put=0185b170 state=00040110 word=00000000
+retire get=0185b090 put=0185b170 state=00040110 words=1
+packet get=0185b094 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185b098 put=0185b170 state=00040100 word=00000000
+retire get=0185b098 put=0185b170 state=00040100 words=1
+packet get=0185b09c put=0185b170 word=00040210 sub=00000000
+dispatch get=0185b0a0 put=0185b170 state=00040210 word=01600000
+retire get=0185b0a0 put=0185b170 state=00040210 words=1
+packet get=0185b0a4 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185b0a8 put=0185b170 state=00040100 word=00000000
+retire get=0185b0a8 put=0185b170 state=00040100 words=1
+packet get=0185b0ac put=0185b170 word=00040110 sub=00000000
+dispatch get=0185b0b0 put=0185b170 state=00040110 word=00000000
+retire get=0185b0b0 put=0185b170 state=00040110 words=1
+packet get=0185b0b4 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185b0b8 put=0185b170 state=00040100 word=00000000
+retire get=0185b0b8 put=0185b170 state=00040100 words=1
+packet get=0185b0bc put=0185b170 word=00040214 sub=00000000
+dispatch get=0185b0c0 put=0185b170 state=00040214 word=00da8000
+retire get=0185b0c0 put=0185b170 state=00040214 words=1
+packet get=0185b0c4 put=0185b170 word=00040100 sub=00000000
+dispatch get=0185b0c8 put=0185b170 state=00040100 word=00000000
+retire get=0185b0c8 put=0185b170 state=00040100 words=1
+packet get=0185b0cc put=0185b170 word=00040110 sub=00000000
+dispatch get=0185b0d0 put=0185b170 state=00040110 word=00000000
+retire get=0185b0d0 put=0185b170 state=00040110 words=1
+packet get=0185b0d4 put=0185b170 word=00080200 sub=00000000
+dispatch get=0185b0d8 put=0185b170 state=00080200 word=02800000
+retire get=0185b0d8 put=0185b170 state=00080200 words=1
+dispatch get=0185b0dc put=0185b170 state=00040204 word=01e00000
+retire get=0185b0dc put=0185b170 state=00040204 words=1
+packet get=0185b0e0 put=0185b170 word=00040290 sub=00000000
+dispatch get=0185b0e4 put=0185b170 state=00040290 word=00100001
+retire get=0185b0e4 put=0185b170 state=00040290 words=1
+packet get=0185b0e8 put=0185b170 word=0004030c sub=00000000
+dispatch get=0185b0ec put=0185b170 state=0004030c word=00000001
+retire get=0185b0ec put=0185b170 state=0004030c words=1
+packet get=0185b0f0 put=0185b170 word=0004032c sub=00000000
+dispatch get=0185b0f4 put=0185b170 state=0004032c word=00000000
+retire get=0185b0f4 put=0185b170 state=0004032c words=1
+packet get=0185b0f8 put=0185b170 word=00040208 sub=00000000
+dispatch get=0185b0fc put=0185b170 state=00040208 word=00001124
+retire get=0185b0fc put=0185b170 state=00040208 words=1
+packet get=0185b100 put=0185b170 word=000402b4 sub=00000000
+dispatch get=0185b104 put=0185b170 state=000402b4 word=00000000
+retire get=0185b104 put=0185b170 state=000402b4 words=1
+packet get=0185b108 put=0185b170 word=000402c0 sub=00000000
+dispatch get=0185b10c put=0185b170 state=000402c0 word=027f0000
+retire get=0185b10c put=0185b170 state=000402c0 words=1
+packet get=0185b110 put=0185b170 word=000402e0 sub=00000000
+dispatch get=0185b114 put=0185b170 state=000402e0 word=01df0000
+retire get=0185b114 put=0185b170 state=000402e0 words=1
+packet get=0185b118 put=0185b170 word=00100a20 sub=00000000
+dispatch get=0185b11c put=0185b170 state=00100a20 word=3d000000
+retire get=0185b11c put=0185b170 state=00100a20 words=4
+  word[1]=3d000000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185b12c put=0185b170 word=00080394 sub=00000000
+dispatch get=0185b130 put=0185b170 state=00080394 word=00000000
+retire get=0185b130 put=0185b170 state=00080394 words=1
+dispatch get=0185b134 put=0185b170 state=00040398 word=4b7fffff
+retire get=0185b134 put=0185b170 state=00040398 words=1
+packet get=0185b138 put=0185b170 word=00041b0c sub=00000000
+dispatch get=0185b13c put=0185b170 state=00041b0c word=00000000
+retire get=0185b13c put=0185b170 state=00041b0c words=1
+packet get=0185b140 put=0185b170 word=00041d70 sub=00000000
+dispatch get=0185b144 put=0185b170 state=00041d70 word=00000007
+retire get=0185b144 put=0185b170 state=00041d70 words=1
+packet get=0185b148 put=0185b170 word=00041d90 sub=00000000
+dispatch get=0185b14c put=0185b170 state=00041d90 word=00000000
+retire get=0185b14c put=0185b170 state=00041d90 words=1
+packet get=0185b150 put=0185b170 word=00041d90 sub=00000000
+dispatch get=0185b154 put=0185b170 state=00041d90 word=00000000
+retire get=0185b154 put=0185b170 state=00041d90 words=1
+packet get=0185b158 put=0185b170 word=00041d70 sub=00000000
+dispatch get=0185b15c put=0185b170 state=00041d70 word=00000009
+retire get=0185b15c put=0185b170 state=00041d70 words=1
+packet get=0185b160 put=0185b170 word=00041d90 sub=00000000
+dispatch get=0185b164 put=0185b170 state=00041d90 word=00000000
+retire get=0185b164 put=0185b170 state=00041d90 words=1
+packet get=0185b168 put=0185b170 word=00041d90 sub=00000000
+dispatch get=0185b16c put=0185b170 state=00041d90 word=00000000
+retire get=0185b16c put=0185b170 state=00041d90 words=1
+USER write addr=00040 size=4 value=0185b818 get=0185b170 put=0185b170
+packet get=0185b170 put=0185b818 word=00081d98 sub=00000000
+dispatch get=0185b174 put=0185b818 state=00081d98 word=027f0000
+retire get=0185b174 put=0185b818 state=00081d98 words=1
+dispatch get=0185b178 put=0185b818 state=00041d9c word=01df0000
+retire get=0185b178 put=0185b818 state=00041d9c words=1
+packet get=0185b17c put=0185b818 word=000c1d8c sub=00000000
+dispatch get=0185b180 put=0185b818 state=000c1d8c word=ffffff00
+retire get=0185b180 put=0185b818 state=000c1d8c words=1
+dispatch get=0185b184 put=0185b818 state=00081d90 word=00000000
+retire get=0185b184 put=0185b818 state=00081d90 words=1
+dispatch get=0185b188 put=0185b818 state=00041d94 word=000000f3
+retire get=0185b188 put=0185b818 state=00041d94 words=1
+packet get=0185b18c put=0185b818 word=00041d70 sub=00000000
+dispatch get=0185b190 put=0185b818 state=00041d70 word=0000000b
+retire get=0185b190 put=0185b818 state=00041d70 words=1
+packet get=0185b194 put=0185b818 word=00041d90 sub=00000000
+dispatch get=0185b198 put=0185b818 state=00041d90 word=00000000
+retire get=0185b198 put=0185b818 state=00041d90 words=1
+packet get=0185b19c put=0185b818 word=00041d90 sub=00000000
+dispatch get=0185b1a0 put=0185b818 state=00041d90 word=00000000
+retire get=0185b1a0 put=0185b818 state=00041d90 words=1
+packet get=0185b1a4 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b1a8 put=0185b818 state=00040100 word=00000000
+retire get=0185b1a8 put=0185b818 state=00040100 words=1
+packet get=0185b1ac put=0185b818 word=0004020c sub=00000000
+dispatch get=0185b1b0 put=0185b818 state=0004020c word=0a000a00
+retire get=0185b1b0 put=0185b818 state=0004020c words=1
+packet get=0185b1b4 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b1b8 put=0185b818 state=00040100 word=00000000
+retire get=0185b1b8 put=0185b818 state=00040100 words=1
+packet get=0185b1bc put=0185b818 word=00040110 sub=00000000
+dispatch get=0185b1c0 put=0185b818 state=00040110 word=00000000
+retire get=0185b1c0 put=0185b818 state=00040110 words=1
+packet get=0185b1c4 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b1c8 put=0185b818 state=00040100 word=00000000
+retire get=0185b1c8 put=0185b818 state=00040100 words=1
+packet get=0185b1cc put=0185b818 word=00040210 sub=00000000
+dispatch get=0185b1d0 put=0185b818 state=00040210 word=014d4000
+retire get=0185b1d0 put=0185b818 state=00040210 words=1
+packet get=0185b1d4 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b1d8 put=0185b818 state=00040100 word=00000000
+retire get=0185b1d8 put=0185b818 state=00040100 words=1
+packet get=0185b1dc put=0185b818 word=00040110 sub=00000000
+dispatch get=0185b1e0 put=0185b818 state=00040110 word=00000000
+retire get=0185b1e0 put=0185b818 state=00040110 words=1
+packet get=0185b1e4 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b1e8 put=0185b818 state=00040100 word=00000000
+retire get=0185b1e8 put=0185b818 state=00040100 words=1
+packet get=0185b1ec put=0185b818 word=00040214 sub=00000000
+dispatch get=0185b1f0 put=0185b818 state=00040214 word=00000000
+retire get=0185b1f0 put=0185b818 state=00040214 words=1
+packet get=0185b1f4 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b1f8 put=0185b818 state=00040100 word=00000000
+retire get=0185b1f8 put=0185b818 state=00040100 words=1
+packet get=0185b1fc put=0185b818 word=00040110 sub=00000000
+dispatch get=0185b200 put=0185b818 state=00040110 word=00000000
+retire get=0185b200 put=0185b818 state=00040110 words=1
+packet get=0185b204 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b208 put=0185b818 state=00040100 word=00000000
+retire get=0185b208 put=0185b818 state=00040100 words=1
+packet get=0185b20c put=0185b818 word=0004020c sub=00000000
+dispatch get=0185b210 put=0185b818 state=0004020c word=0a000a00
+retire get=0185b210 put=0185b818 state=0004020c words=1
+packet get=0185b214 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b218 put=0185b818 state=00040100 word=00000000
+retire get=0185b218 put=0185b818 state=00040100 words=1
+packet get=0185b21c put=0185b818 word=00040110 sub=00000000
+dispatch get=0185b220 put=0185b818 state=00040110 word=00000000
+retire get=0185b220 put=0185b818 state=00040110 words=1
+packet get=0185b224 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b228 put=0185b818 state=00040100 word=00000000
+retire get=0185b228 put=0185b818 state=00040100 words=1
+packet get=0185b22c put=0185b818 word=00040210 sub=00000000
+dispatch get=0185b230 put=0185b818 state=00040210 word=014d4000
+retire get=0185b230 put=0185b818 state=00040210 words=1
+packet get=0185b234 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b238 put=0185b818 state=00040100 word=00000000
+retire get=0185b238 put=0185b818 state=00040100 words=1
+packet get=0185b23c put=0185b818 word=00040110 sub=00000000
+dispatch get=0185b240 put=0185b818 state=00040110 word=00000000
+retire get=0185b240 put=0185b818 state=00040110 words=1
+packet get=0185b244 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b248 put=0185b818 state=00040100 word=00000000
+retire get=0185b248 put=0185b818 state=00040100 words=1
+packet get=0185b24c put=0185b818 word=00040214 sub=00000000
+dispatch get=0185b250 put=0185b818 state=00040214 word=00000000
+retire get=0185b250 put=0185b818 state=00040214 words=1
+packet get=0185b254 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b258 put=0185b818 state=00040100 word=00000000
+retire get=0185b258 put=0185b818 state=00040100 words=1
+packet get=0185b25c put=0185b818 word=00040110 sub=00000000
+dispatch get=0185b260 put=0185b818 state=00040110 word=00000000
+retire get=0185b260 put=0185b818 state=00040110 words=1
+packet get=0185b264 put=0185b818 word=00080200 sub=00000000
+dispatch get=0185b268 put=0185b818 state=00080200 word=02800000
+retire get=0185b268 put=0185b818 state=00080200 words=1
+dispatch get=0185b26c put=0185b818 state=00040204 word=01e00000
+retire get=0185b26c put=0185b818 state=00040204 words=1
+packet get=0185b270 put=0185b818 word=00040290 sub=00000000
+dispatch get=0185b274 put=0185b818 state=00040290 word=00100001
+retire get=0185b274 put=0185b818 state=00040290 words=1
+packet get=0185b278 put=0185b818 word=0004030c sub=00000000
+dispatch get=0185b27c put=0185b818 state=0004030c word=00000000
+retire get=0185b27c put=0185b818 state=0004030c words=1
+packet get=0185b280 put=0185b818 word=0004032c sub=00000000
+dispatch get=0185b284 put=0185b818 state=0004032c word=00000000
+retire get=0185b284 put=0185b818 state=0004032c words=1
+packet get=0185b288 put=0185b818 word=00040208 sub=00000000
+dispatch get=0185b28c put=0185b818 state=00040208 word=00000124
+retire get=0185b28c put=0185b818 state=00040208 words=1
+packet get=0185b290 put=0185b818 word=000402b4 sub=00000000
+dispatch get=0185b294 put=0185b818 state=000402b4 word=00000000
+retire get=0185b294 put=0185b818 state=000402b4 words=1
+packet get=0185b298 put=0185b818 word=000402c0 sub=00000000
+dispatch get=0185b29c put=0185b818 state=000402c0 word=027f0000
+retire get=0185b29c put=0185b818 state=000402c0 words=1
+packet get=0185b2a0 put=0185b818 word=000402e0 sub=00000000
+dispatch get=0185b2a4 put=0185b818 state=000402e0 word=01df0000
+retire get=0185b2a4 put=0185b818 state=000402e0 words=1
+packet get=0185b2a8 put=0185b818 word=00100a20 sub=00000000
+dispatch get=0185b2ac put=0185b818 state=00100a20 word=3f080000
+retire get=0185b2ac put=0185b818 state=00100a20 words=4
+  word[1]=3f080000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185b2bc put=0185b818 word=00080394 sub=00000000
+dispatch get=0185b2c0 put=0185b818 state=00080394 word=00000000
+retire get=0185b2c0 put=0185b818 state=00080394 words=1
+dispatch get=0185b2c4 put=0185b818 state=00040398 word=4b7fffff
+retire get=0185b2c4 put=0185b818 state=00040398 words=1
+packet get=0185b2c8 put=0185b818 word=00081b00 sub=00000000
+dispatch get=0185b2cc put=0185b818 state=00081b00 word=01600000
+retire get=0185b2cc put=0185b818 state=00081b00 words=1
+dispatch get=0185b2d0 put=0185b818 state=00041b04 word=00011e29
+retire get=0185b2d0 put=0185b818 state=00041b04 words=1
+packet get=0185b2d4 put=0185b818 word=00041b10 sub=00000000
+dispatch get=0185b2d8 put=0185b818 state=00041b10 word=14000000
+retire get=0185b2d8 put=0185b818 state=00041b10 words=1
+packet get=0185b2dc put=0185b818 word=00041b1c sub=00000000
+dispatch get=0185b2e0 put=0185b818 state=00041b1c word=050001e0
+retire get=0185b2e0 put=0185b818 state=00041b1c words=1
+packet get=0185b2e4 put=0185b818 word=00041b0c sub=00000000
+dispatch get=0185b2e8 put=0185b818 state=00041b0c word=4003ffc0
+retire get=0185b2e8 put=0185b818 state=00041b0c words=1
+packet get=0185b2ec put=0185b818 word=00040300 sub=00000000
+dispatch get=0185b2f0 put=0185b818 state=00040300 word=00000000
+retire get=0185b2f0 put=0185b818 state=00040300 words=1
+packet get=0185b2f4 put=0185b818 word=000409f8 sub=00000000
+dispatch get=0185b2f8 put=0185b818 state=000409f8 word=0000000f
+retire get=0185b2f8 put=0185b818 state=000409f8 words=1
+packet get=0185b2fc put=0185b818 word=00400a60 sub=00000000
+dispatch get=0185b300 put=0185b818 state=00400a60 word=ffffffff
+retire get=0185b300 put=0185b818 state=00400a60 words=8
+  word[1]=ffffffff
+  word[2]=ffffffff
+  word[3]=ffffffff
+  word[4]=ffffffff
+  word[5]=ffffffff
+  word[6]=ffffffff
+  word[7]=ffffffff
+dispatch get=0185b320 put=0185b818 state=00200a80 word=ffffffff
+retire get=0185b320 put=0185b818 state=00200a80 words=8
+  word[1]=ffffffff
+  word[2]=ffffffff
+  word[3]=ffffffff
+  word[4]=ffffffff
+  word[5]=ffffffff
+  word[6]=ffffffff
+  word[7]=ffffffff
+packet get=0185b340 put=0185b818 word=00181b68 sub=00000000
+dispatch get=0185b344 put=0185b818 state=00181b68 word=00000000
+retire get=0185b344 put=0185b818 state=00181b68 words=1
+dispatch get=0185b348 put=0185b818 state=00141b6c word=00000000
+retire get=0185b348 put=0185b818 state=00141b6c words=1
+dispatch get=0185b34c put=0185b818 state=00101b70 word=00000000
+retire get=0185b34c put=0185b818 state=00101b70 words=1
+dispatch get=0185b350 put=0185b818 state=000c1b74 word=00000000
+retire get=0185b350 put=0185b818 state=000c1b74 words=1
+dispatch get=0185b354 put=0185b818 state=00081b78 word=00000000
+retire get=0185b354 put=0185b818 state=00081b78 words=1
+dispatch get=0185b358 put=0185b818 state=00041b7c word=00000000
+retire get=0185b358 put=0185b818 state=00041b7c words=1
+packet get=0185b35c put=0185b818 word=00181ba8 sub=00000000
+dispatch get=0185b360 put=0185b818 state=00181ba8 word=00000000
+retire get=0185b360 put=0185b818 state=00181ba8 words=1
+dispatch get=0185b364 put=0185b818 state=00141bac word=00000000
+retire get=0185b364 put=0185b818 state=00141bac words=1
+dispatch get=0185b368 put=0185b818 state=00101bb0 word=00000000
+retire get=0185b368 put=0185b818 state=00101bb0 words=1
+dispatch get=0185b36c put=0185b818 state=000c1bb4 word=00000000
+retire get=0185b36c put=0185b818 state=000c1bb4 words=1
+dispatch get=0185b370 put=0185b818 state=00081bb8 word=00000000
+retire get=0185b370 put=0185b818 state=00081bb8 words=1
+dispatch get=0185b374 put=0185b818 state=00041bbc word=00000000
+retire get=0185b374 put=0185b818 state=00041bbc words=1
+packet get=0185b378 put=0185b818 word=00181be8 sub=00000000
+dispatch get=0185b37c put=0185b818 state=00181be8 word=00000000
+retire get=0185b37c put=0185b818 state=00181be8 words=1
+dispatch get=0185b380 put=0185b818 state=00141bec word=00000000
+retire get=0185b380 put=0185b818 state=00141bec words=1
+dispatch get=0185b384 put=0185b818 state=00101bf0 word=00000000
+retire get=0185b384 put=0185b818 state=00101bf0 words=1
+dispatch get=0185b388 put=0185b818 state=000c1bf4 word=00000000
+retire get=0185b388 put=0185b818 state=000c1bf4 words=1
+dispatch get=0185b38c put=0185b818 state=00081bf8 word=00000000
+retire get=0185b38c put=0185b818 state=00081bf8 words=1
+dispatch get=0185b390 put=0185b818 state=00041bfc word=00000000
+retire get=0185b390 put=0185b818 state=00041bfc words=1
+packet get=0185b394 put=0185b818 word=00041e78 sub=00000000
+dispatch get=0185b398 put=0185b818 state=00041e78 word=00210000
+retire get=0185b398 put=0185b818 state=00041e78 words=1
+packet get=0185b39c put=0185b818 word=00080318 sub=00000000
+dispatch get=0185b3a0 put=0185b818 state=00080318 word=00000000
+retire get=0185b3a0 put=0185b818 state=00080318 words=1
+dispatch get=0185b3a4 put=0185b818 state=0004031c word=00000000
+retire get=0185b3a4 put=0185b818 state=0004031c words=1
+packet get=0185b3a8 put=0185b818 word=0004043c sub=00000000
+dispatch get=0185b3ac put=0185b818 state=0004043c word=00000008
+retire get=0185b3ac put=0185b818 state=0004043c words=1
+packet get=0185b3b0 put=0185b818 word=00041e60 sub=00000000
+dispatch get=0185b3b4 put=0185b818 state=00041e60 word=00000001
+retire get=0185b3b4 put=0185b818 state=00041e60 words=1
+packet get=0185b3b8 put=0185b818 word=00200ac0 sub=00000000
+dispatch get=0185b3bc put=0185b818 state=00200ac0 word=08200000
+retire get=0185b3bc put=0185b818 state=00200ac0 words=8
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=00000000
+  word[6]=00000000
+  word[7]=00000000
+packet get=0185b3dc put=0185b818 word=00201e40 sub=00000000
+dispatch get=0185b3e0 put=0185b818 state=00201e40 word=00000c00
+retire get=0185b3e0 put=0185b818 state=00201e40 words=8
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=00000000
+  word[6]=00000000
+  word[7]=00000000
+packet get=0185b400 put=0185b818 word=00200260 sub=00000000
+dispatch get=0185b404 put=0185b818 state=00200260 word=14200000
+retire get=0185b404 put=0185b818 state=00200260 words=8
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=00000000
+  word[6]=00000000
+  word[7]=00000000
+packet get=0185b424 put=0185b818 word=00200aa0 sub=00000000
+dispatch get=0185b428 put=0185b818 state=00200aa0 word=00000c00
+retire get=0185b428 put=0185b818 state=00200aa0 words=8
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=00000000
+  word[6]=00000000
+  word[7]=00000000
+packet get=0185b448 put=0185b818 word=00041e70 sub=00000000
+dispatch get=0185b44c put=0185b818 state=00041e70 word=00000001
+retire get=0185b44c put=0185b818 state=00041e70 words=1
+packet get=0185b450 put=0185b818 word=00081b08 sub=00000000
+dispatch get=0185b454 put=0185b818 state=00081b08 word=00010303
+retire get=0185b454 put=0185b818 state=00081b08 words=1
+dispatch get=0185b458 put=0185b818 state=00041b0c word=4003ffc0
+retire get=0185b458 put=0185b818 state=00041b0c words=1
+packet get=0185b45c put=0185b818 word=00041b14 sub=00000000
+dispatch get=0185b460 put=0185b818 state=00041b14 word=04072000
+retire get=0185b460 put=0185b818 state=00041b14 words=1
+packet get=0185b464 put=0185b818 word=00400480 sub=00000000
+dispatch get=0185b468 put=0185b818 state=00400480 word=3f800000
+retire get=0185b468 put=0185b818 state=00400480 words=16
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=3f800000
+  word[6]=00000000
+  word[7]=00000000
+  word[8]=00000000
+  word[9]=00000000
+  word[10]=3f800000
+  word[11]=00000000
+  word[12]=00000000
+  word[13]=00000000
+  word[14]=00000000
+  word[15]=3f800000
+packet get=0185b4a8 put=0185b818 word=00400680 sub=00000000
+dispatch get=0185b4ac put=0185b818 state=00400680 word=43e480f2
+retire get=0185b4ac put=0185b818 state=00400680 words=16
+  word[1]=00000000
+  word[2]=43a00000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=c3f355ff
+  word[6]=43700000
+  word[7]=00000000
+  word[8]=00000000
+  word[9]=00000000
+  word[10]=4b800346
+  word[11]=cb800346
+  word[12]=00000000
+  word[13]=00000000
+  word[14]=3f800000
+  word[15]=00000000
+packet get=0185b4ec put=0185b818 word=00041e9c sub=00000000
+dispatch get=0185b4f0 put=0185b818 state=00041e9c word=00000000
+retire get=0185b4f0 put=0185b818 state=00041e9c words=1
+packet get=0185b4f4 put=0185b818 word=00200b00 sub=00000000
+dispatch get=0185b4f8 put=0185b818 state=00200b00 word=00000000
+retire get=0185b4f8 put=0185b818 state=00200b00 words=8
+  word[1]=0020001b
+  word[2]=0836106c
+  word[3]=2070f800
+  word[4]=00000000
+  word[5]=0020121b
+  word[6]=0836106c
+  word[7]=2070f849
+packet get=0185b518 put=0185b818 word=00081e94 sub=00000000
+dispatch get=0185b51c put=0185b818 state=00081e94 word=00000006
+retire get=0185b51c put=0185b818 state=00081e94 words=1
+dispatch get=0185b520 put=0185b818 state=00041e98 word=00000000
+retire get=0185b520 put=0185b818 state=00041e98 words=1
+packet get=0185b524 put=0185b818 word=00041ea0 sub=00000000
+dispatch get=0185b528 put=0185b818 state=00041ea0 word=00000000
+retire get=0185b528 put=0185b818 state=00041ea0 words=1
+packet get=0185b52c put=0185b818 word=00080394 sub=00000000
+dispatch get=0185b530 put=0185b818 state=00080394 word=00000000
+retire get=0185b530 put=0185b818 state=00080394 words=1
+dispatch get=0185b534 put=0185b818 state=00040398 word=4b7fffff
+retire get=0185b534 put=0185b818 state=00040398 words=1
+packet get=0185b538 put=0185b818 word=00040110 sub=00000000
+dispatch get=0185b53c put=0185b818 state=00040110 word=00000000
+retire get=0185b53c put=0185b818 state=00040110 words=1
+packet get=0185b540 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b544 put=0185b818 state=00040100 word=29a80021
+retire get=0185b544 put=0185b818 state=00040100 words=1
+PGRAPH write addr=00720 size=4 value=00000000 get=0185b548 put=0185b818
+PGRAPH write addr=00100 size=4 value=00100000 get=0185b548 put=0185b818
+PGRAPH write addr=00720 size=4 value=00000001 get=0185b548 put=0185b818
+packet get=0185b548 put=0185b818 word=0004012c sub=00000000
+dispatch get=0185b54c put=0185b818 state=0004012c word=00000000
+retire get=0185b54c put=0185b818 state=0004012c words=1
+packet get=0185b550 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b554 put=0185b818 state=00040100 word=00000000
+retire get=0185b554 put=0185b818 state=00040100 words=1
+packet get=0185b558 put=0185b818 word=00040130 sub=00000000
+dispatch get=0185b55c put=0185b818 state=00040130 word=00000000
+retire get=0185b55c put=0185b818 state=00040130 words=1
+packet get=0185b560 put=0185b818 word=000417fc sub=00000000
+dispatch get=0185b564 put=0185b818 state=000417fc word=00000005
+pull stalled get=0185b564 put=0185b818 method=17fc word=00000005
+dispatch get=0185b564 put=0185b818 state=000417fc word=00000005
+pull stalled get=0185b564 put=0185b818 method=17fc word=00000005
+PGRAPH write addr=0071c size=4 value=00000002 get=0185b564 put=0185b818
+dispatch get=0185b564 put=0185b818 state=000417fc word=00000005
+retire get=0185b564 put=0185b818 state=000417fc words=1
+packet get=0185b568 put=0185b818 word=000818c8 sub=00000000
+dispatch get=0185b56c put=0185b818 state=000818c8 word=3f000000
+retire get=0185b56c put=0185b818 state=000818c8 words=2
+  word[1]=00000000
+packet get=0185b574 put=0185b818 word=00101518 sub=00000000
+dispatch get=0185b578 put=0185b818 state=00101518 word=00000000
+retire get=0185b578 put=0185b818 state=00101518 words=4
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=3f800000
+packet get=0185b588 put=0185b818 word=000818c8 sub=00000000
+dispatch get=0185b58c put=0185b818 state=000818c8 word=45a00400
+retire get=0185b58c put=0185b818 state=000818c8 words=2
+  word[1]=00000000
+packet get=0185b594 put=0185b818 word=00101518 sub=00000000
+dispatch get=0185b598 put=0185b818 state=00101518 word=45200000
+retire get=0185b598 put=0185b818 state=00101518 words=4
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=3f800000
+packet get=0185b5a8 put=0185b818 word=000818c8 sub=00000000
+dispatch get=0185b5ac put=0185b818 state=000818c8 word=3f000000
+retire get=0185b5ac put=0185b818 state=000818c8 words=2
+  word[1]=44f00000
+packet get=0185b5b4 put=0185b818 word=00101518 sub=00000000
+dispatch get=0185b5b8 put=0185b818 state=00101518 word=00000000
+retire get=0185b5b8 put=0185b818 state=00101518 words=4
+  word[1]=44f00000
+  word[2]=00000000
+  word[3]=3f800000
+packet get=0185b5c8 put=0185b818 word=000417fc sub=00000000
+dispatch get=0185b5cc put=0185b818 state=000417fc word=00000000
+retire get=0185b5cc put=0185b818 state=000417fc words=1
+packet get=0185b5d0 put=0185b818 word=00400a60 sub=00000000
+dispatch get=0185b5d4 put=0185b818 state=00400a60 word=ffffffff
+retire get=0185b5d4 put=0185b818 state=00400a60 words=8
+  word[1]=ffffffff
+  word[2]=ffffffff
+  word[3]=ffffffff
+  word[4]=ffffffff
+  word[5]=ffffffff
+  word[6]=ffffffff
+  word[7]=ffffffff
+dispatch get=0185b5f4 put=0185b818 state=00200a80 word=ffffffff
+retire get=0185b5f4 put=0185b818 state=00200a80 words=8
+  word[1]=ffffffff
+  word[2]=ffffffff
+  word[3]=ffffffff
+  word[4]=ffffffff
+  word[5]=ffffffff
+  word[6]=ffffffff
+  word[7]=ffffffff
+packet get=0185b614 put=0185b818 word=00181b68 sub=00000000
+dispatch get=0185b618 put=0185b818 state=00181b68 word=00000000
+retire get=0185b618 put=0185b818 state=00181b68 words=1
+dispatch get=0185b61c put=0185b818 state=00141b6c word=00000000
+retire get=0185b61c put=0185b818 state=00141b6c words=1
+dispatch get=0185b620 put=0185b818 state=00101b70 word=00000000
+retire get=0185b620 put=0185b818 state=00101b70 words=1
+dispatch get=0185b624 put=0185b818 state=000c1b74 word=00000000
+retire get=0185b624 put=0185b818 state=000c1b74 words=1
+dispatch get=0185b628 put=0185b818 state=00081b78 word=00000000
+retire get=0185b628 put=0185b818 state=00081b78 words=1
+dispatch get=0185b62c put=0185b818 state=00041b7c word=00000000
+retire get=0185b62c put=0185b818 state=00041b7c words=1
+packet get=0185b630 put=0185b818 word=00181ba8 sub=00000000
+dispatch get=0185b634 put=0185b818 state=00181ba8 word=00000000
+retire get=0185b634 put=0185b818 state=00181ba8 words=1
+dispatch get=0185b638 put=0185b818 state=00141bac word=00000000
+retire get=0185b638 put=0185b818 state=00141bac words=1
+dispatch get=0185b63c put=0185b818 state=00101bb0 word=00000000
+retire get=0185b63c put=0185b818 state=00101bb0 words=1
+dispatch get=0185b640 put=0185b818 state=000c1bb4 word=00000000
+retire get=0185b640 put=0185b818 state=000c1bb4 words=1
+dispatch get=0185b644 put=0185b818 state=00081bb8 word=00000000
+retire get=0185b644 put=0185b818 state=00081bb8 words=1
+dispatch get=0185b648 put=0185b818 state=00041bbc word=00000000
+retire get=0185b648 put=0185b818 state=00041bbc words=1
+packet get=0185b64c put=0185b818 word=00181be8 sub=00000000
+dispatch get=0185b650 put=0185b818 state=00181be8 word=00000000
+retire get=0185b650 put=0185b818 state=00181be8 words=1
+dispatch get=0185b654 put=0185b818 state=00141bec word=00000000
+retire get=0185b654 put=0185b818 state=00141bec words=1
+dispatch get=0185b658 put=0185b818 state=00101bf0 word=00000000
+retire get=0185b658 put=0185b818 state=00101bf0 words=1
+dispatch get=0185b65c put=0185b818 state=000c1bf4 word=00000000
+retire get=0185b65c put=0185b818 state=000c1bf4 words=1
+dispatch get=0185b660 put=0185b818 state=00081bf8 word=00000000
+retire get=0185b660 put=0185b818 state=00081bf8 words=1
+dispatch get=0185b664 put=0185b818 state=00041bfc word=00000000
+retire get=0185b664 put=0185b818 state=00041bfc words=1
+packet get=0185b668 put=0185b818 word=00041e78 sub=00000000
+dispatch get=0185b66c put=0185b818 state=00041e78 word=00210000
+retire get=0185b66c put=0185b818 state=00041e78 words=1
+packet get=0185b670 put=0185b818 word=00040300 sub=00000000
+dispatch get=0185b674 put=0185b818 state=00040300 word=00000001
+retire get=0185b674 put=0185b818 state=00040300 words=1
+packet get=0185b678 put=0185b818 word=000409f8 sub=00000000
+dispatch get=0185b67c put=0185b818 state=000409f8 word=00000004
+retire get=0185b67c put=0185b818 state=000409f8 words=1
+packet get=0185b680 put=0185b818 word=00041e9c sub=00000000
+dispatch get=0185b684 put=0185b818 state=00041e9c word=00000000
+retire get=0185b684 put=0185b818 state=00041e9c words=1
+packet get=0185b688 put=0185b818 word=00200b00 sub=00000000
+dispatch get=0185b68c put=0185b818 state=00200b00 word=00000000
+retire get=0185b68c put=0185b818 state=00200b00 words=8
+  word[1]=00000000
+  word[2]=00000000
+  word[3]=00000000
+  word[4]=00000000
+  word[5]=00000000
+  word[6]=00000000
+  word[7]=00000000
+packet get=0185b6ac put=0185b818 word=00041e94 sub=00000000
+dispatch get=0185b6b0 put=0185b818 state=00041e94 word=00000004
+retire get=0185b6b0 put=0185b818 state=00041e94 words=1
+packet get=0185b6b4 put=0185b818 word=00100a20 sub=00000000
+dispatch get=0185b6b8 put=0185b818 state=00100a20 word=3f080000
+retire get=0185b6b8 put=0185b818 state=00100a20 words=4
+  word[1]=3f080000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185b6c8 put=0185b818 word=00080394 sub=00000000
+dispatch get=0185b6cc put=0185b818 state=00080394 word=00000000
+retire get=0185b6cc put=0185b818 state=00080394 words=1
+dispatch get=0185b6d0 put=0185b818 state=00040398 word=4b7fffff
+retire get=0185b6d0 put=0185b818 state=00040398 words=1
+packet get=0185b6d4 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b6d8 put=0185b818 state=00040100 word=00000000
+retire get=0185b6d8 put=0185b818 state=00040100 words=1
+packet get=0185b6dc put=0185b818 word=0004020c sub=00000000
+dispatch get=0185b6e0 put=0185b818 state=0004020c word=14001400
+retire get=0185b6e0 put=0185b818 state=0004020c words=1
+packet get=0185b6e4 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b6e8 put=0185b818 state=00040100 word=00000000
+retire get=0185b6e8 put=0185b818 state=00040100 words=1
+packet get=0185b6ec put=0185b818 word=00040110 sub=00000000
+dispatch get=0185b6f0 put=0185b818 state=00040110 word=00000000
+retire get=0185b6f0 put=0185b818 state=00040110 words=1
+packet get=0185b6f4 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b6f8 put=0185b818 state=00040100 word=00000000
+retire get=0185b6f8 put=0185b818 state=00040100 words=1
+packet get=0185b6fc put=0185b818 word=00040210 sub=00000000
+dispatch get=0185b700 put=0185b818 state=00040210 word=01600000
+retire get=0185b700 put=0185b818 state=00040210 words=1
+packet get=0185b704 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b708 put=0185b818 state=00040100 word=00000000
+retire get=0185b708 put=0185b818 state=00040100 words=1
+packet get=0185b70c put=0185b818 word=00040110 sub=00000000
+dispatch get=0185b710 put=0185b818 state=00040110 word=00000000
+retire get=0185b710 put=0185b818 state=00040110 words=1
+packet get=0185b714 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b718 put=0185b818 state=00040100 word=00000000
+retire get=0185b718 put=0185b818 state=00040100 words=1
+packet get=0185b71c put=0185b818 word=00040214 sub=00000000
+dispatch get=0185b720 put=0185b818 state=00040214 word=00da8000
+retire get=0185b720 put=0185b818 state=00040214 words=1
+packet get=0185b724 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b728 put=0185b818 state=00040100 word=00000000
+retire get=0185b728 put=0185b818 state=00040100 words=1
+packet get=0185b72c put=0185b818 word=00040110 sub=00000000
+dispatch get=0185b730 put=0185b818 state=00040110 word=00000000
+retire get=0185b730 put=0185b818 state=00040110 words=1
+packet get=0185b734 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b738 put=0185b818 state=00040100 word=00000000
+retire get=0185b738 put=0185b818 state=00040100 words=1
+packet get=0185b73c put=0185b818 word=0004020c sub=00000000
+dispatch get=0185b740 put=0185b818 state=0004020c word=14001400
+retire get=0185b740 put=0185b818 state=0004020c words=1
+packet get=0185b744 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b748 put=0185b818 state=00040100 word=00000000
+retire get=0185b748 put=0185b818 state=00040100 words=1
+packet get=0185b74c put=0185b818 word=00040110 sub=00000000
+dispatch get=0185b750 put=0185b818 state=00040110 word=00000000
+retire get=0185b750 put=0185b818 state=00040110 words=1
+packet get=0185b754 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b758 put=0185b818 state=00040100 word=00000000
+retire get=0185b758 put=0185b818 state=00040100 words=1
+packet get=0185b75c put=0185b818 word=00040210 sub=00000000
+dispatch get=0185b760 put=0185b818 state=00040210 word=01600000
+retire get=0185b760 put=0185b818 state=00040210 words=1
+packet get=0185b764 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b768 put=0185b818 state=00040100 word=00000000
+retire get=0185b768 put=0185b818 state=00040100 words=1
+packet get=0185b76c put=0185b818 word=00040110 sub=00000000
+dispatch get=0185b770 put=0185b818 state=00040110 word=00000000
+retire get=0185b770 put=0185b818 state=00040110 words=1
+packet get=0185b774 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b778 put=0185b818 state=00040100 word=00000000
+retire get=0185b778 put=0185b818 state=00040100 words=1
+packet get=0185b77c put=0185b818 word=00040214 sub=00000000
+dispatch get=0185b780 put=0185b818 state=00040214 word=00da8000
+retire get=0185b780 put=0185b818 state=00040214 words=1
+packet get=0185b784 put=0185b818 word=00040100 sub=00000000
+dispatch get=0185b788 put=0185b818 state=00040100 word=00000000
+retire get=0185b788 put=0185b818 state=00040100 words=1
+packet get=0185b78c put=0185b818 word=00040110 sub=00000000
+dispatch get=0185b790 put=0185b818 state=00040110 word=00000000
+retire get=0185b790 put=0185b818 state=00040110 words=1
+packet get=0185b794 put=0185b818 word=00080200 sub=00000000
+dispatch get=0185b798 put=0185b818 state=00080200 word=02800000
+retire get=0185b798 put=0185b818 state=00080200 words=1
+dispatch get=0185b79c put=0185b818 state=00040204 word=01e00000
+retire get=0185b79c put=0185b818 state=00040204 words=1
+packet get=0185b7a0 put=0185b818 word=00040290 sub=00000000
+dispatch get=0185b7a4 put=0185b818 state=00040290 word=00100001
+retire get=0185b7a4 put=0185b818 state=00040290 words=1
+packet get=0185b7a8 put=0185b818 word=0004030c sub=00000000
+dispatch get=0185b7ac put=0185b818 state=0004030c word=00000001
+retire get=0185b7ac put=0185b818 state=0004030c words=1
+packet get=0185b7b0 put=0185b818 word=0004032c sub=00000000
+dispatch get=0185b7b4 put=0185b818 state=0004032c word=00000000
+retire get=0185b7b4 put=0185b818 state=0004032c words=1
+packet get=0185b7b8 put=0185b818 word=00040208 sub=00000000
+dispatch get=0185b7bc put=0185b818 state=00040208 word=00001124
+retire get=0185b7bc put=0185b818 state=00040208 words=1
+packet get=0185b7c0 put=0185b818 word=000402b4 sub=00000000
+dispatch get=0185b7c4 put=0185b818 state=000402b4 word=00000000
+retire get=0185b7c4 put=0185b818 state=000402b4 words=1
+packet get=0185b7c8 put=0185b818 word=000402c0 sub=00000000
+dispatch get=0185b7cc put=0185b818 state=000402c0 word=027f0000
+retire get=0185b7cc put=0185b818 state=000402c0 words=1
+packet get=0185b7d0 put=0185b818 word=000402e0 sub=00000000
+dispatch get=0185b7d4 put=0185b818 state=000402e0 word=01df0000
+retire get=0185b7d4 put=0185b818 state=000402e0 words=1
+packet get=0185b7d8 put=0185b818 word=00100a20 sub=00000000
+dispatch get=0185b7dc put=0185b818 state=00100a20 word=3d000000
+retire get=0185b7dc put=0185b818 state=00100a20 words=4
+  word[1]=3d000000
+  word[2]=00000000
+  word[3]=00000000
+packet get=0185b7ec put=0185b818 word=00080394 sub=00000000
+dispatch get=0185b7f0 put=0185b818 state=00080394 word=00000000
+retire get=0185b7f0 put=0185b818 state=00080394 words=1
+dispatch get=0185b7f4 put=0185b818 state=00040398 word=4b7fffff
+retire get=0185b7f4 put=0185b818 state=00040398 words=1
+packet get=0185b7f8 put=0185b818 word=00041b0c sub=00000000
+dispatch get=0185b7fc put=0185b818 state=00041b0c word=00000000
+retire get=0185b7fc put=0185b818 state=00041b0c words=1
+packet get=0185b800 put=0185b818 word=00041d70 sub=00000000
+dispatch get=0185b804 put=0185b818 state=00041d70 word=0000000d
+retire get=0185b804 put=0185b818 state=00041d70 words=1
+packet get=0185b808 put=0185b818 word=00041d90 sub=00000000
+dispatch get=0185b80c put=0185b818 state=00041d90 word=00000000
+retire get=0185b80c put=0185b818 state=00041d90 words=1
+packet get=0185b810 put=0185b818 word=00041d90 sub=00000000
+dispatch get=0185b814 put=0185b818 state=00041d90 word=00000000
+retire get=0185b814 put=0185b818 state=00041d90 words=1
