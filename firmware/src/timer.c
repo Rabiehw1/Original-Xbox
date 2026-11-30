@@ -31,10 +31,52 @@
 volatile uint32_t fw_tick_count;
 static uint32_t tick_high;
 
+/* The tick follows the MCPX ACPI power-management timer once the kernel
+ * has found it: under load an emulator delivers fewer IRQ0s than 1000 a
+ * second, and counting interrupts made KeTickCount and the interrupt time
+ * fall up to 40% behind KeQueryPerformanceCounter, which reads the same
+ * ACPI timer. Each interrupt now adds the whole milliseconds that timer
+ * says have passed (none if the interrupt came early). */
+static uint16_t pm_port;
+static uint32_t pm_last, pm_rem, pm_hz;
+
+static void advance_ticks(uint32_t ms)
+{
+    uint32_t before = fw_tick_count;
+    fw_tick_count = before + ms;
+    if (fw_tick_count < before) {
+        tick_high++;
+    }
+}
+
+void timer_follow_pm_timer(uint16_t port, uint32_t hz)
+{
+    uint32_t flags = cpu_irq_save();
+    pm_port = port;
+    pm_hz = hz;
+    pm_last = inl(port);
+    pm_rem = 0;
+    cpu_irq_restore(flags);
+}
+
 static void timer_irq(struct isr_frame *f)
 {
-    if (++fw_tick_count == 0) {
-        tick_high++;
+    if (pm_port) {
+        uint32_t now = inl(pm_port);
+        uint32_t delta = now - pm_last;
+        pm_last = now;
+        uint32_t per_ms = pm_hz / TIMER_HZ;
+        uint32_t ms = 0;
+        if (delta > pm_hz * 60u) {
+            ms = 1;                 /* a jump of over a minute: ignore it */
+        } else {
+            pm_rem += delta;
+            ms = pm_rem / per_ms;
+            pm_rem -= ms * per_ms;
+        }
+        advance_ticks(ms);
+    } else {
+        advance_ticks(1);
     }
     xbox_trace_sample(f);
     wait_probe_tick(f);

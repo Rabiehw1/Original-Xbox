@@ -762,6 +762,8 @@ static void STDCALL ke_initialize_interrupt(struct kinterrupt *intr,
     intr->service_count = 0;
 }
 
+volatile uint32_t xbox_title_isr_depth;
+
 static void title_isr(struct isr_frame *f)
 {
     uint32_t line = f->vector - IRQ_BASE_VECTOR;
@@ -776,7 +778,9 @@ static void title_isr(struct isr_frame *f)
     if (first_usb_irq) {
         kprintf("  [kernel] USB IRQ %u entered title ISR\n", line);
     }
+    xbox_title_isr_depth++;
     uint8_t handled = (uint8_t)xbox_call_title(xbox_title_fs(), intr->routine, 2, args);
+    xbox_title_isr_depth--;
     intr->service_count++;
     irql = old;
     if (first_usb_irq) {
@@ -912,6 +916,7 @@ void xbox_ke_begin(void)
             pm_timer_port = base + 8;
             pm_counter = inl(pm_timer_port);
             cpu_irq_restore(flags);
+            timer_follow_pm_timer((uint16_t)pm_timer_port, MCPX_PM_HZ);
         }
     }
 

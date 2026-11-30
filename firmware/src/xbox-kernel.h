@@ -69,4 +69,8 @@ void xbox_system_begin(void);
 void xbox_system_finish(void);
 uint64_t xbox_system_time(void);
 
+/* Nonzero while a title interrupt service routine runs. */
+extern volatile uint32_t xbox_title_isr_depth;
+extern volatile uint32_t xbox_dbg_calls;
+
 #endif

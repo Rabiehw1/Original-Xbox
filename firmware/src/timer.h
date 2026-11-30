@@ -7,7 +7,9 @@
 #define TIMER_HZ 1000
 
 void timer_init(void);
-uint32_t timer_ticks(void);     /* milliseconds since timer_init */
+uint32_t timer_ticks(void);
+/* Make the tick follow a free-running counter (the ACPI PM timer). */
+void timer_follow_pm_timer(uint16_t port, uint32_t hz);     /* milliseconds since timer_init */
 uint64_t timer_ticks64(void);
 extern volatile uint32_t fw_tick_count;
 void sleep_ms(uint32_t ms);

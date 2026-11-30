@@ -35,19 +35,28 @@ xbox_trace_entry:
     ret                         ; to the export; it returns to xbox_trace_exit
 
 xbox_trace_exit:
-    ; The export returned (and popped its own arguments, if stdcall).
-    ; eax, ecx and edx are passed back exactly as the export left them.
-    push eax                    ; becomes the caller's return address
+    ; The export returned (and popped its own arguments, if stdcall), so
+    ; esp is just above them. eax, ecx and edx go back exactly as the export
+    ; left them.
+    ;
+    ; After a real call the slot that held the return address still holds
+    ; it, and some titles read that slot later as an uninitialised local
+    ; (Star Wars: Obi-Wan chooses its startup path from one). So nothing
+    ; here may write at or just below esp: the work happens 128 bytes
+    ; further down, xbox_trace_leave puts the caller's address back in the
+    ; original slot, and "ret 124" returns and restores esp in one
+    ; instruction.
+    sub esp, 128
     push eax
     push ecx
     push edx
-    lea edx, [esp + 16]         ; stack pointer as the export left it
+    lea edx, [esp + 140]        ; stack pointer as the export left it
     push edx
     push eax
     call xbox_trace_leave       ; cdecl (result, esp) -> return address
     add esp, 8
-    mov [esp + 12], eax
+    mov [esp + 12], eax         ; just above the saved registers
     pop edx
     pop ecx
     pop eax
-    ret
+    ret 124                     ; to the caller, with esp back where it was

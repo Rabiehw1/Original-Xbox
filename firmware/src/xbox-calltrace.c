@@ -15,6 +15,7 @@
 #include "xbox-kernel.h"
 #include "cpu.h"
 #include "sched.h"
+#include "timer.h"
 #include "xbox-calltrace.h"
 #include "wait-trace.h"
 #include "wait-probe.h"
@@ -44,8 +45,17 @@ static struct record ring[RING];
 static uint32_t ring_next;
 
 static struct pending_call {
-    uint32_t slot, caller, record, ordinal;
+    uint32_t slot, caller, record, ordinal, own;
 } shadow[SCHED_TASK_COUNT][DEPTH];
+
+/* Each task's own last calls, so a stuck thread's history survives other
+ * threads' busy loops overwriting the shared ring. Calls made by title
+ * interrupt routines belong to no thread and are left out. */
+#define TASK_RING 32
+static struct task_call {
+    uint32_t ordinal, caller, result, tick;
+} task_ring[SCHED_TASK_COUNT][TASK_RING];
+static uint32_t task_ring_next[SCHED_TASK_COUNT];
 static uint32_t depth[SCHED_TASK_COUNT];
 
 /* One tick per sample. Group nearby title instructions so a loop with
@@ -150,11 +160,18 @@ uint32_t xbox_trace_enter(uint32_t index, uint32_t caller, uint32_t slot)
     ring[r].caller = caller;
     ring[r].result = PENDING;
     ring[r].task = t;
+    uint32_t own = UINT32_MAX - TASK_RING;  /* never matches on return */
+    if (!xbox_title_isr_depth) {
+        own = task_ring_next[t]++;
+        task_ring[t][own % TASK_RING] = (struct task_call){
+            stubs[index].ordinal, caller, PENDING, timer_ticks()};
+    }
     if (depth[t] < DEPTH) {
         shadow[t][depth[t]].slot = slot;
         shadow[t][depth[t]].caller = caller;
         shadow[t][depth[t]].record = ring_next - 1;
         shadow[t][depth[t]].ordinal = stubs[index].ordinal;
+        shadow[t][depth[t]].own = own;
         depth[t]++;
     } else {
         /* The return address is already swapped, so this call could not
@@ -183,9 +200,16 @@ uint32_t xbox_trace_leave(uint32_t result, uint32_t esp)
     uint32_t caller = 0;
     if (k < depth[t]) {
         caller = shadow[t][k].caller;
+        /* Leave the stack as a plain call would: the return address in
+         * its slot (see xbox_trace_exit). */
+        *(volatile uint32_t *)(uintptr_t)shadow[t][k].slot = caller;
         uint32_t record = shadow[t][k].record;
         if (ring_next - record <= RING) {
             ring[record % RING].result = result;
+        }
+        uint32_t own = shadow[t][k].own;
+        if (task_ring_next[t] - own <= TASK_RING) {
+            task_ring[t][own % TASK_RING].result = result;
         }
         depth[t] = k;
     }
@@ -325,8 +349,26 @@ static void dump_pointer(const char *reg, uint32_t address)
     }
 }
 
+static void dump_task_calls(uint32_t t)
+{
+    uint32_t now = timer_ticks();
+    uint32_t total = task_ring_next[t] < TASK_RING ? task_ring_next[t] : TASK_RING;
+    kprintf("  [kernel]   task %u's last %u kernel calls, oldest first:\n", t, total);
+    for (uint32_t i = task_ring_next[t] - total; i != task_ring_next[t]; i++) {
+        const struct task_call *c = &task_ring[t][i % TASK_RING];
+        if (c->result == PENDING) {
+            kprintf("  [kernel]     #%u from %08x, %u ms ago -> (no return yet)\n",
+                    c->ordinal, c->caller, now - c->tick);
+        } else {
+            kprintf("  [kernel]     #%u from %08x, %u ms ago -> %08x\n",
+                    c->ordinal, c->caller, now - c->tick, c->result);
+        }
+    }
+}
+
 static void dump_stuck(const struct sample *s)
 {
+    dump_task_calls(s->task);
     kprintf("  [kernel]   task %u stuck at %08x: data at its registers "
             "(esp=%08x ebp=%08x)\n", s->task, s->eip, s->esp, s->ebp);
     const struct { const char *name; uint32_t value; } regs[] = {
