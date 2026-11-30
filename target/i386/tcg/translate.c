@@ -4346,7 +4346,11 @@ static void trace_xbox_operands(DisasContext *dc)
 
             tcg_ctx->emit_before_op = op;
             tcg_gen_mov_i32(dc->trace_addr, temp_tcgv_i32(arg_temp(op->args[a])));
-            tcg_ctx->emit_before_op = next;
+            /* A store's value may be dead once the store has run (the
+             * translator can free it, or a later op of the instruction can
+             * end its block), so read it before the store. A load's value
+             * only exists after the load. */
+            tcg_ctx->emit_before_op = store ? op : next;
             if (value->type == TCG_TYPE_I64) {
                 low = temp_tcgv_i64(value);
                 if (pair) {
