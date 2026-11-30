@@ -1,0 +1,339 @@
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc3cb8 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-11-30 00:24:11
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  362 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  362 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  363 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  397 ms] Kernel memory
+  paging enabled, 14815 free pages
+[  400 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  ATAPI DVD: 305344 blocks (read-only PIO)
+  XDVDFS PASS: opened /default.xbe (2252800 bytes)
+  ATA primary HDD: 15633072 sectors (read/write PIO)
+  XBE: base=00010000 image=2900608 stack=65536 sections=13
+  XBE: TLS directory at 001bbb18
+  XBE: image loaded at 00010000
+  [kernel] XboxHardwareInfo flags=00000001
+  [kernel] PsCreateSystemThreadEx start=000f0d82 ext=0 stack=65536 tls=20 suspended=0 debugger=0 system=000f12af -> 00000000 handle=54000010
+  [kernel] NtOpenFile path="\Device\CdRom0" root=00000000 extra=00000020 -> status=00000000 handle=43440010
+  [kernel] SCSI direct: device=ATAPI DVD handle=43440010 path=0 target=0 lun=0 direction=in bytes=28 cdb-length=0 raw-cdb=5a 00 3e 00 00 00 00 00 1c 00 00 00 00 00 00 00
+  [kernel] DVD page 3e returned by XDVDFS image compatibility path
+  [kernel] SCSI direct completed: scsi-status=00 transferred=28 status=00000000
+  [kernel] hard disk partition 1: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition1\" root=00000000 extra=00800021 -> status=00000000 handle=48440020
+  [kernel] NtQueryVolumeInformationFile handle=48440020 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\D:" -> "\Device\CdRom0" status=c0000035
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440040
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA\49470012" root=00000000 extra=03004021 -> status=00000000 handle=48440060
+  [kernel] IoCreateSymbolicLink "\??\T:" -> "\Device\Harddisk0\partition1\TDATA\49470012" status=00000000
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA" root=00000000 extra=03004021 -> status=00000000 handle=48440080
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\49470012" root=00000000 extra=03004021 -> status=00000000 handle=484400a0
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\49470012\TitleMeta.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400c1
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\49470012\TitleImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=484400e1
+  [kernel] IoCreateSymbolicLink "\??\U:" -> "\Device\Harddisk0\partition1\UDATA\49470012" status=00000000
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48440100
+  [kernel] hard disk partition 5: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\Partition5\" root=00000000 extra=00800021 -> status=00000000 handle=48440120
+  [kernel] NtQueryVolumeInformationFile handle=48440120 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\Z:" -> "\Device\Harddisk0\Partition5" status=00000000
+  [kernel] PsCreateSystemThreadEx start=000e40b0 ext=0 stack=65536 tls=20 suspended=0 debugger=0 system=000f12af -> 00000000 handle=54000021
+  [kernel] interrupt connected on IRQ 1
+  [kernel] USB IRQ 1 entered title ISR
+  [kernel] USB IRQ 1 title ISR returned 1
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00004021 -> status=00000000 handle=48440140
+  [kernel] NtCreateFile path="d:\_T_E_S_T.___" root=fffffffd extra=05000060 -> status=c00000a2 handle=00000000
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00800021 -> status=00000000 handle=48440160
+  [kernel] NtQueryVolumeInformationFile handle=48440160 class=3 room=24 -> status=00000000
+  [kernel] interrupt connected on IRQ 6
+  [kernel] interrupt connected on IRQ 5
+  [kernel] interrupt connected on IRQ 3
+  [kernel] AvSetDisplayMode regs=fd000000 step=0 mode=0801010d format=0000001e pitch=2560 frame=014d4000
+  [kernel] CRTC 07=3e 09=40 12=df 13=40 18=ff 19=20 25=00 28=03 39=ff
+  [kernel] PsCreateSystemThreadEx start=000d17e0 ext=0 stack=65536 tls=20 suspended=0 debugger=0 system=000f12af -> 00000000 handle=54000032
+  [kernel] NtCreateFile path="d:\packages\legal\legal.xbp" root=fffffffd extra=01000060 -> status=c0000185 handle=00000000
+  [kernel] title fault c0000005 at 000d3133 (param 00000000 0000000c), to the title's handlers
+  [kernel] last 512 kernel calls, oldest first (ordinal, caller, task, result):
+  [kernel]   #161 from 0016d705 task 5 -> 00000246
+  [kernel]   #160 from 0016d6ed task 5 -> 00000000
+  [kernel]   ... 1 more calls repeating the lines above
+  [kernel]   #294 from 0016aad5 task 5 -> 00000001
+  [kernel]   #277 from 0016a49d task 5 -> 03b31001
+  [kernel]   #160 from 0016d6ed task 5 -> 00000000
+  [kernel]   #161 from 0016d705 task 5 -> 00000246
+  [kernel]   #277 from 0016a49d task 5 -> 03b31001
+  [kernel]   #294 from 0016aa3b task 5 -> 00000002
+  [kernel]   ... 1 more calls repeating the lines above
+  [kernel]   #160 from 0016d6ed task 5 -> 00000000
+  [kernel]   #161 from 0016d705 task 5 -> 00000246
+  [kernel]   #142 from 0016a414 task 5 -> 00000000
+  [kernel]   #139 from 0016a432 task 5 -> 00000000
+  [kernel]   #160 from 0016d6ed task 5 -> 00000000
+  [kernel]   #161 from 0016d705 task 5 -> 00000246
+  [kernel]   ... 4 more calls repeating the lines above
+  [kernel]   #161 from 0016d705 task 5 -> 01a11402
+  [kernel]   ... 1 more calls repeating the lines above
+  [kernel]   #294 from 0016c1c9 task 5 -> 00000002
+  [kernel]   #294 from 0016c288 task 5 -> 00000001
+  [kernel]   #277 from 0016a49d task 5 -> 03b31001
+  [kernel]   #160 from 0016d6ed task 5 -> 00174000
+  [kernel]   #161 from 0016d705 task 5 -> 00000246
+  [kernel]   ... 4 more calls repeating the lines above
+  [kernel]   #294 from 0016bdfd task 5 -> 00000001
+  [kernel]   #277 from 0016a49d task 5 -> 03b31001
+  [kernel]   #160 from 0016d6ed task 5 -> 00000000
+  [kernel]   #161 from 0016d705 task 5 -> 00000246
+  [kernel]   ... 6 more calls repeating the lines above
+  [kernel]   #294 from 0016aad5 task 5 -> 00000001
+  [kernel]   #277 from 0016a49d task 5 -> 03b31001
+  [kernel]   #160 from 0016d6ed task 5 -> 00000000
+  [kernel]   #161 from 0016d705 task 5 -> 00000246
+  [kernel]   #277 from 0016a49d task 5 -> 03b31001
+  [kernel]   #294 from 0016aa3b task 5 -> 00000002
+  [kernel]   ... 1 more calls repeating the lines above
+  [kernel]   #160 from 0016d6ed task 5 -> 00000000
+  [kernel]   #161 from 0016d705 task 5 -> 00000246
+  [kernel]   #142 from 0016a414 task 5 -> 00000000
+  [kernel]   #139 from 0016a432 task 5 -> 00000000
+  [kernel]   #160 from 0016d6ed task 5 -> 00000000
+  [kernel]   #161 from 0016d705 task 5 -> 00000246
+  [kernel]   ... 4 more calls repeating the lines above
+  [kernel]   #161 from 0016d705 task 5 -> 01a11402
+  [kernel]   ... 1 more calls repeating the lines above
+  [kernel]   #294 from 0016c1c9 task 5 -> 00000002
+  [kernel]   #294 from 0016c288 task 5 -> 00000001
+  [kernel]   #277 from 0016a49d task 5 -> 03b31001
+  [kernel]   #160 from 0016d6ed task 5 -> 00174000
+  [kernel]   #161 from 0016d705 task 5 -> 00000246
+  [kernel]   ... 4 more calls repeating the lines above
+  [kernel]   #294 from 0016bdfd task 5 -> 00000001
+  [kernel]   #277 from 0016a49d task 5 -> 03b31001
+  [kernel]   #160 from 0016d6ed task 5 -> 00000000
+  [kernel]   #161 from 0016d705 task 5 -> 00000246
+  [kernel]   ... 6 more calls repeating the lines above
+  [kernel]   #294 from 0016aad5 task 5 -> 00000001
+  [kernel]   #294 from 0016c4a4 task 5 -> 00000000
+  [kernel]   #277 from 0016a49d task 5 -> 00000001
+  [kernel]   #160 from 0016d6ed task 5 -> 00000000
+  [kernel]   #161 from 0016d705 task 5 -> 00000246
+  [kernel]   #15 from 0016c512 task 5 -> 018da020
+  [kernel]   #23 from 0016c51f task 5 -> 000c2000
+  [kernel]   #175 from 00171d1c task 5 -> 018da020
+  [kernel]   #173 from 00171d40 task 5 -> 018da020
+  [kernel]   ... 193 more calls repeating the lines above
+  [kernel]   #160 from 0016d6ed task 5 -> 00000014
+  [kernel]   #161 from 0016d705 task 5 -> 00000014
+  [kernel]   #294 from 0016a73a task 5 -> 00000000
+  [kernel]   #277 from 0016a49d task 5 -> 00000001
+  [kernel]   #294 from 0016a55c task 5 -> 00000000
+  [kernel]   ... 2 more calls repeating the lines above
+  [kernel]   #294 from 0016b18b task 5 -> 00000001
+  [kernel]   #294 from 0016bbd1 task 5 -> 00000000
+  [kernel]   #277 from 0016a49d task 5 -> 00000001
+  [kernel]   #294 from 0016a6d9 task 5 -> 00000000
+  [kernel]   ... 1 more calls repeating the lines above
+  [kernel]   #294 from 0016a688 task 5 -> 00000000
+  [kernel]   #234 from 000f10b4 task 5 -> 00000000
+  [kernel]   #221 from 000f107d task 5 -> 00000000
+  [kernel]   ... 14 more calls repeating the lines above
+  [kernel]   #181 from 000f0f42 task 5 -> 00000000
+  [kernel]   #166 from 0011153d task 5 -> 819e3000
+  [kernel]   #166 from 001103ed task 5 -> 8185a000
+  [kernel]   #277 from 000f565a task 5 -> 00000001
+  [kernel]   #294 from 000f5c0a task 5 -> 00000000
+  [kernel]   #107 from 001139da task 5 -> 0011b6c0
+  [kernel]   #44 from 00113a4b task 5 -> 00000023
+  [kernel]   #109 from 00113a62 task 5 -> 0011b6d4
+  [kernel]   #98 from 00113a69 task 5 -> 00000201
+  [kernel]   #47 from 00113a8f task 5 -> 0011b824
+  [kernel]   #168 from 00116496 task 5 -> 84000000
+  [kernel]   #46 from 00113af5 task 5 -> 00000246
+  [kernel]   #46 from 00113b07 task 5 -> fffffffc
+  [kernel]   #119 from 00112a59 task 5 -> 00000001
+  [kernel]   #145 from 00112c0e task 3 -> 00000001
+  [kernel]   #166 from 00111246 task 5 -> 81600000
+  [kernel]   #166 from 00111335 task 5 -> 814d4000
+  [kernel]   #166 from 00111412 task 5 -> 80da8000
+  [kernel]   #2 from 00112659 task 5 -> 00000001
+  [kernel]   #119 from 00112a59 task 5 -> 00000001
+  [kernel]   #145 from 00112c0e task 3 -> 00000001
+  [kernel]   #2 from 0010ab4e task 5 -> fd000000
+  [kernel]   #2 from 0010aba7 task 5 -> 00119300
+  [kernel]   #181 from 000f0f42 task 5 -> 00000000
+  [kernel]   #234 from 000f10b4 task 5 -> 00000000
+  [kernel]   #221 from 000f107d task 5 -> 00000000
+  [kernel]   ... 52 more calls repeating the lines above
+  [kernel]   #119 from 00112a59 task 5 -> 00000001
+  [kernel]   ... 1 more calls repeating the lines above
+  [kernel]   #145 from 00112c0e task 3 -> 00000001
+  [kernel]   ... 7 more calls repeating the lines above
+  [kernel]   #119 from 001a738d task 3 -> 00000001
+  [kernel]   #149 from 001a6787 task 3 -> 00000000
+  [kernel]   #97 from 001a6838 task 3 -> 01a13401
+  [kernel]   #149 from 001a3260 task 3 -> 00000000
+  [kernel]   #119 from 00112a59 task 5 -> 00000001
+  [kernel]   #145 from 00112c0e task 3 -> 00000001
+  [kernel]   #159 from 0010ab13 task 5 -> 00000000
+  [kernel]   #119 from 00112a59 task 0 -> 00000001
+  [kernel]   #145 from 00112c0e task 3 -> 00000000
+  [kernel]   #3 from 0010bc75 task 5 -> 00000000
+  [kernel]   #2 from 0010bcb7 task 5 -> fd000000
+  [kernel]   #1 from 0010bcea task 5 -> 00000000
+  [kernel]   #2 from 0010bd19 task 5 -> 00000000
+  [kernel]   #129 from 001a68bd task 3 -> 002c0502
+  [kernel]   #119 from 00112a59 task 3 -> 00000001
+  [kernel]   #161 from 001a6a14 task 3 -> fed00002
+  [kernel]   #149 from 001a3211 task 3 -> 00000000
+  [kernel]   #129 from 001a86cf task 3 -> 01a13002
+  [kernel]   #175 from 001a831a task 3 -> 81a15fd0
+  [kernel]   #173 from 001a81ed task 3 -> 002c05d4
+  [kernel]   #161 from 001a872d task 3 -> 40000002
+  [kernel]   #234 from 000f10b4 task 5 -> 00000000
+  [kernel]   #221 from 000f107d task 5 -> 00000000
+  [kernel]   #289 from 000f0cb4 task 5 -> 001bae8c
+  [kernel]   #289 from 000f0cd0 task 5 -> 00010656
+  [kernel]   #279 from 000f0ce0 task 5 -> 00000000
+  [kernel]   ... 24 more calls repeating the lines above
+  [kernel]   #289 from 000f4108 task 5 -> 001b5c0c
+  [kernel]   #189 from 000f0fb1 task 5 -> 00000000
+  [kernel]   #255 from 000f1386 task 5 -> 00000000
+  [kernel]   #119 from 001a738d task 5 -> 00000001
+  [kernel]   #277 from 000f1156 task 7 -> 00000001
+  [kernel]   #294 from 000f1179 task 7 -> 00000000
+  [kernel]   #234 from 000f10b4 task 7 -> 00000000
+  [kernel]   #175 from 001a74f7 task 3 -> 002c05d4
+  [kernel]   #97 from 001a3916 task 3 -> 002c0501
+  [kernel]   #149 from 001a3211 task 3 -> 00000000
+  [kernel]   #129 from 001a86cf task 3 -> 01a13002
+  [kernel]   #161 from 001a872d task 3 -> 40000002
+  [kernel]   #119 from 001a738d task 5 -> 00000001
+  [kernel]   #234 from 000f10b4 task 5 -> 00000000
+  [kernel]   #221 from 000f107d task 5 -> 00000000
+  [kernel]   ... 4 more calls repeating the lines above
+  [kernel]   #97 from 001a36ef task 3 -> 002c0501
+  [kernel]   #129 from 001a6cc0 task 3 -> 01a13002
+  [kernel]   #161 from 001a6d0c task 3 -> 01a13402
+  [kernel]   #149 from 001a328b task 3 -> 00000000
+  [kernel]   #119 from 001a738d task 3 -> 00000001
+  [kernel]   #129 from 001a68bd task 3 -> 01a17202
+  [kernel]   #161 from 001a6a14 task 3 -> fed00002
+  [kernel]   #107 from 001a668b task 3 -> 01a16440
+  [kernel]   #149 from 001a5b80 task 3 -> 00000000
+  [kernel]   #129 from 001a86cf task 3 -> 01a13002
+  [kernel]   #175 from 001a831a task 3 -> 81a15fd0
+  [kernel]   #173 from 001a81ed task 3 -> 002c06e0
+  [kernel]   #161 from 001a872d task 3 -> 40000002
+  [kernel]   #277 from 000fd7b3 task 5 -> 00000001
+  [kernel]   ... 1 more calls repeating the lines above
+  [kernel]   #294 from 000fd70a task 5 -> 00000000
+  [kernel]   ... 1 more calls repeating the lines above
+  [kernel]   #277 from 00100297 task 5 -> 00000001
+  [kernel]   #294 from 000fd70a task 5 -> 00000000
+  [kernel]   #289 from 000f221a task 5 -> 03b4399c
+  [kernel]   #190 from 000f22d7 task 5 -> c0000185
+  [kernel]   #119 from 001a738d task 5 -> 00000001
+  [kernel]   #301 from 000f239a task 5 -> 0000013d
+  [kernel]   #119 from 00112a59 task 5 -> 00000001
+  [kernel]   #294 from 00100211 task 5 -> 00000000
+  [kernel]   #294 from 000fd70a task 5 -> 00000000
+  [kernel]   #119 from 001a738d task 3 -> 00000001
+  [kernel]   #145 from 00112c0e task 3 -> 00000001
+  [kernel]   #225 from 000f0fe7 task 3 -> 00000000
+  [kernel]   #175 from 001a74f7 task 3 -> 002c06e0
+  [kernel]   #97 from 001a64c3 task 3 -> 002c0701
+  [kernel]   #129 from 001a68bd task 3 -> 01a17202
+  [kernel]   #161 from 001a6a14 task 3 -> 00000002
+  [kernel]   #149 from 001a5b80 task 3 -> 00000000
+  [kernel]   #129 from 001a86cf task 3 -> 01a13002
+  [kernel]   #161 from 001a872d task 3 -> 40000002
+  [kernel]   #119 from 001a738d task 5 -> 00000001
+  [kernel]   #234 from 000f10b4 task 7 -> (no return yet)
+  [kernel]   #97 from 001a6438 task 3 -> 002c0701
+  [kernel]   #149 from 001a5b80 task 3 -> 00000000
+  [kernel]   #129 from 001a86cf task 3 -> 01a13002
+  [kernel]   #175 from 001a831a task 3 -> 81a15f10
+  [kernel]   #173 from 001a81ed task 3 -> 002c06e0
+  [kernel]   #161 from 001a872d task 3 -> 40000002
+  [kernel]   #119 from 001a738d task 5 -> 00000001
+  [kernel]   #119 from 00112a59 task 5 -> 00000001
+  [kernel]   #175 from 001a74f7 task 3 -> 002c06e0
+  [kernel]   #97 from 001a639c task 3 -> 002c0701
+  [kernel]   #149 from 001a5b80 task 3 -> 00000000
+  [kernel]   #129 from 001a86cf task 3 -> 01a13002
+  [kernel]   #161 from 001a872d task 3 -> 40000002
+  [kernel]   #145 from 00112c0e task 3 -> 00000001
+  [kernel]   #225 from 000f0fe7 task 3 -> 00000000
+  [kernel]   #119 from 001a738d task 5 -> 00000001
+  [kernel] faulting task 5
+  [kernel] access violation: read from 0000000c
+  [kernel] eax=00000001 ebx=ffffffff ecx=00000000 edx=ffffffff
+  [kernel] esi=00000000 edi=ffffffff ebp=00000000 esp=03b43ed4 eflags=00010202
+  [kernel] stack+00: ffffffff 81ac7130 03b43fc8 00000001
+  [kernel] stack+10: 00000000 03b43efc ffffffff 00000000
+  [kernel] stack+20: 03b43da4 00000000 0006e014 00000000
+  [kernel] stack+30: ffffffff 0000defa 00000000 00000000
+
+*** Title exception not handled: code c0000005 at 000d3133
+[fw-status] crashed: title exception not handled c0000005 at 000d3133
