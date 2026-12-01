@@ -349,41 +349,7 @@ static void trace_scsi_direct(uint32_t file, uint32_t in, uint32_t in_len,
             cdb_length, cdb_length ? "cdb" : "raw-cdb", cdb);
 }
 
-static bool dvd_auth_request(uint32_t in, uint32_t in_len, uint32_t file,
-                             uint32_t *destination)
-{
-    static const uint8_t expected_cdb[] = {0x5A, 0, 0x3E, 0, 0, 0, 0, 0,
-                                           ATAPI_DVD_AUTH_BYTES, 0};
-    uint32_t flags = cpu_irq_save();
-    bool matches = false;
-    if (in_len >= SCSI_DIRECT_HEADER_BYTES &&
-        mm_ram_range_present(in, SCSI_DIRECT_HEADER_BYTES) &&
-        xbox_disc_is_handle(file)) {
-        const uint8_t *p = (const uint8_t *)in;
-        unsigned i = 0;
-        while (i < sizeof(expected_cdb) && p[SCSI_CDB_OFFSET + i] == expected_cdb[i]) {
-            i++;
-        }
-        matches = i == sizeof(expected_cdb) &&
-                  (p[0] | (unsigned)p[1] << 8) == SCSI_DIRECT_HEADER_BYTES &&
-                  !p[3] && !p[4] && !p[5] &&
-                  (!p[6] || p[6] == sizeof(expected_cdb)) && p[8] == 1;
-        if (matches) {
-            uint32_t bytes = (uint32_t)p[12] | (uint32_t)p[13] << 8 |
-                             (uint32_t)p[14] << 16 | (uint32_t)p[15] << 24;
-            *destination = bytes >= ATAPI_DVD_AUTH_BYTES ?
-                           (uint32_t)p[20] | (uint32_t)p[21] << 8 |
-                           (uint32_t)p[22] << 16 | (uint32_t)p[23] << 24 : 0;
-        }
-    }
-    cpu_irq_restore(flags);
-    return matches;
-}
-
-/* MODE PARAMETER HEADER(10) and Xbox DVDX2_AUTHENTICATION_PAGE.
- * The virtual game partition is already selected on a mounted XDVDFS
- * image. Expose that media state using the compatibility fields
- * documented by Cxbx-Reloaded's public DVDX2 ABI. */
+/* Legacy emulator fallback when an older ATAPI model rejects page 3e. */
 static void emulated_dvd_auth_page(uint8_t page[ATAPI_DVD_AUTH_BYTES])
 {
     enum { MODE_HEADER_BYTES = 8, PAGE_HEADER_BYTES = 2 };
@@ -397,49 +363,6 @@ static void emulated_dvd_auth_page(uint8_t page[ATAPI_DVD_AUTH_BYTES])
     page[MODE_HEADER_BYTES + 2] = 1; /* Xbox game partition selected */
     page[MODE_HEADER_BYTES + 3] = 1; /* Control data valid in the virtual view */
     page[MODE_HEADER_BYTES + 4] = 1; /* Game partition accessible */
-}
-
-static uint32_t read_dvd_auth_page(uint32_t destination)
-{
-    uint32_t flags = cpu_irq_save();
-    bool writable = mm_ram_range_writable(destination, ATAPI_DVD_AUTH_BYTES);
-    cpu_irq_restore(flags);
-    if (!writable) {
-        return STATUS_INVALID_PARAMETER;
-    }
-
-    uint8_t page[ATAPI_DVD_AUTH_BYTES], sense[3];
-    enum ata_result result = atapi_read_dvd_auth(page, sense);
-    bool emulated = MEMPROFILE_EMULATOR && result == ATA_IO_ERROR &&
-                    sense[0] == 0x05 && sense[1] == 0x24 && sense[2] == 0;
-    if (emulated) {
-        emulated_dvd_auth_page(page);
-    } else if (result != ATA_OK) {
-        kprintf("  [kernel] DVD page 3e unavailable: %s sense=%02x/%02x/%02x\n",
-                ata_result_string(result), sense[0], sense[1], sense[2]);
-        return STATUS_IO_DEVICE_ERROR;
-    }
-    unsigned offset = 8 + ((unsigned)page[6] << 8 | page[7]);
-    if (offset > sizeof(page) - 2 || (page[offset] & 0x7f) != 0x3E ||
-        page[offset + 1] < 1 || page[offset + 1] > sizeof(page) - offset - 2) {
-        kprintf("  [kernel] DVD drive returned an invalid page 3e response\n");
-        return STATUS_IO_DEVICE_ERROR;
-    }
-
-    flags = cpu_irq_save();
-    writable = mm_ram_range_writable(destination, sizeof(page));
-    if (writable) {
-        uint8_t *output = (uint8_t *)destination;
-        for (unsigned i = 0; i < sizeof(page); i++) {
-            output[i] = page[i];
-        }
-    }
-    cpu_irq_restore(flags);
-    if (writable) {
-        kprintf("  [kernel] DVD page 3e returned by %s\n",
-                emulated ? "XDVDFS image compatibility path" : "ATAPI drive");
-    }
-    return writable ? STATUS_SUCCESS : STATUS_INVALID_PARAMETER;
 }
 
 /* Report the result in the caller's SCSI_PASS_THROUGH_DIRECT header the
@@ -460,6 +383,68 @@ static void complete_scsi_direct(uint32_t in, bool ok, uint32_t bytes)
     cpu_irq_restore(flags);
 }
 
+static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len)
+{
+    unsigned flags = cpu_irq_save();
+    if (in_len < SCSI_DIRECT_HEADER_BYTES || !mm_ram_range_writable(in, SCSI_DIRECT_HEADER_BYTES)) {
+        cpu_irq_restore(flags);
+        return STATUS_INVALID_PARAMETER;
+    }
+    const uint8_t *p = (const uint8_t *)in;
+    if ((p[0] | p[1] << 8) != SCSI_DIRECT_HEADER_BYTES || p[3] || p[4] || p[5] ||
+        p[6] > 12 || p[8] != 1) {
+        cpu_irq_restore(flags);
+        return STATUS_INVALID_DEVICE_REQUEST;
+    }
+    uint8_t packet[12] = {0};
+    /* Some Xbox callers omit CdbLength but supply a full ATAPI packet. */
+    for (unsigned i = 0; i < (p[6] ? p[6] : 12u); i++) {
+        packet[i] = p[SCSI_CDB_OFFSET + i];
+    }
+    uint32_t bytes, destination;
+    __builtin_memcpy(&bytes, p + 12, 4);
+    __builtin_memcpy(&destination, p + 20, 4);
+    bool valid = !bytes || (bytes <= UINT32_MAX - 4095 && mm_ram_range_writable(destination, bytes));
+    cpu_irq_restore(flags);
+    if (!valid) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    unsigned pages = (bytes + 4095) >> 12;
+    uint8_t *data = pages ? mm_alloc_pages(pages) : 0;
+    if (pages && !data) {
+        return STATUS_INSUFFICIENT_RESOURCES;
+    }
+    unsigned actual = 0;
+    bool check = false;
+    uint8_t sense[3];
+    enum ata_result result = atapi_data_in(packet, data, bytes, &actual, &check, sense);
+    if (MEMPROFILE_EMULATOR && check && packet[0] == 0x5a && packet[2] == 0x3e &&
+        bytes >= ATAPI_DVD_AUTH_BYTES && (packet[7] << 8 | packet[8]) == ATAPI_DVD_AUTH_BYTES &&
+        sense[0] == 5 && sense[1] == 0x24 && !sense[2]) {
+        emulated_dvd_auth_page(data);
+        actual = ATAPI_DVD_AUTH_BYTES;
+        result = ATA_OK;
+        check = false;
+        kprintf("  [kernel] DVD page 3e: legacy emulator fallback\n");
+    }
+    uint32_t status = result == ATA_OK || check ? STATUS_SUCCESS : STATUS_IO_DEVICE_ERROR;
+    flags = cpu_irq_save();
+    if (actual && mm_ram_range_writable(destination, actual)) {
+        for (unsigned i = 0; i < actual; i++) {
+            ((uint8_t *)destination)[i] = data[i];
+        }
+    } else if (actual) {
+        actual = 0;
+        status = STATUS_INVALID_PARAMETER;
+    }
+    complete_scsi_direct(in, status == STATUS_SUCCESS && !check, actual);
+    cpu_irq_restore(flags);
+    if (pages) {
+        mm_free_pages(data, pages);
+    }
+    return status;
+}
+
 static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
                                                   uint32_t apc, uint32_t apc_ctx,
                                                   struct io_status_block *iosb,
@@ -469,7 +454,6 @@ static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
 {
     (void)apc_ctx; (void)out;
     uint32_t status = STATUS_INVALID_DEVICE_REQUEST;
-    uint32_t destination;
     uint32_t hdd_status, hdd_information;
     if (!event && !apc &&
         xbox_hdd_device_control(file, code, (void *)out, out_len, &hdd_status,
@@ -482,15 +466,8 @@ static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
     }
     if (code == IOCTL_SCSI_PASS_THROUGH_DIRECT) {
         trace_scsi_direct(file, in, in_len, out_len);
-        if (!event && !apc && !out_len && dvd_auth_request(in, in_len, file, &destination)) {
-            status = read_dvd_auth_page(destination);
-            complete_scsi_direct(in, status == STATUS_SUCCESS,
-                                 status == STATUS_SUCCESS ?
-                                 ATAPI_DVD_AUTH_BYTES : 0);
-            kprintf("  [kernel] SCSI direct completed: scsi-status=%02x "
-                    "transferred=%u status=%08x\n",
-                    status == STATUS_SUCCESS ? 0 : 2,
-                    status == STATUS_SUCCESS ? ATAPI_DVD_AUTH_BYTES : 0, status);
+        if (!event && !apc && xbox_disc_is_handle(file)) {
+            status = dvd_scsi_direct(in, in_len);
         }
     }
     if (status == STATUS_INVALID_DEVICE_REQUEST) {

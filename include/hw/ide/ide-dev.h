@@ -59,6 +59,10 @@ struct IDEState {
     int drive_heads, drive_sectors;
     int cylinders, heads, sectors, chs_trans;
     int64_t nb_sectors;
+    /* Derived from the mounted medium, rather than guest snapshot state. */
+    uint64_t xbox_partition_start_lba, xbox_partition_blocks;
+    bool xbox_game_disc;
+    uint8_t xbox_security_data[1632];
     int mult_sectors;
     int identify_set;
     uint8_t identify_data[512];

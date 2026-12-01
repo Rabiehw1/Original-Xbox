@@ -45,8 +45,10 @@ enum ata_result atapi_read_blocks(uint32_t lba, uint32_t count, void *buffer);
 bool ata_set_cache_pages(uint32_t pages);
 uint32_t ata_cache_pages(void);
 void ata_invalidate_cache(void);
-/* Read the drive-provided DVD authentication mode page, with optional sense. */
-enum ata_result atapi_read_dvd_auth(void *buffer, uint8_t sense[3]);
+/* ATAPI packet data-in; distinguish device CHECK from a transport failure. */
+enum ata_result atapi_data_in(const uint8_t packet[12], void *buffer,
+                              unsigned bytes, unsigned *actual,
+                              bool *check, uint8_t sense[3]);
 
 const char *ata_result_string(enum ata_result result);
 

@@ -3,7 +3,7 @@
  * Read-only primary-master ATA PIO.
  * T13 ATA/ATAPI-6 (1410D rev. 3a) specifies the task file, PIO data-in,
  * IDENTIFY DEVICE, and READ SECTORS. ATA8-ACS defines IDENTIFY words
- * 106 and 117–118 for the logical sector size. The PCI IDE Controller
+ * 106 and 117â€“118 for the logical sector size. The PCI IDE Controller
  * Specification defines the compatibility ports and native-mode BARs.
  * The Xbox IDE controller ID is documented in the public PCI ID database
  * and used by the emulated device in hw/ide/piix.c.
@@ -602,8 +602,9 @@ enum ata_result ata_flush(void)
 /* ATAPI PIO packet data-in on the Xbox primary slave. The task-file
  * registers and channel lock are shared with the primary HDD. */
 static enum ata_result packet_read_once(const uint8_t packet[12], uint8_t *buffer,
-                                   unsigned bytes)
+                                   unsigned bytes, unsigned *actual)
 {
+    *actual = 0;
     outb(control_port, ATA_CTL_NIEN);
     outb(command_port + ATA_DEVICE, ATA_DEVICE_SLAVE);
     settle();
@@ -612,8 +613,9 @@ static enum ata_result packet_read_once(const uint8_t packet[12], uint8_t *buffe
         return result;
     }
     outb(command_port + ATA_FEATURES, 0);
-    outb(command_port + ATA_LBA_MID, bytes);
-    outb(command_port + ATA_LBA_HIGH, bytes >> 8);
+    unsigned phase_limit = bytes > 65534 ? 65534 : (bytes + 1) & ~1u;
+    outb(command_port + ATA_LBA_MID, phase_limit);
+    outb(command_port + ATA_LBA_HIGH, phase_limit >> 8);
     outb(command_port + ATA_COMMAND, ATA_CMD_PACKET);
     settle();
     result = wait_status(ATA_SR_DRQ, 0, true);
@@ -630,37 +632,29 @@ static enum ata_result packet_read_once(const uint8_t packet[12], uint8_t *buffe
     }
     settle();
 
-    while (bytes) {
-        /* A command can terminate early with CHECK CONDITION or a short
-         * transfer. With BSY clear, the reason distinguishes each phase. */
+    for (;;) {
         result = wait_status(0, 0, true);
         if (result != ATA_OK) {
             return result;
         }
-        if (!(inb(control_port) & ATA_SR_DRQ) ||
-            (inb(command_port + ATA_COUNT) & 3) != 2) {
-            return ATA_IO_ERROR;
+        unsigned reason = inb(command_port + ATA_COUNT) & 3;
+        if (!(inb(control_port) & ATA_SR_DRQ)) {
+            return reason == 3 ? ATA_OK : ATA_IO_ERROR;
         }
         unsigned chunk = inb(command_port + ATA_LBA_MID) |
                          (unsigned)inb(command_port + ATA_LBA_HIGH) << 8;
-        if (!chunk || chunk > bytes) {
+        if (reason != 2 || !chunk || chunk > bytes - *actual) {
             return ATA_IO_ERROR;
         }
-        read_words(buffer, chunk);
-        buffer += chunk;
-        bytes -= chunk;
+        read_words(buffer + *actual, chunk);
+        *actual += chunk;
     }
-    result = wait_status(0, ATA_SR_DRQ, true);
-    if (result == ATA_OK && (inb(command_port + ATA_COUNT) & 3) != 3) {
-        return ATA_IO_ERROR;
-    }
-    return result;
 }
 
-static enum ata_result packet_read(const uint8_t packet[12], uint8_t *buffer,
-                                   unsigned bytes)
+static enum ata_result packet_transfer(const uint8_t packet[12], uint8_t *buffer,
+                                       unsigned bytes, unsigned *actual)
 {
-    enum ata_result result = packet_read_once(packet, buffer, bytes);
+    enum ata_result result = packet_read_once(packet, buffer, bytes, actual);
     if (result != ATA_OK && result != ATA_ABSENT &&
         (inb(control_port) & (ATA_SR_BSY | ATA_SR_DRQ))) {
         /* The caller owns the channel. Clear a stalled packet before retry. */
@@ -671,6 +665,14 @@ static enum ata_result packet_read(const uint8_t packet[12], uint8_t *buffer,
         wait_status(0, ATA_SR_DRQ, false);
     }
     return result;
+}
+
+static enum ata_result packet_read(const uint8_t packet[12], uint8_t *buffer,
+                                   unsigned bytes)
+{
+    unsigned actual;
+    enum ata_result result = packet_transfer(packet, buffer, bytes, &actual);
+    return result == ATA_OK && actual != bytes ? ATA_IO_ERROR : result;
 }
 
 static uint32_t be32(const uint8_t *value)
@@ -904,16 +906,17 @@ enum ata_result atapi_read_blocks(uint32_t lba, uint32_t count, void *buffer)
     return ATA_OK;
 }
 
-enum ata_result atapi_read_dvd_auth(void *buffer, uint8_t sense[3])
+enum ata_result atapi_data_in(const uint8_t packet[12], void *buffer,
+                              unsigned bytes, unsigned *actual,
+                              bool *check, uint8_t sense[3])
 {
-    static const uint8_t mode_sense[12] = {0x5A, 0, 0x3E, 0, 0, 0, 0, 0,
-                                           ATAPI_DVD_AUTH_BYTES};
     static const uint8_t request_sense[12] = {0x03, 0, 0, 0, 18};
     uint8_t response[18];
     sense[0] = sense[1] = sense[2] = 0;
     kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
-    enum ata_result result = packet_read(mode_sense, buffer, ATAPI_DVD_AUTH_BYTES);
-    if (result == ATA_IO_ERROR &&
+    enum ata_result result = packet_transfer(packet, buffer, bytes, actual);
+    *check = result == ATA_IO_ERROR && (inb(control_port) & ATA_SR_ERR);
+    if (*check && packet[0] == 0x5a && (packet[2] & 0x3f) == 0x3e &&
         packet_read(request_sense, response, sizeof(response)) == ATA_OK &&
         ((response[0] & 0x7f) == 0x70 || (response[0] & 0x7f) == 0x71)) {
         sense[0] = response[2] & 15;

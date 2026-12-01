@@ -1205,6 +1205,7 @@ static void ide_cd_change_cb(void *opaque, bool load, Error **errp)
     s->tray_open = !load;
     blk_get_geometry(s->blk, &nb_sectors);
     s->nb_sectors = nb_sectors;
+    ide_atapi_media_changed(s, load);
 
     /*
      * First indicate to the guest that a CD has been removed.  That's
@@ -2654,6 +2655,7 @@ int ide_init_drive(IDEState *s, IDEDevice *dev, IDEDriveKind kind, Error **errp)
     s->smart_selftest_count = 0;
     if (kind == IDE_CD) {
         blk_set_dev_ops(s->blk, &ide_cd_block_ops, s);
+        ide_atapi_media_changed(s, blk_is_inserted(s->blk));
     } else {
         if (!blk_is_inserted(s->blk)) {
             error_setg(errp, "Device needs media, but drive is empty");

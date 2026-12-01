@@ -235,6 +235,7 @@ enum xdvdfs_result xdvdfs_lookup(uint32_t blocks, const char *path, unsigned len
 {
     uint8_t scratch[ATAPI_BLOCK_SIZE];
     /* XGD1 full-disc dumps start the game partition at byte 0x18300000. */
+    /* Older emulator builds expose the entire XGD1 at its raw offset. */
     const uint32_t starts[] = { 0, 0x30600 };
     for (unsigned i = 0; i < sizeof(starts) / sizeof(*starts); i++) {
         uint32_t start = starts[i];
