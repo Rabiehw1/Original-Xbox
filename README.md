@@ -18,10 +18,9 @@ Every push to `master` publishes a release on the [Releases page](https://github
 | File | What it is |
 |------|-----------|
 | `coppermine-<version>-windows-x86_64.zip` | Emulator for most Windows PCs |
-| `coppermine-<version>-windows-arm64.zip` | Emulator for Windows on Arm |
 | `coppermine-<version>-windows-<arch>-pdb.zip` | Debug symbols for crash reports |
 | `coppermine-firmware-<version>.bin` | Clean-room firmware, also inside each Windows zip as `coppermine-firmware.bin` |
-| `coppermine-windows-x86_64.zip`, `coppermine-windows-arm64.zip`, `coppermine-firmware.bin` | The same files under fixed names |
+| `coppermine-windows-x86_64.zip`, `coppermine-firmware.bin` | The same files under fixed names |
 | `manifest.json` | Machine-readable summary for launchers |
 | `SHA256SUMS` | SHA-256 of every file |
 
@@ -42,7 +41,6 @@ Every push to `master` publishes a release on the [Releases page](https://github
   "release_url": "https://github.com/Rabiehw1/Original-Xbox/releases/tag/v0.1.7",
   "assets": {
     "windows-x86_64": { "name": "...", "url": "...", "size": 0, "sha256": "..." },
-    "windows-arm64":  { "name": "...", "url": "...", "size": 0, "sha256": "..." },
     "firmware":       { "name": "...", "url": "...", "size": 0, "sha256": "..." }
   }
 }

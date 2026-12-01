@@ -57,7 +57,6 @@ manifest = {
     "release_url": f"https://github.com/{repo}/releases/tag/{tag}",
     "assets": {
         "windows-x86_64": asset(f"coppermine-{version}-windows-x86_64.zip"),
-        "windows-arm64": asset(f"coppermine-{version}-windows-arm64.zip"),
         "firmware": asset(f"coppermine-firmware-{version}.bin"),
     },
 }

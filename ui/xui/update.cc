@@ -35,10 +35,8 @@ const char *releases_url = "https://api.github.com/repos/Rabiehw1/Original-Xbox/
 
 #if defined(__x86_64__)
 #define PACKAGE_ARCH "x86_64"
-#elif defined(__aarch64__)
-#define PACKAGE_ARCH "arm64"
 #else
-#error Unhandled package arch
+#error CopperMine Windows releases require x86_64
 #endif
 
 #define DPRINTF(fmt, ...) fprintf(stderr, fmt, ##__VA_ARGS__);

@@ -112,9 +112,8 @@ jobs:
     - name: Download Windows packages
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v4
       with:
-        pattern: coppermine-windows-*-release-pdb
+        name: coppermine-windows-x86_64-release-pdb
         path: dist
-        merge-multiple: true
     - name: Download firmware
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v4
       with:
@@ -127,16 +126,12 @@ jobs:
         # updater installs it next to coppermine.exe, where Coppermine
         # picks it up as coppermine-firmware.bin.
         cp "dist/coppermine-firmware-${VERSION}.bin" coppermine-firmware.bin
-        for arch in x86_64 arm64; do
-          zip -j "dist/coppermine-${VERSION}-windows-${arch}.zip" coppermine-firmware.bin
-        done
-        for arch in x86_64 arm64; do
-          cp "dist/coppermine-${VERSION}-windows-${arch}.zip" release/
-          cp "dist/coppermine-${VERSION}-windows-${arch}-pdb.zip" release/
-          # Fixed names for .../releases/latest/download/<name> links.
-          cp "dist/coppermine-${VERSION}-windows-${arch}.zip" \
-             "release/coppermine-windows-${arch}.zip"
-        done
+        zip -j "dist/coppermine-${VERSION}-windows-x86_64.zip" coppermine-firmware.bin
+        cp "dist/coppermine-${VERSION}-windows-x86_64.zip" release/
+        cp "dist/coppermine-${VERSION}-windows-x86_64-pdb.zip" release/
+        # Fixed name for .../releases/latest/download/<name> links.
+        cp "dist/coppermine-${VERSION}-windows-x86_64.zip" \
+           "release/coppermine-windows-x86_64.zip"
         cp "dist/coppermine-firmware-${VERSION}.bin" release/
         cp "dist/coppermine-firmware-${VERSION}.bin" release/coppermine-firmware.bin
         python3 .github/scripts/coppermine-manifest.py release \
@@ -150,7 +145,7 @@ jobs:
         {
           echo "Automated build of ${GITHUB_SHA::7} on \`master\`."
           echo
-          echo "- **Windows:** \`coppermine-${VERSION}-windows-x86_64.zip\` (most PCs) or \`-arm64.zip\`"
+          echo "- **Windows:** \`coppermine-${VERSION}-windows-x86_64.zip\`"
           echo "- **Clean-room firmware:** included in the Windows package as \`coppermine-firmware.bin\` and used automatically; also attached as \`coppermine-firmware-${VERSION}.bin\`"
           echo "- **Launchers:** \`manifest.json\` lists the files with hashes; \`SHA256SUMS\` covers everything"
           echo

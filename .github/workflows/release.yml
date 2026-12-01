@@ -55,7 +55,6 @@ jobs:
       run: |
         pushd dist
         cp coppermine-${{ needs.build.outputs.pkg_version }}-windows-x86_64.zip coppermine-win-x86_64-release.zip
-        cp coppermine-${{ needs.build.outputs.pkg_version }}-windows-arm64.zip coppermine-win-aarch64-release.zip
     - name: Create release
       uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
       with:
