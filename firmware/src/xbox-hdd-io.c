@@ -24,6 +24,7 @@
 #include "kheap.h"
 #include "mm.h"
 #include "timer.h"
+#include "sched.h"
 #include "xbox-hdd-io.h"
 #include "xbox-hdd-layout.h"
 
@@ -1181,8 +1182,19 @@ uint32_t xbox_hdd_set_information(uint32_t handle, void *iosb, const void *in,
                        (uint64_t)*(const int64_t *)in >= f->entry.size) {
                 status = STATUS_SUCCESS;     /* clusters are allocated on write */
             } else {
+                uint32_t requested = (uint32_t)*(const int64_t *)in;
+                uint32_t previous = f->entry.size;
+                uint32_t start = timer_ticks();
+                sched_set_storage_active(true);
                 status = fatx_status(fatx_set_size(&f->part->volume, &f->entry,
-                    (uint32_t)*(const int64_t *)in, now()));
+                                                   requested, now()));
+                sched_set_storage_active(false);
+                uint32_t elapsed = timer_ticks() - start;
+                if (elapsed >= 1000) {
+                    kprintf("  [kernel] FATX resize %08x class=%u %u -> %u bytes "
+                            "took %u ms (status %08x)\n", handle, kind, previous,
+                            requested, elapsed, status);
+                }
                 if (status == STATUS_SUCCESS) {
                     update_open_entries(f->part, &f->entry);
                 }

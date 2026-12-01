@@ -35,6 +35,7 @@ struct fp_state {
 struct task {
     enum task_state state;
     unsigned priority;
+    bool storage_active;
     struct isr_frame *frame;
     void *stack;
     void (*entry)(void *);
@@ -151,6 +152,7 @@ int sched_create_with_id(void (*entry)(void *), void *arg, unsigned *id)
     task->arg = arg;
     task->fp_saved = false;
     task->priority = SCHED_KERNEL_PRIORITY;
+    task->storage_active = false;
     task->last_run = timer_ticks();
     set_state(task, TASK_READY);
     if (id) {
@@ -263,6 +265,23 @@ void sched_set_priority(unsigned task, unsigned priority)
         resched_pending = true;
     }
     cpu_irq_restore(flags);
+}
+
+void sched_set_storage_active(bool active_storage)
+{
+    uint32_t flags = cpu_irq_save();
+    tasks[current].storage_active = active_storage;
+    resched_pending = true;
+    cpu_irq_restore(flags);
+}
+
+static unsigned task_rank(const struct task *task)
+{
+    unsigned priority = task->priority;
+    if (task->storage_active && priority < SCHED_KERNEL_PRIORITY - 1) {
+        priority = SCHED_KERNEL_PRIORITY - 1;
+    }
+    return 2 * priority;
 }
 
 int sched_block(const void *object, uint32_t timeout_ms)
@@ -380,8 +399,8 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
                        waited >= TITLE_STARVATION_MS;
         /* One guest quantum ahead of other title threads. Firmware tasks
          * retain precedence, and the guest's base priority is unchanged. */
-        unsigned rank = starved ? 2 * SCHED_KERNEL_PRIORITY - 1 : 2 * task->priority;
-        unsigned best = boosted ? 2 * SCHED_KERNEL_PRIORITY - 1 : 2 * tasks[next].priority;
+        unsigned rank = starved ? 2 * SCHED_KERNEL_PRIORITY - 1 : task_rank(task);
+        unsigned best = boosted ? 2 * SCHED_KERNEL_PRIORITY - 1 : task_rank(&tasks[next]);
         if (!next || rank > best || (starved && rank == best &&
                                     next != current && waited > oldest_wait)) {
             next = i;

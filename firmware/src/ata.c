@@ -11,6 +11,7 @@
 #include <stdbool.h>
 
 #include "ata.h"
+#include "console.h"
 #include "io.h"
 #include "kapi.h"
 #include "kheap.h"
@@ -53,6 +54,7 @@
 #define ATA_DEVICE_LBA 0x40
 #define ATA_CMD_READ 0x20
 #define ATA_CMD_WRITE 0x30
+#define ATA_CMD_WRITE_DMA 0xCA
 #define ATA_CMD_FLUSH_CACHE 0xE7
 #define ATA_CMD_IDENTIFY 0xEC
 
@@ -63,9 +65,21 @@
 
 static uint16_t command_port;
 static uint16_t control_port;
+static uint16_t dma_port;
+static bool disk_supports_dma;
 static uint32_t sectors;
 /* One transfer at a time: other callers wait their turn (any task). */
 static struct kapi_mutex channel_lock;
+
+enum {
+    DMA_COMMAND = 0, DMA_STATUS = 2, DMA_TABLE = 4,
+    DMA_START = 1, DMA_ACTIVE = 1, DMA_ERROR = 2, DMA_INTERRUPT = 4,
+};
+
+/* Page alignment keeps the descriptor and the transfer within the IDE
+ * bus master's 64 KiB boundary. The ATA channel lock owns both pages. */
+static uint32_t *dma_table;
+static uint8_t *dma_buffer;
 
 /* Shared, clean read cache under channel_lock. HDD sectors and DVD blocks
  * occupy separate tags. Large HDD reads retain the multi-sector PIO path. */
@@ -214,6 +228,19 @@ static enum ata_result configure_ports(void)
 
     command_port = command;
     control_port = control;
+    dma_port = 0;
+    if (MEMPROFILE_EMULATOR &&
+        pci_read16(bus, dev, fn, 0) == NVIDIA_VENDOR) {
+        uint32_t bar = pci_read32(bus, dev, fn, PCI_BAR0 + 16);
+        uint32_t base = bar & ~15u;
+        if ((bar & 1) && base && base <= UINT16_MAX - 15) {
+            pci_cmd = pci_read16(bus, dev, fn, PCI_COMMAND);
+            pci_write32(bus, dev, fn, PCI_COMMAND, pci_cmd | PCI_CMD_MASTER);
+            if (pci_read16(bus, dev, fn, PCI_COMMAND) & PCI_CMD_MASTER) {
+                dma_port = (uint16_t)base;
+            }
+        }
+    }
     return ATA_OK;
 }
 
@@ -318,6 +345,7 @@ static enum ata_result identify_drive(void)
     if (!capacity) {
         return ATA_UNSUPPORTED;
     }
+    disk_supports_dma = (identify[49] & (1u << 8)) != 0;
     __atomic_store_n(&sectors, capacity < ATA_LBA28_SECTORS ? capacity :
                                              ATA_LBA28_SECTORS, __ATOMIC_RELEASE);
     return ATA_OK;
@@ -327,10 +355,17 @@ enum ata_result ata_init(void)
 {
     kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
     invalidate_blocks(0, DVD_CACHE_TAG - 1);
+    disk_supports_dma = false;
     __atomic_store_n(&sectors, 0, __ATOMIC_RELAXED);
     enum ata_result result = configure_ports();
     if (result == ATA_OK) {
         result = identify_drive();
+    }
+    if (result == ATA_OK && dma_port && disk_supports_dma && !dma_table) {
+        dma_table = mm_alloc_pages(2);
+        if (dma_table) {
+            dma_buffer = (uint8_t *)dma_table + MM_PAGE_SIZE;
+        }
     }
     kapi_mutex_unlock(&channel_lock);
     return result;
@@ -437,15 +472,67 @@ static enum ata_result write_chunk(uint32_t lba, uint32_t count,
         if (result != ATA_OK) {
             return result;
         }
-        for (unsigned b = 0; b < ATA_SECTOR_SIZE; b += 2) {
-            uint16_t word = buffer[b] | (uint16_t)buffer[b + 1] << 8;
-            __asm__ volatile("outw %0, %1" :: "a"(word),
-                             "Nd"((uint16_t)(command_port + ATA_DATA)));
-        }
-        buffer += ATA_SECTOR_SIZE;
+        unsigned words = ATA_SECTOR_SIZE / 2;
+        __asm__ volatile("cld; rep outsw"
+                         : "+S"(buffer), "+c"(words)
+                         : "d"((uint16_t)(command_port + ATA_DATA))
+                         : "memory", "cc");
         settle();
     }
     return wait_status(0, ATA_SR_DRQ, true);
+}
+
+static enum ata_result write_dma_page(uint32_t lba, uint32_t count,
+                                      const uint8_t *buffer)
+{
+    uint32_t bytes = count * ATA_SECTOR_SIZE;
+    __builtin_memcpy(dma_buffer, buffer, bytes);
+    dma_table[0] = mm_physical((uintptr_t)dma_buffer);
+    dma_table[1] = bytes | 0x80000000u; /* end of descriptor table */
+    __asm__ volatile("" ::: "memory");
+
+    outb(command_port + ATA_DEVICE,
+         ATA_DEVICE_MASTER | ATA_DEVICE_LBA | (lba >> 24));
+    settle();
+    enum ata_result result = wait_status(ATA_SR_DRDY, ATA_SR_DRQ, false);
+    if (result != ATA_OK) {
+        return result;
+    }
+
+    uint8_t drive_flags = inb(dma_port + DMA_STATUS) & 0x60;
+    outb(dma_port + DMA_COMMAND, 0);
+    outb(dma_port + DMA_STATUS, drive_flags | DMA_ERROR | DMA_INTERRUPT);
+    outl(dma_port + DMA_TABLE, mm_physical((uintptr_t)dma_table));
+    outb(command_port + ATA_FEATURES, 0);
+    outb(command_port + ATA_COUNT, (uint8_t)count);
+    outb(command_port + ATA_LBA_LOW, lba);
+    outb(command_port + ATA_LBA_MID, lba >> 8);
+    outb(command_port + ATA_LBA_HIGH, lba >> 16);
+    outb(command_port + ATA_COMMAND, ATA_CMD_WRITE_DMA);
+    outb(dma_port + DMA_COMMAND, DMA_START);
+
+    uint32_t start = timer_ticks();
+    result = ATA_TIMEOUT;
+    for (uint32_t i = 0; i < ATA_POLL_LIMIT; i++) {
+        uint8_t bus_status = inb(dma_port + DMA_STATUS);
+        uint8_t disk_status = inb(control_port);
+        if ((bus_status & DMA_ERROR) ||
+            (!(disk_status & ATA_SR_BSY) && (disk_status & (ATA_SR_ERR | ATA_SR_DF)))) {
+            result = ATA_IO_ERROR;
+            break;
+        }
+        if (!(bus_status & DMA_ACTIVE) &&
+            !(disk_status & (ATA_SR_BSY | ATA_SR_DRQ))) {
+            result = ATA_OK;
+            break;
+        }
+        if (timer_ticks() - start >= ATA_POLL_TIMEOUT_MS) {
+            break;
+        }
+    }
+    outb(dma_port + DMA_COMMAND, 0);
+    outb(dma_port + DMA_STATUS, drive_flags | DMA_ERROR | DMA_INTERRUPT);
+    return result;
 }
 
 enum ata_result ata_write_sectors(uint32_t lba, uint32_t count,
@@ -469,7 +556,18 @@ enum ata_result ata_write_sectors(uint32_t lba, uint32_t count,
         while (count) {
             uint32_t chunk = count < ATA_READ_MAX_SECTORS ? count :
                                                             ATA_READ_MAX_SECTORS;
-            result = write_chunk(lba, chunk, in);
+            if (dma_port && disk_supports_dma && dma_table && count >= per_page) {
+                chunk = per_page;
+                result = write_dma_page(lba, chunk, in);
+                static bool reported_dma;
+                if (!reported_dma) {
+                    reported_dma = true;
+                    kprintf("  ATA: first bus-master write: %s\n",
+                            ata_result_string(result));
+                }
+            } else {
+                result = write_chunk(lba, chunk, in);
+            }
             if (result != ATA_OK) {
                 break;
             }

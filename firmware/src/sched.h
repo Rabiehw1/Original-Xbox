@@ -32,6 +32,8 @@ bool sched_running(void);
 /* Slot number of the running task; 0 is the idle/boot context. */
 unsigned sched_current_id(void);
 void sched_set_priority(unsigned task, unsigned priority);
+/* Keep synchronous disk work moving while ordinary title threads poll. */
+void sched_set_storage_active(bool active);
 /* For diagnostics with interrupts disabled. NULL unless the task is blocked. */
 const void *sched_wait_object(unsigned task);
 
