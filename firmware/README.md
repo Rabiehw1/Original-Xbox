@@ -191,6 +191,14 @@ If someone reverse-engineers Microsoft code to learn how something works, they w
 
 Existing emulator code in this repository (`hw/xbox/`) may be read to learn what the *emulated hardware* does, since that describes hardware, not Microsoft's software.
 
+### Cxbx-Reloaded (GPL v2)
+
+Cxbx-Reloaded's kernel was built by reverse engineering, and its provenance can't be checked, so it is a pointer, never a source:
+
+- **Allowed:** numeric constants and structure layouts (with attribution), and using it to find *which* behaviour a kernel function needs, for example a status code, an edge case or the memory layout a game expects.
+- **Required:** every behaviour taken from such a pointer is written from a public source that confirms it (Microsoft's public WDK/NT documentation, nxdk headers, xboxdevwiki, ReactOS, or behaviour observed in this emulator), and the source log names that public source.
+- **Never:** copying or paraphrasing its code, or using its library signature databases (OOVPA). Those are byte patterns taken from Microsoft's libraries.
+
 ### Source log
 
 Record the public source for each piece as it's written.
