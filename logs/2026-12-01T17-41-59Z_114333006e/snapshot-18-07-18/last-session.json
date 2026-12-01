@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "version": "0.1.50",
+  "commit": "114333006ed12074e11e83c229a724c0c0916529",
+  "pid": 36056,
+  "started": "2026-12-01T17:41:59Z",
+  "ended": "",
+  "state": "running",
+  "detail": "",
+  "firmware_status": "",
+  "log": "coppermine.log",
+  "firmware_log": "firmware.log",
+  "gpu_trace_log": "gpu-trace.log",
+  "gpu_trace_earlier_log": "gpu-trace-earlier.log"
+}
