@@ -1,0 +1,24 @@
+coppermine_log: logs in C:\Users\Will\AppData\Roaming\coppermine\coppermine\logs (default)
+coppermine_version: 0.1.46
+coppermine_commit: 45831e43fe0ceb5e476f81d21c6c638e23148dd1
+coppermine_date: Tue Dec  1 04:22:01 UTC 2026
+coppermine_settings_get_path: config path: C:\Users\Will\AppData\Roaming\coppermine\coppermine\coppermine.toml
+CPU: AMD Ryzen 7 3800XT 8-Core Processor            
+OS_Version:  21H2
+GL_VENDOR: ATI Technologies Inc.
+GL_RENDERER: AMD Radeon RX 5700 XT
+GL_VERSION: 4.0.0 Core Profile Context 26.11.2.261112
+GL_SHADING_LANGUAGE_VERSION: 4.60
+GL geometry shader winding: 0, 0, 0, 0
+Created QEMU launch parameters: F:\Original Xbox Emulator\coppermine.exe -machine xbox,kernel-irqchip=off,avpack=hdtv -device smbus-storage,file=C:\Users\Will\AppData\Roaming\coppermine\coppermine\eeprom.bin -bios F:\Original Xbox Emulator\coppermine-firmware.bin -m 64 -drive index=1,media=cdrom,file= -chardev file,id=coppermine-fwlog,path=C:\Users\Will\AppData\Roaming\coppermine\coppermine\logs\firmware.log -device isa-debugcon,iobase=0xe9,chardev=coppermine-fwlog -display coppermine -device usb-hub,port=1,ports=4 
+win32_dxgi_present: DXGI Presentation Helper successfully initialized (mode=flip, tearing=supported)
+log upload: Uploading logs...
+Coppermine save disk: C:\Users\Will\AppData\Roaming\coppermine\coppermine\coppermine-hdd.qcow2
+USB: OHCI bus 0 PCI device 03.0
+USB: OHCI bus 1 PCI device 02.0
+USB: OHCI bus 1 root port 1 attached QEMU USB Hub status=00010001
+USB: OHCI bus 1 root port 1 attached QEMU USB Hub status=00010001
+USB: hub port 1.3 attached QEMU USB Hub status=0101
+USB: hub port 1.3.1 attached Microsoft Xbox Controller status=0101
+Input: 'Keyboard' connected to Port 1 as usb-xbox-gamepad
+log upload: Uploaded 3 log files to logs:logs/2026-12-01T11-00-15Z_45831e43fe
