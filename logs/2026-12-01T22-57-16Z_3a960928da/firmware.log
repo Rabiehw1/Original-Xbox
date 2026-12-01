@@ -1,0 +1,197 @@
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x08000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.1.52
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+  emulator probe: 128 MiB responding, using that
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc5297 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-12-01 22:57:17
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f7ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  364 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (7 addresses)
+[  365 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  366 ms] Display
+  640x480, 32 bpp, framebuffer at 07ec0000
+[  371 ms] Kernel memory
+  paging enabled, 31699 free pages
+  kernel PE at 80010000, 573440 bytes
+[  372 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  No game disc: insert one and restart
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x08000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.1.52
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+  emulator probe: 128 MiB responding, using that
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc5297 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-12-01 22:57:28
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f7ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  361 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (7 addresses)
+[  361 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  362 ms] Display
+  640x480, 32 bpp, framebuffer at 07ec0000
+[  365 ms] Kernel memory
+  paging enabled, 31699 free pages
+  kernel PE at 80010000, 573440 bytes
+[  366 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  ATAPI DVD: 3820880 blocks (read-only PIO)
+  XDVDFS PASS: opened /default.xbe (2170880 bytes)
+  ATA primary HDD: 15633072 sectors (read/write PIO)
+  XBE: base=00010000 image=2529280 stack=65536 sections=31
+  XBE: TLS directory at 001cce24
+  XBE: not implemented yet, using a fallback: #231 NtSuspendThread
+  XBE: not implemented yet, using a fallback: #326 XeImageFileName (data, zeroed)
+  XBE: not implemented yet, using a fallback: #344 XcVerifyPKCS1Signature
+  XBE: not implemented yet, using a fallback: #355 XePublicKeyData (data, zeroed)
+  XBE: not implemented yet, using a fallback: #357 IdexChannelObject (data, zeroed)
+  XBE: not implemented yet, using a fallback: #306 RtlTryEnterCriticalSection
+  XBE: not implemented yet, using a fallback: #308 RtlUnicodeStringToAnsiString
+  XBE: 7 of 124 kernel imports use fallbacks
+  XBE: image loaded at 00010000
+  [kernel] XboxHardwareInfo flags=00000001
+  [kernel] PsCreateSystemThreadEx start=000b38e0 ext=0 stack=65536 tls=148 suspended=0 debugger=0 system=000b3786 -> 00000000 handle=54000020
+  [kernel] NtOpenFile path="\Device\CdRom0" root=00000000 extra=00000020 -> status=00000000 handle=43000100
+  [kernel] SCSI direct: device=ATAPI DVD handle=43000100 path=0 target=0 lun=0 direction=in bytes=28 cdb-length=0 raw-cdb=5a 00 3e 00 00 00 00 00 1c 00 00 00 00 00 00 00
+  [kernel] DVD page 3e returned by XDVDFS image compatibility path
+  [kernel] SCSI direct completed: scsi-status=00 transferred=28 status=00000000
+  [kernel] SCSI direct: device=ATAPI DVD handle=43000100 path=0 target=0 lun=0 direction=in bytes=1636 cdb-length=0 raw-cdb=ad 00 ff 02 fd ff fe 00 06 64 00 c0 00 00 00 00
+  [kernel] unsupported device control code 0x0004d014
+  [kernel] title returned to firmware (quick reboot)
+  [kernel] last 20 kernel calls, oldest first (ordinal, caller, task, result):
+  [kernel]   #255 from 000b385d task 1 -> 00000000
+  [kernel]   #187 from 000b38cc task 1 -> 00000000
+  [kernel]   #277 from 000b3561 task 4 -> 00000001
+  [kernel]   #294 from 000b3584 task 4 -> 00000000
+  [kernel]   #47 from 000b4bb2 task 4 -> 001e7bb0
+  [kernel]   #107 from 000b4f01 task 4 -> 00000000
+  [kernel]   #113 from 000b4f0e task 4 -> 0024d060
+  [kernel]   #24 from 000b4252 task 4 -> 00000000
+  [kernel]   #301 from 000b4259 task 4 -> 00000000
+  [kernel]   #149 from 000b4ed6 task 4 -> 00000000
+  [kernel]   #184 from 000b71d7 task 4 -> 00000000
+  [kernel]   #184 from 000b7210 task 4 -> 00000000
+  [kernel]   #291 from 000b7318 task 4 -> 07c12610
+  [kernel]   #202 from 000b4a32 task 4 -> 00000000
+  [kernel]   #196 from 000b4aa6 task 4 -> 00000000
+  [kernel]   #196 from 000b4b4f task 4 -> c0000010
+  [kernel]   #187 from 000b4b7d task 4 -> 00000000
+  [kernel]   #165 from 000b2b15 task 4 -> 87c05000
+  [kernel]   #178 from 000b2b3c task 4 -> 87c05000
+  [kernel]   #49 from 000b2c7c task 4 -> (no return yet)
+  [kernel] quick reboot caller=fffda3a8 in-title=no
+  [kernel] quick reboot launch page=87c05000 type=00000001 title=5451001d flags=00000000 target=(empty)
+  [kernel] quick reboot launch data at 87c05400: 00000000 00000000 00000000 00000000
+  Disc: title exited with 1
