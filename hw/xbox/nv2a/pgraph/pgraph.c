@@ -22,7 +22,6 @@
 #include <math.h>
 
 #include "hw/xbox/nv2a/nv2a_int.h"
-#include "coppermine-xbe.h"
 #include "qemu/timer.h"
 #include "ui/coppermine-notifications.h"
 #include "ui/coppermine-settings.h"
@@ -55,8 +54,7 @@ bool pgraph_hold_cpu_movie_frame(NV2AState *d, bool cpu_frame, bool black_clear,
     PGRAPHState *pg = &d->pgraph;
     if ((!cpu_frame && !black_clear) ||
         (!cpu_frame && !pg->movie_frame_deadline_ms) ||
-        !coppermine_broken_sword_movie_active(d->vram_ptr,
-                                              memory_region_size(d->vram))) {
+        !qatomic_read(&d->pcrtc.cpu_movie_active)) {
         pgraph_reset_cpu_movie_frame(d);
         return false;
     }
@@ -72,6 +70,7 @@ bool pgraph_hold_cpu_movie_frame(NV2AState *d, bool cpu_frame, bool black_clear,
         pgraph_reset_cpu_movie_frame(d);
         return false;
     }
+    trace_nv2a_pgraph_hold_movie_frame(width, height);
     return true;
 }
 

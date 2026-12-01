@@ -51,42 +51,76 @@ static int virt_to_phys(vaddr vaddr, hwaddr *phys_addr)
     return 0;
 }
 
-/* The clean-room loader identity-maps retail XBE headers at 0x10000.
- * Broken Sword loads BINK32 for movie playback and releases it afterwards.
- * Read only bounded header metadata, including its live section refcount. */
-bool coppermine_broken_sword_movie_active(const uint8_t *ram, size_t ram_size)
+/* Broken Sword loads BINK32 for movie playback and releases it afterwards. */
+static bool broken_sword_decoder_loaded(const uint8_t *header, uint32_t size)
 {
     const uint32_t base = 0x10000;
     const char movie_section[] = "BINK32";
-    if (ram_size < base + sizeof(struct xbe_header)) {
-        return false;
-    }
-    const struct xbe_header *h = (const void *)(ram + base);
+    const struct xbe_header *h = (const void *)header;
     if (ldl_le_p(&h->m_magic) != 0x48454258 || ldl_le_p(&h->m_base) != base) {
         return false;
     }
-    uint32_t size = ldl_le_p(&h->m_sizeof_headers);
     uint32_t cert = ldl_le_p(&h->m_certificate_addr);
     uint32_t table = ldl_le_p(&h->m_section_headers_addr);
     uint32_t count = ldl_le_p(&h->m_sections);
-    if (size < sizeof(*h) || size > 32768 || size > ram_size - base) {
-        return false;
-    }
     uint32_t end = base + size;
     if (cert < base || cert > end - sizeof(struct xbe_certificate) ||
-        ldl_le_p(ram + cert + offsetof(struct xbe_certificate, m_titleid)) != 0x5451001d ||
+        ldl_le_p(header + (cert - base) +
+                 offsetof(struct xbe_certificate, m_titleid)) != 0x5451001d ||
         table < base || table > end || count > (end - table) / 0x38) {
         return false;
     }
     for (unsigned i = 0; i < count; i++) {
-        const uint8_t *section = ram + table + i * 0x38;
+        const uint8_t *section = header + (table - base) + i * 0x38;
         uint32_t name = ldl_le_p(section + 0x14);
         if (name >= base && name <= end - sizeof(movie_section) &&
-            !memcmp(ram + name, movie_section, sizeof(movie_section))) {
+            !memcmp(header + (name - base), movie_section, sizeof(movie_section))) {
             return ldl_le_p(section + 0x18) != 0;
         }
     }
     return false;
+}
+
+/* Called on a guest scanout-register write. The title header is virtual:
+ * CopperMine maps the kernel PE and the XBE at different physical pages. */
+bool coppermine_broken_sword_movie_active(const uint8_t *ram, size_t ram_size)
+{
+    const uint32_t base = 0x10000;
+    hwaddr phys;
+    if (virt_to_phys(base, &phys) || phys >= ram_size ||
+        ram_size - phys < TARGET_PAGE_SIZE) {
+        return false;
+    }
+    const struct xbe_header *h = (const void *)(ram + phys);
+    uint32_t size = ldl_le_p(&h->m_sizeof_headers);
+    if (ldl_le_p(&h->m_magic) != 0x48454258 ||
+        size < sizeof(*h) || size > 8 * TARGET_PAGE_SIZE) {
+        return false;
+    }
+    if (size <= TARGET_PAGE_SIZE) {
+        return broken_sword_decoder_loaded(ram + phys, size);
+    }
+    uint32_t cert = ldl_le_p(&h->m_certificate_addr);
+    uint32_t id_offset = offsetof(struct xbe_certificate, m_titleid);
+    if (cert < base || cert > base + size - sizeof(struct xbe_certificate)) {
+        return false;
+    }
+    /* Most XBE certificates are in the first page. Avoid copying unrelated
+     * titles' extended section tables on every flip. */
+    if (cert - base <= TARGET_PAGE_SIZE - id_offset - sizeof(uint32_t) &&
+        ldl_le_p(ram + phys + (cert - base) + id_offset) != 0x5451001d) {
+        return false;
+    }
+    g_autofree uint8_t *header = g_malloc(size);
+    for (uint32_t offset = 0; offset < size; offset += TARGET_PAGE_SIZE) {
+        size_t bytes = MIN(size - offset, TARGET_PAGE_SIZE);
+        if (virt_to_phys(base + offset, &phys) || phys >= ram_size ||
+            bytes > ram_size - phys) {
+            return false;
+        }
+        memcpy(header + offset, ram + phys, bytes);
+    }
+    return broken_sword_decoder_loaded(header, size);
 }
 
 static ssize_t virt_dma_memory_read(vaddr vaddr, void *buf, size_t len)

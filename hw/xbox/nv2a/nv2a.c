@@ -291,6 +291,7 @@ static void nv2a_unlock_fifo(NV2AState *d)
 static void nv2a_reset(NV2AState *d)
 {
     nv2a_lock_fifo(d);
+    qatomic_set(&d->pcrtc.cpu_movie_active, false);
     bool halted = qatomic_read(&d->pfifo.halt);
     if (!halted) {
         qatomic_set(&d->pfifo.halt, true);

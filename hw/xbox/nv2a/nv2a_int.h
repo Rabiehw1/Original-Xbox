@@ -158,6 +158,7 @@ typedef struct NV2AState {
         uint32_t enabled_interrupts;
         hwaddr start;
         uint32_t raster;
+        bool cpu_movie_active;
     } pcrtc;
 
     struct {
