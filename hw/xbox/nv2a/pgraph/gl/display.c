@@ -278,16 +278,15 @@ static void render_display_pvideo_overlay(NV2AState *d)
                 scale_x, scale_y, 1.0f / pg->surface_scale_factor);
 }
 
-static void render_display(NV2AState *d, SurfaceBinding *surface)
+static void render_display(NV2AState *d, SurfaceBinding *surface,
+                           hwaddr start, unsigned int scanout_pitch)
 {
     struct PGRAPHState *pg = &d->pgraph;
     PGRAPHGLState *r = pg->gl_renderer_state;
 
     unsigned int width, height;
-    VGADisplayParams vga_display_params;
     d->vga.get_resolution(&d->vga, (int*)&width, (int*)&height);
-    d->vga.get_params(&d->vga, &vga_display_params);
-    int line_offset = vga_display_params.line_offset ? surface->pitch / vga_display_params.line_offset : 1;
+    int line_offset = scanout_pitch ? surface->pitch / scanout_pitch : 1;
 
     /* Adjust viewport height for interlaced mode, used only in 1080i */
     if (d->vga.cr[NV_PRMCIO_INTERLACE_MODE] != NV_PRMCIO_INTERLACE_MODE_DISABLED) {
@@ -305,15 +304,15 @@ static void render_display(NV2AState *d, SurfaceBinding *surface)
         );
 
     bool direct_scanout = tcg_enabled() && !surface->swizzle &&
-                          surface->vram_addr == d->pcrtc.start &&
-                          surface->pitch == vga_display_params.line_offset &&
+                          surface->vram_addr == start &&
+                          surface->pitch == scanout_pitch &&
                           !(d->pvideo.regs[NV_PVIDEO_BUFFER] &
                             (NV_PVIDEO_BUFFER_0_USE | NV_PVIDEO_BUFFER_1_USE));
     if (!r->gl_display_frame_valid || recreate || !direct_scanout) {
         pgraph_reset_cpu_movie_frame(d);
     }
     if (direct_scanout && pgraph_hold_cpu_movie_frame(
-            d, surface->scanout_source, width, height)) {
+            d, start, surface->scanout_source, width, height)) {
         return;
     }
 
@@ -393,7 +392,11 @@ void pgraph_gl_sync(NV2AState *d)
     VGADisplayParams vga_display_params;
     d->vga.get_params(&d->vga, &vga_display_params);
 
-    SurfaceBinding *surface = pgraph_gl_surface_get_within(d, d->pcrtc.start + vga_display_params.line_offset);
+    /* A guest flip can occur while the host uploads and fences the surface.
+     * Use the same scanout address for lookup and presentation. */
+    hwaddr start = qatomic_read(&d->pcrtc.start);
+    SurfaceBinding *surface = pgraph_gl_surface_get_within(
+        d, start + vga_display_params.line_offset);
     if (surface == NULL || !surface->color || !surface->width || !surface->height) {
         d->pgraph.gl_renderer_state->gl_display_frame_valid = false;
         pgraph_reset_cpu_movie_frame(d);
@@ -411,7 +414,7 @@ void pgraph_gl_sync(NV2AState *d)
 
     /* Render framebuffer in display context */
     glo_set_current(g_nv2a_context_display);
-    render_display(d, surface);
+    render_display(d, surface, start, vga_display_params.line_offset);
     gl_fence();
     ASSERT_NO_GL_ERROR();
 
@@ -433,7 +436,7 @@ int pgraph_gl_get_framebuffer_surface(NV2AState *d)
     d->vga.get_params(&d->vga, &vga_display_params);
 
     SurfaceBinding *surface = pgraph_gl_surface_get_within(
-        d, d->pcrtc.start + vga_display_params.line_offset);
+        d, qatomic_read(&d->pcrtc.start) + vga_display_params.line_offset);
     if (surface == NULL || !surface->color) {
         /* A VGA fallback frame breaks the sequence. The renderer resets
          * the movie state on its next sync while holding the PGRAPH lock. */

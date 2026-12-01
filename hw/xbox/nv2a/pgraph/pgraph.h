@@ -43,7 +43,8 @@ typedef enum {
     PGRAPH_SCANOUT_BLACK_CLEAR,
 } PGRAPHScanoutSource;
 
-bool pgraph_hold_cpu_movie_frame(NV2AState *d, PGRAPHScanoutSource source,
+bool pgraph_hold_cpu_movie_frame(NV2AState *d, hwaddr start,
+                                PGRAPHScanoutSource source,
                                 unsigned int width, unsigned int height);
 void pgraph_reset_cpu_movie_frame(NV2AState *d);
 void pgraph_trace_movie_upload(NV2AState *d, hwaddr addr, unsigned int width,

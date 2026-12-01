@@ -186,7 +186,7 @@ static void nv2a_get_params(VGACommonState *s, VGADisplayParams *params)
     params->line_offset = (s->cr[0x13] | ((s->cr[0x19] & 0xe0) << 3) |
                            ((s->cr[0x25] & 0x20) << 6))
                           << 3;
-    params->start_addr = d->pcrtc.start / 4;
+    params->start_addr = qatomic_read(&d->pcrtc.start) / 4;
     params->line_compare = s->cr[VGA_CRTC_LINE_COMPARE] |
                            ((s->cr[VGA_CRTC_OVERFLOW] & 0x10) << 4) |
                            ((s->cr[VGA_CRTC_MAX_SCAN] & 0x40) << 3);
@@ -314,7 +314,7 @@ static void nv2a_reset(NV2AState *d)
     memset(d->pgraph.regs_, 0, sizeof(d->pgraph.regs_));
     memset(d->pvideo.regs, 0, sizeof(d->pvideo.regs));
 
-    d->pcrtc.start = 0;
+    qatomic_set(&d->pcrtc.start, 0);
     d->pramdac.core_clock_coeff = 0x00011C01; /* 189MHz...? */
     d->pramdac.core_clock_freq = 233333324;
     d->pramdac.memory_clock_coeff = 0;

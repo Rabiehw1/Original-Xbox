@@ -182,7 +182,7 @@ static int pgraph_vk_get_framebuffer_surface(NV2AState *d)
     d->vga.get_params(&d->vga, &vga_display_params);
 
     SurfaceBinding *surface = pgraph_vk_surface_get_within(
-        d, d->pcrtc.start + vga_display_params.line_offset);
+        d, qatomic_read(&d->pcrtc.start) + vga_display_params.line_offset);
     if (surface == NULL || !surface->color) {
         /* A VGA fallback invalidates the presentation sequence. Reset the
          * shared state under the renderer's normal sync lock next frame. */

@@ -71,7 +71,8 @@ void pgraph_reset_cpu_movie_frame(NV2AState *d)
  * Keep the last decoded image on the display across those empty flips. Guest
  * surfaces are still cleared. A still can span many empty flips. End the hold
  * on a decoded frame, a GPU draw, a mode change, or decoder unload. */
-bool pgraph_hold_cpu_movie_frame(NV2AState *d, PGRAPHScanoutSource source,
+bool pgraph_hold_cpu_movie_frame(NV2AState *d, hwaddr start,
+                                PGRAPHScanoutSource source,
                                 unsigned int width, unsigned int height)
 {
     PGRAPHState *pg = &d->pgraph;
@@ -79,7 +80,7 @@ bool pgraph_hold_cpu_movie_frame(NV2AState *d, PGRAPHScanoutSource source,
         pgraph_reset_cpu_movie_frame(d);
         return false;
     }
-    trace_nv2a_pgraph_movie_scanout(d->pcrtc.start, source,
+    trace_nv2a_pgraph_movie_scanout(start, source,
                                     pg->movie_frame_width, pg->movie_frame_height);
     if (source == PGRAPH_SCANOUT_CPU) {
         pg->movie_frame_width = width;
