@@ -1,0 +1,671 @@
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x08000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.1.51
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+  emulator probe: 128 MiB responding, using that
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc5297 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-12-01 21:43:29
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f7ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  362 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (7 addresses)
+[  363 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  364 ms] Display
+  640x480, 32 bpp, framebuffer at 07ec0000
+[  368 ms] Kernel memory
+  paging enabled, 31699 free pages
+  kernel PE at 80010000, 573440 bytes
+[  370 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  No game disc: insert one and restart
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x08000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.1.51
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+  emulator probe: 128 MiB responding, using that
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc5297 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-12-01 21:43:33
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f7ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  359 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (7 addresses)
+[  360 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  360 ms] Display
+  640x480, 32 bpp, framebuffer at 07ec0000
+[  362 ms] Kernel memory
+  paging enabled, 31699 free pages
+  kernel PE at 80010000, 573440 bytes
+[  363 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  ATAPI DVD: 2170240 blocks (read-only PIO)
+  XDVDFS PASS: opened /default.xbe (2170880 bytes)
+  ATA primary HDD: 15633072 sectors (read/write PIO)
+  XBE: base=00010000 image=2529280 stack=65536 sections=31
+  XBE: TLS directory at 001cce24
+  XBE: not implemented yet, using a fallback: #231 NtSuspendThread
+  XBE: not implemented yet, using a fallback: #326 XeImageFileName (data, zeroed)
+  XBE: not implemented yet, using a fallback: #344 XcVerifyPKCS1Signature
+  XBE: not implemented yet, using a fallback: #355 XePublicKeyData (data, zeroed)
+  XBE: not implemented yet, using a fallback: #357 IdexChannelObject (data, zeroed)
+  XBE: not implemented yet, using a fallback: #306 RtlTryEnterCriticalSection
+  XBE: not implemented yet, using a fallback: #308 RtlUnicodeStringToAnsiString
+  XBE: 7 of 124 kernel imports use fallbacks
+  XBE: image loaded at 00010000
+  [kernel] XboxHardwareInfo flags=00000001
+  [kernel] PsCreateSystemThreadEx start=000b38e0 ext=0 stack=65536 tls=148 suspended=0 debugger=0 system=000b3786 -> 00000000 handle=54000020
+  [kernel] NtOpenFile path="\Device\CdRom0" root=00000000 extra=00000020 -> status=00000000 handle=43000100
+  [kernel] SCSI direct: device=ATAPI DVD handle=43000100 path=0 target=0 lun=0 direction=in bytes=28 cdb-length=0 raw-cdb=5a 00 3e 00 00 00 00 00 1c 00 00 00 00 00 00 00
+  [kernel] DVD page 3e returned by XDVDFS image compatibility path
+  [kernel] SCSI direct completed: scsi-status=00 transferred=28 status=00000000
+  [kernel] SCSI direct: device=ATAPI DVD handle=43000100 path=0 target=0 lun=0 direction=in bytes=1636 cdb-length=0 raw-cdb=ad 00 ff 02 fd ff fe 00 06 64 00 c0 00 00 00 00
+  [kernel] unsupported device control code 0x0004d014
+  [kernel] hard disk partition 1: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition1\" root=00000000 extra=00800021 -> status=00000000 handle=48000100
+  [kernel] NtQueryVolumeInformationFile handle=48000100 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\D:" -> "\Device\CdRom0" status=c0000035
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA" root=00000000 extra=03004021 -> status=00000000 handle=48000200
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA\5451001d" root=00000000 extra=03004021 -> status=00000000 handle=48000300
+  [kernel] IoCreateSymbolicLink "\??\T:" -> "\Device\Harddisk0\partition1\TDATA\5451001d" status=00000000
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA" root=00000000 extra=03004021 -> status=00000000 handle=48000400
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\5451001d" root=00000000 extra=03004021 -> status=00000000 handle=48000500
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\5451001d\TitleMeta.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48000601
+  [kernel] loaded section $$XTINFO
+  [kernel] released section $$XTINFO
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\5451001d\TitleImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48000701
+  [kernel] loaded section $$XTIMAGE
+  ATA: first bus-master write: OK
+  [kernel] released section $$XTIMAGE
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\5451001d\SaveImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48000801
+  [kernel] loaded section $$XSIMAGE
+  [kernel] released section $$XSIMAGE
+  [kernel] IoCreateSymbolicLink "\??\U:" -> "\Device\Harddisk0\partition1\UDATA\5451001d" status=00000000
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48000900
+  [kernel] NtOpenFile path="\Device\Harddisk0\Partition3" root=00000000 extra=00000018 -> status=00000000 handle=48000a00
+  [kernel] partition 3 dismounted
+  [kernel] hard disk partition 3: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\Partition3\" root=00000000 extra=00800021 -> status=00000000 handle=48000b00
+  [kernel] NtQueryVolumeInformationFile handle=48000b00 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\Z:" -> "\Device\Harddisk0\Partition3" status=00000000
+  [kernel] NtOpenSymbolicLinkObject path="\??\D:" root=00000000 extra=00000000 -> status=00000000 handle=44440080
+  [kernel] interrupt connected on IRQ 3
+  [kernel] interrupt connected on IRQ 6
+  [kernel] interrupt connected on IRQ 5
+  [kernel] NtCreateFile path="D:\system\BS3fx.bin" root=fffffffd extra=01000060 -> status=00000000 handle=43000400
+  [kernel] NtCreateFile path="D:\data.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43000500
+  [kernel] NtCreateFile path="D:\data.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43000600
+  [kernel] NtCreateFile path="D:\data_00.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43000701
+  [kernel] NtCreateFile path="D:\data_00.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43000801
+  [kernel] NtCreateFile path="D:\data_01.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43000902
+  [kernel] NtCreateFile path="D:\data_01.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43000a02
+  [kernel] NtCreateFile path="D:\data_02.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43000b03
+  [kernel] NtCreateFile path="D:\data_02.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43000c03
+  [kernel] NtCreateFile path="D:\data_03.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43000d04
+  [kernel] NtCreateFile path="D:\data_03.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43000e04
+  [kernel] NtCreateFile path="D:\data_04.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43000f05
+  [kernel] NtCreateFile path="D:\data_04.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001005
+  [kernel] NtCreateFile path="D:\data_05.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001106
+  [kernel] NtCreateFile path="D:\data_05.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001206
+  [kernel] NtCreateFile path="D:\data_06.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001307
+  [kernel] NtCreateFile path="D:\data_06.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001407
+  [kernel] NtCreateFile path="D:\data_07.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001508
+  [kernel] NtCreateFile path="D:\data_07.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001608
+  [kernel] NtCreateFile path="D:\data_08.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001709
+  [kernel] NtCreateFile path="D:\data_08.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001809
+  [kernel] NtCreateFile path="D:\data_09.pak" root=fffffffd extra=01000060 -> status=00000000 handle=4300190a
+  [kernel] NtCreateFile path="D:\data_09.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001a0a
+  [kernel] NtCreateFile path="D:\data_10.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001b0b
+  [kernel] NtCreateFile path="D:\data_10.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001c0b
+  [kernel] NtCreateFile path="D:\data_11.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001d0c
+  [kernel] NtCreateFile path="D:\data_11.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001e0c
+  [kernel] NtCreateFile path="D:\data_12.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43001f0d
+  [kernel] NtCreateFile path="D:\data_12.pak" root=fffffffd extra=01000060 -> status=00000000 handle=4300200d
+  [kernel] NtCreateFile path="D:\data_13.pak" root=fffffffd extra=01000060 -> status=00000000 handle=4300210e
+  [kernel] NtCreateFile path="D:\data_13.pak" root=fffffffd extra=01000060 -> status=00000000 handle=4300220e
+  [kernel] NtCreateFile path="D:\data_14.pak" root=fffffffd extra=01000060 -> status=00000000 handle=4300230f
+  [kernel] NtCreateFile path="D:\data_14.pak" root=fffffffd extra=01000060 -> status=00000000 handle=4300240f
+  [kernel] NtCreateFile path="D:\data_15.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43002510
+  [kernel] NtCreateFile path="D:\data_15.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43002610
+  [kernel] NtCreateFile path="D:\data_16.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43002711
+  [kernel] NtCreateFile path="D:\data_16.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43002811
+  [kernel] NtCreateFile path="D:\data_17.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43002912
+  [kernel] NtCreateFile path="D:\data_17.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43002a12
+  [kernel] NtCreateFile path="D:\data_18.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43002b13
+  [kernel] NtCreateFile path="D:\data_18.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43002c13
+  [kernel] NtCreateFile path="D:\data_19.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43002d14
+  [kernel] NtCreateFile path="D:\data_19.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43002e14
+  [kernel] NtCreateFile path="D:\data_20.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43002f15
+  [kernel] NtCreateFile path="D:\data_20.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43003015
+  [kernel] NtCreateFile path="D:\data_21.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43003116
+  [kernel] NtCreateFile path="D:\data_21.pak" root=fffffffd extra=01000060 -> status=00000000 handle=43003216
+  [kernel] interrupt connected on IRQ 1
+  [kernel] USB IRQ 1 entered title ISR
+  [kernel] USB IRQ 1 title ISR returned 1
+  [kernel] PsCreateSystemThreadEx start=000189d0 ext=0 stack=65536 tls=148 suspended=1 debugger=0 system=000b3786 -> 00000000 handle=54000041
+  [kernel] released section BINK32
+  [kernel] released section BINK32X2
+  [kernel] released section BINK32M
+  [kernel] released section BINK32A
+  [kernel] released section BINK4444
+  [kernel] released section BINK5551
+  [kernel] released section BINK16
+  [kernel] released section BINK16X2
+  [kernel] released section BINK16M
+  [kernel] released section BINKYUY2
+  [kernel] loaded section BINK32
+  [kernel] NtCreateFile path="D:\Data\Movies\NTSC\logos.BIK" root=fffffffd extra=01000064 -> status=00000000 handle=43003317
+  [kernel] PsCreateSystemThreadEx start=0017d7c0 ext=0 stack=12288 tls=148 suspended=1 debugger=0 system=000b3786 -> 00000000 handle=54000062
+  [kernel] PsCreateSystemThreadEx start=0017d7c0 ext=0 stack=12288 tls=148 suspended=1 debugger=0 system=000b3786 -> 00000000 handle=54000083
+  [kernel] AvSetDisplayMode regs=fd000000 step=0 mode=0802020e format=0000001e pitch=3072 frame=0785c000
+  [kernel] CRTC 07=3e 09=40 12=df 13=40 18=ff 19=20 25=00 28=03 39=ff
+  [kernel] CRTC pitch was 2560, set to 3072
+  [kernel] TV encoder field query: param=00000000 result=0
+  [kernel] free pages 26430; activity: #1 x1 #2 x5 #3 x1 #15 x6 #23 x6 #24 x6 #44 x4 #46 x2 #47 x5 #65 x2 #67 x4 #97 x20 #98 x4 #107 x10 #109 x4 #113 x6 #119 x1513 #128 x1 #129 x61 #143 x1 #145 x1002 #149 x30 #151 x2 #159 x1 #160 x3006 #161 x3067 #165 x1 #166 x29 #168 x1 #173 x186 #175 x40 #180 x18 #184 x162 #187 x38 #189 x2 #190 x55 #192 x4 #196 x4 #199 x64 #200 x1 #202 x5 #203 x1 #210 x1 #211 x50 #215 x1 #218 x2 #219 x292 #221 x3667 #224 x2 #226 x126 #234 x3669 #235 x4440 #236 x33 #246 x1 #250 x1 #255 x4 #277 x8062 #279 x1590 #289 x1711 #291 x19 #294 x8062 #301 x10 #327 x4 #328 x22
+  [kernel] CPU samples: 14572 in title, 3976 in kernel calls, counts below may undercount by up to 56
+  [kernel]   task 4 title region 00187e40 x4493 eip=00187e61 eax=f79662a0 ebx=06b076e4 ecx=00000280 edx=06ae5fa8 esi=000000a0 edi=f79660c0
+  [kernel]   task 4 title region 0014b540 x3844 eip=0014b550 eax=00000002 ebx=00000002 ecx=00000aff edx=87bef000 esi=00000b05 edi=00000006
+  [kernel]   task 4 title region 00187f40 x3783 eip=00187f77 eax=f796e6a0 ebx=06b07c62 ecx=00000280 edx=06ae79a4 esi=000000a0 edi=f796deb0
+  [kernel]   task 4 in #218 from 000b4408 x2573
+  [kernel]   task 4 title region 00188000 x955 eip=00188000 eax=00000080 ebx=06b06610 ecx=00000280 edx=06ae2000 esi=000000a0 edi=f7953010
+  [kernel]   task 2 last: #145 from 0015113e -> 00000001
+  [kernel]   task 4 last: #119 from 00150f79 -> 00000001
+  [kernel]   task 6 last: #234 from 000b3425 -> ffffffff (in the call)
+  [kernel]   task 7 blocked in #234 from 000b3425 on 06fb9f68
+  [wait] 32159 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/19988ms 2=blocked/p16/8ms 3=ready*/p16/4ms 4=ready/p8/15624ms 5=blocked/p8/15912ms 6=ready/p7/80ms 7=blocked/p8/14ms
+  [wait] task 1 blocked 19988 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 8 ms on 03d566ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 5 blocked 15912 ms on 03d70405, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 7 blocked 14 ms on 06fb9f68, 186 ms left: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 291 (3749 KiB + 1019 bytes)
+  [kernel]   last read handle=43003317 offset=0000000000233ed4 requested=116 transferred=116 status=00000000
+  [kernel] PsCreateSystemThreadEx start=000fe6a0 ext=0 stack=4096 tls=148 suspended=0 debugger=0 system=000b3786 -> 00000000 handle=540000a2
+  [kernel] PsCreateSystemThreadEx start=000fe6a0 ext=0 stack=65536 tls=148 suspended=0 debugger=0 system=000b3786 -> 00000000 handle=540000c3
+  [kernel] NtCreateFile path="U:\000000000031\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="U:\000000000031\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="U:\000000000032\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="U:\000000000032\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="U:\000000000033\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="U:\000000000033\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="U:\000000000034\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="U:\000000000034\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=c000003a handle=00000000
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00800021 -> status=00000000 handle=48000c00
+  [kernel] NtQueryVolumeInformationFile handle=48000c00 class=3 room=24 -> status=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\sets\congo1_set1\textures.tex" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] free pages 23710; activity: #24 x2 #99 x945 #119 x5424 #128 x295 #129 x11463 #143 x2 #145 x3071 #149 x37 #153 x4 #159 x1996 #160 x5565 #161 x17028 #166 x29 #171 x3 #173 x4037 #175 x5514 #184 x390 #187 x13 #190 x9 #193 x9 #199 x166 #202 x1 #210 x159 #218 x1 #219 x205 #221 x102 #222 x4875 #224 x1 #225 x2 #226 x192 #234 x4951 #235 x4 #246 x2 #250 x2 #255 x2 #258 x2 #277 x20593 #289 x169 #294 x20593 #301 x195
+  [kernel] CPU samples: 13661 in title, 1566 in kernel calls, counts below may undercount by up to 29
+  [kernel]   task 4 title region 0014b540 x9727 eip=0014b550 eax=00000002 ebx=00000010 ecx=00001e21 edx=87bef000 esi=00001e25 edi=00000004
+  [kernel]   task 4 title region 00018980 x2087 eip=000189a0 eax=f793d2cc ebx=00000001 ecx=06afe800 edx=00000070 esi=00000099 edi=06e5b160
+  [kernel]   task 4 in #210 from 000b89d7 x1099
+  [kernel]   task 5 title region 00018980 x854 eip=000189a0 eax=f79456cc ebx=00000003 ecx=06b0f793 edx=00000028 esi=00000099 edi=06e5b160
+  [kernel]   task 4 in #219 from 000b4ff7 x254
+  [kernel]   task 2 last: #161 from 001cc873 -> 40000002
+  [kernel]   task 4 last: #294 from 000b79c0 -> 00000000
+  [kernel]   task 6 blocked in #234 from 000b3425 on 06fb9f48
+  [wait] 102060 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/39997ms 2=ready/p16/3ms 3=ready*/p16/3ms 4=ready/p8/1457ms 5=ready/p8/436ms 6=blocked/p8/3441ms 7=ready/p8/169ms
+  [wait] task 1 blocked 39997 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 6 blocked 3441 ms on 06fb9f48, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 205 (9630 KiB + 663 bytes)
+  [kernel]   last read handle=43000801 offset=0000000003a62000 requested=1253 transferred=1253 status=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\waterfall\waterfall_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\waterfall\waterfall_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\george\george_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\george\george_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\george\AnimationEventMap.ndb" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\harry\harry_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\harry\harry_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\harry\AnimationEventMap.ndb" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\beer_bottle\beer_bottle_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\beer_bottle\beer_bottle_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\beer_bottle_in_hand\beer_bottle_in_hand_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\beer_bottle_in_hand\beer_bottle_in_hand_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\beer_bottle_in_hand\AnimationEventMap.ndb" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\beer_bottle_in_hand\AnimationEventMap.ndb" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\cliff\cliff_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\cliff\cliff_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\cliff\AnimationEventMap.ndb" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\cliff\AnimationEventMap.ndb" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\crate_buckle\crate_buckle_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\crate_buckle\crate_buckle_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\fire_extinguisher\fire_extinguisher_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\fire_extinguisher\fire_extinguisher_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\fire_extinguisher\AnimationEventMap.ndb" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\fire_extinguisher\AnimationEventMap.ndb" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\plane\AnimationEventMap.ndb" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\plane\AnimationEventMap.ndb" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\seatbelt\seatbelt_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\seatbelt\seatbelt_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\seatbelt\AnimationEventMap.ndb" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\seatbelt\AnimationEventMap.ndb" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\windscreen_broken\windscreen_broken_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\windscreen_broken\windscreen_broken_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\windscreen_broken\AnimationEventMap.ndb" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\windscreen_broken\AnimationEventMap.ndb" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\congo1\graphics\objects\windscreen\windscreen_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\data\global\graphics\objects\windscreen\windscreen_c0.dff" root=fffffffd extra=01000060 -> status=c000003a handle=00000000
+  [kernel] not implemented: #231 NtSuspendThread from fffda3a8 -> c0000002 (call 1)
+  [kernel] released section BINK32
+  [kernel] loaded section BINK32
+  [kernel] NtCreateFile path="D:\Data\Movies\NTSC\ENGLISH\intro.BIK" root=fffffffd extra=01000064 -> status=00000000 handle=43003417
+  [kernel] PsCreateSystemThreadEx start=0017d7c0 ext=0 stack=12288 tls=148 suspended=1 debugger=0 system=000b3786 -> 00000000 handle=540000e4
+  [kernel] PsCreateSystemThreadEx start=0017d7c0 ext=0 stack=12288 tls=148 suspended=1 debugger=0 system=000b3786 -> 00000000 handle=54000105
+  [kernel] free pages 20253; activity: #24 x1 #99 x281221 #119 x4348 #129 x3993 #143 x1 #145 x1698 #159 x558 #160 x1279 #161 x5272 #166 x22 #173 x3021 #175 x5989 #184 x313 #187 x6 #189 x2 #190 x37 #192 x4 #199 x109 #210 x975 #219 x568 #221 x2496 #222 x102 #224 x3 #226 x363 #231 x1 #234 x2599 #235 x1018 #246 x1 #250 x1 #255 x2 #258 x2 #277 x21325 #279 x1503 #289 x2576 #294 x21325 #301 x1030 #327 x1 #328 x19
+  [kernel] CPU samples: 8961 in title, 9062 in kernel calls, counts below may undercount by up to 66
+  [kernel]   task 4 in #210 from 000b89d7 x6764
+  [kernel]   task 4 title region 00018980 x2143 eip=000189a0 eax=f7943ecc ebx=00000004 ecx=06b17ae1 edx=00000048 esi=00000099 edi=06e5b160
+  [kernel]   task 4 title region 00187e40 x1664 eip=00187e61 eax=f78b82a0 ebx=0531996a ecx=00000280 edx=052d7eb4 esi=000000a0 edi=f78b7cf0
+  [kernel]   task 4 title region 00187f40 x1427 eip=00187f77 eax=f78afea0 ebx=05319262 ecx=00000280 edx=052d6424 esi=000000a0 edi=f78afcb0
+  [kernel]   task 4 title region 0014b540 x1203 eip=0014b550 eax=00000002 ebx=00000002 ecx=0000235b edx=87bef000 esi=00002361 edi=00000006
+  [kernel]   task 2 last: #161 from 001cc873 -> 40000002
+  [kernel]   task 4 last: #119 from 001cb4ce -> 00000001
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 7 blocked in #234 from 000b3425 on 06fb9f88
+  [wait] 169614 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/60002ms 2=ready/p16/3ms 3=ready*/p16/3ms 4=ready/p8/29ms 5=ready/p8/10542ms 6=ready/p7/183ms 7=blocked/p8/95ms
+  [wait] task 1 blocked 60002 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 7 blocked 95 ms on 06fb9f88, 105 ms left: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 568 (13591 KiB + 656 bytes)
+  [kernel]   last read handle=43003417 offset=00000000003229d8 requested=16384 transferred=16384 status=00000000
+  [kernel] free pages 20253; activity: #99 x137888 #119 x5321 #129 x6095 #145 x2398 #149 x118 #159 x1198 #160 x3858 #161 x9953 #173 x3699 #175 x7398 #219 x528 #221 x5371 #234 x5372 #235 x2032 #277 x2192 #294 x2192
+  [kernel] CPU samples: 16783 in title, 1542 in kernel calls, counts below may undercount by up to 111
+  [kernel]   task 4 title region 00187e40 x5092 eip=00187e61 eax=f7b102a0 ebx=0539e1c2 ecx=00000280 edx=05381f64 esi=000000a0 edi=f7b0ffb0
+  [kernel]   task 4 title region 00187f40 x4308 eip=00187f77 eax=f7b07ea0 ebx=0539da40 ecx=00000280 edx=053803e0 esi=000000a0 edi=f7b07ba0
+  [kernel]   task 4 title region 0014b540 x3111 eip=0014b550 eax=00000002 ebx=00000002 ecx=0000317f edx=87bef000 esi=00003185 edi=00000006
+  [kernel]   task 4 in #219 from 000b4ff7 x684
+  [kernel]   task 4 title region 00188000 x671 eip=00188000 eax=00000082 ebx=0539e7b8 ecx=00000280 edx=05383a50 esi=000000a0 edi=f7b18150
+  [kernel]   task 2 last: #161 from 001cc873 -> 40000002
+  [kernel]   task 4 last: #119 from 001cb4ce -> 00000001
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 7 blocked in #234 from 000b3425 on 06fb9f88
+  [wait] 219933 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/80007ms 2=ready/p16/2ms 3=ready*/p16/2ms 4=ready/p8/63ms 5=ready/p8/30547ms 6=ready/p7/173ms 7=blocked/p8/64ms
+  [wait] task 1 blocked 80007 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 7 blocked 64 ms on 06fb9f88, 136 ms left: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 528 (8448 KiB + 0 bytes)
+  [kernel]   last read handle=43003417 offset=0000000000b629d8 requested=16384 transferred=16384 status=00000000
+  [kernel] free pages 20253; activity: #99 x138911 #119 x5335 #129 x6104 #145 x2403 #159 x1202 #160 x3852 #161 x9956 #173 x3700 #175 x7400 #219 x527 #221 x5388 #234 x5388 #235 x508 #277 x2186 #294 x2186
+  [kernel] CPU samples: 16649 in title, 1559 in kernel calls, counts below may undercount by up to 109
+  [kernel]   task 4 title region 00187e40 x4943 eip=00187e61 eax=f787f2a0 ebx=05316a82 ecx=00000280 edx=052cc1e4 esi=000000a0 edi=f787f1b0
+  [kernel]   task 4 title region 00187f40 x4260 eip=00187f77 eax=f7b276a0 ebx=0539f4b0 ecx=00000280 edx=05386d40 esi=000000a0 edi=f7b27520
+  [kernel]   task 4 title region 0014b540 x3109 eip=0014b550 eax=00000002 ebx=00000002 ecx=00003fa7 edx=87bef000 esi=00003fad edi=00000006
+  [kernel]   task 4 in #219 from 000b4ff7 x693
+  [kernel]   task 4 title region 00188000 x692 eip=00188000 eax=00000080 ebx=05399046 ecx=00000280 edx=0536dc6c esi=000000a0 edi=f7aaf1c0
+  [kernel]   task 2 last: #161 from 001cc873 -> 40000002
+  [kernel]   task 4 last: #119 from 001cb4ce -> 00000001
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 7 blocked in #234 from 000b3425 on 06fb9f88
+  [wait] 270355 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/100013ms 2=blocked/p16/5ms 3=ready*/p16/2ms 4=ready/p8/23ms 5=ready/p8/50553ms 6=ready/p7/22ms 7=blocked/p8/121ms
+  [wait] task 1 blocked 100013 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 5 ms on 03d566ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 7 blocked 121 ms on 06fb9f88, 79 ms left: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 527 (8432 KiB + 0 bytes)
+  [kernel]   last read handle=43003417 offset=000000000139e9d8 requested=16384 transferred=16384 status=00000000
+  [kernel] free pages 20253; activity: #99 x142509 #119 x5331 #129 x6094 #145 x2398 #149 x30 #159 x1198 #160 x3756 #161 x9850 #173 x3698 #175 x7396 #219 x508 #221 x5336 #234 x5336 #235 x1034 #277 x2165 #294 x2165
+  [kernel] CPU samples: 16866 in title, 1514 in kernel calls, counts below may undercount by up to 101
+  [kernel]   task 4 title region 00187e40 x5043 eip=00187e61 eax=f7b29aa0 ebx=0539f62a ecx=00000280 edx=053872b4 esi=000000a0 edi=f7b290f0
+  [kernel]   task 4 title region 00187f40 x4479 eip=00187f77 eax=f7b036a0 ebx=0539d682 ecx=00000280 edx=0537f4e4 esi=000000a0 edi=f7b033b0
+  [kernel]   task 4 title region 0014b540 x3319 eip=0014b550 eax=00000002 ebx=00000002 ecx=00004dc5 edx=87bef000 esi=00004dcb edi=00000006
+  [kernel]   task 4 title region 00188000 x750 eip=00188000 eax=0000007c ebx=053978c6 ecx=00000280 edx=05367dec esi=000000a0 edi=f7a92bc0
+  [kernel]   task 4 in #219 from 000b4ff7 x659
+  [kernel]   task 2 last: #145 from 001c921e -> 00000000
+  [kernel]   task 4 last: #221 from 000b33ee -> 00000000
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 6 blocked in #234 from 000b3425 on 06fb9fc8
+  [kernel]   task 7 blocked in #234 from 000b3425 on 06fb9f88
+  [wait] 320548 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/120019ms 2=ready/p16/3ms 3=ready*/p16/3ms 4=ready/p8/12ms 5=ready/p8/70559ms 6=blocked/p7/15ms 7=blocked/p8/115ms
+  [wait] task 1 blocked 120019 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 6 blocked 15 ms on 06fb9fc8, 61 ms left: 0 signals since, 0 taken by others
+  [wait] task 7 blocked 115 ms on 06fb9f88, 85 ms left: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 508 (8128 KiB + 0 bytes)
+  [kernel]   last read handle=43003417 offset=0000000001b8e9d8 requested=16384 transferred=16384 status=00000000
+  [kernel] free pages 20253; activity: #99 x131189 #119 x5323 #129 x6092 #145 x2398 #159 x1198 #160 x3882 #161 x9974 #173 x3696 #175 x7392 #219 x527 #221 x5369 #234 x5369 #235 x2103 #277 x2210 #294 x2210
+  [kernel] CPU samples: 16718 in title, 1519 in kernel calls, counts below may undercount by up to 116
+  [kernel]   task 4 title region 00187e40 x5081 eip=00187e61 eax=f7b26aa0 ebx=0539f3fa ecx=00000280 edx=05386954 esi=000000a0 edi=f7b26370
+  [kernel]   task 4 title region 00187f40 x4363 eip=00187f77 eax=f7b1cea0 ebx=0539eb2e ecx=00000280 edx=053848bc esi=000000a0 edi=f7b1c710
+  [kernel]   task 4 title region 0014b540 x2795 eip=0014b550 eax=00000002 ebx=00000002 ecx=00005be3 edx=87bef000 esi=00005be9 edi=00000006
+  [kernel]   task 4 title region 00188000 x719 eip=00188000 eax=0000007e ebx=0539d908 ecx=00000280 edx=0537fef0 esi=000000a0 edi=f7b063d0
+  [kernel]   task 4 in #219 from 000b4ff7 x652
+  [kernel]   task 2 last: #145 from 001c921e -> 00000000
+  [kernel]   task 4 last: #221 from 000b33ee -> 00000000
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 6 blocked in #234 from 000b3425 on 06fb9fc8
+  [kernel]   task 7 blocked in #234 from 000b3425 on 06fb9f88
+  [wait] 370809 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/140025ms 2=ready/p16/3ms 3=ready*/p16/3ms 4=ready/p8/8ms 5=ready/p8/90565ms 6=blocked/p7/6ms 7=blocked/p8/8ms
+  [wait] task 1 blocked 140025 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 6 blocked 6 ms on 06fb9fc8, 70 ms left: 0 signals since, 0 taken by others
+  [wait] task 7 blocked 8 ms on 06fb9f88, 192 ms left: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 527 (8432 KiB + 0 bytes)
+  [kernel]   last read handle=43003417 offset=00000000023ca9d8 requested=16384 transferred=16384 status=00000000
+  [kernel] free pages 20253; activity: #99 x182764 #119 x5291 #129 x6087 #145 x2394 #149 x101 #159 x1202 #160 x3822 #161 x9909 #173 x3683 #175 x7366 #219 x529 #221 x5378 #234 x5384 #235 x2658 #277 x2217 #294 x2217
+  [kernel] CPU samples: 16388 in title, 1713 in kernel calls, counts below may undercount by up to 106
+  [kernel]   task 4 title region 00187e40 x4838 eip=00187e61 eax=f79cf2a0 ebx=0538d636 ecx=00000280 edx=0533f14c esi=000000a0 edi=f79cef50
+  [kernel]   task 4 title region 00187f40 x4274 eip=00187f77 eax=f7b22ea0 ebx=0539f118 ecx=00000280 edx=05385e90 esi=000000a0 edi=f7b22e60
+  [kernel]   task 4 title region 0014b540 x3130 eip=0014b550 eax=00000002 ebx=00000002 ecx=00006a0b edx=87bef000 esi=00006a13 edi=00000008
+  [kernel]   task 4 title region 00188000 x780 eip=00188000 eax=0000007c ebx=05392292 ecx=00000280 edx=05352504 esi=000000a0 edi=f7a2b420
+  [kernel]   task 4 in #219 from 000b4ff7 x706
+  [kernel]   task 2 last: #145 from 0015113e -> 00000001
+  [kernel]   task 4 last: #119 from 00150f79 -> 00000001
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 6 blocked in #234 from 000b3425 on 06fb9fc8
+  [kernel]   task 7 blocked in #234 from 000b3425 on 06fb9f88
+  [wait] 421084 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/160031ms 2=blocked/p16/7ms 3=ready*/p16/4ms 4=ready/p8/21ms 5=ready/p8/110571ms 6=blocked/p7/68ms 7=blocked/p8/174ms
+  [wait] task 1 blocked 160031 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 7 ms on 03d566ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 6 blocked 68 ms on 06fb9fc8, 8 ms left: 0 signals since, 0 taken by others
+  [wait] task 7 blocked 174 ms on 06fb9f88, 26 ms left: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 529 (8464 KiB + 0 bytes)
+  [kernel]   last read handle=43003417 offset=0000000002c0e9d8 requested=16384 transferred=16384 status=00000000
+  [kernel] free pages 20253; activity: #99 x141606 #119 x5322 #129 x6100 #145 x2400 #159 x1200 #160 x3864 #161 x9964 #173 x3700 #175 x7400 #219 x529 #221 x5379 #234 x5379 #235 x2361 #277 x2242 #294 x2242
+  [kernel] CPU samples: 16815 in title, 1534 in kernel calls, counts below may undercount by up to 105
+  [kernel]   task 4 title region 00187e40 x5127 eip=00187e61 eax=f7b1c2a0 ebx=0539ebf0 ecx=00000280 edx=053847c0 esi=000000a0 edi=f7b1c120
+  [kernel]   task 4 title region 00187f40 x4405 eip=00187f77 eax=f7b246a0 ebx=0539f15a ecx=00000280 edx=05386194 esi=000000a0 edi=f7b23e70
+  [kernel]   task 4 title region 0014b540 x3166 eip=0014b550 eax=00000002 ebx=00000002 ecx=00007829 edx=87bef000 esi=0000782f edi=00000006
+  [kernel]   task 4 title region 00188000 x765 eip=00188000 eax=0000009d ebx=0539f862 ecx=00000280 edx=05387c24 esi=000000a0 edi=f7b2bca0
+  [kernel]   task 4 in #219 from 000b4ff7 x702
+  [kernel]   task 2 last: #161 from 001cc873 -> 40000002
+  [kernel]   task 4 last: #119 from 001cb4ce -> 00000001
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 7 blocked in #234 from 000b3425 on 06fb9f88
+  [wait] 471547 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/180035ms 2=blocked/p16/2ms 3=ready*/p16/1ms 4=ready/p8/8ms 5=ready/p8/130575ms 6=ready/p7/228ms 7=blocked/p8/143ms
+  [wait] task 1 blocked 180035 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 2 ms on 03d566ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 7 blocked 143 ms on 06fb9f88, 57 ms left: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 529 (8464 KiB + 0 bytes)
+  [kernel]   last read handle=43003417 offset=00000000034529d8 requested=16384 transferred=16384 status=00000000
+  [kernel] free pages 20253; activity: #99 x138557 #119 x5218 #128 x1 #129 x5935 #145 x2346 #153 x2 #159 x1148 #160 x3739 #161 x9674 #173 x3639 #175 x7278 #219 x510 #221 x7118 #234 x7118 #235 x638 #277 x2797 #294 x2797
+  [kernel] CPU samples: 16523 in title, 1537 in kernel calls, counts below may undercount by up to 98
+  [kernel]   task 4 title region 00187e40 x4955 eip=00187e61 eax=f7a7eaa0 ebx=053968b4 ecx=00000280 edx=05363ac8 esi=000000a0 edi=f7a7e940
+  [kernel]   task 4 title region 00187f40 x4328 eip=00187f77 eax=f7a8cea0 ebx=0539732c ecx=00000280 edx=053668b8 esi=000000a0 edi=f7a8c700
+  [kernel]   task 4 title region 0014b540 x3384 eip=0014b550 eax=00000002 ebx=00000002 ecx=000085b7 edx=87bef000 esi=000085bd edi=00000006
+  [kernel]   task 4 title region 00188000 x807 eip=00188000 eax=00000072 ebx=05396e56 ecx=00000280 edx=0536550c esi=000000a0 edi=f7a86840
+  [kernel]   task 4 in #219 from 000b4ff7 x682
+  [kernel]   task 2 last: #161 from 001cc873 -> 40000002
+  [kernel]   task 4 last: #119 from 001cb4ce -> 00000001
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 7 blocked in #234 from 000b3425 on 06fb9f88
+  [wait] 526292 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/200040ms 2=ready/p16/1ms 3=ready*/p16/2ms 4=ready/p8/46ms 5=ready/p8/150580ms 6=ready/p7/127ms 7=blocked/p8/97ms
+  [wait] task 1 blocked 200040 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 7 blocked 97 ms on 06fb9f88, 103 ms left: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 510 (8160 KiB + 0 bytes)
+  [kernel]   last read handle=43003417 offset=0000000003c4a9d8 requested=16384 transferred=16384 status=00000000
+  [kernel] free pages 20253; activity: #99 x161981 #119 x5338 #129 x6101 #145 x2401 #159 x1200 #160 x3852 #161 x9953 #173 x3701 #175 x7402 #219 x431 #221 x5188 #234 x5193 #235 x147 #277 x2180 #294 x2180
+  [kernel] CPU samples: 16684 in title, 1546 in kernel calls, counts below may undercount by up to 100
+  [kernel]   task 4 title region 00187e40 x4881 eip=00187e61 eax=f7aaa2a0 ebx=05398c78 ecx=00000280 edx=0536cad0 esi=000000a0 edi=f7aa9d60
+  [kernel]   task 4 title region 00187f40 x4269 eip=00187f77 eax=f7ac8ea0 ebx=0539a5d4 ecx=00000280 edx=05373208 esi=000000a0 edi=f7ac8c40
+  [kernel]   task 4 title region 0014b540 x3661 eip=0014b550 eax=00000002 ebx=00000002 ecx=000093db edx=87bef000 esi=000093e1 edi=00000006
+  [kernel]   task 4 title region 00188000 x724 eip=00188000 eax=00000074 ebx=053973b2 ecx=00000280 edx=053669c4 esi=000000a0 edi=f7a8cb20
+  [kernel]   task 4 in #219 from 000b4ff7 x537
+  [kernel]   task 2 last: #145 from 0015113e -> 00000001
+  [kernel]   task 4 last: #119 from 00150f79 -> 00000001
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 7 blocked in #234 from 000b3425 on 06fb9f88
+  [wait] 575815 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/220046ms 2=blocked/p16/5ms 3=ready*/p16/2ms 4=ready/p8/53ms 5=ready/p8/170586ms 6=ready/p7/53ms 7=blocked/p8/70ms
+  [wait] task 1 blocked 220046 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 5 ms on 03d566ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 7 blocked 70 ms on 06fb9f88, 130 ms left: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 431 (6896 KiB + 0 bytes)
+  [kernel]   last read handle=43003417 offset=00000000043069d8 requested=16384 transferred=16384 status=00000000
+  [kernel] free pages 20253; activity: #99 x165220 #119 x5249 #129 x6035 #145 x2383 #149 x275 #159 x1193 #160 x3714 #161 x9749 #173 x3650 #175 x7300 #219 x483 #221 x5255 #234 x5260 #235 x652 #277 x2101 #294 x2101
+  [kernel] CPU samples: 15905 in title, 1621 in kernel calls, counts below may undercount by up to 98
+  [kernel]   task 4 title region 00187e40 x4647 eip=00187e61 eax=f7a18aa0 ebx=05391394 ecx=00000280 edx=0534e688 esi=000000a0 edi=f7a18840
+  [kernel]   task 4 title region 00187f40 x3893 eip=00187f77 eax=f7a26ea0 ebx=05391e8c ecx=00000280 edx=05351578 esi=000000a0 edi=f7a26a00
+  [kernel]   task 4 title region 0014b540 x3554 eip=0014b550 eax=00000002 ebx=00000002 ecx=0000a1e5 edx=87bef000 esi=0000a1eb edi=00000006
+  [kernel]   task 4 title region 00188000 x663 eip=00188000 eax=00000080 ebx=0539d914 ecx=00000280 edx=0537ff08 esi=000000a0 edi=f7b06430
+  [kernel]   task 4 in #219 from 000b4ff7 x606
+  [kernel]   task 2 last: #145 from 0015113e -> 00000001
+  [kernel]   task 4 last: #119 from 00150f79 -> 00000001
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 7 blocked in #234 from 000b3425 on 06fb9f88
+  [wait] 625144 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/240080ms 2=ready/p16/0ms 3=ready*/p16/3ms 4=ready/p8/35ms 5=ready/p8/190620ms 6=ready/p7/35ms 7=blocked/p8/187ms
+  [wait] task 1 blocked 240080 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 7 blocked 187 ms on 06fb9f88, 13 ms left: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 483 (7728 KiB + 0 bytes)
+  [kernel]   last read handle=43003417 offset=0000000004a929d8 requested=16384 transferred=16384 status=00000000
+  [kernel] free pages 20253; activity: #99 x154096 #119 x5349 #129 x6121 #145 x2408 #159 x1208 #160 x3768 #161 x9889 #173 x3705 #175 x7410 #219 x473 #221 x5295 #234 x5300 #235 x147 #277 x2132 #294 x2132
+  [kernel] CPU samples: 16667 in title, 1555 in kernel calls, counts below may undercount by up to 102
+  [kernel]   task 4 title region 00187e40 x4946 eip=00187e61 eax=f79dfaa0 ebx=0538e39e ecx=00000280 edx=0534279c esi=000000a0 edi=f79df490
+  [kernel]   task 4 title region 00187f40 x4357 eip=00187f77 eax=f79ce6a0 ebx=0538d4da ecx=00000280 edx=0533ee94 esi=000000a0 edi=f79ce270
+  [kernel]   task 4 title region 0014b540 x3446 eip=0014b550 eax=00000002 ebx=00000002 ecx=0000b021 edx=87bef000 esi=0000b027 edi=00000006
+  [kernel]   task 4 title region 00188000 x695 eip=00188000 eax=00000087 ebx=0532579e ecx=00000280 edx=0530799c esi=000000a0 edi=f799ca80
+  [kernel]   task 4 in #219 from 000b4ff7 x587
+  [kernel]   task 2 last: #161 from 001cc873 -> 40000002
+  [kernel]   task 4 last: #119 from 001cb4ce -> 00000001
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 6 blocked in #234 from 000b3425 on 06fb9fc8
+  [kernel]   task 7 blocked in #234 from 000b3425 on 06fb9f88
+  [wait] 675185 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/260085ms 2=blocked/p16/5ms 3=ready*/p16/2ms 4=ready/p8/16ms 5=ready/p8/210625ms 6=blocked/p7/35ms 7=blocked/p8/32ms
+  [wait] task 1 blocked 260085 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 5 ms on 03d566ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 6 blocked 35 ms on 06fb9fc8, 41 ms left: 0 signals since, 0 taken by others
+  [wait] task 7 blocked 32 ms on 06fb9f88, 168 ms left: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 473 (7568 KiB + 0 bytes)
+  [kernel]   last read handle=43003417 offset=00000000051f69d8 requested=16384 transferred=16384 status=00000000
+  [kernel] free pages 20253; activity: #99 x179589 #119 x5341 #129 x6082 #145 x2394 #159 x1194 #160 x3792 #161 x9874 #173 x3694 #175 x7388 #219 x518 #221 x5323 #234 x5334 #235 x1441 #277 x2146 #294 x2146
+  [kernel] CPU samples: 16279 in title, 1848 in kernel calls, counts below may undercount by up to 113
+  [kernel]   task 4 title region 00187e40 x4841 eip=00187e61 eax=f7913aa0 ebx=0531e5d6 ecx=00000280 edx=052eb00c esi=000000a0 edi=f7913650
+  [kernel]   task 4 title region 00187f40 x4115 eip=00187f77 eax=f7903ea0 ebx=0531d7d4 ecx=00000280 edx=052e7b08 esi=000000a0 edi=f7903840
+  [kernel]   task 4 title region 0014b540 x2962 eip=0014b550 eax=00000002 ebx=00000002 ecx=0000be33 edx=87bef000 esi=0000be39 edi=00000006
+  [kernel]   task 4 title region 00188000 x703 eip=00188000 eax=00000092 ebx=0532586e ecx=00000280 edx=05307dbc esi=000000a0 edi=f799df00
+  [kernel]   task 4 in #219 from 000b4ff7 x677
+  [kernel]   task 2 last: #161 from 001cc873 -> 40000002
+  [kernel]   task 4 last: #119 from 001cb4ce -> 00000001
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 7 blocked in #234 from 000b3425 on 06fb9f88
+  [wait] 725338 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/280092ms 2=blocked/p16/3ms 3=ready*/p16/3ms 4=ready/p8/48ms 5=ready/p8/230632ms 6=ready/p7/15ms 7=blocked/p8/91ms
+  [wait] task 1 blocked 280092 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 3 ms on 03d566ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 7 blocked 91 ms on 06fb9f88, 109 ms left: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 518 (8288 KiB + 0 bytes)
+  [kernel]   last read handle=43003417 offset=0000000005a0e9d8 requested=16384 transferred=16384 status=00000000
+  [kernel] PsCreateSystemThreadEx start=000fe6a0 ext=0 stack=4096 tls=148 suspended=0 debugger=0 system=000b3786 -> 00000000 handle=54000124
+  [kernel] PsCreateSystemThreadEx start=000fe6a0 ext=0 stack=65536 tls=148 suspended=0 debugger=0 system=000b3786 -> 00000000 handle=54000145
+  [kernel] free pages 20114; activity: #99 x463960 #119 x7421 #128 x3 #129 x11703 #143 x2 #145 x4527 #153 x4 #159 x3352 #160 x12750 #161 x24453 #166 x2 #173 x7077 #175 x11594 #184 x54 #187 x9 #193 x12 #199 x12 #210 x17 #219 x85 #221 x1035 #222 x4765 #225 x2 #226 x22 #234 x5760 #235 x34 #246 x2 #250 x2 #255 x2 #258 x2 #277 x76305 #289 x17 #294 x76304 #301 x57
+  [kernel] CPU samples: 13273 in title, 2667 in kernel calls, counts below may undercount by up to 375
+  [kernel]   task 5 in #99 from 000b34f7 x1373
+  [kernel]   task 4 title region 0014b540 x822 eip=0014b550 eax=0000004e ebx=00000001 ecx=0000e7b7 edx=87bef000 esi=0000e807 edi=00000050
+  [kernel]   task 4 title region 00187e40 x737 eip=00187e61 eax=f7b222a0 ebx=0539f112 ecx=00000280 edx=05385c04 esi=000000a0 edi=f7b22230
+  [kernel]   task 4 title region 00187f40 x565 eip=00187f77 eax=f7b2a6a0 ebx=0539f6b8 ecx=00000280 edx=05387650 esi=000000a0 edi=f7b2a160
+  [kernel]   task 4 title region 00123a00 x35 eip=00123a3c eax=00000000 ebx=0670365b ecx=00000000 edx=00000000 esi=0670346e edi=0670d846
+  [kernel]   task 2 last: #145 from 001c921e -> 00000000
+  [kernel]   task 4 last: #277 from 0018f338 -> 00000001
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 6 blocked in #234 from 000b3425 on 06fb9f68
+  [wait] 867663 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/300329ms 2=ready/p16/2ms 3=ready*/p16/3ms 4=ready/p8/8ms 5=ready/p8/250869ms 6=blocked/p8/1003ms 7=ready/p8/7ms
+  [wait] task 1 blocked 300329 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 6 blocked 1003 ms on 06fb9f68, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 85 (1292 KiB + 444 bytes)
+  [kernel]   last read handle=43002a12 offset=0000000003aab000 requested=73728 transferred=73728 status=00000000
+  [kernel] free pages 20114; activity: #99 x541082 #119 x8991 #128 x27 #129 x15390 #145 x5888 #149 x204 #153 x24 #159 x4690 #160 x22846 #161 x38236 #166 x2 #171 x2 #173 x8461 #175 x14362 #184 x12 #187 x6 #193 x9 #199 x7 #210 x32 #219 x36 #222 x8885 #226 x36 #234 x8835 #277 x93906 #289 x32 #294 x93907 #301 x79
+  [kernel] CPU samples: 13726 in title, 3117 in kernel calls, counts below may undercount by up to 387
+  [kernel]   task 4 title region 0014b540 x2157 eip=0014b550 eax=0000003c ebx=00000001 ecx=0001a517 edx=87bef000 esi=0001a555 edi=0000003e
+  [kernel]   task 5 in #99 from 000b34f7 x1592
+  [kernel]   task 4 title region 00109740 x115 eip=00109741 eax=06775cd8 ebx=00000000 ecx=07d25f00 edx=06775cd8 esi=06775cd8 edi=06775c94
+  [kernel]   task 4 title region 00123a00 x106 eip=00123a3c eax=0000001d ebx=067f641d ecx=00000028 edx=00000000 esi=07d25ea0 edi=00245f18
+  [kernel]   task 4 title region 000af700 x91 eip=000af700 eax=07d25ea0 ebx=067f466c ecx=07d25c30 edx=07d25e00 esi=067f4684 edi=067f4654
+  [kernel]   task 2 last: #161 from 001cc873 -> 40000002
+  [kernel]   task 4 last: #294 from 000b79c0 -> 00000000
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 6 blocked in #234 from 000b3425 on 06fb9f68
+  [wait] 1049886 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/320337ms 2=ready/p16/1ms 3=ready*/p16/4ms 4=ready/p8/11ms 5=ready/p8/270877ms 6=blocked/p8/1078ms 7=ready/p8/9ms
+  [wait] task 1 blocked 320337 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 6 blocked 1078 ms on 06fb9f68, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 36 (1241 KiB + 981 bytes)
+  [kernel]   last read handle=43002a12 offset=0000000005472800 requested=147456 transferred=147456 status=00000000
+  [kernel] free pages 20050; activity: #99 x565211 #119 x8910 #128 x45 #129 x15327 #145 x5861 #149 x393 #153 x48 #159 x4678 #160 x31569 #161 x46896 #166 x3 #171 x2 #173 x7144 #175 x14288 #184 x13 #187 x15 #193 x9 #199 x22 #210 x24 #219 x35 #222 x11316 #226 x35 #234 x11244 #277 x119187 #289 x24 #294 x119187 #301 x93
+  [kernel] CPU samples: 13147 in title, 3228 in kernel calls, counts below may undercount by up to 425
+  [kernel]   task 5 in #99 from 000b34f7 x1578
+  [kernel]   task 4 title region 0014b540 x706 eip=0014b550 eax=00000046 ebx=00000001 ecx=00022a51 edx=87bef000 esi=00022a99 edi=00000048
+  [kernel]   task 4 title region 00123a00 x60 eip=00123a3c eax=00000074 ebx=067fbc3c ecx=be80761f edx=0000009a esi=07d25ea0 edi=00245dd4
+  [kernel]   task 4 title region 00109740 x4 eip=00109750 eax=07d25bb8 ebx=00000002 ecx=07d25ec0 edx=07d25bd0 esi=07d25bac edi=00000001
+  [kernel]   task 4 title region 000af700 x1 eip=000af700 eax=07d25ea0 ebx=067f9f44 ecx=07d25c30 edx=07d25e00 esi=067f9d4c edi=067f9d64
+  [kernel]   task 2 last: #161 from 001cc873 -> 40000002
+  [kernel]   task 4 last: #294 from 000b7d28 -> 00000000
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 6 blocked in #234 from 000b3425 on 06fb9f68
+  [kernel]   task 7 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [wait] 1264357 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/340343ms 2=blocked/p16/6ms 3=ready*/p16/3ms 4=ready/p8/9ms 5=ready/p8/290883ms 6=blocked/p8/918ms 7=sleeping/p8/9ms
+  [wait] task 1 blocked 340343 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 6 ms on 03d566ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 6 blocked 918 ms on 06fb9f68, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 35 (1976 KiB + 864 bytes)
+  [kernel]   last read handle=43002a12 offset=0000000006087800 requested=73728 transferred=73728 status=00000000
+  [kernel] free pages 20050; activity: #99 x506457 #119 x8916 #128 x23 #129 x15343 #145 x5871 #153 x22 #159 x4672 #160 x25391 #161 x40734 #173 x7168 #175 x14336 #184 x10 #187 x12 #193 x12 #199 x11 #210 x19 #219 x35 #222 x10583 #226 x35 #234 x10514 #277 x107196 #289 x19 #294 x107196 #301 x85
+  [kernel] CPU samples: 13603 in title, 3061 in kernel calls, counts below may undercount by up to 444
+  [kernel]   task 5 in #99 from 000b34f7 x1472
+  [kernel]   task 4 title region 0014b540 x500 eip=0014b55c eax=0002c22b ebx=ffffff40 ecx=0000001e edx=00000006 esi=00156100 edi=0002c20d
+  [kernel]   task 4 title region 00123a00 x31 eip=00123a3c eax=00000000 ebx=06703649 ecx=00000000 edx=00000000 esi=0670322e edi=0670d606
+  [kernel]   task 2 title region 001515c0 x2 eip=001515f8 eax=00100000 ebx=00157d28 ecx=00157d28 edx=00000000 esi=fd000000 edi=00157d28
+  [kernel]   task 4 title region 00016e80 x1 eip=00016ebb eax=00000000 ebx=06eed9e0 ecx=00000000 edx=001e36ac esi=001e3638 edi=06eedbb0
+  [kernel]   task 2 last: #145 from 001c921e -> 00000000
+  [kernel]   task 4 last: #159 from 001c924e -> ffffffff (in the call)
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 6 blocked in #234 from 000b3425 on 06fb9f68
+  [kernel]   task 7 last: #294 from 0018fcee -> 00000000
+  [wait] 1464187 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/360349ms 2=ready/p16/3ms 3=ready*/p16/4ms 4=ready/p8/5ms 5=ready/p8/310889ms 6=blocked/p8/881ms 7=ready/p8/5ms
+  [wait] task 1 blocked 360349 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 6 blocked 881 ms on 06fb9f68, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 35 (1665 KiB + 396 bytes)
+  [kernel]   last read handle=43002a12 offset=0000000005502800 requested=147456 transferred=147456 status=00000000
+  [kernel] free pages 20050; activity: #99 x625353 #119 x9150 #128 x78 #129 x15636 #145 x5977 #149 x677 #153 x82 #159 x4776 #160 x35290 #161 x50926 #173 x7277 #175 x14554 #184 x2 #187 x3 #193 x3 #199 x2 #210 x20 #219 x20 #222 x10374 #226 x20 #234 x10341 #277 x116121 #289 x20 #294 x116121 #301 x51
+  [kernel] CPU samples: 13600 in title, 3051 in kernel calls, counts below may undercount by up to 367
+  [kernel]   task 4 title region 0014b540 x2806 eip=0014b550 eax=00000032 ebx=00000001 ecx=000343f9 edx=87bef000 esi=0003442d edi=00000034
+  [kernel]   task 5 in #99 from 000b34f7 x1618
+  [kernel]   task 4 title region 00123a00 x92 eip=00123a3c eax=00000041 ebx=067f9041 ecx=00000040 edx=00000000 esi=07d25ea0 edi=0024671c
+  [kernel]   task 4 in #210 from 000b89d7 x6
+  [kernel]   task 4 title region 00123a80 x3 eip=00123aa7 eax=00000000 ebx=0670367b ecx=00000000 edx=00000000 esi=06702f06 edi=0670d2de
+  [kernel]   task 2 last: #145 from 001c921e -> 00000000
+  [kernel]   task 4 last: #294 from 000b79c0 -> 00000000
+  [kernel]   task 5 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [kernel]   task 6 blocked in #234 from 000b3425 on 06fb9f68
+  [kernel]   task 7 last: #99 from 000b34f7 -> ffffffff (in the call)
+  [wait] 1674047 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/380358ms 2=blocked/p16/7ms 3=ready*/p16/3ms 4=ready/p8/7ms 5=ready/p8/330898ms 6=blocked/p8/88ms 7=sleeping/p8/7ms
+  [wait] task 1 blocked 380358 ms on 03d701e0, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 7 ms on 03d566ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 6 blocked 88 ms on 06fb9f68, no timeout: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 20 (2084 KiB + 320 bytes)
+  [kernel]   last read handle=43002a12 offset=00000000056fa800 requested=147456 transferred=147456 status=00000000
