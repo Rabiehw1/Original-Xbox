@@ -566,6 +566,7 @@ static void destroy_current_display_image(PGRAPHState *pg)
     d->memory = VK_NULL_HANDLE;
 
     d->draw_time = 0;
+    d->frame_valid = false;
 }
 
 // FIXME: We may need to use two images. One for actually rendering display,
@@ -897,7 +898,8 @@ static void update_uniforms(PGRAPHState *pg, SurfaceBinding *surface)
     }
 }
 
-static void render_display(PGRAPHState *pg, SurfaceBinding *surface)
+static void render_display(PGRAPHState *pg, SurfaceBinding *surface,
+                           unsigned int scanout_pitch)
 {
     NV2AState *d = container_of(pg, NV2AState, pgraph);
     PGRAPHVkState *r = pg->vk_renderer_state;
@@ -911,13 +913,18 @@ static void render_display(PGRAPHState *pg, SurfaceBinding *surface)
     pgraph_vk_upload_surface_data(d, surface, !tcg_enabled());
 
     disp->pvideo.state = get_pvideo_state(pg);
-    if (!tcg_enabled() || disp->pvideo.state.enabled ||
-        surface->swizzle || surface->vram_addr != d->pcrtc.start) {
+    bool direct_scanout = tcg_enabled() && !surface->swizzle &&
+                          surface->vram_addr == d->pcrtc.start &&
+                          surface->pitch == scanout_pitch &&
+                          !(d->pvideo.regs[NV_PVIDEO_BUFFER] &
+                            (NV_PVIDEO_BUFFER_0_USE | NV_PVIDEO_BUFFER_1_USE));
+    if (!disp->frame_valid || !direct_scanout) {
         pgraph_reset_cpu_movie_frame(d);
-    } else if (pgraph_hold_cpu_movie_frame(
-                   d, surface->scanout_source == PGRAPH_SCANOUT_CPU,
-                   surface->scanout_source == PGRAPH_SCANOUT_BLACK_CLEAR,
-                   disp->width, disp->height)) {
+    }
+    if (direct_scanout && pgraph_hold_cpu_movie_frame(
+            d, surface->scanout_source == PGRAPH_SCANOUT_CPU,
+            surface->scanout_source == PGRAPH_SCANOUT_BLACK_CLEAR,
+            disp->width, disp->height)) {
         /* The previous shared image is already in shader-read layout. The
          * caller completes this presentation's normal sync handshake. */
         return;
@@ -1012,6 +1019,7 @@ static void render_display(PGRAPHState *pg, SurfaceBinding *surface)
     nv2a_profile_inc_counter(NV2A_PROF_QUEUE_SUBMIT_5);
 
     disp->draw_time = surface->draw_time;
+    disp->frame_valid = true;
 }
 
 static void create_surface_sampler(PGRAPHState *pg)
@@ -1084,6 +1092,7 @@ void pgraph_vk_render_display(PGRAPHState *pg)
         d, d->pcrtc.start + vga_display_params.line_offset);
     if (surface == NULL || !surface->color || !surface->width ||
         !surface->height) {
+        r->display.frame_valid = false;
         pgraph_reset_cpu_movie_frame(d);
         return;
     }
@@ -1100,9 +1109,8 @@ void pgraph_vk_render_display(PGRAPHState *pg)
 
     PGRAPHVkDisplayState *disp = &r->display;
     if (!disp->image || disp->width != width || disp->height != height) {
-        pgraph_reset_cpu_movie_frame(d);
         create_display_image(pg, width, height);
     }
 
-    render_display(pg, surface);
+    render_display(pg, surface, vga_display_params.line_offset);
 }

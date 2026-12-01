@@ -286,6 +286,7 @@ typedef struct PGRAPHVkDisplayState {
 
     int width, height;
     int draw_time;
+    bool frame_valid;
 
     // OpenGL Interop
 #ifdef WIN32

@@ -184,10 +184,10 @@ static int pgraph_vk_get_framebuffer_surface(NV2AState *d)
     SurfaceBinding *surface = pgraph_vk_surface_get_within(
         d, d->pcrtc.start + vga_display_params.line_offset);
     if (surface == NULL || !surface->color) {
+        /* A VGA fallback invalidates the presentation sequence. Reset the
+         * shared state under the renderer's normal sync lock next frame. */
+        r->display.frame_valid = false;
         qemu_mutex_unlock(&d->pfifo.lock);
-        qemu_mutex_lock(&pg->lock);
-        pgraph_reset_cpu_movie_frame(d);
-        qemu_mutex_unlock(&pg->lock);
         return 0;
     }
 
@@ -201,7 +201,7 @@ static int pgraph_vk_get_framebuffer_surface(NV2AState *d)
     pfifo_kick(d);
     qemu_mutex_unlock(&d->pfifo.lock);
     qemu_event_wait(&d->pgraph.sync_complete);
-    return r->display.gl_texture_id;
+    return r->display.frame_valid ? r->display.gl_texture_id : 0;
 #else
     qemu_mutex_unlock(&d->pfifo.lock);
     pgraph_vk_wait_for_surface_download(surface);
