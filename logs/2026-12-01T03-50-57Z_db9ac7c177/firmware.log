@@ -1,0 +1,1249 @@
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc4948 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-12-01 03:50:58
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  361 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  361 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  362 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  391 ms] Kernel memory
+  paging enabled, 14661 free pages
+  kernel PE at 80010000, 565248 bytes
+[  393 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  No game disc: insert one and restart
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.5.0
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc4948 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-12-01 03:51:00
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  360 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  360 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  361 ms] Display
+  640x480, 32 bpp, framebuffer at 03c00000
+[  386 ms] Kernel memory
+  paging enabled, 14661 free pages
+  kernel PE at 80010000, 565248 bytes
+[  389 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  ATAPI DVD: 3820880 blocks (read-only PIO)
+  XDVDFS PASS: opened /default.xbe (4067328 bytes)
+  ATA primary HDD: 15633072 sectors (read/write PIO)
+  XBE: base=00010000 image=4396128 stack=524288 sections=19
+  XBE: TLS directory at 00346628
+  XBE: not implemented yet, using a fallback: #71 IoFileObjectType (data, zeroed)
+  XBE: not implemented yet, using a fallback: #270 RtlCompareString
+  XBE: not implemented yet, using a fallback: #85 IoSynchronousFsdRequest
+  XBE: not implemented yet, using a fallback: #84 IoSynchronousDeviceIoControlRequest
+  XBE: not implemented yet, using a fallback: #260 RtlAnsiStringToUnicodeString
+  XBE: not implemented yet, using a fallback: #308 RtlUnicodeStringToAnsiString
+  XBE: not implemented yet, using a fallback: #326 XeImageFileName (data, zeroed)
+  XBE: not implemented yet, using a fallback: #357 IdexChannelObject (data, zeroed)
+  XBE: not implemented yet, using a fallback: #42 HalDiskSerialNumber (data, zeroed)
+  XBE: not implemented yet, using a fallback: #41 HalDiskModelNumber (data, zeroed)
+  XBE: not implemented yet, using a fallback: #346 XcDESKeyParity
+  XBE: not implemented yet, using a fallback: #349 XcBlockCryptCBC
+  XBE: not implemented yet, using a fallback: #347 XcKeyTable
+  XBE: not implemented yet, using a fallback: #355 XePublicKeyData (data, zeroed)
+  XBE: not implemented yet, using a fallback: #353 XboxLANKey (data, zeroed)
+  XBE: not implemented yet, using a fallback: #345 XcModExp
+  XBE: not implemented yet, using a fallback: #86 IofCallDriver
+  XBE: not implemented yet, using a fallback: #62 IoBuildSynchronousFsdRequest
+  XBE: not implemented yet, using a fallback: #247 ObReferenceObjectByName
+  XBE: not implemented yet, using a fallback: #344 XcVerifyPKCS1Signature
+  XBE: not implemented yet, using a fallback: #195 NtDeleteFile
+  XBE: not implemented yet, using a fallback: #228 NtSetSystemTime
+  XBE: not implemented yet, using a fallback: #170 MmDeleteKernelStack
+  XBE: not implemented yet, using a fallback: #169 MmCreateKernelStack
+  XBE: 24 of 149 kernel imports use fallbacks
+  XBE: image loaded at 00010000
+  [kernel] XboxHardwareInfo flags=00000001
+  [kernel] PsCreateSystemThreadEx start=002313b8 ext=0 stack=524288 tls=20 suspended=0 debugger=0 system=0022f980 -> 00000000 handle=54000020
+  [kernel] hard disk partition 1: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition1\" root=00000000 extra=00800021 -> status=00000000 handle=48000100
+  [kernel] NtQueryVolumeInformationFile handle=48000100 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\D:" -> "\Device\CdRom0" status=c0000035
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA" root=00000000 extra=03004021 -> status=00000000 handle=48000200
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA\5553005a" root=00000000 extra=03004021 -> status=00000000 handle=48000300
+  [kernel] IoCreateSymbolicLink "\??\T:" -> "\Device\Harddisk0\partition1\TDATA\5553005a" status=00000000
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA" root=00000000 extra=03004021 -> status=00000000 handle=48000400
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\5553005a" root=00000000 extra=03004021 -> status=00000000 handle=48000500
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\5553005a\TitleMeta.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48000601
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\5553005a\TitleImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48000701
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\5553005a\SaveImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48000801
+  [kernel] IoCreateSymbolicLink "\??\U:" -> "\Device\Harddisk0\partition1\UDATA\5553005a" status=00000000
+  [kernel] NtOpenSymbolicLinkObject path="\??\D:" root=00000000 extra=00000000 -> status=00000000 handle=44440040
+  [kernel] interrupt connected on IRQ 3
+  [kernel] NtCreateFile path="D:\maps\maplist.txt" root=fffffffd extra=01000060 -> status=00000000 handle=43000200
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48000900
+  [kernel] hard disk partition 5: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\Partition5\" root=00000000 extra=00800021 -> status=00000000 handle=48000a00
+  [kernel] NtQueryVolumeInformationFile handle=48000a00 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\Z:" -> "\Device\Harddisk0\Partition5" status=00000000
+  [kernel] contiguous allocation failed: 54558720 bytes, 00000000-ffffffff, alignment 00001000, protect 00000004, free pages 11806 (no eligible physical run, failure 1)
+  [kernel] contiguous allocation failed: 54554624 bytes, 00000000-ffffffff, alignment 00001000, protect 00000004, free pages 11806 (no eligible physical run, failure 2)
+  [kernel] contiguous allocation failed: 54550528 bytes, 00000000-ffffffff, alignment 00001000, protect 00000004, free pages 11806 (no eligible physical run, failure 3)
+  [kernel] contiguous allocation failed: 54546432 bytes, 00000000-ffffffff, alignment 00001000, protect 00000004, free pages 11806 (no eligible physical run, failure 4)
+  [kernel] contiguous allocation failed: 53514240 bytes, 00000000-ffffffff, alignment 00001000, protect 00000004, free pages 11806 (no eligible physical run, failure 256)
+  [kernel] contiguous allocation failed: 52465664 bytes, 00000000-ffffffff, alignment 00001000, protect 00000004, free pages 11806 (no eligible physical run, failure 512)
+  [kernel] contiguous allocation failed: 51417088 bytes, 00000000-ffffffff, alignment 00001000, protect 00000004, free pages 11806 (no eligible physical run, failure 768)
+  [kernel] contiguous allocation failed: 50368512 bytes, 00000000-ffffffff, alignment 00001000, protect 00000004, free pages 11806 (no eligible physical run, failure 1024)
+  [kernel] contiguous allocation failed: 49319936 bytes, 00000000-ffffffff, alignment 00001000, protect 00000004, free pages 11806 (no eligible physical run, failure 1280)
+  [kernel] contiguous allocation failed: 48271360 bytes, 00000000-ffffffff, alignment 00001000, protect 00000004, free pages 11806 (no eligible physical run, failure 1536)
+  [kernel] contiguous allocation failed: 47222784 bytes, 00000000-ffffffff, alignment 00001000, protect 00000004, free pages 11806 (no eligible physical run, failure 1792)
+  [kernel] contiguous allocation failed: 46174208 bytes, 00000000-ffffffff, alignment 00001000, protect 00000004, free pages 11806 (no eligible physical run, failure 2048)
+  [kernel] contiguous allocation failed: 45125632 bytes, 00000000-ffffffff, alignment 00001000, protect 00000004, free pages 11806 (no eligible physical run, failure 2304)
+  [kernel] contiguous allocation: 44367872 bytes at 80890000 (physical 00890000)
+  [kernel] interrupt connected on IRQ 6
+  [kernel] interrupt connected on IRQ 5
+  [kernel] NtCreateFile path="D:\system\common.lin" root=fffffffd extra=01000060 -> status=00000000 handle=43000300
+  [kernel] NtCreateFile path="D:\system\menu_map.lin" root=fffffffd extra=01000060 -> status=00000000 handle=43000400
+  [kernel] NtCreateFile path="Z:\Media\LEGAL_EN.lte" root=fffffffd extra=0100004c -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="D:\Media\LEGAL_EN.lte" root=fffffffd extra=0100004c -> status=00000000 handle=43000500
+  [kernel] PsCreateSystemThreadEx start=00044117 ext=0 stack=8192 tls=20 suspended=1 debugger=0 system=0022f980 -> 00000000 handle=54000041
+  [kernel] interrupt connected on IRQ 1
+  [kernel] AvSetDisplayMode regs=fd000000 step=0 mode=080f0d12 format=00000012 pitch=2560 frame=03770000
+  [kernel] CRTC 07=3e 09=40 12=df 13=40 18=ff 19=20 25=00 28=03 39=ff
+  [kernel] TV encoder field query: param=00000000 result=0
+  [kernel] USB IRQ 1 entered title ISR
+  [kernel] USB IRQ 1 title ISR returned 1
+  [kernel] PsCreateSystemThreadEx start=00018e5d ext=0 stack=4096 tls=20 suspended=0 debugger=0 system=0022f980 -> 00000000 handle=54000062
+  [kernel] NtCreateFile path="Z:\Maps" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="Z:\Media" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="Z:\Media\PAL" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="Z:\Resources" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="Z:\Sound" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="Z:\System" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="Z:\Save" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtOpenFile path="Z:\System\" root=fffffffd extra=00004021 -> status=00000000 handle=48000b00
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00004021 -> status=00000000 handle=48000c00
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00004021 -> status=00000000 handle=48000d01
+  [kernel] NtOpenFile path="z:\maps\" root=fffffffd extra=00004021 -> status=00000000 handle=48000e01
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00004021 -> status=00000000 handle=48000f01
+  [kernel] NtOpenFile path="z:\media\" root=fffffffd extra=00004021 -> status=00000000 handle=48001001
+  [kernel] NtOpenFile path="z:\media\" root=fffffffd extra=00004021 -> status=00000000 handle=48001102
+  [kernel] NtOpenFile path="z:\media\pal\" root=fffffffd extra=00004021 -> status=00000000 handle=48001202
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00004021 -> status=00000000 handle=48001301
+  [kernel] NtOpenFile path="z:\resources\" root=fffffffd extra=00004021 -> status=00000000 handle=48001401
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00004021 -> status=00000000 handle=48001501
+  [kernel] NtOpenFile path="z:\sound\" root=fffffffd extra=00004021 -> status=00000000 handle=48001601
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00004021 -> status=00000000 handle=48001701
+  [kernel] NtOpenFile path="z:\system\" root=fffffffd extra=00004021 -> status=00000000 handle=48001801
+  [kernel] NtOpenFile path="z:\" root=fffffffd extra=00004021 -> status=00000000 handle=48001901
+  [kernel] NtOpenFile path="z:\save\" root=fffffffd extra=00004021 -> status=00000000 handle=48001a01
+  [kernel] NtOpenFile path="d:\" root=fffffffd extra=00004021 -> status=00000000 handle=43000600
+  [kernel] NtOpenFile path="d:\" root=fffffffd extra=00004021 -> status=00000000 handle=43000701
+  [kernel] NtOpenFile path="d:\maps\" root=fffffffd extra=00004021 -> status=00000000 handle=43000801
+  [kernel] NtOpenFile path="d:\" root=fffffffd extra=00004021 -> status=00000000 handle=43000901
+  [kernel] NtOpenFile path="d:\resources\" root=fffffffd extra=00004021 -> status=00000000 handle=43000a01
+  [kernel] NtOpenFile path="d:\" root=fffffffd extra=00004021 -> status=00000000 handle=43000b01
+  [kernel] NtOpenFile path="d:\media\" root=fffffffd extra=00004021 -> status=00000000 handle=43000c01
+  [kernel] NtOpenFile path="d:\media\" root=fffffffd extra=00004021 -> status=00000000 handle=43000d02
+  [kernel] NtOpenFile path="d:\media\pal\" root=fffffffd extra=00004021 -> status=00000000 handle=43000e02
+  [kernel] NtOpenFile path="d:\" root=fffffffd extra=00004021 -> status=00000000 handle=43000f01
+  [kernel] NtOpenFile path="d:\sound\" root=fffffffd extra=00004021 -> status=00000000 handle=43001001
+  [kernel] NtOpenFile path="d:\" root=fffffffd extra=00004021 -> status=00000000 handle=43001101
+  [kernel] NtOpenFile path="d:\texture\" root=fffffffd extra=00004021 -> status=00000000 handle=43001201
+  [kernel] NtOpenFile path="d:\" root=fffffffd extra=00004021 -> status=00000000 handle=43001301
+  [kernel] NtOpenFile path="d:\system\" root=fffffffd extra=00004021 -> status=00000000 handle=43001401
+  [kernel] NtCreateFile path="D:\System\CopyThreadDriver.txt" root=fffffffd extra=01000060 -> status=00000000 handle=43001500
+  [kernel] NtOpenFile path="D:\Resources\" root=fffffffd extra=00004021 -> status=00000000 handle=43001f00
+  [kernel] NtOpenFile path="D:\system\" root=fffffffd extra=00004021 -> status=00000000 handle=43002500
+  [kernel] NtCreateFile path="d:\sound\ui_music.xwb" root=fffffffd extra=01000048 -> status=00000000 handle=43002601
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48001b00
+  [kernel] NtOpenFile path="D:\system\" root=fffffffd extra=00004021 -> status=00000000 handle=4300e900
+  [kernel] NtOpenFile path="D:\system\" root=fffffffd extra=00004021 -> status=00000000 handle=43014d00
+  [kernel] NtOpenFile path="D:\system\" root=fffffffd extra=00004021 -> status=00000000 handle=43036700
+  [kernel] NtOpenFile path="D:\Sound\" root=fffffffd extra=00004021 -> status=00000000 handle=43054200
+  [kernel] NtOpenFile path="D:\Sound\" root=fffffffd extra=00004021 -> status=00000000 handle=43058200
+  [kernel] NtOpenFile path="D:\Sound\" root=fffffffd extra=00004021 -> status=00000000 handle=4305d300
+  [kernel] NtOpenFile path="D:\system\" root=fffffffd extra=00004021 -> status=00000000 handle=43085b00
+  [kernel] NtCreateFile path="D:\System\xboxgame.umd" root=fffffffd extra=01000060 -> status=00000000 handle=430a7500
+  [kernel] NtCreateFile path="Z:\System\common.lin" root=fffffffd extra=01000060 -> status=00000000 handle=48001c01
+  [kernel] NtCreateFile path="Z:\System\common.lin" root=fffffffd extra=01000060 -> status=00000000 handle=48001d01
+  [kernel] NtCreateFile path="Z:\System\BiA.ini" root=fffffffd extra=01000060 -> status=00000000 handle=48001e02
+  [kernel] NtCreateFile path="D:\System\Version.ini" root=fffffffd extra=01000060 -> status=00000000 handle=430a7602
+  [kernel] NtCreateFile path="Z:\System\DLCValidations.txt" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] NtOpenFile path="Z:\System\DLCValidations.txt" root=fffffffd extra=00004040 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="Z:\System\DLCValidations.txt" root=fffffffd extra=01000060 -> status=c0000034 handle=00000000
+  [kernel] PsCreateSystemThreadEx start=00013a1c ext=0 stack=8192 tls=20 suspended=0 debugger=0 system=0022f980 -> 00000000 handle=54000083
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48001f02
+  [kernel] activity: #1 x2 #2 x5 #3 x1 #15 x8 #23 x6 #24 x7 #37 x1 #44 x4 #46 x2 #47 x5 #65 x1 #67 x4 #97 x20 #98 x4 #99 x3 #107 x11 #109 x4 #113 x7 #119 x2094 #126 x2 #128 x4 #129 x61 #143 x1 #145 x1030 #149 x30 #151 x2 #159 x1 #160 x180 #161 x241 #165 x1 #166 x2512 #168 x1 #173 x172 #175 x39 #180 x18 #181 x2 #182 x3 #184 x4 #186 x2 #187 x60 #189 x3 #190 x29 #202 x47 #203 x1 #207 x4251 #210 x2645 #211 x14 #215 x1 #218 x2 #219 x94 #224 x1 #225 x1005 #226 x8 #234 x1185 #236 x60 #246 x1 #250 x1 #255 x4 #277 x45766 #279 x70 #289 x2795 #291 x6 #294 x45766 #301 x38 #327 x1 #328 x1 #340 x1
+  [kernel] CPU samples: 368 in title, 18374 in kernel calls, counts below may undercount by up to 21
+  [kernel]   task 7 in #226 from 0022d15f x7111
+  [kernel]   task 7 in #236 from 0022d0ca x3755
+  [kernel]   task 5 in #210 from 0022d5ab x3091
+  [kernel]   task 5 in #218 from 0023210a x2471
+  [kernel]   task 7 in #219 from 0022cfa4 x1008
+  [kernel]   task 3 last: #225 from 0022daca -> 00000000
+  [kernel]   task 5 blocked in #202 from 002308e1 on 00854034
+  [kernel]   task 6 blocked in #234 from 0022db1f on 007dbfe8
+  [kernel]   task 7 last: #119 from 00328e09 -> 00000001
+  [kernel]   task 8 blocked in #202 from 0022e78d on 00854034
+  [wait] 181062 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/3ms 2=blocked/p16/20005ms 3=blocked/p16/1ms 4=ready*/p16/3ms 5=blocked/p8/31ms 6=ready/p15/1ms 7=ready/p8/36ms 8=blocked/p8/52ms
+  [wait] task 2 blocked 20005 ms on 0086ffd8, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 3 blocked 1 ms on 008564ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 5 blocked 31 ms on 00854034, no timeout: 0 signals since, 0 taken by others
+  [wait] task 8 blocked 52 ms on 00854034, no timeout: 0 signals since, 1 taken by others
+  [kernel] DVD reads completed: 85 (4160 KiB + 694 bytes)
+  [kernel]   last read handle=43002601 offset=00000000003b0000 requested=65536 transferred=65536 status=00000000
+  [kernel]   last short or failed read handle=43001500 offset=0000000000006000 requested=4096 transferred=1073 status=00000000
+  [kernel] NtOpenFile path="T:" root=fffffffd extra=00800021 -> status=00000000 handle=48002003
+  [kernel] NtQueryVolumeInformationFile handle=48002003 class=3 room=24 -> status=00000000
+  [kernel] non-volatile setting not supported: 0xffff
+  [kernel] non-volatile setting not supported: 0x101
+  [kernel] Ethernet PHY initialized: link flags=00
+  [kernel] interrupt connected on IRQ 4
+  [kernel] not implemented: #346 XcDESKeyParity from fffd91b8 -> 00000000 (call 1)
+  [kernel] not implemented: #169 MmCreateKernelStack from fffd91b8 -> 00000000 (call 1)
+  [kernel] not implemented: #169 MmCreateKernelStack from fffd91b8 -> 00000000 (call 2)
+  [kernel] not implemented: #169 MmCreateKernelStack from fffd91b8 -> 00000000 (call 4)
+  [kernel] not implemented: #169 MmCreateKernelStack from fffd91b8 -> 00000000 (call 8)
+  [kernel] not implemented: #169 MmCreateKernelStack from fffd91b8 -> 00000000 (call 16)
+  [kernel] NtOpenFile path="T:\$C\" root=fffffffd extra=00004021 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="D:\media\logos.xmv" root=fffffffd extra=01000048 -> status=00000000 handle=430a7702
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00800021 -> status=00000000 handle=48002103
+  [kernel] NtQueryVolumeInformationFile handle=48002103 class=3 room=24 -> status=00000000
+  [kernel] NtOpenFile path="U:\" root=fffffffd extra=00004021 -> status=00000000 handle=48002203
+  [kernel] NtCreateFile path="Z:\System\User.ini" root=fffffffd extra=01000060 -> status=00000000 handle=48002303
+  [kernel] PsCreateSystemThreadEx start=001a44f9 ext=0 stack=8192 tls=20 suspended=0 debugger=0 system=0022f980 -> 00000000 handle=540000a1
+  [kernel] NtCreateFile path="Z:\System\Core.int" root=fffffffd extra=01000060 -> status=00000000 handle=48002403
+  [kernel] NtCreateFile path="D:\System\Engine.int" root=fffffffd extra=01000060 -> status=00000000 handle=430a7802
+  [kernel] NtCreateFile path="Z:\System\User.ini" root=fffffffd extra=01000060 -> status=00000000 handle=48002503
+  [kernel] NtCreateFile path="D:\System\storyline.ini" root=fffffffd extra=01000060 -> status=00000000 handle=430a7902
+  [kernel] activity: #15 x203 #17 x1 #23 x200 #24 x5 #44 x1 #47 x1 #98 x1 #99 x2 #107 x3 #109 x1 #113 x1 #119 x2295 #128 x3 #129 x9 #145 x1201 #150 x1 #151 x4 #153 x188 #160 x3031 #161 x3040 #166 x1 #169 x20 #173 x2152 #175 x180 #184 x5 #186 x2 #187 x12 #190 x6 #202 x2 #207 x4 #211 x6 #218 x2 #219 x361 #225 x228 #234 x321 #236 x32 #252 x2 #253 x1 #255 x1 #258 x3 #277 x168540 #289 x8 #291 x64 #294 x168540 #301 x3 #335 x1 #336 x3 #337 x1 #338 x1 #339 x7 #340 x4 #346 x1
+  [kernel] CPU samples: 11549 in title, 6898 in kernel calls, counts below may undercount by up to 178
+  [kernel]   task 6 title region 003251c0 x4618 eip=003251e0 eax=00000008 ebx=00000001 ecx=00001f3b edx=8389d000 esi=00001f45 edi=0000000a
+  [kernel]   task 5 in #219 from 0022cfa4 x2879
+  [kernel]   task 7 in #236 from 0022d0ca x1847
+  [kernel]   task 6 title region 002f40c0 x807 eip=002f40ce eax=2c2b2c2b ebx=81c2f880 ecx=00000002 edx=00000280 esi=0072d9c0 edi=81c2ee82
+  [kernel]   task 5 in #219 from 0022cfe9 x689
+  [kernel]   task 3 last: #145 from 0032909e -> 00000001
+  [kernel]   task 5 last: #219 from 0022cfe9 -> ffffffff (in the call)
+  [kernel]   task 7 last: #219 from 0022cfa4 -> ffffffff (in the call)
+  [wait] 356576 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/10ms 2=blocked/p16/40012ms 3=blocked/p16/8ms 4=ready*/p16/2ms 5=ready/p8/3ms 7=ready/p8/77ms
+  [wait] task 2 blocked 40012 ms on 0086ffd8, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 3 blocked 8 ms on 008564ec, no timeout: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 34 (13443 KiB + 566 bytes)
+  [kernel]   last read handle=43002601 offset=00000000005a0000 requested=65536 transferred=65536 status=00000000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48002600
+  [kernel] NtCreateFile path="d:\sound\ui_music.xsb" root=fffffffd extra=01000048 -> status=00000000 handle=430a7a01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48002800
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48002900
+  [kernel] NtCreateFile path="d:\system\s_mp_abandonedstreets.int" root=fffffffd extra=01000048 -> status=00000000 handle=430a7b01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48002b00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48002c00
+  [kernel] NtCreateFile path="d:\system\s_mp_aidstation.det" root=fffffffd extra=01000048 -> status=00000000 handle=430a7c01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48002e00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48002f00
+  [kernel] NtCreateFile path="d:\system\s_mp_ambush.det" root=fffffffd extra=01000048 -> status=00000000 handle=430a7d01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48003100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48003200
+  [kernel] NtCreateFile path="d:\system\s_mp_aidstation.int" root=fffffffd extra=01000048 -> status=00000000 handle=430a7e01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48003400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48003500
+  [kernel] NtCreateFile path="d:\system\s_mp_aidstation.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430a7f01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48003700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48003800
+  [kernel] NtCreateFile path="d:\system\s_mp_aidstation.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430a8001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48003a00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48003b00
+  [kernel] NtCreateFile path="d:\system\s_mp_ambush.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430a8101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48003d00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48003e00
+  [kernel] NtCreateFile path="d:\system\s_mp_ambush.est" root=fffffffd extra=01000048 -> status=00000000 handle=430a8201
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48004000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48004100
+  [kernel] NtCreateFile path="d:\system\s_mp_ambush.int" root=fffffffd extra=01000048 -> status=00000000 handle=430a8301
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48004300
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48004400
+  [kernel] NtCreateFile path="d:\system\s_mp_ambush.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430a8401
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48004600
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48004700
+  [kernel] NtCreateFile path="d:\system\s_mp_asparagus.int" root=fffffffd extra=01000048 -> status=00000000 handle=430a8501
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48004900
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48004a00
+  [kernel] NtCreateFile path="d:\system\s_mp_ammo_depot.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430a8601
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48004c00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48004d00
+  [kernel] NtCreateFile path="d:\system\s_mp_ammo_depot.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430a8701
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48004f00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48005000
+  [kernel] NtCreateFile path="d:\system\s_mp_ammo_depot.est" root=fffffffd extra=01000048 -> status=00000000 handle=430a8801
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48005200
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48005300
+  [kernel] NtCreateFile path="d:\system\s_mp_ammo_depot.int" root=fffffffd extra=01000048 -> status=00000000 handle=430a8901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48005500
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48005600
+  [kernel] NtCreateFile path="d:\system\s_mp_asparagus.est" root=fffffffd extra=01000048 -> status=00000000 handle=430a8a01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48005800
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48005900
+  [kernel] NtCreateFile path="d:\system\s_mp_asparagus.det" root=fffffffd extra=01000048 -> status=00000000 handle=430a8b01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48005b00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48005c00
+  [kernel] NtCreateFile path="d:\system\s_mp_asparagus.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430a8c01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48005e00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48005f00
+  [kernel] NtCreateFile path="d:\system\s_mp_battery.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430a8d01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48006100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48006200
+  [kernel] NtCreateFile path="d:\system\s_mp_battery.det" root=fffffffd extra=01000048 -> status=00000000 handle=430a8e01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48006400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48006500
+  [kernel] NtCreateFile path="d:\system\s_mp_asparagus.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430a8f01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48006700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48006800
+  [kernel] NtCreateFile path="d:\system\s_mp_battery.est" root=fffffffd extra=01000048 -> status=00000000 handle=430a9001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48006a00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48006b00
+  [kernel] NtCreateFile path="d:\system\s_mp_battery.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430a9101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48006d00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48006e00
+  [kernel] NtCreateFile path="d:\system\s_mp_battery.int" root=fffffffd extra=01000048 -> status=00000000 handle=430a9201
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48007000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48007100
+  [kernel] NtCreateFile path="d:\system\s_mp_bunkers.det" root=fffffffd extra=01000048 -> status=00000000 handle=430a9301
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48007300
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48007400
+  [kernel] NtCreateFile path="d:\system\s_mp_bunkers.est" root=fffffffd extra=01000048 -> status=00000000 handle=430a9401
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48007600
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48007700
+  [kernel] NtCreateFile path="d:\system\s_mp_codebook.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430a9501
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48007900
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48007a00
+  [kernel] NtCreateFile path="d:\system\s_mp_chateau.det" root=fffffffd extra=01000048 -> status=00000000 handle=430a9601
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48007c00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48007d00
+  [kernel] NtCreateFile path="d:\system\s_mp_causeway.est" root=fffffffd extra=01000048 -> status=00000000 handle=430a9701
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48007f00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48008000
+  [kernel] NtCreateFile path="d:\system\s_mp_bunkers.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430a9801
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48008200
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48008300
+  [kernel] NtCreateFile path="d:\system\s_mp_bunkers.int" root=fffffffd extra=01000048 -> status=00000000 handle=430a9901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48008500
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48008600
+  [kernel] NtCreateFile path="d:\system\s_mp_causeway.det" root=fffffffd extra=01000048 -> status=00000000 handle=430a9a01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48008800
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48008900
+  [kernel] NtCreateFile path="d:\system\s_mp_causeway.int" root=fffffffd extra=01000048 -> status=00000000 handle=430a9b01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48008b00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48008c00
+  [kernel] NtCreateFile path="d:\system\s_mp_causeway.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430a9c01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48008e00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48008f00
+  [kernel] NtCreateFile path="d:\system\s_mp_causeway.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430a9d01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48009100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48009200
+  [kernel] NtCreateFile path="d:\system\s_mp_chateau.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430a9e01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48009400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48009500
+  [kernel] NtCreateFile path="d:\system\s_mp_chateau.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430a9f01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48009700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48009800
+  [kernel] NtCreateFile path="d:\system\s_mp_chateau.est" root=fffffffd extra=01000048 -> status=00000000 handle=430aa001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48009a00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48009b00
+  [kernel] NtCreateFile path="d:\system\s_mp_chateau.int" root=fffffffd extra=01000048 -> status=00000000 handle=430aa101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48009d00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48009e00
+  [kernel] NtCreateFile path="d:\system\s_mp_codebook.est" root=fffffffd extra=01000048 -> status=00000000 handle=430aa201
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800a000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800a100
+  [kernel] NtCreateFile path="d:\system\s_mp_codebook.det" root=fffffffd extra=01000048 -> status=00000000 handle=430aa301
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800a300
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800a400
+  [kernel] NtCreateFile path="d:\system\s_mp_codebook.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430aa401
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800a600
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800a700
+  [kernel] NtCreateFile path="d:\system\s_mp_codebook.int" root=fffffffd extra=01000048 -> status=00000000 handle=430aa501
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800a900
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800aa00
+  [kernel] NtCreateFile path="d:\system\s_mp_darkness.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430aa601
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800ac00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800ad00
+  [kernel] NtCreateFile path="d:\system\s_mp_crossroads.int" root=fffffffd extra=01000048 -> status=00000000 handle=430aa701
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800af00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800b000
+  [kernel] NtCreateFile path="d:\system\s_mp_crossroads.est" root=fffffffd extra=01000048 -> status=00000000 handle=430aa801
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800b200
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800b300
+  [kernel] NtCreateFile path="d:\system\s_mp_crossroads.det" root=fffffffd extra=01000048 -> status=00000000 handle=430aa901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800b500
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800b600
+  [kernel] NtCreateFile path="d:\system\s_mp_crossroads.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430aaa01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800b800
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800b900
+  [kernel] NtCreateFile path="d:\system\s_mp_darkness.det" root=fffffffd extra=01000048 -> status=00000000 handle=430aab01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800bb00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800bc00
+  [kernel] NtCreateFile path="d:\system\s_mp_crossroads.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430aac01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800be00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800bf00
+  [kernel] NtCreateFile path="d:\system\s_mp_darkness.est" root=fffffffd extra=01000048 -> status=00000000 handle=430aad01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800c100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800c200
+  [kernel] NtCreateFile path="d:\system\s_mp_destroyedtown.est" root=fffffffd extra=01000048 -> status=00000000 handle=430aae01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800c400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800c500
+  [kernel] NtCreateFile path="d:\system\s_mp_darkness.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430aaf01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800c700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800c800
+  [kernel] NtCreateFile path="d:\system\s_mp_darkness.int" root=fffffffd extra=01000048 -> status=00000000 handle=430ab001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800ca00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800cb00
+  [kernel] NtCreateFile path="d:\system\s_mp_destroyedtown.det" root=fffffffd extra=01000048 -> status=00000000 handle=430ab101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800cd00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800ce00
+  [kernel] NtCreateFile path="d:\system\s_mp_destroyedtown.int" root=fffffffd extra=01000048 -> status=00000000 handle=430ab201
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800d000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800d100
+  [kernel] NtCreateFile path="d:\system\s_mp_destroyedtown.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430ab301
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800d300
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800d400
+  [kernel] NtCreateFile path="d:\system\s_mp_destroyedtown.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430ab401
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800d600
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800d700
+  [kernel] NtCreateFile path="d:\system\s_mp_farm.det" root=fffffffd extra=01000048 -> status=00000000 handle=430ab501
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800d900
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800da00
+  [kernel] NtCreateFile path="d:\system\s_skr_hints.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430ab601
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800dc00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800dd00
+  [kernel] NtCreateFile path="d:\system\s_mp_warehouse.det" root=fffffffd extra=01000048 -> status=00000000 handle=430ab701
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800df00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800e000
+  [kernel] NtCreateFile path="d:\system\s_mp_locks.int" root=fffffffd extra=01000048 -> status=00000000 handle=430ab801
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800e200
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800e300
+  [kernel] NtCreateFile path="d:\system\s_mp_forest.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430ab901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800e500
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800e600
+  [kernel] NtCreateFile path="d:\system\s_mp_forest.det" root=fffffffd extra=01000048 -> status=00000000 handle=430aba01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800e800
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800e900
+  [kernel] NtCreateFile path="d:\system\s_mp_farm.int" root=fffffffd extra=01000048 -> status=00000000 handle=430abb01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800eb00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800ec00
+  [kernel] NtCreateFile path="d:\system\s_mp_farm.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430abc01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800ee00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800ef00
+  [kernel] NtCreateFile path="d:\system\s_mp_farm.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430abd01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800f100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800f200
+  [kernel] NtCreateFile path="d:\system\s_mp_forest.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430abe01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800f400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800f500
+  [kernel] NtCreateFile path="d:\system\s_mp_forest.est" root=fffffffd extra=01000048 -> status=00000000 handle=430abf01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800f700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800f800
+  [kernel] NtCreateFile path="d:\system\s_mp_forest.int" root=fffffffd extra=01000048 -> status=00000000 handle=430ac001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800fa00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800fb00
+  [kernel] NtCreateFile path="d:\system\s_mp_hints.int" root=fffffffd extra=01000048 -> status=00000000 handle=430ac101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4800fd00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4800fe00
+  [kernel] NtCreateFile path="d:\system\s_mp_hints.est" root=fffffffd extra=01000048 -> status=00000000 handle=430ac201
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48010000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48010100
+  [kernel] NtCreateFile path="d:\system\s_mp_hints.det" root=fffffffd extra=01000048 -> status=00000000 handle=430ac301
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48010300
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48010400
+  [kernel] NtCreateFile path="d:\system\s_mp_hints.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430ac401
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48010600
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48010700
+  [kernel] NtCreateFile path="d:\system\s_mp_locks.det" root=fffffffd extra=01000048 -> status=00000000 handle=430ac501
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48010900
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48010a00
+  [kernel] NtCreateFile path="d:\system\s_mp_hints.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430ac601
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48010c00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48010d00
+  [kernel] NtCreateFile path="d:\system\s_mp_locks.est" root=fffffffd extra=01000048 -> status=00000000 handle=430ac701
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48010f00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48011000
+  [kernel] NtCreateFile path="d:\system\s_mp_locks.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430ac801
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48011200
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48011300
+  [kernel] NtCreateFile path="d:\system\s_mp_tankhill.est" root=fffffffd extra=01000048 -> status=00000000 handle=430ac901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48011500
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48011600
+  [kernel] NtCreateFile path="d:\system\s_mp_mill.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430aca01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48011800
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48011900
+  [kernel] NtCreateFile path="d:\system\s_mp_mill.det" root=fffffffd extra=01000048 -> status=00000000 handle=430acb01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48011b00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48011c00
+  [kernel] NtCreateFile path="d:\system\s_mp_locks.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430acc01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48011e00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48011f00
+  [kernel] NtCreateFile path="d:\system\s_mp_mill.est" root=fffffffd extra=01000048 -> status=00000000 handle=430acd01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48012100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48012200
+  [kernel] NtCreateFile path="d:\system\s_mp_mill.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430ace01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48012400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48012500
+  [kernel] NtCreateFile path="d:\system\s_mp_mill.int" root=fffffffd extra=01000048 -> status=00000000 handle=430acf01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48012700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48012800
+  [kernel] NtCreateFile path="d:\system\s_mp_tankhill.det" root=fffffffd extra=01000048 -> status=00000000 handle=430ad001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48012a00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48012b00
+  [kernel] NtCreateFile path="d:\system\s_mp_trainyard.det" root=fffffffd extra=01000048 -> status=00000000 handle=430ad101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48012d00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48012e00
+  [kernel] NtCreateFile path="d:\system\s_mp_tankhill.int" root=fffffffd extra=01000048 -> status=00000000 handle=430ad201
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48013000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48013100
+  [kernel] NtCreateFile path="d:\system\s_mp_tankhill.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430ad301
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48013300
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48013400
+  [kernel] NtCreateFile path="d:\system\s_mp_tankhill.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430ad401
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48013600
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48013700
+  [kernel] NtCreateFile path="d:\system\s_mp_trainyard.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430ad501
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48013900
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48013a00
+  [kernel] NtCreateFile path="d:\system\s_mp_trainyard.est" root=fffffffd extra=01000048 -> status=00000000 handle=430ad601
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48013c00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48013d00
+  [kernel] NtCreateFile path="d:\system\s_mp_trainyard.int" root=fffffffd extra=01000048 -> status=00000000 handle=430ad701
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48013f00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48014000
+  [kernel] NtCreateFile path="d:\system\s_mp_trainyard.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430ad801
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48014200
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48014300
+  [kernel] NtCreateFile path="d:\system\s_skr_de_hamlet.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430ad901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48014500
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48014600
+  [kernel] NtCreateFile path="d:\system\s_skr_de_cityfighting.int" root=fffffffd extra=01000048 -> status=00000000 handle=430ada01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48014800
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48014900
+  [kernel] NtCreateFile path="d:\system\s_mp_warehouse.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430adb01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48014b00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48014c00
+  [kernel] NtCreateFile path="d:\system\s_mp_warehouse.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430adc01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48014e00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48014f00
+  [kernel] NtCreateFile path="d:\system\s_mp_warehouse.est" root=fffffffd extra=01000048 -> status=00000000 handle=430add01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48015100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48015200
+  [kernel] NtCreateFile path="d:\system\s_mp_warehouse.int" root=fffffffd extra=01000048 -> status=00000000 handle=430ade01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48015400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48015500
+  [kernel] NtCreateFile path="d:\system\s_skr_de_cityfighting.est" root=fffffffd extra=01000048 -> status=00000000 handle=430adf01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48015700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48015800
+  [kernel] NtCreateFile path="d:\system\s_skr_de_cityfighting.det" root=fffffffd extra=01000048 -> status=00000000 handle=430ae001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48015a00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48015b00
+  [kernel] NtCreateFile path="d:\system\s_skr_de_cityfighting.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430ae101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48015d00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48015e00
+  [kernel] NtCreateFile path="d:\system\s_skr_de_ddaydrop.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430ae201
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48016000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48016100
+  [kernel] NtCreateFile path="d:\system\s_skr_de_ddaydrop.det" root=fffffffd extra=01000048 -> status=00000000 handle=430ae301
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48016300
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48016400
+  [kernel] NtCreateFile path="d:\system\s_skr_de_cityfighting.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430ae401
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48016600
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48016700
+  [kernel] NtCreateFile path="d:\system\s_skr_de_ddaydrop.est" root=fffffffd extra=01000048 -> status=00000000 handle=430ae501
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48016900
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48016a00
+  [kernel] NtCreateFile path="d:\system\s_skr_de_ddaydrop.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430ae601
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48016c00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48016d00
+  [kernel] NtCreateFile path="d:\system\s_skr_de_ddaydrop.int" root=fffffffd extra=01000048 -> status=00000000 handle=430ae701
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48016f00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48017000
+  [kernel] NtCreateFile path="d:\system\s_skr_de_hamlet.det" root=fffffffd extra=01000048 -> status=00000000 handle=430ae801
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48017200
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48017300
+  [kernel] NtCreateFile path="d:\system\s_skr_de_hamlet.est" root=fffffffd extra=01000048 -> status=00000000 handle=430ae901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48017500
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48017600
+  [kernel] NtCreateFile path="d:\system\s_skr_de_warehouse.det" root=fffffffd extra=01000048 -> status=00000000 handle=430aea01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48017800
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48017900
+  [kernel] NtCreateFile path="d:\system\s_skr_de_holdingtheline.est" root=fffffffd extra=01000048 -> status=00000000 handle=430aeb01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48017b00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48017c00
+  [kernel] NtCreateFile path="d:\system\s_skr_de_hamlet.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430aec01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48017e00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48017f00
+  [kernel] NtCreateFile path="d:\system\s_skr_de_hamlet.int" root=fffffffd extra=01000048 -> status=00000000 handle=430aed01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48018100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48018200
+  [kernel] NtCreateFile path="d:\system\s_skr_de_holdingtheline.det" root=fffffffd extra=01000048 -> status=00000000 handle=430aee01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48018400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48018500
+  [kernel] NtCreateFile path="d:\system\s_skr_de_holdingtheline.int" root=fffffffd extra=01000048 -> status=00000000 handle=430aef01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48018700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48018800
+  [kernel] NtCreateFile path="d:\system\s_skr_de_holdingtheline.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430af001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48018a00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48018b00
+  [kernel] NtCreateFile path="d:\system\s_skr_de_holdingtheline.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430af101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48018d00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48018e00
+  [kernel] NtCreateFile path="d:\system\s_skr_de_warehouse.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430af201
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48019000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48019100
+  [kernel] NtCreateFile path="d:\system\s_skr_de_warehouse.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430af301
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48019300
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48019400
+  [kernel] NtCreateFile path="d:\system\s_skr_de_warehouse.est" root=fffffffd extra=01000048 -> status=00000000 handle=430af401
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48019600
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48019700
+  [kernel] NtCreateFile path="d:\system\s_skr_de_warehouse.int" root=fffffffd extra=01000048 -> status=00000000 handle=430af501
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48019900
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48019a00
+  [kernel] NtCreateFile path="d:\system\s_skr_hints.est" root=fffffffd extra=01000048 -> status=00000000 handle=430af601
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48019c00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48019d00
+  [kernel] NtCreateFile path="d:\system\s_skr_hints.det" root=fffffffd extra=01000048 -> status=00000000 handle=430af701
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48019f00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801a000
+  [kernel] NtCreateFile path="d:\system\s_skr_hints.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430af801
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801a200
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801a300
+  [kernel] NtCreateFile path="d:\system\s_skr_hints.int" root=fffffffd extra=01000048 -> status=00000000 handle=430af901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801a500
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801a600
+  [kernel] NtCreateFile path="d:\system\trainingbuttons.int" root=fffffffd extra=01000048 -> status=00000000 handle=430afa01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801a800
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801a900
+  [kernel] NtCreateFile path="d:\system\s_skr_us_railyard.est" root=fffffffd extra=01000048 -> status=00000000 handle=430afb01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801ab00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801ac00
+  [kernel] NtCreateFile path="d:\system\s_skr_us_brokentanks.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430afc01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801ae00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801af00
+  [kernel] NtCreateFile path="d:\system\s_skr_menu_map.int" root=fffffffd extra=01000048 -> status=00000000 handle=430afd01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801b100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801b200
+  [kernel] NtCreateFile path="d:\system\s_skr_menu_map.est" root=fffffffd extra=01000048 -> status=00000000 handle=430afe01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801b400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801b500
+  [kernel] NtCreateFile path="d:\system\s_skr_menu_map.det" root=fffffffd extra=01000048 -> status=00000000 handle=430aff01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801b700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801b800
+  [kernel] NtCreateFile path="d:\system\s_skr_menu_map.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b0001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801ba00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801bb00
+  [kernel] NtCreateFile path="d:\system\s_skr_us_brokentanks.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b0101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801bd00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801be00
+  [kernel] NtCreateFile path="d:\system\s_skr_menu_map.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b0201
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801c000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801c100
+  [kernel] NtCreateFile path="d:\system\s_skr_us_brokentanks.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b0301
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801c300
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801c400
+  [kernel] NtCreateFile path="d:\system\s_skr_us_bunker.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b0401
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801c600
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801c700
+  [kernel] NtCreateFile path="d:\system\s_skr_us_brokentanks.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b0501
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801c900
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801ca00
+  [kernel] NtCreateFile path="d:\system\s_skr_us_brokentanks.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b0601
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801cc00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801cd00
+  [kernel] NtCreateFile path="d:\system\s_skr_us_bunker.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b0701
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801cf00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801d000
+  [kernel] NtCreateFile path="d:\system\s_skr_us_bunker.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b0801
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801d200
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801d300
+  [kernel] NtCreateFile path="d:\system\s_skr_us_bunker.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b0901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801d500
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801d600
+  [kernel] NtCreateFile path="d:\system\s_skr_us_bunker.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b0a01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801d800
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801d900
+  [kernel] NtCreateFile path="d:\system\s_skr_us_railyard.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b0b01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801db00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801dc00
+  [kernel] NtCreateFile path="d:\system\s_skr_us_sniperhill.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b0c01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801de00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801df00
+  [kernel] NtCreateFile path="d:\system\s_skr_us_sniperhill.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b0d01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801e100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801e200
+  [kernel] NtCreateFile path="d:\system\s_skr_us_railyard.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b0e01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801e400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801e500
+  [kernel] NtCreateFile path="d:\system\s_skr_us_railyard.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b0f01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801e700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801e800
+  [kernel] NtCreateFile path="d:\system\s_skr_us_railyard.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b1001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801ea00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801eb00
+  [kernel] NtCreateFile path="d:\system\s_skr_us_sniperhill.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b1101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801ed00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801ee00
+  [kernel] NtCreateFile path="d:\system\s_skr_us_sniperhill.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b1201
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801f000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801f100
+  [kernel] NtCreateFile path="d:\system\s_skr_us_sniperhill.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b1301
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801f300
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801f400
+  [kernel] NtCreateFile path="d:\system\s_skr_us_takingthehill.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b1401
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801f600
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801f700
+  [kernel] NtCreateFile path="d:\system\s_skr_us_takingthehill.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b1501
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801f900
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801fa00
+  [kernel] NtCreateFile path="d:\system\s_skr_us_takingthehill.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b1601
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801fc00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4801fd00
+  [kernel] NtCreateFile path="d:\system\s_skr_us_takingthehill.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b1701
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4801ff00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48020000
+  [kernel] NtCreateFile path="d:\system\trainingbuttons.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b1801
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48020200
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48020300
+  [kernel] NtCreateFile path="d:\system\s_skr_us_takingthehill.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b1901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48020500
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48020600
+  [kernel] NtCreateFile path="d:\system\trainingbuttons.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b1a01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48020800
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48020900
+  [kernel] NtCreateFile path="d:\system\trainingbuttons.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b1b01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48020b00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48020c00
+  [kernel] NtCreateFile path="d:\system\version.ini" root=fffffffd extra=01000048 -> status=00000000 handle=430b1c01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48020e00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48020f00
+  [kernel] NtCreateFile path="d:\system\uweb.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b1d01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48021100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48021200
+  [kernel] NtCreateFile path="d:\system\udebugmenu.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b1e01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48021400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48021500
+  [kernel] NtCreateFile path="d:\system\udebugger.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b1f01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48021700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48021800
+  [kernel] NtCreateFile path="d:\system\trainingbuttons.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b2001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48021a00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48021b00
+  [kernel] NtCreateFile path="d:\system\udebugmenu.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b2101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48021d00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48021e00
+  [kernel] NtCreateFile path="d:\system\udebugmenu.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b2201
+  [kernel] NtCreateFile path="Z:\System\gbxScripted.int" root=fffffffd extra=01000060 -> status=00000000 handle=48022000
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48022100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48022200
+  [kernel] NtCreateFile path="d:\system\udebugmenu.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b2301
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48022400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48022500
+  [kernel] NtCreateFile path="d:\system\unrealed.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b2401
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48022700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48022800
+  [kernel] NtCreateFile path="d:\system\uweb.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b2501
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48022a00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48022b00
+  [kernel] NtCreateFile path="d:\system\uweb.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b2601
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48022d00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48022e00
+  [kernel] NtCreateFile path="d:\system\uweb.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b2701
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48023000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48023100
+  [kernel] NtCreateFile path="d:\system\uweb.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b2801
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48023300
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48023400
+  [kernel] NtCreateFile path="d:\system\uwindow.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b2901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48023600
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48023700
+  [kernel] NtCreateFile path="d:\system\uwindow.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b2a01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48023900
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48023a00
+  [kernel] NtCreateFile path="d:\system\uwindow.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b2b01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48023c00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48023d00
+  [kernel] NtCreateFile path="d:\system\uwindow.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b2c01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48023f00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48024000
+  [kernel] NtCreateFile path="d:\system\windrv.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b2d01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48024200
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48024300
+  [kernel] NtCreateFile path="d:\system\window.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b2e01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48024500
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48024600
+  [kernel] NtCreateFile path="d:\system\window.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b2f01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48024800
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48024900
+  [kernel] NtCreateFile path="d:\system\window.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b3001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48024b00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48024c00
+  [kernel] NtCreateFile path="d:\system\window.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b3101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48024e00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48024f00
+  [kernel] NtCreateFile path="d:\system\windrv.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b3201
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48025100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48025200
+  [kernel] NtCreateFile path="d:\system\window.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b3301
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48025400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48025500
+  [kernel] NtCreateFile path="d:\system\windrv.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b3401
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48025700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48025800
+  [kernel] NtCreateFile path="d:\system\xboxlive.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b3501
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48025a00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48025b00
+  [kernel] NtCreateFile path="d:\system\windrv.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b3601
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48025d00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48025e00
+  [kernel] NtCreateFile path="d:\system\windrv.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b3701
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48026000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48026100
+  [kernel] NtCreateFile path="d:\system\xboxgame.umd" root=fffffffd extra=01000048 -> status=00000000 handle=430b3801
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48026300
+  [kernel] activity: #119 x1200 #145 x1200 #187 x574 #190 x383 #202 x191 #210 x191 #211 x764 #219 x978 #226 x1144 #234 x625 #236 x209 #277 x437339 #289 x956 #294 x437339
+  [kernel] CPU samples: 2806 in title, 14999 in kernel calls, counts below may undercount by up to 125
+  [kernel]   task 7 in #226 from 0022d15f x7474
+  [kernel]   task 7 in #236 from 0022d0ca x2008
+  [kernel]   task 5 in #219 from 0022cfe9 x1882
+  [kernel]   task 7 in #226 from 0022d9d2 x523
+  [kernel]   task 7 in #210 from 0022d5ab x410
+  [kernel]   task 3 last: #145 from 0032909e -> 00000001
+  [kernel]   task 5 blocked in #219 from 0022cfe9 on 00854034
+  [kernel]   task 7 last: #119 from 00328e09 -> 00000001
+  [wait] 814240 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/14ms 2=blocked/p16/60016ms 3=blocked/p16/12ms 4=ready*/p16/1ms 5=blocked/p8/6795ms 7=ready/p8/6797ms
+  [wait] task 2 blocked 60016 ms on 0086ffd8, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 3 blocked 12 ms on 008564ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 5 blocked 6795 ms on 00854034, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 208 (1726 KiB + 851 bytes)
+  [kernel]   last read handle=430b3701 offset=0000000000000000 requested=2048 transferred=681 status=00000000
+  [kernel] activity: #119 x1200 #145 x1200
+  [kernel] CPU samples: 0 in title, 18846 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 7 in #226 from 0022d15f x18846
+  [kernel]   task 3 last: #145 from 0032909e -> 00000001
+  [kernel]   task 5 blocked in #219 from 0022cfe9 on 00854034
+  [kernel]   task 7 last: #119 from 00328e09 -> 00000001
+  [wait] 870536 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/18ms 2=blocked/p16/80020ms 3=blocked/p16/16ms 4=ready*/p16/1ms 5=blocked/p8/26799ms 7=ready/p8/26801ms
+  [wait] task 2 blocked 80020 ms on 0086ffd8, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 3 blocked 16 ms on 008564ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 5 blocked 26799 ms on 00854034, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] NtOpenFile path="z:\system\xboxgame.umd" root=fffffffd extra=00004040 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="d:\system\xboxlive.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b3901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48026400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48026500
+  [kernel] NtCreateFile path="d:\system\xboxlive.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b3a01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48026700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48026800
+  [kernel] NtCreateFile path="d:\system\xboxlive.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b3b01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48026a00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48026b00
+  [kernel] NtCreateFile path="d:\system\xboxlive.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b3c01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48026d00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48026e00
+  [kernel] NtCreateFile path="d:\system\d00_0600_actionatstmartin.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b3d01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48027000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48027100
+  [kernel] NtCreateFile path="d:\system\bia.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b3e01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48027300
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48027400
+  [kernel] NtCreateFile path="d:\system\alaudio.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b3f01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48027600
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48027700
+  [kernel] NtCreateFile path="d:\system\alaudio.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b4001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48027900
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48027a00
+  [kernel] NtCreateFile path="d:\system\alaudio.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b4101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48027c00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48027d00
+  [kernel] NtCreateFile path="d:\system\alaudio.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b4201
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48027f00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48028000
+  [kernel] NtCreateFile path="d:\system\bia.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b4301
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48028200
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48028300
+  [kernel] NtCreateFile path="d:\system\alaudio.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b4401
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48028500
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48028600
+  [kernel] NtCreateFile path="d:\system\bia.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b4501
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48028800
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48028900
+  [kernel] NtCreateFile path="d:\system\chapters.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b4601
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48028b00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48028c00
+  [kernel] NtCreateFile path="d:\system\bia.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b4701
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48028e00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48028f00
+  [kernel] NtCreateFile path="d:\system\bia.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b4801
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48029100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48029200
+  [kernel] NtCreateFile path="d:\system\chapters.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b4901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48029400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48029500
+  [kernel] NtCreateFile path="d:\system\chapters.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b4a01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48029700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48029800
+  [kernel] NtCreateFile path="d:\system\chapters.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b4b01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48029a00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48029b00
+  [kernel] NtCreateFile path="d:\system\chapters.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b4c01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=48029d00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=48029e00
+  [kernel] NtCreateFile path="d:\system\d00_0230_rosesalltheway.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b4d01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802a000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802a100
+  [kernel] NtCreateFile path="d:\system\core.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b4e01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802a300
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802a400
+  [kernel] NtCreateFile path="d:\system\core.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b4f01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802a600
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802a700
+  [kernel] NtCreateFile path="d:\system\copythreaddriver.txt" root=fffffffd extra=01000048 -> status=00000000 handle=430b5001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802a900
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802aa00
+  [kernel] NtCreateFile path="d:\system\core.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b5101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802ac00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802ad00
+  [kernel] NtCreateFile path="d:\system\core.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b5201
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802af00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802b000
+  [kernel] NtCreateFile path="d:\system\d00_0230_rosesalltheway.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b5301
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802b200
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802b300
+  [kernel] NtCreateFile path="d:\system\d00_0230_rosesalltheway.lin" root=fffffffd extra=01000048 -> status=00000000 handle=430b5401
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802b500
+  [kernel] activity: #119 x1201 #145 x1201 #184 x2 #187 x83 #190 x56 #202 x29 #210 x27 #211 x111 #219 x76 #226 x164 #234 x82 #236 x27 #277 x91539 #289 x139 #291 x1 #294 x91539 #301 x2
+  [kernel] CPU samples: 478 in title, 18175 in kernel calls, counts below may undercount by up to 18
+  [kernel]   task 7 in #226 from 0022d15f x17346
+  [kernel]   task 7 in #236 from 0022d0ca x134
+  [kernel]   task 5 in #219 from 0022cfe9 x119
+  [kernel]   task 5 in #294 from 0001a19b x95
+  [kernel]   task 7 in #226 from 0022d9d2 x94
+  [kernel]   task 3 last: #145 from 0032909e -> 00000001
+  [kernel]   task 5 blocked in #202 from 002cd2c7 on 00854034
+  [kernel]   task 7 last: #119 from 00328e09 -> 00000001
+  [wait] 992611 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/22ms 2=blocked/p16/100024ms 3=blocked/p16/3ms 4=ready*/p16/1ms 5=blocked/p8/9063ms 7=ready/p8/9151ms
+  [wait] task 2 blocked 100024 ms on 0086ffd8, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 3 blocked 3 ms on 008564ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 5 blocked 9063 ms on 00854034, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 27 (108 KiB + 998 bytes)
+  [kernel]   last read handle=430b5301 offset=0000000000000000 requested=16384 transferred=15307 status=00000000
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=4802b603
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\CACHE\LocalCache00.bin" root=00000000 extra=03000068 -> status=00000000 handle=4802b704
+  [kernel] NtOpenFile path="Z:\Resources\" root=fffffffd extra=00004021 -> status=00000000 handle=4802b805
+  [kernel] NtCreateFile path="Z:\Media\DEFAULT_EN.lte" root=fffffffd extra=0100004c -> status=00000000 handle=4802b901
+  [kernel] PsCreateSystemThreadEx start=00044117 ext=0 stack=8192 tls=20 suspended=1 debugger=0 system=0022f980 -> 00000000 handle=540000c1
+  [kernel] NtCreateFile path="Z:\Sound\LOADING.xsb" root=fffffffd extra=0100004c -> status=00000000 handle=4802ba05
+  [kernel] NtCreateFile path="Z:\Sound\LOADING.xwb" root=fffffffd extra=0100004c -> status=00000000 handle=4802bb05
+  [kernel] NtCreateFile path="D:\System\xboxgame.umd" root=fffffffd extra=01000060 -> status=00000000 handle=430b5502
+  [kernel] NtCreateFile path="Z:\System\menu_map.lin" root=fffffffd extra=01000060 -> status=00000000 handle=4802bc01
+  [kernel] NtCreateFile path="Z:\System\menu_map.lin" root=fffffffd extra=01000060 -> status=00000000 handle=4802bd01
+  [kernel] NtOpenFile path="Z:\System\" root=fffffffd extra=00004021 -> status=00000000 handle=4802be05
+  [kernel] NtOpenFile path="Z:\Maps\" root=fffffffd extra=00004021 -> status=00000000 handle=4802bf05
+  [kernel] NtOpenFile path="Z:\TestMaps\" root=fffffffd extra=00004021 -> status=c0000034 handle=00000000
+  [kernel] NtOpenFile path="Z:\Texture\" root=fffffffd extra=00004021 -> status=c0000034 handle=00000000
+  [kernel] NtOpenFile path="Z:\StaticMesh\" root=fffffffd extra=00004021 -> status=c0000034 handle=00000000
+  [kernel] NtOpenFile path="Z:\Animation\" root=fffffffd extra=00004021 -> status=c0000034 handle=00000000
+  [kernel] NtOpenFile path="Z:\Sound\" root=fffffffd extra=00004021 -> status=00000000 handle=4802c005
+  [kernel] NtOpenFile path="Z:\Cues\" root=fffffffd extra=00004021 -> status=c0000034 handle=00000000
+  [kernel] NtCreateFile path="Z:\maps\Menu_map.prl" root=fffffffd extra=01000060 -> status=00000000 handle=4802c105
+  [kernel] NtCreateFile path="D:\System\Extras.ini" root=fffffffd extra=01000060 -> status=00000000 handle=430b5603
+  [kernel] NtCreateFile path="D:\System\Presets.ini" root=fffffffd extra=01000060 -> status=00000000 handle=430b5703
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802c200
+  [kernel] NtCreateFile path="d:\system\d00_0230_rosesalltheway.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b5801
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802c400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802c500
+  [kernel] NtCreateFile path="d:\system\d00_0230_rosesalltheway.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b5901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802c700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802c800
+  [kernel] NtCreateFile path="d:\system\d00_0230_rosesalltheway.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b5a01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802ca00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802cb00
+  [kernel] NtCreateFile path="d:\system\d00_0600_actionatstmartin.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b5b01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802cd00
+  [kernel] activity: #15 x8 #23 x8 #24 x2 #119 x2214 #128 x8 #129 x2 #143 x1 #145 x1200 #149 x1 #160 x321 #161 x323 #173 x262 #175 x1 #181 x1 #184 x1 #186 x1 #187 x24 #189 x1 #190 x18 #202 x13 #207 x4 #210 x4 #211 x26 #219 x603 #224 x1 #225 x1012 #226 x28 #234 x1459 #236 x149 #246 x1 #250 x1 #255 x1 #277 x229989 #289 x39 #291 x2 #294 x229989 #301 x11 #302 x1 #305 x4 #312 x1 #340 x1
+  [kernel] CPU samples: 1694 in title, 16616 in kernel calls, counts below may undercount by up to 64
+  [kernel]   task 7 in #236 from 0022d0ca x9352
+  [kernel]   task 7 in #219 from 0022cfa4 x2447
+  [kernel]   task 5 in #219 from 0022cfe9 x1667
+  [kernel]   task 5 in #219 from 0022cfa4 x1380
+  [kernel]   task 7 in #226 from 0022d15f x858
+  [kernel]   task 3 last: #225 from 0022daca -> 00000000
+  [kernel]   task 5 last: #219 from 0022cfe9 -> ffffffff (in the call)
+  [kernel]   task 6 blocked in #234 from 0022db1f on 007dbfe8
+  [kernel]   task 7 last: #236 from 0022d0ca -> ffffffff (in the call)
+  [wait] 1253084 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/26ms 2=blocked/p16/120028ms 3=blocked/p16/6ms 4=ready*/p16/2ms 5=ready/p8/4ms 6=blocked/p15/7ms 7=ready/p8/3ms
+  [wait] task 2 blocked 120028 ms on 0086ffd8, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 3 blocked 6 ms on 008564ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 6 blocked 7 ms on 007dbfe8, no timeout: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 169 (9322 KiB + 430 bytes)
+  [kernel]   last read handle=430b5b01 offset=0000000000000000 requested=6144 transferred=4344 status=00000000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802ce00
+  [kernel] NtCreateFile path="d:\system\d00_0230_rosesalltheway.uz2" root=fffffffd extra=01000048 -> status=00000000 handle=430b5c01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802d000
+  [kernel] NtOpenFile path="Z:\System\" root=fffffffd extra=00004021 -> status=00000000 handle=4802d106
+  [kernel] NtOpenFile path="Z:\Maps\" root=fffffffd extra=00004021 -> status=00000000 handle=4802d206
+  [kernel] NtOpenFile path="Z:\TestMaps\" root=fffffffd extra=00004021 -> status=c0000034 handle=00000000
+  [kernel] NtOpenFile path="Z:\Texture\" root=fffffffd extra=00004021 -> status=c0000034 handle=00000000
+  [kernel] NtOpenFile path="Z:\StaticMesh\" root=fffffffd extra=00004021 -> status=c0000034 handle=00000000
+  [kernel] NtOpenFile path="Z:\Animation\" root=fffffffd extra=00004021 -> status=c0000034 handle=00000000
+  [kernel] NtOpenFile path="Z:\Sound\" root=fffffffd extra=00004021 -> status=00000000 handle=4802d306
+  [kernel] NtOpenFile path="Z:\Cues\" root=fffffffd extra=00004021 -> status=c0000034 handle=00000000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802d400
+  [kernel] NtCreateFile path="d:\system\d00_0600_actionatstmartin.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b5d01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802d600
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802d700
+  [kernel] NtCreateFile path="d:\system\d00_0600_actionatstmartin.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b5e01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802d900
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802da00
+  [kernel] NtCreateFile path="d:\system\d01_1200_hellscorners.uz2" root=fffffffd extra=01000048 -> status=00000000 handle=430b5f01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802dc00
+  [kernel] activity: #119 x2400 #145 x1200 #187 x15 #190 x8 #202 x12 #207 x3 #210 x4 #211 x15 #219 x409 #225 x1200 #226 x22 #234 x1465 #236 x88 #277 x34727 #289 x28 #294 x34727 #301 x8 #302 x1 #312 x1
+  [kernel] CPU samples: 223 in title, 18549 in kernel calls, counts below may undercount by up to 9
+  [kernel]   task 7 in #226 from 0022d15f x10263
+  [kernel]   task 7 in #236 from 0022d0ca x5510
+  [kernel]   task 7 in #219 from 0022cfa4 x1461
+  [kernel]   task 5 in #219 from 0022cfe9 x1127
+  [kernel]   task 7 in #226 from 0022d9d2 x27
+  [kernel]   task 3 last: #225 from 0022daca -> 00000000
+  [kernel]   task 5 blocked in #219 from 0022cfe9 on 00854034
+  [kernel]   task 6 blocked in #234 from 0022db1f on 007dbfe8
+  [kernel]   task 7 last: #119 from 00328e09 -> 00000001
+  [wait] 1335633 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/30ms 2=blocked/p16/140032ms 3=blocked/p16/10ms 4=ready*/p16/1ms 5=blocked/p8/4977ms 6=blocked/p15/11ms 7=ready/p8/4985ms
+  [wait] task 2 blocked 140032 ms on 0086ffd8, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 3 blocked 10 ms on 008564ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 5 blocked 4977 ms on 00854034, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 6 blocked 11 ms on 007dbfe8, no timeout: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 88 (5460 KiB + 666 bytes)
+  [kernel]   last read handle=430b5e01 offset=0000000000000000 requested=6144 transferred=4633 status=00000000
+  [kernel] NtCreateFile path="D:\SOUND\UI.XWB" root=fffffffd extra=01000060 -> status=00000000 handle=430b6003
+  [kernel] NtCreateFile path="D:\SOUND\UI.XWB" root=fffffffd extra=01000048 -> status=00000000 handle=430b6103
+  [kernel] NtCreateFile path="D:\sound\UI.xsb" root=fffffffd extra=0100004c -> status=00000000 handle=430b6204
+  [kernel] NtCreateFile path="D:\SOUND\MP_MISC.XWB" root=fffffffd extra=01000060 -> status=00000000 handle=430b6304
+  [kernel] NtCreateFile path="D:\SOUND\MP_MISC.XWB" root=fffffffd extra=01000048 -> status=00000000 handle=430b6404
+  [kernel] NtCreateFile path="D:\sound\MP_MISC.xsb" root=fffffffd extra=0100004c -> status=00000000 handle=430b6505
+  [kernel] NtCreateFile path="D:\SOUND\IMPACTS.XWB" root=fffffffd extra=01000060 -> status=00000000 handle=430b6605
+  [kernel] NtCreateFile path="D:\SOUND\IMPACTS.XWB" root=fffffffd extra=01000048 -> status=00000000 handle=430b6705
+  [kernel] NtCreateFile path="D:\sound\IMPACTS.xsb" root=fffffffd extra=0100004c -> status=00000000 handle=430b6806
+  [kernel] NtCreateFile path="D:\SOUND\W_GRENADE.XWB" root=fffffffd extra=01000060 -> status=00000000 handle=430b6906
+  [kernel] NtCreateFile path="D:\SOUND\W_GRENADE.XWB" root=fffffffd extra=01000048 -> status=00000000 handle=430b6a06
+  [kernel] NtCreateFile path="D:\sound\W_GRENADE.xsb" root=fffffffd extra=0100004c -> status=00000000 handle=430b6b07
+  [kernel] NtCreateFile path="D:\SOUND\W_MORTAR.XWB" root=fffffffd extra=01000060 -> status=00000000 handle=430b6c07
+  [kernel] NtCreateFile path="D:\SOUND\W_MORTAR.XWB" root=fffffffd extra=01000048 -> status=00000000 handle=430b6d07
+  [kernel] NtCreateFile path="D:\sound\W_MORTAR.xsb" root=fffffffd extra=0100004c -> status=00000000 handle=430b6e08
+  [kernel] NtCreateFile path="D:\SOUND\W_USBAZOOKA.XWB" root=fffffffd extra=01000060 -> status=00000000 handle=430b6f08
+  [kernel] NtCreateFile path="D:\SOUND\W_USBAZOOKA.XWB" root=fffffffd extra=01000048 -> status=00000000 handle=430b7008
+  [kernel] NtCreateFile path="D:\sound\W_USBAZOOKA.xsb" root=fffffffd extra=0100004c -> status=00000000 handle=430b7109
+  [kernel] NtCreateFile path="D:\SOUND\EXPLOSIONS.XWB" root=fffffffd extra=01000060 -> status=00000000 handle=430b7209
+  [kernel] NtCreateFile path="D:\SOUND\EXPLOSIONS.XWB" root=fffffffd extra=01000048 -> status=00000000 handle=430b7309
+  [kernel] NtCreateFile path="D:\sound\EXPLOSIONS.xsb" root=fffffffd extra=0100004c -> status=00000000 handle=430b740a
+  [kernel] NtCreateFile path="D:\SOUND\PLAYER.XWB" root=fffffffd extra=01000060 -> status=00000000 handle=430b750a
+  [kernel] NtCreateFile path="D:\SOUND\PLAYER.XWB" root=fffffffd extra=01000048 -> status=00000000 handle=430b760a
+  [kernel] NtCreateFile path="D:\sound\Player.xsb" root=fffffffd extra=0100004c -> status=00000000 handle=430b770b
+  [kernel] NtCreateFile path="D:\SOUND\GEAR.XWB" root=fffffffd extra=01000060 -> status=00000000 handle=430b780b
+  [kernel] NtCreateFile path="D:\SOUND\GEAR.XWB" root=fffffffd extra=01000048 -> status=00000000 handle=430b790b
+  [kernel] NtCreateFile path="D:\sound\Gear.xsb" root=fffffffd extra=0100004c -> status=00000000 handle=430b7a0c
+  [kernel] NtCreateFile path="D:\SOUND\W_M1GARAND.XWB" root=fffffffd extra=01000060 -> status=00000000 handle=430b7b0c
+  [kernel] NtCreateFile path="D:\SOUND\W_M1GARAND.XWB" root=fffffffd extra=01000048 -> status=00000000 handle=430b7c0c
+  [kernel] NtCreateFile path="D:\sound\W_M1Garand.xsb" root=fffffffd extra=0100004c -> status=00000000 handle=430b7d0d
+  [kernel] NtCreateFile path="D:\SOUND\W_COLT.XWB" root=fffffffd extra=01000060 -> status=00000000 handle=430b7e0d
+  [kernel] NtCreateFile path="D:\SOUND\W_COLT.XWB" root=fffffffd extra=01000048 -> status=00000000 handle=430b7f0d
+  [kernel] NtCreateFile path="D:\sound\W_Colt.xsb" root=fffffffd extra=0100004c -> status=00000000 handle=430b800e
+  [kernel] NtCreateFile path="D:\SOUND\MUSIC.XWB" root=fffffffd extra=01000060 -> status=00000000 handle=430b810e
+  [kernel] NtCreateFile path="D:\SOUND\MUSIC.XWB" root=fffffffd extra=01000048 -> status=00000000 handle=430b820e
+  [kernel] NtCreateFile path="D:\sound\music.xsb" root=fffffffd extra=0100004c -> status=00000000 handle=430b830f
+  [kernel] NtCreateFile path="D:\SOUND\RAIN.XWB" root=fffffffd extra=01000060 -> status=00000000 handle=430b840f
+  [kernel] NtCreateFile path="D:\SOUND\RAIN.XWB" root=fffffffd extra=01000048 -> status=00000000 handle=430b850f
+  [kernel] NtCreateFile path="D:\sound\RAIN.xsb" root=fffffffd extra=0100004c -> status=00000000 handle=430b8610
+  [kernel] NtCreateFile path="D:\System\xboxgame.umd" root=fffffffd extra=01000060 -> status=00000000 handle=430b8710
+  [kernel] NtCreateFile path="D:\System\xboxgame.umd" root=fffffffd extra=01000060 -> status=00000000 handle=430b8811
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802dd00
+  [kernel] NtCreateFile path="d:\system\d00_1630_threepatrolaction.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b8901
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802df00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802e000
+  [kernel] NtCreateFile path="d:\system\d00_1630_threepatrolaction.det" root=fffffffd extra=01000048 -> status=00000000 handle=430b8a01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802e200
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802e300
+  [kernel] NtCreateFile path="d:\system\d00_0600_actionatstmartin.lin" root=fffffffd extra=01000048 -> status=00000000 handle=430b8b01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802e500
+  [kernel] activity: #99 x1674 #119 x2400 #145 x1200 #181 x1 #187 x37 #190 x47 #202 x3 #210 x3 #211 x27 #219 x303 #225 x1200 #226 x35 #234 x1503 #236 x101 #277 x11450 #289 x56 #294 x11450
+  [kernel] CPU samples: 69 in title, 18743 in kernel calls, counts below may undercount by up to 2
+  [kernel]   task 7 in #226 from 0022d15f x9910
+  [kernel]   task 7 in #236 from 0022d0ca x6401
+  [kernel]   task 7 in #219 from 0022cfa4 x1706
+  [kernel]   task 5 in #219 from 0022cfe9 x554
+  [kernel]   task 5 in #190 from 0022cbeb x73
+  [kernel]   task 3 last: #225 from 0022daca -> 00000000
+  [kernel]   task 5 last: #99 from 0022db71 -> ffffffff (in the call)
+  [kernel]   task 6 blocked in #234 from 0022db1f on 007dbfe8
+  [kernel]   task 7 last: #119 from 00328e09 -> 00000001
+  [wait] 1386986 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/36ms 2=blocked/p16/160038ms 3=ready/p16/1ms 4=ready*/p16/2ms 5=ready/p8/2ms 6=blocked/p15/17ms 7=ready/p8/14470ms
+  [wait] task 2 blocked 160038 ms on 0086ffd8, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 6 blocked 17 ms on 007dbfe8, no timeout: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 194 (6495 KiB + 147 bytes)
+  [kernel]   last read handle=430b8a01 offset=0000000000000000 requested=8192 transferred=6584 status=00000000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802e600
+  [kernel] NtCreateFile path="d:\system\d00_0600_actionatstmartin.itt" root=fffffffd extra=01000048 -> status=00000000 handle=430b8c01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802e800
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802e900
+  [kernel] NtCreateFile path="d:\system\d00_0600_actionatstmartin.uz2" root=fffffffd extra=01000048 -> status=00000000 handle=430b8d01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802eb00
+  [kernel] activity: #99 x2318 #119 x2402 #145 x1201 #187 x6 #190 x4 #202 x2 #210 x2 #211 x8 #219 x164 #225 x1201 #226 x12 #234 x1693 #236 x164 #277 x2324 #289 x10 #294 x2324
+  [kernel] CPU samples: 9 in title, 18843 in kernel calls, counts below may undercount by up to 0
+  [kernel]   task 7 in #236 from 0022d0ca x10500
+  [kernel]   task 7 in #226 from 0022d15f x5512
+  [kernel]   task 7 in #219 from 0022cfa4 x2794
+  [kernel]   task 7 in #226 from 0022d9d2 x21
+  [kernel]   task 7 in #210 from 0022d5ab x8
+  [kernel]   task 3 last: #225 from 0022daca -> 00000000
+  [kernel]   task 5 last: #99 from 0022db71 -> ffffffff (in the call)
+  [kernel]   task 6 blocked in #234 from 0022db1f on 007dbfe8
+  [kernel]   task 7 last: #119 from 00328e09 -> 00000001
+  [wait] 1431163 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=sleeping/p16/39ms 2=blocked/p16/180041ms 3=blocked/p16/3ms 4=ready*/p16/1ms 5=sleeping/p8/3ms 6=blocked/p15/3ms 7=ready/p8/34473ms
+  [wait] task 2 blocked 180041 ms on 0086ffd8, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 3 blocked 3 ms on 008564ec, no timeout: 0 signals since, 0 taken by others
+  [wait] task 6 blocked 3 ms on 007dbfe8, no timeout: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 164 (10402 KiB + 893 bytes)
+  [kernel]   last read handle=430b8c01 offset=0000000000000000 requested=6144 transferred=4202 status=00000000
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802ec00
+  [kernel] NtCreateFile path="d:\system\d00_1630_threepatrolaction.frt" root=fffffffd extra=01000048 -> status=00000000 handle=430b8e01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802ee00
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802ef00
+  [kernel] NtCreateFile path="d:\system\d00_1630_threepatrolaction.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b8f01
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802f100
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802f200
+  [kernel] NtCreateFile path="d:\system\d00_1630_threepatrolaction.int" root=fffffffd extra=01000048 -> status=00000000 handle=430b9001
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802f400
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802f500
+  [kernel] NtCreateFile path="d:\system\d01_1200_hellscorners.est" root=fffffffd extra=01000048 -> status=00000000 handle=430b9101
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802f700
+  [kernel] NtOpenFile path="z:\tempfile.gbx" root=fffffffd extra=00004020 -> status=00000000 handle=4802f800
+  [kernel] NtCreateFile path="d:\system\d00_1630_threepatrolaction.uz2" root=fffffffd extra=01000048 -> status=00000000 handle=430b9201
+  [kernel] NtCreateFile path="z:\tempfile.gbx" root=fffffffd extra=05000060 -> status=00000000 handle=4802fa00
