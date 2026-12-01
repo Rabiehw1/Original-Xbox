@@ -793,6 +793,9 @@ static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t ro
         }
     }
     run_shutdown_notifications();
+    if (routine == 2 && pending_launch_page) {
+        xbox_threads_request_reboot();
+    }
     if (routine == 0) {
         smc_power(0x80, "power off");
     }

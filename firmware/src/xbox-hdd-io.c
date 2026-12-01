@@ -122,11 +122,12 @@ static int read_part(void *context, uint32_t lba, void *buffer)
     return ata_read_sectors(start + lba, 1, buffer) == ATA_OK ? 0 : -1;
 }
 
-static int write_part(void *context, uint32_t lba, const void *buffer)
+static int write_part(void *context, uint32_t lba, uint32_t count,
+                      const void *buffer)
 {
     const struct partition *p = context;
     uint32_t start = xbox_hdd_partitions[p->number].start;
-    return ata_write_sectors(start + lba, 1, buffer) == ATA_OK ? 0 : -1;
+    return ata_write_sectors(start + lba, count, buffer) == ATA_OK ? 0 : -1;
 }
 
 /* Mount on first use. Returns NULL with *status set on failure. */
@@ -749,7 +750,7 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
                 goto out;
             }
             if ((entry.attributes & FATX_ATTR_READ_ONLY) ||
-                !volume->write_sector) {
+                !volume->write_sectors) {
                 status = (entry.attributes & FATX_ATTR_READ_ONLY) ?
                          STATUS_ACCESS_DENIED : STATUS_MEDIA_WRITE_PROTECTED;
                 goto out;
@@ -763,7 +764,7 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
             info = disposition == FILE_SUPERSEDE ? INFO_SUPERSEDED :
                                                    INFO_OVERWRITTEN;
         } else if (want_write && (access & WRITE_ACCESS) &&
-                   !volume->write_sector) {
+                   !volume->write_sectors) {
             status = STATUS_MEDIA_WRITE_PROTECTED;
             goto out;
         }

@@ -7,6 +7,7 @@
 #include "cpu.h"
 #include "mm.h"
 #include "sched.h"
+#include "idt.h"
 #include "console.h"
 #include "timer.h"
 #include "xbox-kernel.h"
@@ -124,7 +125,9 @@ void xbox_threads_begin(uint32_t base, uint32_t size, uint32_t tls,
 
 uint32_t xbox_threads_run(uint32_t entry, void *top, uint32_t fs)
 {
-    return xbe_call_on_stack(entry, top, fs, &launch_stack, NULL);
+    uint32_t status = xbe_call_on_stack(entry, top, fs, &launch_stack, NULL);
+    launch_stack = NULL;
+    return status;
 }
 
 static uint32_t worker_entry(struct worker *worker)
@@ -141,13 +144,16 @@ static void run_worker(void *argument)
 {
     struct worker *worker = argument;
     uint32_t flags = cpu_irq_save();
-    while (worker->tls.object.suspend_count) {
+    while (!closing && worker->tls.object.suspend_count) {
         sched_block(&worker->tls.object.suspend_count, SCHED_FOREVER);
     }
     worker->tls.object.state = 2;
     cpu_irq_restore(flags);
-    uint32_t status = xbe_call_on_stack((uintptr_t)worker_entry, worker->tls.stack_top,
-                                        worker->tls.selector, &worker->kernel_stack, worker);
+    uint32_t status = 0;
+    if (!closing) {
+        status = xbe_call_on_stack((uintptr_t)worker_entry, worker->tls.stack_top,
+                                   worker->tls.selector, &worker->kernel_stack, worker);
+    }
     xbox_sync_thread_exit();
     flags = cpu_irq_save();
     thread_exited(&worker->tls, status);
@@ -256,6 +262,57 @@ static _Noreturn void STDCALL terminate_thread(uint32_t status)
     for (;;) {
         sched_sleep(1000);
     }
+}
+
+static void **title_stack_for_task(unsigned task)
+{
+    if (task == launch_task) {
+        return &launch_stack;
+    }
+    for (unsigned i = 0; i < WORKER_SLOTS; i++) {
+        if (workers[i].running && workers[i].task == task) {
+            return &workers[i].kernel_stack;
+        }
+    }
+    return NULL;
+}
+
+void xbox_threads_request_reboot(void)
+{
+    uint32_t flags = cpu_irq_save();
+    closing = true;
+    for (unsigned i = 0; i < WORKER_SLOTS; i++) {
+        if (workers[i].running) {
+            sched_wake(&workers[i].tls.object.suspend_count, UINT32_MAX);
+        }
+    }
+    cpu_irq_restore(flags);
+}
+
+void xbox_threads_check_reboot(void)
+{
+    if (closing && active) {
+        void **stack = title_stack_for_task(sched_current_id());
+        if (stack && *stack) {
+            xbe_return_to_kernel(*stack, 0);
+        }
+    }
+}
+
+/* A top-level guest wait owns no firmware I/O locks. Its abandoned wait
+ * state is reclaimed by title teardown after every worker has exited. */
+bool xbox_threads_reboot_checkpoint(unsigned task, struct isr_frame *frame,
+                                    bool waiting)
+{
+    if (!closing || !active || !waiting || !xbox_trace_top_level_wait(task)) {
+        return false;
+    }
+    void **stack = title_stack_for_task(task);
+    if (!stack || !*stack) {
+        return false;
+    }
+    frame->eip = (uintptr_t)xbox_threads_check_reboot;
+    return true;
 }
 
 bool xbox_thread_close(uint32_t handle, uint32_t *status)

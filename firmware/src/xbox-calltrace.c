@@ -13,6 +13,7 @@
 #include "console.h"
 #include "idt.h"
 #include "xbox-kernel.h"
+#include "xbox-thread.h"
 #include "cpu.h"
 #include "sched.h"
 #include "timer.h"
@@ -152,6 +153,9 @@ uint32_t xbox_trace_enter(uint32_t index, uint32_t caller, uint32_t slot)
     uint32_t flags = cpu_irq_save();
     uint32_t t = task();
     prune(t, slot);
+    if (!depth[t] && !xbox_title_isr_depth) {
+        xbox_threads_check_reboot();
+    }
     uint32_t r = ring_next++ % RING;
     ring[r].ordinal = stubs[index].ordinal;
     if (stubs[index].ordinal < 400) {
@@ -212,6 +216,9 @@ uint32_t xbox_trace_leave(uint32_t result, uint32_t esp)
             task_ring[t][own % TASK_RING].result = result;
         }
         depth[t] = k;
+        if (!k && !xbox_title_isr_depth) {
+            xbox_threads_check_reboot();
+        }
     }
     cpu_irq_restore(flags);
     if (!caller) {
@@ -224,6 +231,23 @@ uint32_t xbox_trace_leave(uint32_t result, uint32_t esp)
         }
     }
     return caller;
+}
+
+bool xbox_trace_top_level_wait(unsigned task)
+{
+    if (depth[task] != 1) {
+        return false;
+    }
+    switch (shadow[task][0].ordinal) {
+    case 99: /* KeDelayExecutionThread */
+    case 159: /* KeWaitForSingleObject */
+    case 233: /* NtWaitForSingleObject */
+    case 234: /* NtWaitForSingleObjectEx */
+    case 235: /* NtWaitForMultipleObjectsEx */
+        return true;
+    default:
+        return false;
+    }
 }
 
 static bool same_call(const struct record *a, const struct record *b)

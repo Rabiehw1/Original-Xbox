@@ -41,11 +41,11 @@ enum fatx_status {
     FATX_PATH_NOT_FOUND = -11,  /* a component before the final name */
 };
 
-/* Read or write one 512-byte partition-relative sector. Return 0 on
- * success. */
+/* Read one or write several consecutive 512-byte partition-relative
+ * sectors. Return 0 on success. */
 typedef int (*fatx_read_sector_fn)(void *context, uint32_t lba, void *buffer);
-typedef int (*fatx_write_sector_fn)(void *context, uint32_t lba,
-                                    const void *buffer);
+typedef int (*fatx_write_sectors_fn)(void *context, uint32_t lba,
+                                     uint32_t count, const void *buffer);
 
 struct fatx_volume {
     fatx_read_sector_fn read_sector;
@@ -57,7 +57,7 @@ struct fatx_volume {
     uint32_t cluster_count;
     uint32_t root_cluster;
     /* Writable volumes only: */
-    fatx_write_sector_fn write_sector;
+    fatx_write_sectors_fn write_sectors;
     uint32_t free_hint;          /* where the next free-cluster search starts */
     uint32_t free_count;         /* valid when free_known */
     int free_known;
@@ -103,7 +103,7 @@ int fatx_read(const struct fatx_file *file, uint32_t offset, void *buffer,
 /* Mount for writing: as fatx_mount, plus a sector writer. */
 int fatx_mount_rw(struct fatx_volume *volume, uint32_t sector_count,
                   fatx_read_sector_fn read_sector,
-                  fatx_write_sector_fn write_sector, void *context);
+                  fatx_write_sectors_fn write_sectors, void *context);
 
 /* Find a file or directory. An empty path (or only separators) is the
  * root directory. */

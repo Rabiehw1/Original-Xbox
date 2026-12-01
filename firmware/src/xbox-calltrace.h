@@ -2,6 +2,7 @@
 #ifndef FW_XBOX_CALLTRACE_H
 #define FW_XBOX_CALLTRACE_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /* Forget stubs and records (before binding a new title's imports). */
@@ -14,6 +15,7 @@ void xbox_trace_dump(unsigned count);
 
 /* Record a rejected NtWaitForSingleObjectEx handle for the activity report. */
 void xbox_trace_invalid_wait(uint32_t handle);
+bool xbox_trace_top_level_wait(unsigned task);
 
 struct isr_frame;
 /* Timer interrupt hook: sample title code and its active kernel calls. */

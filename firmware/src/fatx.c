@@ -349,12 +349,12 @@ int fatx_read(const struct fatx_file *file, uint32_t offset, void *buffer,
 #define FATX_SLOT_ENDS(b) ((b) == 0x00 || (b) == 0xFF)
 
 int fatx_mount_rw(struct fatx_volume *volume, uint32_t sector_count,
-                  fatx_read_sector_fn reader, fatx_write_sector_fn writer,
+                  fatx_read_sector_fn reader, fatx_write_sectors_fn writer,
                   void *context)
 {
     int status = fatx_mount(volume, sector_count, reader, context);
     if (status == FATX_OK) {
-        volume->write_sector = writer;
+        volume->write_sectors = writer;
         volume->free_hint = 1;
     }
     return status;
@@ -368,17 +368,23 @@ static void write_le32(uint8_t *bytes, uint32_t value)
     bytes[3] = (uint8_t)(value >> 24);
 }
 
+static int put_sectors(const struct fatx_volume *volume, uint32_t lba,
+                       uint32_t count, const void *buffer)
+{
+    if (!volume->write_sectors) {
+        return FATX_READ_ONLY;
+    }
+    if (lba >= volume->sector_count || count > volume->sector_count - lba) {
+        return FATX_CORRUPT;
+    }
+    return volume->write_sectors(volume->context, lba, count, buffer) == 0
+        ? FATX_OK : FATX_IO;
+}
+
 static int put_sector(const struct fatx_volume *volume, uint32_t lba,
                       const void *buffer)
 {
-    if (!volume->write_sector) {
-        return FATX_READ_ONLY;
-    }
-    if (lba >= volume->sector_count) {
-        return FATX_CORRUPT;
-    }
-    return volume->write_sector(volume->context, lba, buffer) == 0
-        ? FATX_OK : FATX_IO;
+    return put_sectors(volume, lba, 1, buffer);
 }
 
 static uint32_t end_of_chain(const struct fatx_volume *volume)
@@ -741,7 +747,7 @@ int fatx_create(struct fatx_volume *volume, const struct fatx_entry *parent,
     if (!volume || !parent || !entry) {
         return FATX_INVALID;
     }
-    if (!volume->write_sector) {
+    if (!volume->write_sectors) {
         return FATX_READ_ONLY;
     }
     if (!(parent->attributes & FATX_ATTR_DIRECTORY) || !parent->cluster) {
@@ -912,6 +918,7 @@ static void rollback_growth(struct fatx_volume *volume,
 static int write_range(const struct fatx_volume *volume, uint32_t cluster,
                        uint32_t offset, const uint8_t *buffer, uint32_t size)
 {
+    static const uint8_t zeros[8 * FATX_SECTOR_SIZE];
     uint32_t cb = cluster_bytes(volume);
     for (; offset >= cb; offset -= cb) {
         int status = chain_next(volume, cluster, &cluster);
@@ -926,21 +933,33 @@ static int write_range(const struct fatx_volume *volume, uint32_t cluster,
     while (size) {
         uint32_t lba = cluster_sector(volume, cluster) + offset / FATX_SECTOR_SIZE;
         uint32_t start = offset % FATX_SECTOR_SIZE;
-        uint32_t bytes = FATX_SECTOR_SIZE - start;
-        if (bytes > size) {
-            bytes = size;
-        }
+        uint32_t bytes;
         int status;
-        if (bytes != FATX_SECTOR_SIZE) {
-            status = read_sector(volume, lba, sector);
-            if (status != FATX_OK) {
-                return status;
+        if (!start && size >= FATX_SECTOR_SIZE) {
+            /* A cluster is contiguous; the next one may be elsewhere. */
+            uint32_t span = size < cb - offset ? size : cb - offset;
+            if (!buffer && span > sizeof(zeros)) {
+                span = sizeof(zeros);
             }
+            uint32_t count = span / FATX_SECTOR_SIZE;
+            bytes = count * FATX_SECTOR_SIZE;
+            status = put_sectors(volume, lba, count, buffer ? buffer : zeros);
+        } else {
+            bytes = FATX_SECTOR_SIZE - start;
+            if (bytes > size) {
+                bytes = size;
+            }
+            if (bytes != FATX_SECTOR_SIZE) {
+                status = read_sector(volume, lba, sector);
+                if (status != FATX_OK) {
+                    return status;
+                }
+            }
+            for (uint32_t i = 0; i < bytes; i++) {
+                sector[start + i] = buffer ? buffer[i] : 0;
+            }
+            status = put_sector(volume, lba, sector);
         }
-        for (uint32_t i = 0; i < bytes; i++) {
-            sector[start + i] = buffer ? buffer[i] : 0;
-        }
-        status = put_sector(volume, lba, sector);
         if (status != FATX_OK) {
             return status;
         }
@@ -970,7 +989,7 @@ int fatx_write(struct fatx_volume *volume, struct fatx_entry *entry,
     if (!volume || !entry || (!buffer && size)) {
         return FATX_INVALID;
     }
-    if (!volume->write_sector) {
+    if (!volume->write_sectors) {
         return FATX_READ_ONLY;
     }
     if (entry->attributes & FATX_ATTR_DIRECTORY) {
@@ -1015,7 +1034,7 @@ int fatx_set_size(struct fatx_volume *volume, struct fatx_entry *entry,
     if (!volume || !entry) {
         return FATX_INVALID;
     }
-    if (!volume->write_sector) {
+    if (!volume->write_sectors) {
         return FATX_READ_ONLY;
     }
     if (entry->attributes & FATX_ATTR_DIRECTORY) {
@@ -1099,7 +1118,7 @@ int fatx_move_file(struct fatx_volume *volume, struct fatx_entry *entry,
         !valid_new_name(name, length)) {
         return FATX_INVALID;
     }
-    if (!volume->write_sector) {
+    if (!volume->write_sectors) {
         return FATX_READ_ONLY;
     }
     if (entry->attributes & FATX_ATTR_DIRECTORY) {
@@ -1196,7 +1215,7 @@ int fatx_delete(struct fatx_volume *volume, const struct fatx_entry *entry)
     if (!volume || !entry || !entry->dirent_lba) {
         return FATX_INVALID;
     }
-    if (!volume->write_sector) {
+    if (!volume->write_sectors) {
         return FATX_READ_ONLY;
     }
     if ((entry->attributes & FATX_ATTR_DIRECTORY) && entry->cluster) {

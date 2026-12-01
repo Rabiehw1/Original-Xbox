@@ -11,6 +11,7 @@
 #include "sched.h"
 #include "timer.h"
 #include "wait-trace.h"
+#include "xbox-thread.h"
 
 #define STACK_PAGES 2
 #define SLICE_MS 10
@@ -353,6 +354,12 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
             continue;
         }
         struct task *task = &tasks[i];
+        if (!preempt_off && i != current &&
+            xbox_threads_reboot_checkpoint(i, task->frame,
+                task->state == TASK_SLEEPING || task->state == TASK_BLOCKED)) {
+            task->wait_object = NULL;
+            set_state(task, TASK_READY);
+        }
         if (task->state == TASK_SLEEPING && (int32_t)(now - task->wake_at) >= 0) {
             set_state(task, TASK_READY);
         }
