@@ -22,6 +22,8 @@
 #include <math.h>
 
 #include "hw/xbox/nv2a/nv2a_int.h"
+#include "coppermine-xbe.h"
+#include "qemu/timer.h"
 #include "ui/coppermine-notifications.h"
 #include "ui/coppermine-settings.h"
 #include "util.h"
@@ -38,6 +40,40 @@
 
 
 NV2AState *g_nv2a;
+
+void pgraph_reset_cpu_movie_frame(NV2AState *d)
+{
+    d->pgraph.movie_frame_deadline_ms = 0;
+}
+
+/* Broken Sword clears and flips both render targets between CPU movie blits.
+ * Keep the last decoded image on the display across those empty flips. Guest
+ * surfaces are still cleared. A decoded black frame is presented normally. */
+bool pgraph_hold_cpu_movie_frame(NV2AState *d, bool cpu_frame, bool black_clear,
+                                unsigned int width, unsigned int height)
+{
+    PGRAPHState *pg = &d->pgraph;
+    if ((!cpu_frame && !black_clear) ||
+        (!cpu_frame && !pg->movie_frame_deadline_ms) ||
+        !coppermine_broken_sword_movie_active(d->vram_ptr,
+                                              memory_region_size(d->vram))) {
+        pgraph_reset_cpu_movie_frame(d);
+        return false;
+    }
+    int64_t now = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL);
+    if (cpu_frame) {
+        pg->movie_frame_width = width;
+        pg->movie_frame_height = height;
+        pg->movie_frame_deadline_ms = now + 350;
+        return false;
+    }
+    if (pg->movie_frame_width != width || pg->movie_frame_height != height ||
+        now > pg->movie_frame_deadline_ms) {
+        pgraph_reset_cpu_movie_frame(d);
+        return false;
+    }
+    return true;
+}
 
 uint64_t pgraph_read(void *opaque, hwaddr addr, unsigned int size)
 {

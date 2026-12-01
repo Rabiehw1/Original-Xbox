@@ -142,6 +142,7 @@ unsigned int pgraph_vk_mark_surfaces_in_range_for_upload(NV2AState *d,
     QTAILQ_FOREACH (surface, &r->surfaces, entry) {
         if (check_surface_overlaps_range(surface, start, size)) {
             surface->upload_pending = true;
+            surface->scanout_source = PGRAPH_SCANOUT_OTHER;
             ++num_marked;
         }
     }
@@ -586,6 +587,7 @@ static void surface_access_callback(void *opaque, MemoryRegion *mr, hwaddr addr,
 
         if (write) {
             surface->upload_pending = true;
+            surface->scanout_source = PGRAPH_SCANOUT_CPU;
         }
     }
 

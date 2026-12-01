@@ -35,6 +35,7 @@ void pgraph_gl_clear_surface(NV2AState *d, uint32_t parameter)
     GLbitfield gl_mask = 0;
 
     bool write_color = (parameter & NV097_CLEAR_SURFACE_COLOR);
+    bool black_rgb_clear = false;
     bool write_zeta =
         (parameter & (NV097_CLEAR_SURFACE_Z | NV097_CLEAR_SURFACE_STENCIL));
 
@@ -68,6 +69,11 @@ void pgraph_gl_clear_surface(NV2AState *d, uint32_t parameter)
 
         GLfloat rgba[4];
         pgraph_get_clear_color(pg, rgba);
+        const uint32_t rgb_mask = NV097_CLEAR_SURFACE_R |
+                                  NV097_CLEAR_SURFACE_G |
+                                  NV097_CLEAR_SURFACE_B;
+        black_rgb_clear = (parameter & rgb_mask) == rgb_mask &&
+                          rgba[0] == 0 && rgba[1] == 0 && rgba[2] == 0;
         glClearColor(rgba[0], rgba[1], rgba[2], rgba[3]);
     }
 
@@ -99,6 +105,9 @@ void pgraph_gl_clear_surface(NV2AState *d, uint32_t parameter)
     bool full_clear = !xmin && !ymin &&
                       scissor_width >= pg->surface_binding_dim.width &&
                       scissor_height >= pg->surface_binding_dim.height;
+    bool entire_color_binding = r->color_binding && !xmin && !ymin &&
+                                scissor_width >= r->color_binding->width &&
+                                scissor_height >= r->color_binding->height;
 
     pgraph_apply_scaling_factor(pg, &xmin, &ymin);
     pgraph_apply_scaling_factor(pg, &scissor_width, &scissor_height);
@@ -123,6 +132,11 @@ void pgraph_gl_clear_surface(NV2AState *d, uint32_t parameter)
 
     if (r->color_binding) {
         r->color_binding->cleared = full_clear && write_color;
+        if (write_color) {
+            r->color_binding->scanout_source =
+                entire_color_binding && black_rgb_clear
+                    ? PGRAPH_SCANOUT_BLACK_CLEAR : PGRAPH_SCANOUT_OTHER;
+        }
     }
     if (r->zeta_binding) {
         r->zeta_binding->cleared = full_clear && write_zeta;

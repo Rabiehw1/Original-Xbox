@@ -1697,6 +1697,9 @@ void pgraph_vk_clear_surface(NV2AState *d, uint32_t parameter)
     pgraph_apply_anti_aliasing_factor(pg, &xmin, &ymin);
     pgraph_apply_anti_aliasing_factor(pg, &scissor_width, &scissor_height);
 
+    bool entire_color_binding = r->color_binding && !xmin && !ymin &&
+        scissor_width >= r->color_binding->width &&
+        scissor_height >= r->color_binding->height;
     pgraph_apply_scaling_factor(pg, &xmin, &ymin);
     pgraph_apply_scaling_factor(pg, &scissor_width, &scissor_height);
 
@@ -1711,8 +1714,16 @@ void pgraph_vk_clear_surface(NV2AState *d, uint32_t parameter)
 
     int num_attachments = 0;
     VkClearAttachment attachments[2];
+    bool black_rgb_clear = false;
 
     if (write_color && r->color_binding) {
+        float rgba[4];
+        pgraph_get_clear_color(pg, rgba);
+        const uint32_t rgb_mask = NV097_CLEAR_SURFACE_R |
+                                  NV097_CLEAR_SURFACE_G |
+                                  NV097_CLEAR_SURFACE_B;
+        black_rgb_clear = (parameter & rgb_mask) == rgb_mask &&
+                          rgba[0] == 0 && rgba[1] == 0 && rgba[2] == 0;
         const bool clear_all_color_channels =
             (parameter & NV097_CLEAR_SURFACE_COLOR) ==
             (NV097_CLEAR_SURFACE_R | NV097_CLEAR_SURFACE_G |
@@ -1723,14 +1734,12 @@ void pgraph_vk_clear_surface(NV2AState *d, uint32_t parameter)
                 .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
                 .colorAttachment = 0,
             };
-            pgraph_get_clear_color(
-                pg, attachments[num_attachments].clearValue.color.float32);
+            memcpy(attachments[num_attachments].clearValue.color.float32, rgba,
+                   sizeof(rgba));
             num_attachments++;
         } else {
-            float blend_constants[4];
-            pgraph_get_clear_color(pg, blend_constants);
             vkCmdSetScissor(r->command_buffer, 0, 1, &clear_rect.rect);
-            vkCmdSetBlendConstants(r->command_buffer, blend_constants);
+            vkCmdSetBlendConstants(r->command_buffer, rgba);
             vkCmdDraw(r->command_buffer, 3, 1, 0, 0);
         }
     }
@@ -1766,6 +1775,11 @@ void pgraph_vk_clear_surface(NV2AState *d, uint32_t parameter)
     pg->clearing = false;
 
     pgraph_vk_set_surface_dirty(pg, write_color, write_zeta);
+
+    if (write_color && r->color_binding) {
+        r->color_binding->scanout_source = entire_color_binding && black_rgb_clear
+            ? PGRAPH_SCANOUT_BLACK_CLEAR : PGRAPH_SCANOUT_OTHER;
+    }
 
     NV2A_VK_DGROUP_END();
 }
@@ -1844,6 +1858,9 @@ void pgraph_vk_set_surface_dirty(PGRAPHState *pg, bool color, bool zeta)
 
     if (r->color_binding) {
         r->color_binding->draw_dirty |= color;
+        if (color) {
+            r->color_binding->scanout_source = PGRAPH_SCANOUT_OTHER;
+        }
         r->color_binding->frame_time = pg->frame_time;
         r->color_binding->cleared = false;
     }

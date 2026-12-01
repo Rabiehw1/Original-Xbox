@@ -22,6 +22,8 @@
 #ifndef COPPERMINE_XBE_H
 #define COPPERMINE_XBE_H
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 // http://www.caustik.com/cxbx/download/xbe.htm
@@ -107,6 +109,7 @@ extern "C" {
 
 // Get current XBE info
 struct xbe *coppermine_get_xbe_info(void);
+bool coppermine_broken_sword_movie_active(const uint8_t *ram, size_t ram_size);
 
 #ifdef __cplusplus
 }

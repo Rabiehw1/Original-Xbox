@@ -129,6 +129,7 @@ typedef struct SurfaceBinding {
     bool draw_dirty;
     bool download_pending;
     bool upload_pending;
+    PGRAPHScanoutSource scanout_source;
 
     BasicSurfaceFormatInfo fmt;
     SurfaceFormatInfo host_fmt;

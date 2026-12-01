@@ -56,6 +56,7 @@ typedef struct SurfaceBinding {
     size_t size;
 
     bool cleared;
+    PGRAPHScanoutSource scanout_source;
     int frame_time;
     int draw_time;
     bool draw_dirty;
@@ -175,6 +176,7 @@ typedef struct PGRAPHGLState {
     GLsizei gl_display_buffer_height;
     GLenum gl_display_buffer_format;
     GLenum gl_display_buffer_type;
+    bool gl_display_frame_valid;
 
     Lru element_cache;
     VertexLruNode *element_cache_entries;

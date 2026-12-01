@@ -37,6 +37,15 @@
 typedef struct Nv2aVshProgram_ Nv2aVshProgram;
 
 typedef struct NV2AState NV2AState;
+typedef enum {
+    PGRAPH_SCANOUT_OTHER,
+    PGRAPH_SCANOUT_CPU,
+    PGRAPH_SCANOUT_BLACK_CLEAR,
+} PGRAPHScanoutSource;
+
+bool pgraph_hold_cpu_movie_frame(NV2AState *d, bool cpu_frame, bool black_clear,
+                                unsigned int width, unsigned int height);
+void pgraph_reset_cpu_movie_frame(NV2AState *d);
 typedef struct PGRAPHNullState PGRAPHNullState;
 typedef struct PGRAPHGLState PGRAPHGLState;
 typedef struct PGRAPHVkState PGRAPHVkState;
@@ -146,6 +155,9 @@ typedef struct PGRAPHState {
 
     int frame_time;
     int draw_time;
+
+    int64_t movie_frame_deadline_ms;
+    unsigned int movie_frame_width, movie_frame_height;
 
     /* subchannels state we're not sure the location of... */
     ContextSurfaces2DState context_surfaces_2d;

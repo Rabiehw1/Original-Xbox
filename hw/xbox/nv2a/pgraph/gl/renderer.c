@@ -108,6 +108,7 @@ static void pgraph_gl_flip_stall(NV2AState *d)
 static void pgraph_gl_flush(NV2AState *d)
 {
     pgraph_gl_surface_flush(d);
+    pgraph_reset_cpu_movie_frame(d);
     pgraph_gl_mark_textures_possibly_dirty(d, 0, memory_region_size(d->vram));
     pgraph_gl_update_entire_memory_buffer(d);
     /* FIXME: Flush more? */

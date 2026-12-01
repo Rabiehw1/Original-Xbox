@@ -108,7 +108,9 @@ void pgraph_gl_set_surface_dirty(PGRAPHState *pg, bool color, bool zeta)
         r->color_binding->draw_dirty |= color;
         r->color_binding->frame_time = pg->frame_time;
         r->color_binding->cleared = false;
-
+        if (color) {
+            r->color_binding->scanout_source = PGRAPH_SCANOUT_OTHER;
+        }
     }
 
     if (r->zeta_binding) {
@@ -452,6 +454,7 @@ static void surface_access_callback(void *opaque, MemoryRegion *mr, hwaddr addr,
 
         if (write) {
             surface->upload_pending = true;
+            surface->scanout_source = PGRAPH_SCANOUT_CPU;
         }
     }
 
@@ -646,6 +649,7 @@ unsigned int pgraph_gl_mark_surfaces_in_range_for_upload(NV2AState *d,
     QTAILQ_FOREACH (surface, &r->surfaces, entry) {
         if (check_surface_overlaps_range(surface, start, size)) {
             surface->upload_pending = true;
+            surface->scanout_source = PGRAPH_SCANOUT_OTHER;
             ++num_marked;
         }
     }
@@ -1109,6 +1113,7 @@ static void populate_surface_binding_entry_sized(NV2AState *d, bool color,
     entry->frame_time = pg->frame_time;
     entry->draw_time = pg->draw_time;
     entry->cleared = false;
+    entry->scanout_source = PGRAPH_SCANOUT_OTHER;
 }
 
 static void populate_surface_binding_entry(NV2AState *d, bool color,

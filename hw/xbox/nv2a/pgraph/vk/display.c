@@ -911,6 +911,17 @@ static void render_display(PGRAPHState *pg, SurfaceBinding *surface)
     pgraph_vk_upload_surface_data(d, surface, !tcg_enabled());
 
     disp->pvideo.state = get_pvideo_state(pg);
+    if (!tcg_enabled() || disp->pvideo.state.enabled ||
+        surface->swizzle || surface->vram_addr != d->pcrtc.start) {
+        pgraph_reset_cpu_movie_frame(d);
+    } else if (pgraph_hold_cpu_movie_frame(
+                   d, surface->scanout_source == PGRAPH_SCANOUT_CPU,
+                   surface->scanout_source == PGRAPH_SCANOUT_BLACK_CLEAR,
+                   disp->width, disp->height)) {
+        /* The previous shared image is already in shader-read layout. The
+         * caller completes this presentation's normal sync handshake. */
+        return;
+    }
     if (disp->pvideo.state.enabled) {
         upload_pvideo_image(pg, disp->pvideo.state);
     }
@@ -1073,6 +1084,7 @@ void pgraph_vk_render_display(PGRAPHState *pg)
         d, d->pcrtc.start + vga_display_params.line_offset);
     if (surface == NULL || !surface->color || !surface->width ||
         !surface->height) {
+        pgraph_reset_cpu_movie_frame(d);
         return;
     }
 
@@ -1088,6 +1100,7 @@ void pgraph_vk_render_display(PGRAPHState *pg)
 
     PGRAPHVkDisplayState *disp = &r->display;
     if (!disp->image || disp->width != width || disp->height != height) {
+        pgraph_reset_cpu_movie_frame(d);
         create_display_image(pg, width, height);
     }
 
