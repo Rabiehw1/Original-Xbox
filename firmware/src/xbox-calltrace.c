@@ -390,6 +390,13 @@ static void dump_task_calls(uint32_t t)
     }
 }
 
+void xbox_trace_dump_task(unsigned task)
+{
+    if (task < SCHED_TASK_COUNT) {
+        dump_task_calls(task);
+    }
+}
+
 static void dump_stuck(const struct sample *s)
 {
     dump_task_calls(s->task);
@@ -487,7 +494,7 @@ void xbox_trace_activity(void)
         }
     }
     cpu_irq_restore(flags);
-    kprintf("  [kernel] activity:");
+    kprintf("  [kernel] free pages %u; activity:", mm_free_page_count());
     unsigned shown = 0;
     for (unsigned i = 0; i < 400; i++) {
         if (copy[i]) {

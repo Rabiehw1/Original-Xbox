@@ -516,6 +516,56 @@ void coppermine_input_process_sdl_events(const SDL_Event *event)
     }
 }
 
+/* Test automation: with COPPERMINE_INPUT_FILE set, each line appended to
+ * that file (a, b, x, y, up, down, left, right, start, back, white,
+ * black) presses the button on the keyboard controller for 250 ms. */
+static uint16_t scripted_buttons(void)
+{
+    static const char *path;
+    static bool checked;
+    static long offset;
+    static uint16_t held;
+    static int64_t release_at;
+    if (!checked) {
+        checked = true;
+        path = getenv("COPPERMINE_INPUT_FILE");
+    }
+    if (!path) {
+        return 0;
+    }
+    int64_t now = qemu_clock_get_ms(QEMU_CLOCK_REALTIME);
+    if (held && now < release_at) {
+        return held;
+    }
+    held = 0;
+    FILE *f = fopen(path, "r");
+    if (!f) {
+        return 0;
+    }
+    char line[32];
+    if (fseek(f, offset, SEEK_SET) == 0 && fgets(line, sizeof(line), f)) {
+        offset = ftell(f);
+        static const struct { const char *name; uint16_t bit; } names[] = {
+            {"a", CONTROLLER_BUTTON_A}, {"b", CONTROLLER_BUTTON_B},
+            {"x", CONTROLLER_BUTTON_X}, {"y", CONTROLLER_BUTTON_Y},
+            {"left", CONTROLLER_BUTTON_DPAD_LEFT}, {"up", CONTROLLER_BUTTON_DPAD_UP},
+            {"right", CONTROLLER_BUTTON_DPAD_RIGHT},
+            {"down", CONTROLLER_BUTTON_DPAD_DOWN},
+            {"back", CONTROLLER_BUTTON_BACK}, {"start", CONTROLLER_BUTTON_START},
+            {"white", CONTROLLER_BUTTON_WHITE}, {"black", CONTROLLER_BUTTON_BLACK},
+        };
+        line[strcspn(line, "\r\n ")] = 0;
+        for (size_t i = 0; i < ARRAY_SIZE(names); i++) {
+            if (!strcmp(line, names[i].name)) {
+                held = names[i].bit;
+                release_at = now + 250;
+            }
+        }
+    }
+    fclose(f);
+    return held;
+}
+
 void coppermine_input_update_controller(ControllerState *state)
 {
     int64_t now = qemu_clock_get_us(QEMU_CLOCK_REALTIME);
@@ -526,6 +576,7 @@ void coppermine_input_update_controller(ControllerState *state)
 
     if (state->type == INPUT_DEVICE_SDL_KEYBOARD) {
         coppermine_input_update_sdl_kbd_controller_state(state);
+        state->buttons |= scripted_buttons();
     } else if (state->type == INPUT_DEVICE_SDL_GAMEPAD) {
         coppermine_input_update_sdl_controller_state(state);
     }

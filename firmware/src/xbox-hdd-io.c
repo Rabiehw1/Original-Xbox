@@ -353,6 +353,11 @@ struct hdd_file {
     uint64_t position;
     uint32_t next_index;         /* directory listing position */
     bool delete_on_close;
+    /* Bytes from valid to entry.size were added by a resize and not
+     * written yet: they read as zeros and are filled in on disk only when
+     * a write skips past them or the last handle closes. The same for
+     * every handle of one file. */
+    uint32_t valid;
     bool raw;                    /* raw sectors: Partition0 or a volume */
     uint32_t raw_start, raw_sectors;
     bool raw_writable, raw_dirty;
@@ -375,8 +380,39 @@ static void update_open_entries(const struct partition *part,
     for (unsigned i = 0; i < MAX_FILES; i++) {
         if (same_entry(&files[i], part, entry)) {
             files[i].entry = *entry;
+            if (files[i].valid > entry->size) {
+                files[i].valid = entry->size;
+            }
         }
     }
+}
+
+static void set_valid(const struct partition *part,
+                      const struct fatx_entry *entry, uint32_t valid)
+{
+    for (unsigned i = 0; i < MAX_FILES; i++) {
+        if (same_entry(&files[i], part, entry)) {
+            files[i].valid = valid < files[i].entry.size ? valid :
+                                                           files[i].entry.size;
+        }
+    }
+}
+
+/* Write the zeros a lazy resize left out, up to end. */
+static int fill_to(struct hdd_file *f, uint32_t end)
+{
+    if (end > f->entry.size) {
+        end = f->entry.size;
+    }
+    if (f->valid >= end) {
+        return FATX_OK;
+    }
+    int result = fatx_zero_range(&f->part->volume, &f->entry, f->valid,
+                                 end - f->valid);
+    if (result == FATX_OK) {
+        set_valid(f->part, &f->entry, end);
+    }
+    return result;
 }
 
 static uint32_t share_access(uint32_t access)
@@ -775,8 +811,15 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
     *f = (struct hdd_file){
         .access = access, .share = share, .options = options, .part = part,
         .entry = entry, .delete_on_close = (options & FILE_DELETE_ON_CLOSE) != 0,
-        .path_length = length,
+        .path_length = length, .valid = entry.size,
     };
+    /* Another handle may have a lazy resize pending on this file. */
+    for (unsigned i = 0; i < MAX_FILES; i++) {
+        if ((int)i != slot && same_entry(&files[i], part, &entry) &&
+            files[i].valid < f->valid) {
+            f->valid = files[i].valid;
+        }
+    }
     for (uint32_t i = 0; i < length; i++) {
         f->path[i] = path[i];
     }
@@ -802,6 +845,20 @@ uint32_t xbox_hdd_close(uint32_t handle)
         status = STATUS_SUCCESS;
         if (f->raw && f->raw_dirty) {
             unmount(f->part->number);
+        }
+        if (!f->raw && !f->delete_on_close && f->valid < f->entry.size) {
+            bool still_open = false;
+            for (unsigned i = 0; i < MAX_FILES; i++) {
+                still_open |= &files[i] != f && same_entry(&files[i], f->part,
+                                                          &f->entry);
+            }
+            if (!still_open) {
+                int result = fill_to(f, f->entry.size);
+                if (result != FATX_OK) {
+                    kprintf("  [kernel] filling a resized file on close "
+                            "failed: %d\n", result);
+                }
+            }
         }
         if (f->delete_on_close && !f->raw) {
             bool still_open = false;
@@ -858,8 +915,15 @@ uint32_t xbox_hdd_read(uint32_t handle, void *iosb, void *out, uint32_t size,
             if (bytes > size) {
                 bytes = size;
             }
-            int result = fatx_read_entry(&f->part->volume, &f->entry,
-                                         (uint32_t)pos, out, bytes);
+            uint32_t stored = pos >= f->valid ? 0 :
+                              f->valid - (uint32_t)pos < bytes ?
+                              f->valid - (uint32_t)pos : bytes;
+            int result = stored ? fatx_read_entry(&f->part->volume, &f->entry,
+                                                  (uint32_t)pos, out, stored)
+                                : FATX_OK;
+            for (uint32_t i = stored; result == FATX_OK && i < bytes; i++) {
+                ((uint8_t *)out)[i] = 0;    /* resized, not written yet */
+            }
             status = fatx_status(result);
             if (result == FATX_OK) {
                 f->position = pos + bytes;
@@ -903,11 +967,20 @@ uint32_t xbox_hdd_write(uint32_t handle, void *iosb, const void *in,
         if (pos + size > UINT32_MAX) {
             status = STATUS_DISK_FULL;
         } else {
-            int result = fatx_write(&f->part->volume, &f->entry, (uint32_t)pos,
+            /* Zeros for any not-yet-written bytes this write skips. */
+            int result = pos > f->valid ? fill_to(f, (uint32_t)pos) : FATX_OK;
+            uint32_t valid_after = f->valid;
+            if (result == FATX_OK) {
+                result = fatx_write(&f->part->volume, &f->entry, (uint32_t)pos,
                                     in, size, now());
+                if (pos <= valid_after && pos + size > valid_after) {
+                    valid_after = (uint32_t)(pos + size);
+                }
+            }
             status = fatx_status(result);
             if (result == FATX_OK) {
                 update_open_entries(f->part, &f->entry);
+                set_valid(f->part, &f->entry, valid_after);
                 bytes = size;
                 f->position = pos + size;
             }
@@ -1127,6 +1200,34 @@ static uint32_t rename_file(struct hdd_file *f, const void *in, uint32_t bytes)
     return fatx_status(result);
 }
 
+/* Titles fill their X:/Y:/Z: cache by sizing a temporary file to each disc
+ * file's length and skipping the file when that fails, until nothing more
+ * fits. On a real console the copy runs behind the game at DVD speed, so
+ * titles create their small settings and profile files there long before
+ * the cache is full; here the copy can finish first, and Brothers in Arms
+ * then cannot write a new profile's INI. Pre-sizing a cache file past the
+ * last 1/64 of the volume (16 MiB at most) therefore fails as if the
+ * volume were full; ordinary writes may still use that space. */
+static bool cache_room(const struct hdd_file *f, uint32_t size)
+{
+    uint32_t number = f->part->number;
+    if (number < 3 || number > 5 || size <= f->entry.size) {
+        return true;
+    }
+    struct fatx_volume *v = &f->part->volume;
+    uint32_t cb = v->sectors_per_cluster * 512u, free;
+    uint32_t have = f->entry.size / cb + (f->entry.size % cb != 0);
+    uint32_t want = size / cb + (size % cb != 0);
+    uint32_t reserve = v->cluster_count / 64;
+    if (reserve > (16u << 20) / cb) {
+        reserve = (16u << 20) / cb;
+    }
+    if (fatx_free_clusters(v, &free) != FATX_OK) {
+        return true;
+    }
+    return free >= want - have && free - (want - have) >= reserve;
+}
+
 uint32_t xbox_hdd_set_information(uint32_t handle, void *iosb, const void *in,
                                   uint32_t bytes, uint32_t kind)
 {
@@ -1181,13 +1282,18 @@ uint32_t xbox_hdd_set_information(uint32_t handle, void *iosb, const void *in,
             } else if (kind == 19 &&
                        (uint64_t)*(const int64_t *)in >= f->entry.size) {
                 status = STATUS_SUCCESS;     /* clusters are allocated on write */
+            } else if (kind == 20 &&
+                       !cache_room(f, (uint32_t)*(const int64_t *)in)) {
+                status = STATUS_DISK_FULL;
             } else {
                 uint32_t requested = (uint32_t)*(const int64_t *)in;
                 uint32_t previous = f->entry.size;
                 uint32_t start = timer_ticks();
                 sched_set_storage_active(true);
-                status = fatx_status(fatx_set_size(&f->part->volume, &f->entry,
-                                                   requested, now()));
+                uint32_t valid = f->valid;
+                status = fatx_status(fatx_set_size_lazy(&f->part->volume,
+                                                        &f->entry, requested,
+                                                        now()));
                 sched_set_storage_active(false);
                 uint32_t elapsed = timer_ticks() - start;
                 if (elapsed >= 1000) {
@@ -1197,6 +1303,7 @@ uint32_t xbox_hdd_set_information(uint32_t handle, void *iosb, const void *in,
                 }
                 if (status == STATUS_SUCCESS) {
                     update_open_entries(f->part, &f->entry);
+                    set_valid(f->part, &f->entry, valid);
                 }
             }
             break;
@@ -1516,3 +1623,4 @@ void xbox_hdd_reset(void)
     }
     drop_lock();
 }
+

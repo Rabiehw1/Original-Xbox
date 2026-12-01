@@ -39,6 +39,9 @@ enum ata_result ata_flush(void);
 /* Probe the primary-slave optical drive and read 2048-byte blocks. */
 enum ata_result atapi_capacity(uint32_t *blocks);
 enum ata_result atapi_read_block(uint32_t lba, void *buffer);
+/* Consecutive blocks; by bus-master DMA where the channel allows it. */
+#define ATAPI_READ_MAX_BLOCKS 32u
+enum ata_result atapi_read_blocks(uint32_t lba, uint32_t count, void *buffer);
 bool ata_set_cache_pages(uint32_t pages);
 uint32_t ata_cache_pages(void);
 void ata_invalidate_cache(void);

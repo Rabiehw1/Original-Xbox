@@ -754,6 +754,156 @@ enum ata_result atapi_read_block(uint32_t lba, void *buffer)
     return result;
 }
 
+/* Multi-block DVD reads by IDE bus mastering: one READ(12) packet with
+ * the DMA feature bit moves up to 64 KiB without a port access per word.
+ * The buffer is 16 separate pages, one descriptor each, so it need not be
+ * physically contiguous. Any failure switches DVD reads back to PIO. */
+#define DVD_DMA_PAGES 16u
+static uint32_t *dvd_dma_table;
+static uint8_t *dvd_dma_pages[DVD_DMA_PAGES];
+static bool dvd_dma_failed;
+
+static bool dvd_dma_ready(void)
+{
+    if (dvd_dma_failed || !dma_port) {
+        return false;
+    }
+    if (!dvd_dma_table) {
+        uint32_t *table = mm_alloc_pages(1);
+        if (!table) {
+            dvd_dma_failed = true;
+            return false;
+        }
+        for (unsigned i = 0; i < DVD_DMA_PAGES; i++) {
+            dvd_dma_pages[i] = mm_alloc_pages(1);
+            if (!dvd_dma_pages[i]) {
+                dvd_dma_failed = true;
+                return false;
+            }
+        }
+        dvd_dma_table = table;
+    }
+    return true;
+}
+
+static enum ata_result packet_read_dma(uint32_t lba, uint32_t count)
+{
+    uint32_t bytes = count * ATAPI_BLOCK_SIZE;
+    uint32_t pages = (bytes + MM_PAGE_SIZE - 1) / MM_PAGE_SIZE;
+    for (uint32_t i = 0; i < pages; i++) {
+        uint32_t left = bytes - i * MM_PAGE_SIZE;
+        dvd_dma_table[i * 2] = mm_physical((uintptr_t)dvd_dma_pages[i]);
+        dvd_dma_table[i * 2 + 1] = (left < MM_PAGE_SIZE ? left : MM_PAGE_SIZE) |
+                                   (i + 1 == pages ? 0x80000000u : 0);
+    }
+    __asm__ volatile("" ::: "memory");
+
+    uint8_t packet[12] = {0xA8, 0, lba >> 24, lba >> 16, lba >> 8, lba,
+                          count >> 24, count >> 16, count >> 8, count};
+    outb(control_port, ATA_CTL_NIEN);
+    outb(command_port + ATA_DEVICE, ATA_DEVICE_SLAVE);
+    settle();
+    enum ata_result result = wait_status(0, ATA_SR_DRQ, false);
+    if (result != ATA_OK) {
+        return result;
+    }
+    uint8_t drive_flags = inb(dma_port + DMA_STATUS) & 0x60;
+    outb(dma_port + DMA_COMMAND, 0);
+    outb(dma_port + DMA_STATUS, drive_flags | DMA_ERROR | DMA_INTERRUPT);
+    outl(dma_port + DMA_TABLE, mm_physical((uintptr_t)dvd_dma_table));
+    outb(command_port + ATA_FEATURES, 1);       /* data by DMA */
+    outb(command_port + ATA_LBA_MID, 0);
+    outb(command_port + ATA_LBA_HIGH, 0);
+    outb(command_port + ATA_COMMAND, ATA_CMD_PACKET);
+    settle();
+    result = wait_status(ATA_SR_DRQ, 0, true);
+    if (result != ATA_OK) {
+        return result;
+    }
+    if ((inb(command_port + ATA_COUNT) & 3) != 1) {
+        return ATA_IO_ERROR;
+    }
+    for (unsigned i = 0; i < 12; i += 2) {
+        uint16_t word = packet[i] | (uint16_t)packet[i + 1] << 8;
+        __asm__ volatile("outw %0, %1"
+                         :: "a"(word), "Nd"((uint16_t)(command_port + ATA_DATA)));
+    }
+    outb(dma_port + DMA_COMMAND, DMA_START | 0x08); /* device to memory */
+
+    uint32_t start = timer_ticks();
+    result = ATA_TIMEOUT;
+    for (uint32_t i = 0; i < ATA_POLL_LIMIT; i++) {
+        uint8_t bus_status = inb(dma_port + DMA_STATUS);
+        uint8_t disk_status = inb(control_port);
+        if ((bus_status & DMA_ERROR) ||
+            (!(disk_status & ATA_SR_BSY) && (disk_status & (ATA_SR_ERR | ATA_SR_DF)))) {
+            result = ATA_IO_ERROR;
+            break;
+        }
+        if (!(bus_status & DMA_ACTIVE) &&
+            !(disk_status & (ATA_SR_BSY | ATA_SR_DRQ))) {
+            result = ATA_OK;
+            break;
+        }
+        if (timer_ticks() - start >= ATA_POLL_TIMEOUT_MS) {
+            break;
+        }
+    }
+    outb(dma_port + DMA_COMMAND, 0);
+    outb(dma_port + DMA_STATUS, drive_flags | DMA_ERROR | DMA_INTERRUPT);
+    outb(command_port + ATA_FEATURES, 0);
+    if (result == ATA_OK && (inb(command_port + ATA_COUNT) & 3) != 3) {
+        result = ATA_IO_ERROR;
+    }
+    return result;
+}
+
+enum ata_result atapi_read_blocks(uint32_t lba, uint32_t count, void *buffer)
+{
+    uint8_t *out = buffer;
+    while (count) {
+        uint32_t chunk = count < ATAPI_READ_MAX_BLOCKS ? count :
+                                                         ATAPI_READ_MAX_BLOCKS;
+        enum ata_result result = ATA_IO_ERROR;
+        kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+        if (chunk > 1 && dvd_dma_ready()) {
+            result = packet_read_dma(lba, chunk);
+            if (result == ATA_OK) {
+                for (uint32_t i = 0; i < chunk * ATAPI_BLOCK_SIZE; i += MM_PAGE_SIZE) {
+                    uint32_t n = chunk * ATAPI_BLOCK_SIZE - i;
+                    __builtin_memcpy(out + i, dvd_dma_pages[i / MM_PAGE_SIZE],
+                                     n < MM_PAGE_SIZE ? n : MM_PAGE_SIZE);
+                }
+            } else {
+                dvd_dma_failed = true;
+                kprintf("  ATA: DVD bus-master read failed (%s); using PIO\n",
+                        ata_result_string(result));
+                if (inb(control_port) & (ATA_SR_BSY | ATA_SR_DRQ)) {
+                    outb(control_port, ATA_CTL_NIEN | ATA_CTL_SRST);
+                    sleep_ms(2);
+                    outb(control_port, ATA_CTL_NIEN);
+                    sleep_ms(2);
+                    wait_status(0, ATA_SR_DRQ, false);
+                }
+            }
+        }
+        kapi_mutex_unlock(&channel_lock);
+        if (result != ATA_OK) {
+            /* PIO, a block at a time through the cache. */
+            for (uint32_t i = 0; i < chunk; i++) {
+                result = atapi_read_block(lba + i, out + i * ATAPI_BLOCK_SIZE);
+                if (result != ATA_OK) {
+                    return result;
+                }
+            }
+        }
+        lba += chunk;
+        count -= chunk;
+        out += chunk * ATAPI_BLOCK_SIZE;
+    }
+    return ATA_OK;
+}
+
 enum ata_result atapi_read_dvd_auth(void *buffer, uint8_t sense[3])
 {
     static const uint8_t mode_sense[12] = {0x5A, 0, 0x3E, 0, 0, 0, 0, 0,

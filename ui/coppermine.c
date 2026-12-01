@@ -819,6 +819,46 @@ static void report_stats(void)
  * Renders the main interface. Usually called from the main thread,
  * but may sometimes be called from another thread.
  */
+/* Test automation: with COPPERMINE_SHOT_DIR set, creating <dir>/shot.req
+ * makes the next presented frame be written to <dir>/shot.ppm. */
+static void scripted_screenshot(struct coppermine_console *scon)
+{
+    static const char *dir;
+    static bool checked;
+    if (!checked) {
+        checked = true;
+        dir = getenv("COPPERMINE_SHOT_DIR");
+    }
+    if (!dir) {
+        return;
+    }
+    g_autofree char *req = g_strdup_printf("%s/shot.req", dir);
+    if (!g_file_test(req, G_FILE_TEST_EXISTS)) {
+        return;
+    }
+    int w = 0, h = 0;
+    SDL_GetWindowSizeInPixels(scon->real_window, &w, &h);
+    if (w <= 0 || h <= 0) {
+        return;
+    }
+    g_autofree uint8_t *px = g_malloc((size_t)w * h * 3);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, px);
+    g_autofree char *tmp = g_strdup_printf("%s/shot.tmp", dir);
+    g_autofree char *dst = g_strdup_printf("%s/shot.ppm", dir);
+    FILE *f = fopen(tmp, "wb");
+    if (f) {
+        fprintf(f, "P6\n%d %d\n255\n", w, h);
+        for (int y = h - 1; y >= 0; y--) {
+            fwrite(px + (size_t)y * w * 3, 1, (size_t)w * 3, f);
+        }
+        fclose(f);
+        rename(tmp, dst);
+    }
+    remove(req);
+}
+
 static void gl_render_frame(struct coppermine_console *scon)
 {
     static bool rendering;
@@ -878,6 +918,7 @@ static void gl_render_frame(struct coppermine_console *scon)
 
     coppermine_hud_render();
     glFinish();
+    scripted_screenshot(scon);
 
     if (release_surface_texture) {
         glDeleteTextures(1, &tex);

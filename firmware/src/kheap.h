@@ -24,4 +24,9 @@ struct kheap_stats {
 };
 void kheap_stats(struct kheap_stats *out);
 
+/* Give slab pages that hold no live blocks back to the page allocator, so
+ * memory a title's pool used doesn't stay scattered through the next
+ * title's address range. Returns the number of pages freed. */
+uint32_t kheap_trim(void);
+
 #endif

@@ -5,6 +5,7 @@
  * Address ranges: linker.ld, the PCI BAR allocator, and the XboxDevWiki
  * memory map. The framebuffer remains at its existing physical address.
  */
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -271,8 +272,8 @@ out:
     return pages;
 }
 
-void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
-                             uint32_t alignment)
+static void *alloc_between(uint32_t count, uint32_t lowest, uint32_t highest,
+                           uint32_t alignment, bool bottom_up)
 {
     if (!count || lowest > highest || alignment < MM_PAGE_SIZE ||
         (alignment & (alignment - 1))) {
@@ -291,17 +292,38 @@ void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
     if (initialized && high > low && count <= high - low && count <= available_pages) {
         uint32_t stride = alignment / MM_PAGE_SIZE;
         uint32_t length = 0;
-        for (uint32_t page = high; page > low;) {
-            page--;
-            if (run_lengths[page]) {
-                length = 0;
-                continue;
+        if (bottom_up) {
+            uint32_t start = 0;
+            for (uint32_t page = low; page < high; page++) {
+                if (run_lengths[page]) {
+                    length = 0;
+                    continue;
+                }
+                if (!length) {
+                    if (page & (stride - 1)) {
+                        continue;
+                    }
+                    start = page;
+                }
+                if (++length == count) {
+                    mark_run(start, count);
+                    result = (void *)(start * MM_PAGE_SIZE);
+                    break;
+                }
             }
-            length++;
-            if (length >= count && !(page & (stride - 1))) {
-                mark_run(page, count);
-                result = (void *)(page * MM_PAGE_SIZE);
-                break;
+        } else {
+            for (uint32_t page = high; page > low;) {
+                page--;
+                if (run_lengths[page]) {
+                    length = 0;
+                    continue;
+                }
+                length++;
+                if (length >= count && !(page & (stride - 1))) {
+                    mark_run(page, count);
+                    result = (void *)(page * MM_PAGE_SIZE);
+                    break;
+                }
             }
         }
     }
@@ -310,6 +332,18 @@ void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
         zero_pages(result, count);
     }
     return result;
+}
+
+void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
+                             uint32_t alignment)
+{
+    return alloc_between(count, lowest, highest, alignment, false);
+}
+
+void *mm_alloc_pages_lowest(uint32_t count, uint32_t lowest, uint32_t highest,
+                            uint32_t alignment)
+{
+    return alloc_between(count, lowest, highest, alignment, true);
 }
 
 uint32_t mm_physical(uint32_t address)

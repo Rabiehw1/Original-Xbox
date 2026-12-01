@@ -25,6 +25,9 @@ void sched_sleep(uint32_t ms);
  * interrupts. The running task must not sleep or block in between. */
 void sched_preempt_disable(void);
 void sched_preempt_enable(void);
+/* Called with interrupts off on every task switch, before the new task
+ * runs, to swap per-task state kept outside the scheduler. */
+void sched_set_switch_hook(void (*hook)(unsigned from, unsigned to));
 
 /* True once sched_run() has started scheduling. */
 bool sched_running(void);

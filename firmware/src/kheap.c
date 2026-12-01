@@ -174,6 +174,49 @@ void kfree(void *ptr)
     cpu_irq_restore(flags);
 }
 
+#define TRIM_MAGIC 0x4D495254u   /* "TRIM" */
+
+uint32_t kheap_trim(void)
+{
+    uint32_t flags = cpu_irq_save();
+    struct page_header *empty = NULL;
+    /* Mark every slab page with no live blocks, chaining them through
+     * their (no longer needed) block-size field. */
+    for (unsigned cls = 0; cls < CLASS_COUNT; cls++) {
+        for (struct free_block *b = free_lists[cls]; b; b = b->next) {
+            struct page_header *page =
+                (struct page_header *)((uint32_t)b & ~(MM_PAGE_SIZE - 1));
+            if (page->magic == SLAB_MAGIC && page->in_use == 0) {
+                page->magic = TRIM_MAGIC;
+                page->value = (uint32_t)empty;
+                empty = page;
+            }
+        }
+        /* Drop the marked pages' blocks from the list. */
+        struct free_block **link = &free_lists[cls];
+        while (*link) {
+            struct page_header *page =
+                (struct page_header *)((uint32_t)*link & ~(MM_PAGE_SIZE - 1));
+            if (page->magic == TRIM_MAGIC) {
+                *link = (*link)->next;
+            } else {
+                link = &(*link)->next;
+            }
+        }
+    }
+    uint32_t freed = 0;
+    while (empty) {
+        struct page_header *next = (struct page_header *)empty->value;
+        empty->magic = 0;
+        mm_free_pages(empty, 1);
+        stats.slab_pages--;
+        freed++;
+        empty = next;
+    }
+    cpu_irq_restore(flags);
+    return freed;
+}
+
 void kheap_stats(struct kheap_stats *out)
 {
     uint32_t flags = cpu_irq_save();

@@ -10,6 +10,8 @@
 #include "console.h"
 #include "cpu.h"
 #include "idt.h"
+#include "xbox-calltrace.h"
+#include "mm.h"
 #include "wait-probe.h"
 #include "pic.h"
 #include "sched.h"
@@ -103,6 +105,17 @@ static void exception(struct isr_frame *f)
     if (f->vector == 14) {
         kprintf("    cr2=%08x\n", read_cr2());
     }
+    {
+        /* Same privilege level: the stack continues above the frame. */
+        const uint32_t *stack = (const uint32_t *)((uint32_t)&f->eflags + 4);
+        if (mm_ram_range_present((uint32_t)stack, 16 * 4)) {
+            for (int row = 0; row < 16; row += 4) {
+                kprintf("    stack+%02x: %08x %08x %08x %08x\n", row * 4,
+                        stack[row], stack[row + 1], stack[row + 2], stack[row + 3]);
+            }
+        }
+    }
+    xbox_trace_dump(96);
     kprintf("System halted.\n");
     kprintf("[fw-status] crashed: CPU exception %u (%s) at %08x\n", f->vector,
             exception_names[f->vector], f->eip);

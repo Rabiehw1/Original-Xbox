@@ -44,7 +44,14 @@ static enum xbe_read_result read_extent(const struct xdvdfs_file *file,
         uint32_t skip = offset % ATAPI_BLOCK_SIZE;
         uint32_t available = ATAPI_BLOCK_SIZE - skip;
         uint32_t chunk = size < available ? size : available;
-        if (!skip && chunk == ATAPI_BLOCK_SIZE) {
+        if (!skip && size >= 2 * ATAPI_BLOCK_SIZE) {
+            /* Whole blocks in one request. */
+            uint32_t blocks = size / ATAPI_BLOCK_SIZE;
+            if (atapi_read_blocks(block, blocks, out) != ATA_OK) {
+                return XBE_READ_IO;
+            }
+            chunk = blocks * ATAPI_BLOCK_SIZE;
+        } else if (!skip && chunk == ATAPI_BLOCK_SIZE) {
             if (atapi_read_block(block, out) != ATA_OK) {
                 return XBE_READ_IO;
             }

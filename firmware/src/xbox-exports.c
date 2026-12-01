@@ -178,6 +178,23 @@ static void release_held_scanout(void)
     }
 }
 
+static void restore_scanout(bool relaunch);
+
+/* A title's first big allocation can come before it sets a display mode:
+ * stop showing the held frame and give its memory back. */
+static bool reclaim_held_scanout(void)
+{
+    if (!held_scanout_base) {
+        return false;
+    }
+    if (boot_pixels) {
+        restore_scanout(false);
+    } else {
+        release_held_scanout();
+    }
+    return true;
+}
+
 static void restore_scanout(bool relaunch)
 {
     sched_preempt_disable();
@@ -436,4 +453,9 @@ void xbox_exports_finish(void)
         free_pool(pool_blocks->data);
     }
     xbox_memory_finish(xbox_system_pending_launch_page(), held_scanout_base);
+    xbox_memory_set_reclaim(reclaim_held_scanout);
+    uint32_t trimmed = kheap_trim();
+    if (trimmed) {
+        kprintf("  [kernel] returned %u empty heap pages\n", trimmed);
+    }
 }

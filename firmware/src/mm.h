@@ -25,6 +25,10 @@ void *mm_alloc_pages_at(uint32_t address, uint32_t count);
 /* Allocate an aligned run wholly inside the inclusive physical bounds. */
 void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
                              uint32_t alignment);
+/* The same, at the lowest address that fits (the others search from the
+ * top down). */
+void *mm_alloc_pages_lowest(uint32_t count, uint32_t lowest, uint32_t highest,
+                            uint32_t alignment);
 
 /* Physical alias for title and allocated RAM (xboxdevwiki memory map).
  * Titles turn GPU addresses into pointers by adding this base. */

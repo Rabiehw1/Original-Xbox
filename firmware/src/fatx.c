@@ -1028,8 +1028,36 @@ int fatx_write(struct fatx_volume *volume, struct fatx_entry *entry,
     return status;
 }
 
+static int set_size(struct fatx_volume *volume, struct fatx_entry *entry,
+                    uint32_t size, uint32_t timestamp, bool zero);
+
 int fatx_set_size(struct fatx_volume *volume, struct fatx_entry *entry,
                   uint32_t size, uint32_t timestamp)
+{
+    return set_size(volume, entry, size, timestamp, true);
+}
+
+int fatx_set_size_lazy(struct fatx_volume *volume, struct fatx_entry *entry,
+                       uint32_t size, uint32_t timestamp)
+{
+    return set_size(volume, entry, size, timestamp, false);
+}
+
+int fatx_zero_range(struct fatx_volume *volume, const struct fatx_entry *entry,
+                    uint32_t offset, uint32_t length)
+{
+    if (!volume || !entry || !volume->write_sectors) {
+        return FATX_INVALID;
+    }
+    if (offset > entry->size || length > entry->size - offset) {
+        return FATX_INVALID;
+    }
+    return length ? write_range(volume, entry->cluster, offset, NULL, length)
+                  : FATX_OK;
+}
+
+static int set_size(struct fatx_volume *volume, struct fatx_entry *entry,
+                    uint32_t size, uint32_t timestamp, bool zero)
 {
     if (!volume || !entry) {
         return FATX_INVALID;
@@ -1045,8 +1073,18 @@ int fatx_set_size(struct fatx_volume *volume, struct fatx_entry *entry,
     uint32_t tail = 0, detached = 0;
     int status = FATX_OK;
     if (size > entry->size) {
+        /* Refuse at once what cannot fit, instead of allocating cluster
+         * by cluster until the volume runs out. */
+        uint32_t cb = cluster_bytes(volume);
+        uint32_t have = entry->size / cb + (entry->size % cb != 0);
+        uint32_t want = size / cb + (size % cb != 0);
+        uint32_t free;
+        if (want > have && fatx_free_clusters(volume, &free) == FATX_OK &&
+            free < want - have) {
+            return FATX_FULL;
+        }
         status = ensure_chain(volume, &updated, size, &growth);
-        if (status == FATX_OK) {
+        if (status == FATX_OK && zero) {
             status = write_range(volume, updated.cluster, entry->size, NULL,
                                  size - entry->size);
         }

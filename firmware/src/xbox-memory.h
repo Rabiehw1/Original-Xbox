@@ -7,6 +7,12 @@
 void *xbox_memory_allocate_contiguous(uint32_t bytes);
 bool xbox_memory_has_framebuffer(uint32_t base, uint32_t bytes);
 void xbox_memory_free_contiguous(void *base);
+/* Called once when a large contiguous allocation fails, to free memory the
+ * firmware is only keeping for show (a held quick-reboot frame). Returns
+ * true if it freed something, and the allocation is retried. */
+/* Log what title allocation (if any) holds an address. */
+void xbox_memory_describe(uint32_t address);
+void xbox_memory_set_reclaim(bool (*reclaim)(void));
 bool xbox_memory_is_launch_page(uint32_t address);
 uint32_t xbox_memory_scanout_allocation(uint32_t physical);
 void xbox_memory_finish(uint32_t retained_page, uint32_t scanout_base);

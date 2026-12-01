@@ -100,6 +100,17 @@ _Static_assert(offsetof(struct kinterrupt, service_count) == 0x14, "KINTERRUPT")
 
 static volatile uint8_t irql = PASSIVE_LEVEL;
 static uint32_t irq_saved_flags;
+/* IRQL is per task: what a task had when it was switched out. */
+static uint8_t task_irql[SCHED_TASK_COUNT];
+static uint32_t task_irq_flags[SCHED_TASK_COUNT];
+
+static void switch_irql(unsigned from, unsigned to)
+{
+    task_irql[from] = irql;
+    task_irq_flags[from] = irq_saved_flags;
+    irql = task_irql[to];
+    irq_saved_flags = task_irq_flags[to];
+}
 static bool running;
 static uint64_t boot_time_100ns;
 static uint32_t tsc_per_us = 1;
@@ -284,7 +295,19 @@ static uint8_t STDCALL ke_remove_queue_dpc(struct kdpc *dpc)
     return removed;
 }
 
-/* Run queued DPCs at DISPATCH_LEVEL with the title's FS. */
+/* The FS that DPCs and ISRs see: the interrupted title thread's own, as on
+ * a retail kernel, where KeGetCurrentThread in a DPC is whatever thread was
+ * running. A DPC that takes a critical section its thread already holds
+ * then recurses instead of waiting on itself. Firmware tasks (including
+ * the DPC task) use the title's main FS. */
+static uint16_t context_fs(void)
+{
+    uint16_t fs;
+    __asm__ volatile("mov %%fs, %0" : "=r"(fs));
+    return fs >= 0x18 ? fs : xbox_title_fs();
+}
+
+/* Run queued DPCs at DISPATCH_LEVEL with the current thread's FS. */
 static void run_dpcs(void)
 {
     uint8_t old = raise_to(DISPATCH_LEVEL);
@@ -309,7 +332,7 @@ static void run_dpcs(void)
         if (!dpc) {
             break;
         }
-        xbox_call_title(xbox_title_fs(), routine, 4, args);
+        xbox_call_title(context_fs(), routine, 4, args);
     }
     lower_to(old);
 }
@@ -779,7 +802,7 @@ static void title_isr(struct isr_frame *f)
         kprintf("  [kernel] USB IRQ %u entered title ISR\n", line);
     }
     xbox_title_isr_depth++;
-    uint8_t handled = (uint8_t)xbox_call_title(xbox_title_fs(), intr->routine, 2, args);
+    uint8_t handled = (uint8_t)xbox_call_title(context_fs(), intr->routine, 2, args);
     xbox_title_isr_depth--;
     intr->service_count++;
     irql = old;
@@ -837,7 +860,7 @@ static uint8_t STDCALL ke_synchronize_execution(struct kinterrupt *intr,
         irql = (uint8_t)intr->irql;
     }
     uint32_t args[1] = { context };
-    uint8_t result = (uint8_t)xbox_call_title(xbox_title_fs(), routine, 1, args);
+    uint8_t result = (uint8_t)xbox_call_title(context_fs(), routine, 1, args);
     irql = old;
     cpu_irq_restore(flags);
     return result;
@@ -922,6 +945,11 @@ void xbox_ke_begin(void)
 
     calibrate_stall();
     irql = PASSIVE_LEVEL;
+    for (unsigned i = 0; i < SCHED_TASK_COUNT; i++) {
+        task_irql[i] = PASSIVE_LEVEL;
+        task_irq_flags[i] = 0;
+    }
+    sched_set_switch_hook(switch_irql);
     dpc_count = 0;
     timer_count = 0;
     dpc_stop = false;

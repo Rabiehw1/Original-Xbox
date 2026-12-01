@@ -20,6 +20,7 @@
 #include "mm.h"
 #include "xbox-calltrace.h"
 #include "xbox-kernel.h"
+#include "xbox-memory.h"
 
 #define STDCALL __attribute__((stdcall))
 
@@ -150,6 +151,13 @@ static bool dispatch(struct exception_record *record, struct xbox_context *ctx)
         uint32_t disposition = xbox_call_title(fs, reg->handler, 4, args);
 
         if (disposition == DISPOSITION_CONTINUE_EXECUTION) {
+            static unsigned logged;
+            if (logged < 8) {
+                logged++;
+                kprintf("  [kernel] handler %08x continues %08x at eip=%08x "
+                        "esp=%08x eflags=%08x flags=%08x\n", reg->handler,
+                        record->code, ctx->eip, ctx->esp, ctx->eflags, ctx->flags);
+            }
             if (record->flags & EXCEPTION_NONCONTINUABLE) {
                 title_fatal("exception not continuable",
                             STATUS_NONCONTINUABLE_EXCEPTION, record->address);
@@ -226,6 +234,13 @@ bool xbox_seh_fault(struct isr_frame *f)
             kprintf("  [kernel] title fault %08x at %08x (param %08x %08x), "
                     "to the title's handlers\n", status, f->eip,
                     count > 0 ? params[0] : 0, count > 1 ? params[1] : 0);
+            if (status == STATUS_ACCESS_VIOLATION && count > 1) {
+                xbox_memory_describe(params[1]);
+                kprintf("  [kernel] fault registers esp=%08x ebp=%08x esi=%08x "
+                        "edi=%08x task %u\n", (uint32_t)&f->eflags + 4, f->ebp,
+                        f->esi, f->edi, task);
+                xbox_trace_dump_task(task);
+            }
         } else if ((total & (total - 1)) == 0) {
             kprintf("  [kernel] title faults so far: %u (latest %08x at %08x)\n",
                     total, status, f->eip);

@@ -6,7 +6,12 @@
 
 #define VIDEO_WIDTH  640
 #define VIDEO_HEIGHT 480
-#define VIDEO_FRAMEBUFFER_RESERVE_MIB 4u
+/* The firmware framebuffer (640x480x4 = 1.2 MB) at the top of RAM, plus
+ * 64 KiB above it for the GPU instance memory titles claim. Kept small:
+ * titles size their main pool to the free RAM. Page-aligned. */
+#define VIDEO_FRAMEBUFFER_RESERVE_BYTES 0x140000u
+_Static_assert(VIDEO_WIDTH * VIDEO_HEIGHT * 4 + 0x10000 <= VIDEO_FRAMEBUFFER_RESERVE_BYTES,
+               "framebuffer reserve");
 
 /* Program the GPU's display controller for 640x480, 32 bits per pixel,
  * scanning out from fb_phys (a physical RAM address). Requires gpu_init().

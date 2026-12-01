@@ -161,6 +161,37 @@ static void release_run(struct memory_run *run)
     *run = (struct memory_run){0};
 }
 
+#define POOL_PROBE_RESERVE_PAGES ((2u << 20) / MM_PAGE_SIZE)
+
+static bool (*reclaim_hook)(void);
+
+/* Titles size their main pool by asking for ever smaller blocks until one
+ * fits, then allocate GPU buffers, thread stacks and pool from what is left.
+ * Keep that much free, as the retail kernel's own fragmentation does. */
+static bool too_greedy(uint32_t bytes)
+{
+    return bytes >= (16u << 20) &&
+           mm_free_page_count() < bytes / MM_PAGE_SIZE + POOL_PROBE_RESERVE_PAGES;
+}
+
+void xbox_memory_set_reclaim(bool (*reclaim)(void))
+{
+    reclaim_hook = reclaim;
+}
+
+/* A title's main pool goes at the lowest address that fits, so what is left
+ * free stays next to the kernel's own allocations at the top of RAM and the
+ * long-lived ones made while the title runs don't split the low range for
+ * the next title. */
+static void *place_contiguous(uint32_t bytes, uint32_t low, uint32_t high,
+                              uint32_t alignment)
+{
+    uint32_t pages = bytes / MM_PAGE_SIZE;
+    return bytes >= (16u << 20) ?
+           mm_alloc_pages_lowest(pages, low, high, alignment) :
+           mm_alloc_pages_between(pages, low, high, alignment);
+}
+
 static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
                                             uint32_t high, uint32_t alignment,
                                             uint32_t protect)
@@ -182,7 +213,19 @@ static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
     struct memory_run *run = free_slot();
     void *address = NULL;
     if (run) {
-        address = mm_alloc_pages_between(bytes / MM_PAGE_SIZE, low, high, alignment);
+        if (!too_greedy(bytes)) {
+            address = place_contiguous(bytes, low, high, alignment);
+        }
+        if (!address && bytes >= (4u << 20) && reclaim_hook && reclaim_hook()) {
+            kprintf("  [kernel] released the held quick-reboot frame for a "
+                    "%u-byte allocation\n", bytes);
+            if (!too_greedy(bytes)) {
+                address = place_contiguous(bytes, low, high, alignment);
+            }
+        }
+        if (address && bytes >= (16u << 20)) {
+            contiguous_failures[0] = 0;  /* log the failures after the probe */
+        }
         if (address) {
             *run = (struct memory_run){(uintptr_t)address, bytes, protect, CONTIGUOUS};
             set_pages(run->base, bytes, protect, false);
@@ -196,6 +239,7 @@ static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
                 "alignment %08x, protect %08x, free pages %u (%s, failure %u)\n",
                 bytes, low, high, alignment, protect, mm_free_page_count(),
                 run ? "no eligible physical run" : "allocation table full", failures);
+
     } else if (address && bytes >= (16u << 20)) {
         kprintf("  [kernel] contiguous allocation: %u bytes at %08x (physical %08x)\n",
                 bytes, (uintptr_t)address, mm_physical((uintptr_t)address));
@@ -358,9 +402,9 @@ static uint32_t STDCALL allocate_virtual(void **address, uint32_t zero_bits,
                                              protect);
     if (status) {
         kprintf("  [kernel] NtAllocateVirtualMemory at %08x size %08x "
-                "type %08x protect %08x failed: %08x (caller %08x)\n", at,
-                want, type, protect, status,
-                (uint32_t)__builtin_return_address(0));
+                "type %08x protect %08x failed: %08x (caller %08x), %u free "
+                "pages\n", at, want, type, protect, status,
+                (uint32_t)__builtin_return_address(0), mm_free_page_count());
     }
     return status;
 }
@@ -520,6 +564,34 @@ static void STDCALL set_protect(void *address, uint32_t bytes, uint32_t protect)
 {
     uint32_t old;
     protect_virtual(&address, &bytes, protect, &old);
+}
+
+void xbox_memory_describe(uint32_t address)
+{
+    uint32_t base = run_address(address);
+    const struct memory_run *run = find_run(base & ~PAGE_MASK);
+    static const char *const kinds[] = {"virtual", "contiguous", "system"};
+    if (run) {
+        kprintf("  [kernel] %08x is in a %s run %08x+%08x (initial protect "
+                "%08x), page protect %08x\n", address, kinds[run->kind],
+                run->base, run->bytes, run->initial_protect,
+                *protection_at(base));
+    } else {
+        kprintf("  [kernel] %08x is not in any title allocation (%u free "
+                "bytes from there)\n", address, mm_free_bytes_at(base & ~PAGE_MASK));
+    }
+    const struct memory_run *below = NULL;
+    for (unsigned i = 0; i < sizeof(runs) / sizeof(runs[0]); i++) {
+        const struct memory_run *r = &runs[i];
+        if (r->base && r->base + r->bytes <= (base & ~PAGE_MASK) &&
+            (!below || r->base > below->base)) {
+            below = r;
+        }
+    }
+    if (below) {
+        kprintf("  [kernel] nearest run below: %s %08x+%08x\n",
+                kinds[below->kind], below->base, below->bytes);
+    }
 }
 
 bool xbox_memory_is_launch_page(uint32_t address)

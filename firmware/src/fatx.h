@@ -148,4 +148,13 @@ int fatx_next_entry(const struct fatx_volume *volume,
 /* Free clusters on the volume (counted once, then kept up to date). */
 int fatx_free_clusters(struct fatx_volume *volume, uint32_t *count);
 
+/* As fatx_set_size, but growing does not write zeros: the caller keeps
+ * track of which bytes past the old size have not been written yet and
+ * either returns zeros for them or fills them with fatx_zero_range. */
+int fatx_set_size_lazy(struct fatx_volume *volume, struct fatx_entry *entry,
+                       uint32_t size, uint32_t timestamp);
+/* Write zeros over [offset, offset + length) of an existing file. */
+int fatx_zero_range(struct fatx_volume *volume, const struct fatx_entry *entry,
+                    uint32_t offset, uint32_t length);
+
 #endif

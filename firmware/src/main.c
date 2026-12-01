@@ -300,12 +300,12 @@ void fw_main(uint32_t qualified_mib)
     video_detect_outputs();
 
     step("Display");
-    /* Framebuffer in the top 4 MiB of RAM. Later stages must treat this
+    /* Framebuffer at the bottom of the top VIDEO_FRAMEBUFFER_RESERVE_BYTES of RAM. Later stages must treat this
      * range as reserved. */
-    if (ram_mib <= VIDEO_FRAMEBUFFER_RESERVE_MIB + 1u) {
+    if ((ram_mib << 20) <= VIDEO_FRAMEBUFFER_RESERVE_BYTES + (1u << 20)) {
         boot_failure("insufficient RAM for the kernel and framebuffer");
     }
-    uint32_t fb_phys = (ram_mib - VIDEO_FRAMEBUFFER_RESERVE_MIB) << 20;
+    uint32_t fb_phys = (ram_mib << 20) - VIDEO_FRAMEBUFFER_RESERVE_BYTES;
     if (video_init(fb_phys) == 0) {
         kprintf("  %ux%u, 32 bpp, framebuffer at %08x\n", g_fb.width,
                 g_fb.height, fb_phys);
@@ -315,7 +315,7 @@ void fw_main(uint32_t qualified_mib)
     }
 
     step("Kernel memory");
-    if (mm_init(ram_mib << 20, VIDEO_FRAMEBUFFER_RESERVE_MIB << 20) != 0) {
+    if (mm_init(ram_mib << 20, VIDEO_FRAMEBUFFER_RESERVE_BYTES) != 0) {
         boot_failure("memory manager initialization failed");
     }
     kprintf("  paging enabled, %u free pages\n", mm_free_page_count());

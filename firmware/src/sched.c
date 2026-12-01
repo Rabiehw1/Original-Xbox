@@ -9,6 +9,7 @@
 #include "idt.h"
 #include "mm.h"
 #include "sched.h"
+#include "console.h"
 #include "timer.h"
 #include "wait-trace.h"
 #include "xbox-thread.h"
@@ -49,6 +50,7 @@ struct task {
     uint32_t last_run;          /* tick it was last switched to */
     bool fp_saved;
     struct fp_state fp;
+    uint32_t preempt_off;       /* its preempt_off while switched out */
 };
 
 /* FXSAVE-format image with all registers clear, an empty x87 stack,
@@ -153,6 +155,7 @@ int sched_create_with_id(void (*entry)(void *), void *arg, unsigned *id)
     task->fp_saved = false;
     task->priority = SCHED_KERNEL_PRIORITY;
     task->storage_active = false;
+    task->preempt_off = 0;
     task->last_run = timer_ticks();
     set_state(task, TASK_READY);
     if (id) {
@@ -193,6 +196,13 @@ void sched_sleep(uint32_t ms)
         cpu_irq_restore(flags);
         ms -= delay;
     } while (ms);
+}
+
+static void (*switch_hook)(unsigned from, unsigned to);
+
+void sched_set_switch_hook(void (*hook)(unsigned from, unsigned to))
+{
+    switch_hook = hook;
 }
 
 void sched_preempt_disable(void)
@@ -421,6 +431,22 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
     tasks[current].last_run = now;
     tasks[next].last_run = now;
     switch_fp(&tasks[current], &tasks[next]);
+    /* Preemption state and the hook's state (the title IRQL) belong to the
+     * task: one that blocks at DISPATCH_LEVEL must not leave the others
+     * unpreemptible, or a woken task can wait behind the idle loop forever. */
+    if (preempt_off && tasks[current].state == TASK_BLOCKED) {
+        static unsigned reported;
+        if (reported < 8) {
+            reported++;
+            kprintf("  [sched] task %u blocked on %08x with preemption off (%u)\n",
+                    current, (uint32_t)(uintptr_t)tasks[current].wait_va, preempt_off);
+        }
+    }
+    tasks[current].preempt_off = preempt_off;
+    preempt_off = tasks[next].preempt_off;
+    if (switch_hook) {
+        switch_hook(current, next);
+    }
     current = next;
     return tasks[next].frame;
 }
