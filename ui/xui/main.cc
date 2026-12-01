@@ -74,54 +74,31 @@ static void InitializeStyle()
 
     ImGui::StyleColorsDark();
     ImVec4 *c = ImGui::GetStyle().Colors;
-    c[ImGuiCol_Text]                  = ImVec4(0.94f, 0.94f, 0.94f, 1.00f);
-    c[ImGuiCol_TextDisabled]          = ImVec4(0.86f, 0.93f, 0.89f, 0.28f);
-    c[ImGuiCol_WindowBg]              = ImVec4(0.10f, 0.10f, 0.10f, 1.00f);
-    c[ImGuiCol_ChildBg]               = ImVec4(0.06f, 0.06f, 0.06f, 0.98f);
-    c[ImGuiCol_PopupBg]               = ImVec4(0.10f, 0.10f, 0.10f, 1.00f);
-    c[ImGuiCol_Border]                = ImVec4(0.11f, 0.11f, 0.11f, 0.60f);
-    c[ImGuiCol_BorderShadow]          = ImVec4(0.16f, 0.16f, 0.16f, 0.00f);
-    c[ImGuiCol_FrameBg]               = ImVec4(0.18f, 0.18f, 0.18f, 1.00f);
-    c[ImGuiCol_FrameBgHovered]        = ImVec4(0.30f, 0.30f, 0.30f, 1.00f);
-    c[ImGuiCol_FrameBgActive]         = ImVec4(0.28f, 0.71f, 0.25f, 1.00f);
-    c[ImGuiCol_TitleBg]               = ImVec4(0.20f, 0.51f, 0.18f, 1.00f);
-    c[ImGuiCol_TitleBgActive]         = ImVec4(0.26f, 0.66f, 0.23f, 1.00f);
-    c[ImGuiCol_TitleBgCollapsed]      = ImVec4(0.16f, 0.16f, 0.16f, 0.75f);
-    c[ImGuiCol_MenuBarBg]             = ImVec4(0.14f, 0.14f, 0.14f, 0.00f);
-    c[ImGuiCol_ScrollbarBg]           = ImVec4(0.16f, 0.16f, 0.16f, 0.00f);
-    c[ImGuiCol_ScrollbarGrab]         = ImVec4(0.30f, 0.30f, 0.30f, 1.00f);
-    c[ImGuiCol_ScrollbarGrabHovered]  = ImVec4(0.24f, 0.60f, 0.00f, 1.00f);
-    c[ImGuiCol_ScrollbarGrabActive]   = ImVec4(0.24f, 0.60f, 0.00f, 1.00f);
-    c[ImGuiCol_CheckMark]             = ImVec4(0.26f, 0.66f, 0.23f, 1.00f);
-    c[ImGuiCol_SliderGrab]            = ImVec4(0.90f, 0.90f, 0.90f, 1.00f);
-    c[ImGuiCol_SliderGrabActive]      = ImVec4(1.00f, 1.00f, 1.00f, 1.00f);
-    c[ImGuiCol_Button]                = ImVec4(0.17f, 0.17f, 0.17f, 1.00f);
-    c[ImGuiCol_ButtonHovered]         = ImVec4(0.24f, 0.60f, 0.00f, 1.00f);
-    c[ImGuiCol_ButtonActive]          = ImVec4(0.26f, 0.66f, 0.23f, 1.00f);
-    c[ImGuiCol_Header]                = ImVec4(0.24f, 0.60f, 0.00f, 1.00f);
-    c[ImGuiCol_HeaderHovered]         = ImVec4(0.24f, 0.60f, 0.00f, 1.00f);
-    c[ImGuiCol_HeaderActive]          = ImVec4(0.24f, 0.60f, 0.00f, 1.00f);
-    c[ImGuiCol_Separator]             = ImVec4(1.00f, 1.00f, 1.00f, 0.25f);
-    c[ImGuiCol_SeparatorHovered]      = ImVec4(0.13f, 0.87f, 0.16f, 0.78f);
-    c[ImGuiCol_SeparatorActive]       = ImVec4(0.25f, 0.75f, 0.10f, 1.00f);
-    c[ImGuiCol_ResizeGrip]            = ImVec4(0.47f, 0.83f, 0.49f, 0.04f);
-    c[ImGuiCol_ResizeGripHovered]     = ImVec4(0.28f, 0.71f, 0.25f, 0.78f);
-    c[ImGuiCol_ResizeGripActive]      = ImVec4(0.28f, 0.71f, 0.25f, 1.00f);
-    c[ImGuiCol_Tab]                   = ImVec4(0.26f, 0.67f, 0.23f, 0.95f);
-    c[ImGuiCol_TabHovered]            = ImVec4(0.24f, 0.60f, 0.00f, 1.00f);
-    c[ImGuiCol_TabActive]             = ImVec4(0.24f, 0.60f, 0.00f, 1.00f);
-    c[ImGuiCol_TabUnfocused]          = ImVec4(0.21f, 0.54f, 0.19f, 0.99f);
-    c[ImGuiCol_TabUnfocusedActive]    = ImVec4(0.24f, 0.60f, 0.21f, 1.00f);
-    c[ImGuiCol_PlotLines]             = ImVec4(0.86f, 0.93f, 0.89f, 0.63f);
-    c[ImGuiCol_PlotLinesHovered]      = ImVec4(0.28f, 0.71f, 0.25f, 1.00f);
-    c[ImGuiCol_PlotHistogram]         = ImVec4(0.86f, 0.93f, 0.89f, 0.63f);
-    c[ImGuiCol_PlotHistogramHovered]  = ImVec4(0.28f, 0.71f, 0.25f, 1.00f);
-    c[ImGuiCol_TextSelectedBg]        = ImVec4(0.26f, 0.66f, 0.23f, 1.00f);
-    c[ImGuiCol_DragDropTarget]        = ImVec4(1.00f, 1.00f, 0.00f, 0.90f);
-    c[ImGuiCol_NavHighlight]          = ImVec4(0.28f, 0.71f, 0.25f, 1.00f);
-    c[ImGuiCol_NavWindowingHighlight] = ImVec4(1.00f, 1.00f, 1.00f, 0.70f);
-    c[ImGuiCol_NavWindowingDimBg]     = ImVec4(0.80f, 0.80f, 0.80f, 0.20f);
-    c[ImGuiCol_ModalWindowDimBg]      = ImVec4(0.16f, 0.16f, 0.16f, 0.73f);
+    const ImVec4 base(0.045f, 0.068f, 0.078f, 1);
+    const ImVec4 panel(0.065f, 0.102f, 0.113f, 1);
+    const ImVec4 control(0.14f, 0.24f, 0.25f, 1);
+    const ImVec4 hover(0.20f, 0.35f, 0.34f, 1);
+    const ImVec4 selected(0.25f, 0.42f, 0.37f, 1);
+    const ImVec4 copper(0.94f, 0.61f, 0.41f, 1);
+    c[ImGuiCol_Text] = ImVec4(0.97f, 0.93f, 0.87f, 1);
+    c[ImGuiCol_TextDisabled] = ImVec4(0.60f, 0.69f, 0.67f, 1);
+    c[ImGuiCol_WindowBg] = c[ImGuiCol_PopupBg] = base;
+    c[ImGuiCol_ChildBg] = c[ImGuiCol_MenuBarBg] = panel;
+    c[ImGuiCol_Border] = ImVec4(0.20f, 0.30f, 0.31f, 1);
+    c[ImGuiCol_FrameBg] = c[ImGuiCol_Button] = c[ImGuiCol_Tab] = control;
+    c[ImGuiCol_FrameBgHovered] = c[ImGuiCol_ButtonHovered] =
+        c[ImGuiCol_HeaderHovered] = c[ImGuiCol_TabHovered] = hover;
+    c[ImGuiCol_FrameBgActive] = c[ImGuiCol_ButtonActive] =
+        c[ImGuiCol_HeaderActive] = c[ImGuiCol_TabSelected] = selected;
+    c[ImGuiCol_Header] = c[ImGuiCol_TextSelectedBg] = selected;
+    c[ImGuiCol_TitleBg] = c[ImGuiCol_TitleBgCollapsed] = base;
+    c[ImGuiCol_TitleBgActive] = control;
+    c[ImGuiCol_CheckMark] = c[ImGuiCol_SliderGrabActive] =
+        c[ImGuiCol_NavCursor] = c[ImGuiCol_DragDropTarget] = copper;
+    c[ImGuiCol_SliderGrab] = ImVec4(0.45f, 0.79f, 0.70f, 1);
+    c[ImGuiCol_Separator] = c[ImGuiCol_Border];
+    c[ImGuiCol_SeparatorHovered] = c[ImGuiCol_SeparatorActive] = copper;
+    c[ImGuiCol_ModalWindowDimBg] = ImVec4(0.02f, 0.03f, 0.04f, 0.75f);
 
     ImGuiStyle &s = ImGui::GetStyle();
     s.WindowRounding = 6.0;
@@ -162,6 +139,8 @@ void coppermine_hud_init(SDL_Window* window, void* sdl_gl_context)
     first_boot_window.is_open = g_config.general.show_welcome;
     if (g_config.general.launcher.show_on_start &&
         !(g_config.sys.files.dvd_path && g_config.sys.files.dvd_path[0])) {
+        first_boot_window.is_open = false;
+        g_config.general.show_welcome = false;
         g_launcher.Open();
     }
 }
@@ -233,7 +212,8 @@ void coppermine_hud_update(void)
     }
 #endif
 
-    if (g_config.display.ui.show_menubar && !first_boot_window.is_open) {
+    if (g_config.display.ui.show_menubar && !first_boot_window.is_open &&
+        !g_launcher.is_open) {
         // Auto-hide main menu after 5s of inactivity
         static uint32_t last_check = 0;
         float alpha = 1.0;
@@ -264,6 +244,8 @@ void coppermine_hud_update(void)
         } else {
             g_main_menu_height = 0;
         }
+    } else {
+        g_main_menu_height = 0;
     }
 
     static uint32_t last_mouse_move = 0;

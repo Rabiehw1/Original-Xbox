@@ -201,7 +201,8 @@ void PopupMenu::Draw(PopupMenuItemDelegate &nav)
                                io.DisplaySize.y / 2 + (1-t) * m_ease_direction.y);
 
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, window_alpha);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,
+                        g_viewport_mgr.Scale(ImVec2(12, 12)));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
                         g_viewport_mgr.Scale(ImVec2(10, 5)));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0);
@@ -214,7 +215,7 @@ void PopupMenu::Draw(PopupMenuItemDelegate &nav)
     if (m_focus) ImGui::SetNextWindowFocus();
     ImGui::SetNextWindowPos(window_pos, ImGuiCond_Always, ImVec2(0.5, 0.5));
     ImGui::SetNextWindowSize(ImVec2(400*g_viewport_mgr.m_scale, 0), ImGuiCond_Always);
-    ImGui::SetNextWindowBgAlpha(0);
+    ImGui::SetNextWindowBgAlpha(0.98f);
 
     ImGui::Begin("###PopupMenu", NULL, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
     if (DrawItems(nav)) nav.PopMenu();
@@ -309,6 +310,11 @@ public:
     {
         bool pop = false;
 
+        ImGui::PushFont(g_font_mgr.m_menu_font_medium);
+        ImGui::TextUnformatted("Settings");
+        ImGui::PopFont();
+        ImGui::Separator();
+
         if (m_focus && !m_pop_focus) {
             ImGui::SetKeyboardFocusHere();
         }
@@ -362,7 +368,7 @@ public:
 
         for (const auto &[label, file_path] : sorted_file_names) {
             if (PopupMenuButton(label, ICON_FA_COMPACT_DISC)) {
-                g_launcher.is_open = false;
+                g_launcher.Close();
                 ActionLaunchGame(file_path.c_str());
                 nav.ClearMenuStack();
                 pop = true;
@@ -416,6 +422,10 @@ public:
     {
         bool pop = false;
 
+        ImGui::PushFont(g_font_mgr.m_menu_font_medium);
+        ImGui::TextUnformatted("CopperMine");
+        ImGui::PopFont();
+        ImGui::Separator();
         if (refocus_first_item || (m_focus && !m_pop_focus)) {
             ImGui::SetKeyboardFocusHere();
             ImGui::SetNavCursorVisibleAfterMove();
@@ -424,6 +434,9 @@ public:
 
         bool running = runstate_is_running();
         if (running) {
+            if (PopupMenuButton("Resume game", ICON_FA_CIRCLE_PLAY)) {
+                pop = true;
+            }
             if (PopupMenuButton("Pause", ICON_FA_CIRCLE_PAUSE)) {
                 ActionTogglePause();
                 refocus_first_item = true;
@@ -447,7 +460,7 @@ public:
             nav.PushFocus();
             nav.PushMenu(games);
         }
-        if (PopupMenuButton("Quit to Launcher", ICON_FA_HOUSE)) {
+        if (PopupMenuButton("Return to Library", ICON_FA_HOUSE)) {
             ActionQuitToLauncher();
             pop = true;
         }

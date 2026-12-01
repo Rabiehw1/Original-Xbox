@@ -1782,6 +1782,42 @@ void MainMenuScene::ShowSnapshots()
     SetNextViewIndexWithFocus(5);
 }
 
+void MainMenuScene::DrawDashboardSettings(bool snapshots)
+{
+    if (!snapshots) {
+        if (ImGui::BeginChild("Settings categories",
+                              ImVec2(ImGui::GetContentRegionAvail().x * 0.25f, 0),
+                              ImGuiChildFlags_Borders)) {
+            static const char *const categories[] = {
+                "General", "Input", "Display", "Audio", "Network",
+                "Snapshots", "System", "About",
+            };
+            for (int i = 0; i < IM_ARRAYSIZE(categories); ++i) {
+                if (ImGui::Selectable(categories[i], i == m_dashboard_view_index)) {
+                    LeaveDashboardSettings(false);
+                    m_dashboard_view_index = i;
+                }
+            }
+        }
+        ImGui::EndChild();
+        ImGui::SameLine();
+    }
+
+    const int view = snapshots ? 5 : m_dashboard_view_index;
+    ImGui::PushID(view);
+    if (ImGui::BeginChild("Dashboard settings", ImVec2(0, 0),
+                          ImGuiChildFlags_Borders)) {
+        m_views[view]->Draw();
+    }
+    ImGui::EndChild();
+    ImGui::PopID();
+}
+
+void MainMenuScene::LeaveDashboardSettings(bool snapshots)
+{
+    m_views[snapshots ? 5 : m_dashboard_view_index]->Hide();
+}
+
 void MainMenuScene::ShowSystem()
 {
     SetNextViewIndexWithFocus(6);

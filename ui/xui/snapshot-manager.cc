@@ -18,6 +18,7 @@
 //
 
 #include "common.hh"
+#include "launcher.hh"
 #include "notifications.hh"
 #include "snapshot-manager.hh"
 #include "coppermine-hud.h"
@@ -103,6 +104,8 @@ void SnapshotManager::LoadSnapshot(const char *name)
     if (err) {
         coppermine_queue_error_message(error_get_pretty(err));
         error_free(err);
+    } else {
+        g_launcher.Close();
     }
 }
 

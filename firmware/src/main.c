@@ -46,7 +46,9 @@
 #include "video.h"
 
 #define FW_NAME    "Coppermine firmware"
-#define FW_VERSION "0.5.0"
+#ifndef FW_VERSION
+#define FW_VERSION "dev"
+#endif
 
 #ifdef MEM_ALLOW_RAM_PROBE
 /* Find how much RAM responds, in MiB, by writing a distinct marker at the
@@ -136,6 +138,10 @@ static void step(const char *name)
 
 void boot_screen_restore(void)
 {
+    if (MEMPROFILE_EMULATOR) {
+        boot_screen_status("Starting CopperMine");
+        return;
+    }
     fb_fill_rect(0, 0, g_fb.width, g_fb.height, COLOR_BG);
     fb_fill_rect(0, 0, g_fb.width, HEADER_H, COLOR_BAR);
     fb_draw_string(MARGIN, 10, FW_NAME " " FW_VERSION, COLOR_TITLE,
@@ -162,6 +168,24 @@ void boot_screen_restore(void)
     fbcon_enable(MARGIN, top, g_fb.width - 2 * MARGIN,
                  g_fb.height - top - MARGIN, COLOR_TEXT, COLOR_BG);
     console_replay(fbcon_putc);
+    fb_flush();
+}
+
+void boot_screen_status(const char *message)
+{
+    if (!MEMPROFILE_EMULATOR || !g_fb.pixels || fb_title_active()) {
+        return;
+    }
+    fb_fill_rect(0, 0, g_fb.width, g_fb.height, RGB(0x0C, 0x15, 0x18));
+    uint32_t left = g_fb.width / 8;
+    uint32_t width = g_fb.width - 2 * left;
+    uint32_t top = g_fb.height / 3;
+    fb_fill_rect(left, top, width, 78, RGB(0x18, 0x29, 0x2B));
+    fb_fill_rect(left, top, width, 2, RGB(0xE9, 0x98, 0x69));
+    fb_draw_string(left + 16, top + 16, FW_NAME " " FW_VERSION,
+                   RGB(0xF7, 0xED, 0xDE), RGB(0x18, 0x29, 0x2B));
+    fb_draw_string(left + 16, top + 43, message,
+                   RGB(0xAE, 0xCB, 0xBE), RGB(0x18, 0x29, 0x2B));
     fb_flush();
 }
 
@@ -198,6 +222,7 @@ static void display_uptime(void *arg)
 
 static _Noreturn void boot_failure(const char *message)
 {
+    boot_screen_status(message);
     kprintf("  ERROR: %s. Halting.\n", message);
     kprintf("[fw-status] failed: %s\n", message);
     cpu_cli();
@@ -297,7 +322,7 @@ void fw_main(uint32_t qualified_mib)
     kprintf("  kernel PE at %08x, %u bytes\n", KERNEL_IMAGE_BASE, kernel_image.size);
 
     step("Kernel scheduler");
-    if (g_fb.pixels && sched_create(display_uptime, 0) != 0) {
+    if (!MEMPROFILE_EMULATOR && g_fb.pixels && sched_create(display_uptime, 0) != 0) {
         boot_failure("could not start the uptime task");
     }
     if (!storage_start()) {

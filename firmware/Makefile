@@ -33,6 +33,7 @@ LDFLAGS := -m elf_i386 -nostdlib -T linker.ld
 
 # Memory profile (src/mem/profiles/<name>.inc). See src/mem/preram.asm.
 MEMPROFILE ?= emulator
+FW_VERSION ?= dev
 PROFILE_INC := src/mem/profiles/$(MEMPROFILE).inc
 ifeq ($(wildcard $(PROFILE_INC)),)
 $(error unknown MEMPROFILE '$(MEMPROFILE)': no $(PROFILE_INC))
@@ -70,6 +71,12 @@ $(BUILD)/%.o: src/%.asm | $(BUILD)
 # Rebuild the boot path when the memory profile changes.
 $(BUILD)/profile.stamp: FORCE | $(BUILD)
 	@echo '$(MEMPROFILE)' | cmp -s - $@ || echo '$(MEMPROFILE)' > $@
+
+$(BUILD)/version.stamp: FORCE | $(BUILD)
+	@echo '$(FW_VERSION)' | cmp -s - $@ || echo '$(FW_VERSION)' > $@
+
+$(BUILD)/main.o: $(BUILD)/version.stamp
+$(BUILD)/main.o: CFLAGS += -DFW_VERSION='"$(FW_VERSION)"'
 
 $(BUILD)/preram.o: src/mem/preram.asm src/mem/profiles/*.inc $(BUILD)/profile.stamp | $(BUILD)
 	$(NASM) $(NASMFLAGS) $< -o $@

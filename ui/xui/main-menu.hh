@@ -172,6 +172,7 @@ protected:
     bool                            m_had_focus_last_frame;
     int                             m_current_view_index;
     int                             m_next_view_index;
+    int                             m_dashboard_view_index = 0;
     BackgroundGradient              m_background;
     NavControlAnnotation            m_nav_control_view;
     std::vector<MainMenuTabButton*> m_tabs;
@@ -200,6 +201,8 @@ public:
     void ShowSystem();
     void ShowAbout();
     void ShowSnapshots();
+    void DrawDashboardSettings(bool snapshots);
+    void LeaveDashboardSettings(bool snapshots);
     void SetNextViewIndexWithFocus(int i);
     void Show() override;
     void Hide() override;

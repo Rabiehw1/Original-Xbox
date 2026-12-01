@@ -39,9 +39,13 @@ static bool boot_disc(void)
     if (ata != ATA_OK) {
         if (ata != ATA_ABSENT) {
             kprintf("  Disc: ATAPI probe failed (%s)\n", ata_result_string(ata));
+            boot_screen_status("Could not read the disc");
+        } else {
+            boot_screen_status("No disc inserted");
         }
         return false;
     }
+    boot_screen_status("Loading game from disc");
     kprintf("  ATAPI DVD: %u blocks (read-only PIO)\n", blocks);
     struct xdvdfs_file file;
     enum xdvdfs_result status = xdvdfs_open_default(blocks, &file);
@@ -51,6 +55,7 @@ static bool boot_disc(void)
                              status == XDVDFS_FORMAT ? "invalid XDVDFS image" :
                              "no root default.xbe";
         kprintf("  Disc: %s\n", reason);
+        boot_screen_status("Could not start the disc");
         return false;
     }
     kprintf("  XDVDFS PASS: opened /default.xbe (%u bytes)\n", file.size);
@@ -77,6 +82,7 @@ static bool boot_disc(void)
         }
     }
     xbox_disc_set_media(0);
+    boot_screen_status(launched ? "Game ended" : "Could not start the game");
     return true;
 }
 
