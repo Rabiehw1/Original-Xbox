@@ -313,9 +313,7 @@ static void render_display(NV2AState *d, SurfaceBinding *surface)
         pgraph_reset_cpu_movie_frame(d);
     }
     if (direct_scanout && pgraph_hold_cpu_movie_frame(
-            d, surface->scanout_source == PGRAPH_SCANOUT_CPU,
-            surface->scanout_source == PGRAPH_SCANOUT_BLACK_CLEAR,
-            width, height)) {
+            d, surface->scanout_source, width, height)) {
         return;
     }
 

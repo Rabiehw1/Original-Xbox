@@ -22,7 +22,6 @@
 #include <math.h>
 
 #include "hw/xbox/nv2a/nv2a_int.h"
-#include "qemu/timer.h"
 #include "ui/coppermine-notifications.h"
 #include "ui/coppermine-settings.h"
 #include "util.h"
@@ -40,33 +39,55 @@
 
 NV2AState *g_nv2a;
 
+/* A small sample of a linear, four-byte color upload for correlating GPU
+ * events with captured output. VRAM can change while the guest decodes. */
+void pgraph_trace_movie_upload(NV2AState *d, hwaddr addr, unsigned int width,
+                              unsigned int height, unsigned int pitch)
+{
+    if (!trace_event_get_state_backends(TRACE_NV2A_PGRAPH_MOVIE_UPLOAD) ||
+        !qatomic_read(&d->pcrtc.cpu_movie_active) || !width || !height ||
+        width > pitch / 4 || addr >= memory_region_size(d->vram) ||
+        (uint64_t)height * pitch > memory_region_size(d->vram) - addr) {
+        return;
+    }
+    unsigned int lit = 0;
+    for (unsigned int j = 0; j < 16; j++) {
+        size_t y = (uint64_t)(2 * j + 1) * height / 32;
+        for (unsigned int i = 0; i < 16; i++) {
+            size_t x = (uint64_t)(2 * i + 1) * width / 32;
+            lit += (ldl_le_p(d->vram_ptr + addr + y * pitch + x * 4) & 0xffffff) != 0;
+        }
+    }
+    trace_nv2a_pgraph_movie_upload(addr, lit);
+}
+
 void pgraph_reset_cpu_movie_frame(NV2AState *d)
 {
-    d->pgraph.movie_frame_deadline_ms = 0;
+    d->pgraph.movie_frame_width = 0;
+    d->pgraph.movie_frame_height = 0;
 }
 
 /* Broken Sword clears and flips both render targets between CPU movie blits.
  * Keep the last decoded image on the display across those empty flips. Guest
- * surfaces are still cleared. A decoded black frame is presented normally. */
-bool pgraph_hold_cpu_movie_frame(NV2AState *d, bool cpu_frame, bool black_clear,
+ * surfaces are still cleared. A still can span many empty flips. End the hold
+ * on a decoded frame, a GPU draw, a mode change, or decoder unload. */
+bool pgraph_hold_cpu_movie_frame(NV2AState *d, PGRAPHScanoutSource source,
                                 unsigned int width, unsigned int height)
 {
     PGRAPHState *pg = &d->pgraph;
-    if ((!cpu_frame && !black_clear) ||
-        (!cpu_frame && !pg->movie_frame_deadline_ms) ||
-        !qatomic_read(&d->pcrtc.cpu_movie_active)) {
+    if (!qatomic_read(&d->pcrtc.cpu_movie_active)) {
         pgraph_reset_cpu_movie_frame(d);
         return false;
     }
-    int64_t now = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL);
-    if (cpu_frame) {
+    trace_nv2a_pgraph_movie_scanout(d->pcrtc.start, source,
+                                    pg->movie_frame_width, pg->movie_frame_height);
+    if (source == PGRAPH_SCANOUT_CPU) {
         pg->movie_frame_width = width;
         pg->movie_frame_height = height;
-        pg->movie_frame_deadline_ms = now + 350;
         return false;
     }
-    if (pg->movie_frame_width != width || pg->movie_frame_height != height ||
-        now > pg->movie_frame_deadline_ms) {
+    if (source != PGRAPH_SCANOUT_BLACK_CLEAR || !pg->movie_frame_width ||
+        pg->movie_frame_width != width || pg->movie_frame_height != height) {
         pgraph_reset_cpu_movie_frame(d);
         return false;
     }

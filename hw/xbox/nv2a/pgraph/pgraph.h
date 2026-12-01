@@ -43,9 +43,11 @@ typedef enum {
     PGRAPH_SCANOUT_BLACK_CLEAR,
 } PGRAPHScanoutSource;
 
-bool pgraph_hold_cpu_movie_frame(NV2AState *d, bool cpu_frame, bool black_clear,
+bool pgraph_hold_cpu_movie_frame(NV2AState *d, PGRAPHScanoutSource source,
                                 unsigned int width, unsigned int height);
 void pgraph_reset_cpu_movie_frame(NV2AState *d);
+void pgraph_trace_movie_upload(NV2AState *d, hwaddr addr, unsigned int width,
+                              unsigned int height, unsigned int pitch);
 typedef struct PGRAPHNullState PGRAPHNullState;
 typedef struct PGRAPHGLState PGRAPHGLState;
 typedef struct PGRAPHVkState PGRAPHVkState;
@@ -156,7 +158,6 @@ typedef struct PGRAPHState {
     int frame_time;
     int draw_time;
 
-    int64_t movie_frame_deadline_ms;
     unsigned int movie_frame_width, movie_frame_height;
 
     /* subchannels state we're not sure the location of... */

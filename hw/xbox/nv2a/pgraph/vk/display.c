@@ -922,9 +922,7 @@ static void render_display(PGRAPHState *pg, SurfaceBinding *surface,
         pgraph_reset_cpu_movie_frame(d);
     }
     if (direct_scanout && pgraph_hold_cpu_movie_frame(
-            d, surface->scanout_source == PGRAPH_SCANOUT_CPU,
-            surface->scanout_source == PGRAPH_SCANOUT_BLACK_CLEAR,
-            disp->width, disp->height)) {
+            d, surface->scanout_source, disp->width, disp->height)) {
         /* The previous shared image is already in shader-read layout. The
          * caller completes this presentation's normal sync handshake. */
         return;

@@ -918,6 +918,10 @@ void pgraph_gl_upload_surface_data(NV2AState *d, SurfaceBinding *surface,
 
     nv2a_profile_inc_counter(NV2A_PROF_SURF_UPLOAD);
 
+    if (surface->color && !surface->swizzle && surface->fmt.bytes_per_pixel == 4) {
+        pgraph_trace_movie_upload(d, surface->vram_addr, surface->width,
+                                 surface->height, surface->pitch);
+    }
     trace_nv2a_pgraph_surface_upload(
                  surface->color ? "COLOR" : "ZETA",
                  surface->swizzle ? "sz" : "lin", surface->vram_addr,
