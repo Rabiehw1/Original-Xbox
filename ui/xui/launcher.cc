@@ -1,7 +1,7 @@
 //
 // Coppermine game launcher
 //
-// Coppermine starts with an empty drive and shows this list of the games
+// Coppermine starts with an empty drive and shows the dashboard for games
 // in the games folder. Choosing one inserts the disc and restarts the
 // machine, so the firmware boots it. "Quit to Launcher" ejects the disc,
 // restarts into the firmware and shows the list again. The chosen disc is
@@ -77,102 +77,204 @@ void LauncherWindow::Launch(const std::string &path)
     ActionLaunchGame(path.c_str());
 }
 
+static void DrawDashboardHeader(float scale)
+{
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const float width = ImGui::GetContentRegionAvail().x;
+    const float height = 86 * scale;
+    ImDrawList *draw = ImGui::GetWindowDrawList();
+    const ImVec2 end(origin.x + width, origin.y + height);
+    draw->AddRectFilledMultiColor(origin, end, IM_COL32(18, 39, 38, 255),
+                                 IM_COL32(50, 34, 29, 255),
+                                 IM_COL32(29, 24, 24, 255),
+                                 IM_COL32(13, 24, 27, 255));
+    draw->PushClipRect(origin, end, true);
+    for (int i = 0; i < 7; ++i) {
+        float x = end.x - (16 + i * 25) * scale;
+        draw->AddLine(ImVec2(x, origin.y), ImVec2(x - 72 * scale, end.y),
+                      IM_COL32(229, 156, 112, 35), scale);
+    }
+    const ImVec2 mark(origin.x + 35 * scale, origin.y + height / 2);
+    draw->AddCircle(mark, 19 * scale, IM_COL32(233, 152, 105, 255), 6,
+                    2 * scale);
+    draw->AddCircleFilled(mark, 6 * scale, IM_COL32(117, 203, 180, 255), 6);
+    draw->AddText(g_font_mgr.m_menu_font, 34 * scale,
+                  ImVec2(origin.x + 67 * scale, origin.y + 11 * scale),
+                  IM_COL32(247, 237, 222, 255), "CopperMine");
+    draw->AddText(ImVec2(origin.x + 68 * scale, origin.y + 53 * scale),
+                  IM_COL32(174, 203, 190, 255), "GAME LIBRARY");
+    draw->PopClipRect();
+    draw->AddLine(ImVec2(origin.x, end.y), end,
+                  IM_COL32(204, 123, 81, 255), 2 * scale);
+    ImGui::Dummy(ImVec2(width, height));
+}
+
 void LauncherWindow::Draw()
 {
     if (!is_open) {
         return;
     }
 
-    float s = g_viewport_mgr.m_scale;
-    ImGuiIO &io = ImGui::GetIO();
-    ImVec2 size(std::min(io.DisplaySize.x - 40 * s, 640 * s),
-                std::min(io.DisplaySize.y - 40 * s, 520 * s));
-    ImGui::SetNextWindowPos(ImVec2((io.DisplaySize.x - size.x) / 2,
-                                   (io.DisplaySize.y - size.y) / 2),
-                            ImGuiCond_Always);
-    ImGui::SetNextWindowSize(size, ImGuiCond_Always);
-    if (!ImGui::Begin("Launcher", nullptr,
-                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
-                      ImGuiWindowFlags_NoCollapse |
-                      ImGuiWindowFlags_NoDecoration)) {
-        ImGui::End();
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    if (display.x <= 0 || display.y <= 0) {
         return;
     }
+    const float s = g_viewport_mgr.m_scale;
+    const float margin = std::min(24 * s, std::min(display.x, display.y) / 12);
+    const ImVec2 size(std::min(display.x - 2 * margin, 960 * s),
+                      std::min(display.y - 2 * margin, 640 * s));
+    ImGui::SetNextWindowPos(ImVec2((display.x - size.x) / 2,
+                                   (display.y - size.y) / 2));
+    ImGui::SetNextWindowSize(size);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18 * s, 18 * s));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8 * s, 8 * s));
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10 * s, 5 * s));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.045f, 0.068f, 0.078f, 1));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.065f, 0.102f, 0.113f, 1));
+    ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.16f, 0.31f, 0.28f, 1));
+    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0.21f, 0.37f, 0.33f, 1));
+    ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0.25f, 0.42f, 0.37f, 1));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.14f, 0.24f, 0.25f, 1));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.20f, 0.35f, 0.34f, 1));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.24f, 0.41f, 0.38f, 1));
+    ImGui::PushStyleColor(ImGuiCol_NavCursor, ImVec4(0.94f, 0.61f, 0.41f, 1));
 
-    ImGui::PushFont(g_font_mgr.m_menu_font_medium);
-    ImGui::Text("Choose a game");
-    ImGui::PopFont();
-    ImGui::TextDisabled("%s", g_config.general.games_dir &&
-                              g_config.general.games_dir[0] ?
-                              g_config.general.games_dir :
-                              "No games folder set");
-    ImGui::Separator();
+    std::string launch_path;
+    if (ImGui::Begin("CopperMine Dashboard", nullptr,
+                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                     ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings)) {
+        DrawDashboardHeader(s);
 
-    float footer = ImGui::GetFrameHeightWithSpacing() * 1.5f;
-    ImGui::BeginChild("games", ImVec2(0, -footer), ImGuiChildFlags_None);
-    if (m_games.empty()) {
-        ImGui::TextWrapped("No .iso or .xiso discs found. Choose the folder "
-                           "that holds your games.");
-    }
-    for (int i = 0; i < (int)m_games.size(); i++) {
-        ImGui::PushID(i);
-        if (m_focus_list && i == m_selected) {
+        ImGui::Text("%zu %s", m_games.size(), m_games.size() == 1 ? "game" : "games");
+        const float width = ImGui::GetContentRegionAvail().x;
+        const bool show_details = width >= 610 * s;
+        float actions_width = 0;
+        for (const char *label : {"Play", "Open Disc", "Games Folder",
+                                  "Refresh", "Snapshots", "Settings", "Exit"}) {
+            actions_width += ImGui::CalcTextSize(label).x + 20 * s;
+        }
+        const bool stack_actions = width < actions_width + 6 * 8 * s;
+        const float body_height = std::max(54 * s, ImGui::GetContentRegionAvail().y -
+            (stack_actions ? 2 : 1) * ImGui::GetFrameHeightWithSpacing() - 8 * s);
+        const float list_width = show_details ? width * 0.62f : width;
+
+        if (ImGui::BeginChild("Games", ImVec2(list_width, body_height),
+                              ImGuiChildFlags_Borders)) {
+            if (m_games.empty()) {
+                ImGui::TextWrapped("No games found. Choose a folder with ISO or XISO "
+                                   "images, or open a disc directly.");
+            }
+            for (int i = 0; i < static_cast<int>(m_games.size()); ++i) {
+                ImGui::PushID(i);
+                if (m_focus_list && i == m_selected) {
+                    ImGui::SetKeyboardFocusHere();
+                    ImGui::SetNavCursorVisibleAfterMove();
+                    m_focus_list = false;
+                }
+                const ImVec2 row = ImGui::GetCursorScreenPos();
+                if (ImGui::Selectable("##disc", i == m_selected,
+                                      ImGuiSelectableFlags_AllowDoubleClick,
+                                      ImVec2(0, 34 * s))) {
+                    m_selected = i;
+                    if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) ||
+                        !ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+                        launch_path = m_games[i].second;
+                    }
+                }
+                if (ImGui::IsItemFocused()) {
+                    m_selected = i;
+                }
+                const ImVec2 row_end = ImGui::GetItemRectMax();
+                ImDrawList *draw = ImGui::GetWindowDrawList();
+                draw->PushClipRect(row, row_end, true);
+                if (i == m_selected) {
+                    draw->AddRectFilled(ImVec2(row.x, row.y + 5 * s),
+                                        ImVec2(row.x + 3 * s, row.y + 29 * s),
+                                        IM_COL32(233, 152, 105, 255));
+                }
+                draw->AddText(ImVec2(row.x + 13 * s,
+                                     row.y + (34 * s - ImGui::GetFontSize()) / 2),
+                              ImGui::GetColorU32(ImGuiCol_Text),
+                              m_games[i].first.c_str());
+                draw->PopClipRect();
+                ImGui::SetItemTooltip("%s", m_games[i].first.c_str());
+                ImGui::PopID();
+            }
+        }
+        ImGui::EndChild();
+
+        const bool can_play = m_selected >= 0 &&
+                              m_selected < static_cast<int>(m_games.size());
+        if (show_details) {
+            ImGui::SameLine();
+            if (ImGui::BeginChild("Selected game", ImVec2(0, body_height),
+                                  ImGuiChildFlags_Borders)) {
+                ImGui::TextDisabled("SELECTED DISC");
+                ImGui::PushFont(g_font_mgr.m_menu_font_medium);
+                ImGui::TextWrapped("%s", can_play ? m_games[m_selected].first.c_str()
+                                                 : "No disc selected");
+                ImGui::PopFont();
+                ImGui::Separator();
+                ImGui::TextDisabled("GAMES FOLDER");
+                const char *folder = g_config.general.games_dir;
+                ImGui::TextWrapped("%s", folder && folder[0] ? folder : "No folder set");
+            }
+            ImGui::EndChild();
+        }
+
+        ImGui::BeginDisabled(!can_play);
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.38f, 0.22f, 0.15f, 1));
+        if (ImGui::Button("Play")) {
+            launch_path = m_games[m_selected].second;
+        }
+        ImGui::PopStyleColor();
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (m_games.empty() && m_focus_list) {
             ImGui::SetKeyboardFocusHere();
             ImGui::SetNavCursorVisibleAfterMove();
             m_focus_list = false;
         }
-        if (ImGui::Selectable(m_games[i].first.c_str(), i == m_selected,
-                              ImGuiSelectableFlags_AllowDoubleClick)) {
-            m_selected = i;
-            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) ||
-                !ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                // Double-click, or Enter / gamepad A on the item.
-                std::string path = m_games[i].second;
-                ImGui::PopID();
-                ImGui::EndChild();
-                ImGui::End();
-                Launch(path);
-                return;
-            }
+        if (ImGui::Button("Open Disc")) {
+            static const SDL_DialogFileFilter filters[] = {{"Xbox disc images", "iso;xiso"}};
+            ShowOpenFileDialog(filters, 1, g_config.general.games_dir,
+                               [](const char *path) { g_launcher.Launch(path); });
         }
-        if (ImGui::IsItemFocused()) {
-            m_selected = i;
+        ImGui::SameLine();
+        if (ImGui::Button("Games Folder")) {
+            ShowOpenFolderDialog(g_config.general.games_dir, [](const char *path) {
+                coppermine_settings_set_string(&g_config.general.games_dir, path);
+                g_launcher.Refresh();
+                g_launcher.m_focus_list = true;
+            });
         }
-        ImGui::PopID();
-    }
-    ImGui::EndChild();
-
-    ImGui::Separator();
-    bool can_play = m_selected < (int)m_games.size();
-    ImGui::BeginDisabled(!can_play);
-    if (ImGui::Button("Play")) {
-        std::string path = m_games[m_selected].second;
-        ImGui::EndDisabled();
-        ImGui::End();
-        Launch(path);
-        return;
-    }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    if (ImGui::Button("Games Folder...")) {
-        ShowOpenFolderDialog(g_config.general.games_dir, [](const char *path) {
-            coppermine_settings_set_string(&g_config.general.games_dir, path);
-            g_launcher.Refresh();
-        });
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Refresh")) {
-        Refresh();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Settings")) {
-        g_main_menu.ShowSettings();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Exit")) {
-        ActionShutdown();
+        if (!stack_actions) {
+            ImGui::SameLine();
+        }
+        if (ImGui::Button("Refresh")) {
+            Refresh();
+            m_focus_list = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Snapshots")) {
+            g_main_menu.ShowSnapshots();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Settings")) {
+            g_main_menu.ShowSettings();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Exit")) {
+            ActionShutdown();
+        }
     }
     ImGui::End();
+    ImGui::PopStyleColor(9);
+    ImGui::PopStyleVar(3);
+
+    if (!launch_path.empty()) {
+        Launch(launch_path);
+    }
 }
 
 void ActionLaunchGame(const char *path)
