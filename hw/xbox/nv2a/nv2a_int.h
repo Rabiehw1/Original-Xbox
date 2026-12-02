@@ -110,6 +110,9 @@ typedef struct NV2AState {
         PFIFODmaHistory dma_last_rewind;
         uint64_t dma_command_count;
         uint64_t dma_write_count;
+        int64_t dma_error_log_until;
+        uint32_t dma_logged_errors;
+        uint64_t dma_suppressed_errors;
         FILE *trace_file;
         char *trace_path;
         char *trace_earlier_path;

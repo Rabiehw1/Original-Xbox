@@ -279,17 +279,39 @@ static void pfifo_log_dma_history(NV2AState *d)
     }
 }
 
-/* Include recent submissions when reporting a pusher error to the guest. */
-static void pfifo_report_error(NV2AState *d, const char *what)
+/* A driver can acknowledge and retry a bad channel thousands of times a
+ * second. Preserve the first history for each error and count repeat reports. */
+static void pfifo_report_error(NV2AState *d, uint32_t error,
+                               const DMAObject *dma, hwaddr dma_size)
 {
     uint32_t *regs = d->pfifo.regs;
-    pfifo_trace(d, "fault %s get=%08x put=%08x state=%08x\n", what,
+    int64_t now = g_get_monotonic_time();
+    if (now >= d->pfifo.dma_error_log_until) {
+        if (d->pfifo.dma_suppressed_errors) {
+            fprintf(stderr, "NV2A: PFIFO suppressed %" PRIu64 " repeated DMA errors\n",
+                    d->pfifo.dma_suppressed_errors);
+        }
+        d->pfifo.dma_error_log_until = now + 5 * G_USEC_PER_SEC;
+        d->pfifo.dma_suppressed_errors = 0;
+        d->pfifo.dma_logged_errors = 0;
+    }
+    if (d->pfifo.dma_logged_errors & (1u << error)) {
+        d->pfifo.dma_suppressed_errors++;
+        return;
+    }
+    d->pfifo.dma_logged_errors |= 1u << error;
+    pfifo_trace(d, "fault %u get=%08x put=%08x state=%08x\n", error,
                 regs[NV_PFIFO_CACHE1_DMA_GET], regs[NV_PFIFO_CACHE1_DMA_PUT],
                 regs[NV_PFIFO_CACHE1_DMA_STATE]);
     pfifo_trace_flush(d);
-    fprintf(stderr, "NV2A: PFIFO %s get=%08x put=%08x state=%08x "
+    if (error == NV_PFIFO_CACHE1_DMA_STATE_ERROR_PROTECTION) {
+        fprintf(stderr, "NV2A: PFIFO DMA base=%08" HWADDR_PRIx
+                " limit=%08" HWADDR_PRIx " mapped=%" HWADDR_PRIu "\n",
+                dma->address, dma->limit, dma_size);
+    }
+    fprintf(stderr, "NV2A: PFIFO DMA state error get=%08x put=%08x state=%08x "
             "subroutine=%08x last-command=%08x last-data=%08x "
-            "jump-return=%08x\n", what, regs[NV_PFIFO_CACHE1_DMA_GET],
+            "jump-return=%08x\n", regs[NV_PFIFO_CACHE1_DMA_GET],
             regs[NV_PFIFO_CACHE1_DMA_PUT], regs[NV_PFIFO_CACHE1_DMA_STATE],
             regs[NV_PFIFO_CACHE1_DMA_SUBROUTINE],
             regs[NV_PFIFO_CACHE1_DMA_RSVD_SHADOW],
@@ -586,9 +608,6 @@ static void pfifo_run_pusher(NV2AState *d)
         size_t num_words_available =
             pfifo_available_words(dma_get_v, dma_put_v, dma_size);
         if (!num_words_available) {
-            fprintf(stderr, "NV2A: PFIFO DMA base=%08" HWADDR_PRIx
-                    " limit=%08" HWADDR_PRIx " mapped=%" HWADDR_PRIu "\n",
-                    dma.address, dma.limit, dma_size);
             SET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR,
                      NV_PFIFO_CACHE1_DMA_STATE_ERROR_PROTECTION);
             break;
@@ -754,7 +773,7 @@ static void pfifo_run_pusher(NV2AState *d)
     uint32_t error = GET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR);
     if (error) {
         NV2A_DPRINTF("pb error: %d\n", error);
-        pfifo_report_error(d, "DMA state error");
+        pfifo_report_error(d, error, &dma, dma_size);
         SET_MASK(*dma_push, NV_PFIFO_CACHE1_DMA_PUSH_STATUS, 1); /* suspended */
         /* MMIO takes the BQL before the FIFO lock. */
         qemu_mutex_unlock(&d->pfifo.lock);
