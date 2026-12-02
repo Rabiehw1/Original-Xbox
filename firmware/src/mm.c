@@ -24,12 +24,13 @@
 #define PTE_WRITE        (1u << 1)
 #define PTE_PWT          (1u << 3)
 #define PTE_PCD          (1u << 4)
+#define PDE_LARGE        (1u << 7)
 #define TABLE_ENTRIES    1024u
 #define PAGE_MASK        (MM_PAGE_SIZE - 1u)
 
 /* A nonzero run length identifies its first page. The sentinel marks pages
  * within a run and pages held permanently by the kernel page tables. */
-static uint16_t run_lengths[MM_MAX_RAM_BYTES / MM_PAGE_SIZE];
+static uint16_t run_lengths[MM_MAX_RAM_BYTES / MM_PAGE_SIZE] FW_PRIVATE_BSS;
 static uint32_t first_page;
 static uint32_t end_page;
 static uint32_t available_pages;
@@ -126,6 +127,25 @@ static int map_identity(uint32_t start, uint32_t pages, uint32_t flags)
     return map_range(start, start, pages, flags);
 }
 
+/* MMIO and flash have uniform permissions within each 4 MiB region.
+ * RAM and both of its aliases still need independently mutable PTEs. */
+static int map_devices(void)
+{
+    uint32_t a, b, c, d;
+    cpuid(1, &a, &b, &c, &d);
+    if (!(d & (1u << 3))) {
+        return map_identity(MMIO_START, (FLASH_START - MMIO_START) / MM_PAGE_SIZE,
+                            PTE_WRITE | PTE_PWT | PTE_PCD) ||
+               map_identity(FLASH_START, FLASH_BYTES / MM_PAGE_SIZE, 0);
+    }
+    for (unsigned i = MMIO_START >> 22; i < TABLE_ENTRIES; i++) {
+        uint32_t flags = i < (FLASH_START >> 22) ? PTE_WRITE | PTE_PWT | PTE_PCD : 0;
+        directory[i] = (i << 22) | PDE_LARGE | PTE_PRESENT | flags;
+    }
+    write_cr4(read_cr4() | (1u << 4)); /* CR4.PSE */
+    return 0;
+}
+
 /* The console maps all of physical RAM again at 0x80000000 (xboxdevwiki
  * memory map); titles' GPU and audio drivers address shared memory there. */
 #define PHYSICAL_ALIAS MM_RAM_ALIAS
@@ -204,9 +224,7 @@ int mm_init(uint32_t ram_bytes, uint32_t reserved_top_bytes)
     if (!directory ||
         map_identity(MM_PAGE_SIZE, ram_bytes / MM_PAGE_SIZE - 1,
                      PTE_WRITE) != 0 ||
-        map_identity(MMIO_START, (FLASH_START - MMIO_START) / MM_PAGE_SIZE,
-                     PTE_WRITE | PTE_PWT | PTE_PCD) != 0 ||
-        map_identity(FLASH_START, FLASH_BYTES / MM_PAGE_SIZE, 0) != 0 ||
+        map_devices() != 0 ||
         map_range(PHYSICAL_ALIAS, 0, ram_bytes / MM_PAGE_SIZE, PTE_WRITE) != 0 ||
         !init_system_window(ram_bytes) || !map_kernel_image()) {
         /* A failed init never enables paging. Return the internal pages so
@@ -243,6 +261,25 @@ void *mm_alloc_pages(uint32_t count)
     void *address = (void *)(page * MM_PAGE_SIZE);
     zero_pages(address, count);
     return address;
+}
+
+bool mm_resize_top_reserve(uint32_t bytes)
+{
+    if (!initialized || (bytes & PAGE_MASK) || bytes > total_ram - (uintptr_t)__stack_top) {
+        return false;
+    }
+    uint32_t limit = (total_ram - bytes) / MM_PAGE_SIZE;
+    uint32_t flags = cpu_irq_save();
+    for (uint32_t page = limit; page < end_page; page++) {
+        if (run_lengths[page]) {
+            cpu_irq_restore(flags);
+            return false;
+        }
+    }
+    available_pages = available_pages + limit - end_page;
+    end_page = limit;
+    cpu_irq_restore(flags);
+    return true;
 }
 
 void *mm_alloc_pages_at(uint32_t address, uint32_t count)
@@ -386,7 +423,7 @@ void mm_set_page_access(uint32_t address, bool present, bool writable, bool unca
 static uint32_t *pte_slot(uint32_t virt)
 {
     uint32_t pde = directory[virt >> 22];
-    if (!(pde & PTE_PRESENT)) {
+    if (!(pde & PTE_PRESENT) || (pde & PDE_LARGE)) {
         return NULL;
     }
     return &((uint32_t *)(pde & ~PAGE_MASK))[(virt / MM_PAGE_SIZE) % TABLE_ENTRIES];
@@ -420,7 +457,8 @@ bool mm_is_paging_frame(uint32_t frame)
         return true;
     }
     for (unsigned i = 0; i < TABLE_ENTRIES; i++) {
-        if ((directory[i] & PTE_PRESENT) && directory[i] / MM_PAGE_SIZE == frame) {
+        if ((directory[i] & (PTE_PRESENT | PDE_LARGE)) == PTE_PRESENT &&
+            directory[i] / MM_PAGE_SIZE == frame) {
             return true;
         }
     }

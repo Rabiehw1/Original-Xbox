@@ -4,8 +4,8 @@
  *
  * The flash chip is mapped so that its last byte sits at 0xFFFFFFFF; a
  * 256 KiB image therefore starts at 0xFFFC0000. Code and read-only data run
- * straight from flash. Writable data and the stack live in MiB 61, just
- * below the 2 MiB framebuffer reserve at the top of a 64 MiB console, so
+ * straight from flash. Writable data and the stack live in MiB 62, just
+ * below the boot framebuffer at the top of a 64 MiB console, so
  * the low addresses used by standard XBE images and the run above them
  * (where titles take their main contiguous pool) remain one free block.
  */
@@ -14,12 +14,10 @@ OUTPUT_FORMAT("elf32-i386")
 OUTPUT_ARCH(i386)
 ENTRY(reset_vector)
 
-STACK_TOP  = 0x03D90000;
-
 MEMORY
 {
     FLASH (rx)  : ORIGIN = 0xFFFC0000, LENGTH = 256K
-    RAM   (rwx) : ORIGIN = 0x03D10000, LENGTH = 0x00070000
+    RAM   (rwx) : ORIGIN = 0x03E40000, LENGTH = 0x00080000
 }
 
 SECTIONS
@@ -48,7 +46,12 @@ SECTIONS
     .bss (NOLOAD) : AT(ADDR(.bss))
     {
         __bss_start = .;
+        /* Only the public kernel image needs a second mapping in the
+         * title's low address range. Allocator and tracing tables are
+         * private to firmware; their functions access them directly. */
         *(.bss .bss.* COMMON)
+        __kernel_data_end = .;
+        *(.firmware_private)
         . = ALIGN(4);
         __bss_end = .;
     } > RAM
@@ -65,17 +68,14 @@ SECTIONS
         KEEP(*(.reset))     /* padded to 16 bytes in entry.asm */
     } > FLASH =0xFF
 
-    /* Keep firmware storage between the boot-time probe addresses at
-     * 61 MiB and 62 MiB (62 MiB starts the framebuffer reserve). The top
-     * 64 KiB is reserved for the boot stack. */
+    /* The boot stack follows the actual globals. Release unused linker
+     * headroom to the allocator instead of reserving it on every build. */
     __firmware_ram_start = ORIGIN(RAM);
-    __stack_top = STACK_TOP;
+    __stack_top = ALIGN(__bss_end, 4096) + 64K;
     ASSERT((__firmware_ram_start & 0xFFF) == 0 && (__stack_top & 0xFFF) == 0,
            "firmware RAM reservation must be page-aligned")
-    ASSERT(__firmware_ram_start > 0x03D00000 && __stack_top <= 0x03E00000,
-           "firmware RAM reservation overlaps boot RAM probe addresses")
-    ASSERT(ORIGIN(RAM) + LENGTH(RAM) + 64K == __stack_top,
-           "firmware boot stack reservation must be 64 KiB")
+    ASSERT(__stack_top <= ORIGIN(RAM) + LENGTH(RAM) && __stack_top <= 0x03EC0000,
+           "firmware globals and stack overlap the boot framebuffer")
 
     /DISCARD/ :
     {

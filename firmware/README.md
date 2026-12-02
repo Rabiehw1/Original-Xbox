@@ -156,11 +156,10 @@ To implement an export, add its case to the matching `xbox_*_export()` switch; t
 |---------|----------|
 | `0x00000000`, `0x00001000` and every power of two up to the profile size | Pre-RAM test markers; cleared before handoff |
 | `0x00010000–0x000FFFFF` | Permanently reserved low portion of the standard XBE range |
-| `0x00810000–0x0088FFFF` | Firmware data, BSS and boot stack |
-| `0x00890000` | Top of boot stack |
-| `0x00100000` to the framebuffer reservation | Page tables and allocatable 4 KiB pages |
+| `0x03E40000` | Firmware data and BSS, followed by a page-aligned 64 KiB boot stack. The linker computes the stack top from the build |
+| `0x00100000` to the GPU reservation | Page tables, firmware and allocatable 4 KiB pages. RAM permissions remain per page. MMIO and flash use 4 MiB pages on CPUs with PSE |
 | `0x01000000` | Alternate XBE base. Only a title loaded here reserves its image pages, for the duration of its run |
-| top 4 MiB of RAM (`0x03C00000` with 64 MiB) | Reserved for the 640×480×4-byte framebuffer |
+| top `0x140000` bytes of RAM at boot (`0x03EC0000` with 64 MiB) | Boot display and GPU instance memory. When the title switches to its own scanout, the allocator can reuse the display pages. GPU instance memory stays reserved |
 | `0x80000000` + RAM size | All RAM again, as on the console. Contiguous memory (`MmAllocateContiguousMemory[Ex]`, `MmClaimGpuInstanceMemory`) is handed out here, and every memory call accepts either address |
 | `0xE0000000–0xFDFFFFFF` | PCI memory BARs (assigned in C) |
 | `0xFD000000` | NV2A registers during the pre-RAM stage, if unassigned at reset; moved by PCI enumeration later |

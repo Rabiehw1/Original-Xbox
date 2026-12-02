@@ -123,20 +123,18 @@ static void STDCALL av_send_tv_encoder_option(uint32_t register_base,
     }
 }
 
-/* Instance memory is the GPU's own area at the top of RAM. The firmware
- * already keeps the top VIDEO_FRAMEBUFFER_RESERVE_BYTES out of the page
- * allocator, and the title owns the display, so that area is handed over.
+/* Instance memory is the GPU's own area at the top of RAM. Reserve the
+ * requested pages independently of the lifetime of the firmware display.
  * Returns the end of the area through the RAM alias, where the kernel
  * keeps all memory it hands to the GPU driver. */
 static uint32_t STDCALL mm_claim_gpu_instance_memory(uint32_t bytes,
                                                      uint32_t *padding)
 {
-    uint32_t reserve = VIDEO_FRAMEBUFFER_RESERVE_BYTES;
     if (padding) {
         *padding = 0;
     }
-    if (bytes != UINT32_MAX && bytes > reserve) {
-        kprintf("  [kernel] GPU instance memory of %u bytes is too large\n",
+    if (!video_claim_instance(bytes)) {
+        kprintf("  [kernel] GPU instance memory of %u bytes is unavailable\n",
                 bytes);
         return 0;
     }

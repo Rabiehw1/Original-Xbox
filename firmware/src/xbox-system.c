@@ -777,6 +777,19 @@ bool xbox_system_take_disc_relaunch(void)
     if (!pending_launch_page) {
         return false;
     }
+    /* The old title allocated this single page amid its pools. After
+     * teardown, pack it with kernel allocations so it doesn't divide
+     * the next title's largest physical run. LaunchDataPage is indirect. */
+    void *page = xbox_memory_allocate_contiguous(MM_PAGE_SIZE);
+    if (page && mm_physical((uintptr_t)page) > mm_physical(pending_launch_page)) {
+        __builtin_memcpy(page, (void *)(uintptr_t)pending_launch_page, MM_PAGE_SIZE);
+        kprintf("  [kernel] packed launch page %08x at %08x for disc relaunch\n",
+                pending_launch_page, (uintptr_t)page);
+        xbox_memory_free_contiguous((void *)(uintptr_t)pending_launch_page);
+        pending_launch_page = (uintptr_t)page;
+    } else if (page) {
+        xbox_memory_free_contiguous(page);
+    }
     launch_data_page = pending_launch_page;
     pending_launch_page = 0;
     return true;

@@ -3,6 +3,7 @@
 #define FW_VIDEO_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
 #define VIDEO_WIDTH  640
 #define VIDEO_HEIGHT 480
@@ -10,6 +11,10 @@
  * 64 KiB above it for the GPU instance memory titles claim. Kept small:
  * titles size their main pool to the free RAM. Page-aligned. */
 #define VIDEO_FRAMEBUFFER_RESERVE_BYTES 0x140000u
+#define VIDEO_INSTANCE_MIN_BYTES 0x10000u
+void video_release_boot_surface(uint32_t scanout, uint32_t bytes);
+void *video_acquire_boot_surface(void);
+bool video_claim_instance(uint32_t bytes);
 _Static_assert(VIDEO_WIDTH * VIDEO_HEIGHT * 4 + 0x10000 <= VIDEO_FRAMEBUFFER_RESERVE_BYTES,
                "framebuffer reserve");
 

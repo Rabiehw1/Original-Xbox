@@ -54,7 +54,7 @@ struct memory_information {
 static struct memory_run runs[512];
 static uint32_t contiguous_failures[2];
 /* Zero means reserved. Allocated committed pages retain their Xbox flags. */
-static uint16_t page_protect[MM_MAX_RAM_BYTES / MM_PAGE_SIZE];
+static uint16_t page_protect[MM_MAX_RAM_BYTES / MM_PAGE_SIZE] FW_PRIVATE_BSS;
 
 /* True if the title committed this RAM page (wait probe). */
 bool xbox_memory_title_frame(uint32_t frame)

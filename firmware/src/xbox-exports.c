@@ -23,7 +23,6 @@
 #define MODE_640_480P 0x88070701u
 #define FORMAT_A8R8G8B8 0x12u
 
-static uint32_t *boot_pixels;
 static uint32_t held_scanout_base;
 static void *saved_video_data;
 
@@ -187,18 +186,18 @@ static bool reclaim_held_scanout(void)
     if (!held_scanout_base) {
         return false;
     }
-    if (boot_pixels) {
+    if (fb_title_active()) {
         restore_scanout(false);
     } else {
         release_held_scanout();
     }
-    return true;
+    return held_scanout_base == 0;
 }
 
 static void restore_scanout(bool relaunch)
 {
     sched_preempt_disable();
-    if (boot_pixels) {
+    if (fb_title_active()) {
         uint32_t scanout = relaunch ? video_get_scanout() : 0;
         uint32_t scanout_base = scanout ? xbox_memory_scanout_allocation(scanout) : 0;
         if (scanout_base) {
@@ -210,8 +209,12 @@ static void restore_scanout(bool relaunch)
             }
             kprintf("  [kernel] holding title scanout %08x for quick reboot\n", scanout);
         } else {
-            g_fb.pixels = boot_pixels;
-            boot_pixels = NULL;
+            uint32_t *surface = video_acquire_boot_surface();
+            if (!surface) {
+                sched_preempt_enable();
+                return;
+            }
+            g_fb.pixels = surface;
             video_set_title_pitch(g_fb.pitch);
             video_set_scanout((uintptr_t)g_fb.pixels);
             release_held_scanout();
@@ -240,9 +243,14 @@ static void *STDCALL allocate_contiguous(uint32_t bytes)
 static void STDCALL free_contiguous(void *base)
 {
     sched_preempt_disable();
-    if (boot_pixels && mm_physical((uintptr_t)g_fb.pixels) ==
+    if (fb_title_active() && xbox_memory_scanout_allocation(video_get_scanout()) ==
                        mm_physical((uintptr_t)base)) {
         restore_scanout(xbox_system_pending_launch_page() != 0);
+        if (fb_title_active()) {
+            held_scanout_base = mm_physical((uintptr_t)base);
+            sched_preempt_enable();
+            return;
+        }
     }
     xbox_memory_free_contiguous(base);
     sched_preempt_enable();
@@ -276,10 +284,8 @@ static uint32_t retail_display_mode(void *registers, uint32_t step,
         return UINT32_MAX;
     }
     sched_preempt_disable();
-    if (!boot_pixels) {
-        boot_pixels = g_fb.pixels;
-    }
     fb_set_title_active(1);
+    g_fb.pixels = NULL;
     static bool reported;
     if (!reported) {
         reported = true;
@@ -294,6 +300,7 @@ static uint32_t retail_display_mode(void *registers, uint32_t step,
         }
     }
     video_set_scanout(physical);
+    video_release_boot_surface(physical, pitch * g_fb.height);
     if (held_scanout_base && xbox_memory_scanout_allocation(physical) != held_scanout_base) {
         release_held_scanout();
     }
@@ -316,14 +323,12 @@ static uint32_t STDCALL set_display_mode(void *registers, uint32_t step,
         sched_preempt_enable();
         return UINT32_MAX;
     }
-    if (!boot_pixels) {
-        boot_pixels = g_fb.pixels;
-    }
     fb_set_title_active(1);
     g_fb.pixels = (uint32_t *)(uintptr_t)frame;
     fb_flush();
     uint32_t physical = mm_physical(frame);
     video_set_scanout(physical);
+    video_release_boot_surface(physical, pitch * g_fb.height);
     if (held_scanout_base && physical != held_scanout_base) {
         release_held_scanout();
     }
@@ -447,12 +452,17 @@ uint32_t xbox_export_address(uint32_t ordinal)
 void xbox_exports_finish(void)
 {
     xbox_sync_finish();
-    restore_scanout(xbox_system_pending_launch_page() != 0);
+    /* Keep an active title surface live while returning the rest of its
+     * pages. A firmware screen may need to allocate a new backing run. */
+    restore_scanout(true);
     saved_video_data = NULL;
     while (pool_blocks) {
         free_pool(pool_blocks->data);
     }
     xbox_memory_finish(xbox_system_pending_launch_page(), held_scanout_base);
+    if (!xbox_system_pending_launch_page()) {
+        restore_scanout(false);
+    }
     xbox_memory_set_reclaim(reclaim_held_scanout);
     uint32_t trimmed = kheap_trim();
     if (trimmed) {

@@ -6,6 +6,8 @@
 #include <stdint.h>
 
 #define MM_PAGE_SIZE 4096u
+/* Internal tables accessed directly from firmware, outside the exported PE. */
+#define FW_PRIVATE_BSS __attribute__((section(".firmware_private")))
 #define MM_MAX_RAM_BYTES (128u << 20)
 
 /* Enable supervisor paging and initialize the page allocator.
@@ -13,6 +15,8 @@
  * firmware storage range, and reserved_top_bytes at the top of RAM.
  * Both byte counts must be page-aligned. Returns 0 on success. */
 int mm_init(uint32_t ram_bytes, uint32_t reserved_top_bytes);
+/* Change the device reservation without displacing live pages. */
+bool mm_resize_top_reserve(uint32_t bytes);
 
 /* Allocate zeroed, physically contiguous pages, or return NULL. Returned
  * addresses are page-aligned and are also the physical addresses. */

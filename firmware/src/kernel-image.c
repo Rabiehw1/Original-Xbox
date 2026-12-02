@@ -9,7 +9,7 @@
 #include "xbox-kernel-table.h"
 
 extern uint8_t __text_start[], __text_end[], __data_start[], __data_end[];
-extern uint8_t __data_load[], __bss_end[];
+extern uint8_t __data_load[], __kernel_data_end[];
 void *memcpy(void *dst, const void *src, size_t n);
 void *memset(void *dst, int c, size_t n);
 
@@ -89,7 +89,7 @@ bool kernel_image_build(void *physical_base, uint32_t capacity)
 {
     uint32_t text = (uintptr_t)__text_start, data = (uintptr_t)__data_start;
     uint32_t text_size = (uintptr_t)__text_end - text;
-    uint32_t data_size = (uintptr_t)__bss_end - data;
+    uint32_t data_size = (uintptr_t)__kernel_data_end - data;
     uint32_t initialized = (uintptr_t)__data_end - data;
     uint32_t exports_rva = TEXT_RVA + page_align(text_size);
     uint32_t data_rva = exports_rva + MM_PAGE_SIZE;

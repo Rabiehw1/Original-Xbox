@@ -28,10 +28,13 @@
  * hardware; the emulator displays the framebuffer without them.
  */
 #include <stdint.h>
+#include <stddef.h>
 
 #include "console.h"
 #include "fb.h"
 #include "gpu.h"
+#include "mm.h"
+#include "cpu.h"
 #include "smbus.h"
 #include "video.h"
 
@@ -60,6 +63,99 @@
 #define CR_PIXEL_32BPP 0x03
 
 static volatile uint8_t *regs;
+
+/* At boot the surface occupies the bottom of the top reservation. Once
+ * the CRTC scans a title surface, keep only the GPU's instance pages.
+ * A later firmware screen may need a different run at a different address. */
+static bool boot_surface_released;
+static void *allocated_boot_surface;
+static uint32_t instance_bytes = VIDEO_INSTANCE_MIN_BYTES;
+#define BOOT_PIXEL_BYTES (VIDEO_WIDTH * VIDEO_HEIGHT * 4u)
+#define BOOT_PIXEL_PAGES ((BOOT_PIXEL_BYTES + MM_PAGE_SIZE - 1) / MM_PAGE_SIZE)
+
+bool video_claim_instance(uint32_t bytes)
+{
+    if (bytes == UINT32_MAX) {
+        return true;
+    }
+    if (bytes > VIDEO_FRAMEBUFFER_RESERVE_BYTES) {
+        return false;
+    }
+    bytes = (bytes + MM_PAGE_SIZE - 1) & ~(MM_PAGE_SIZE - 1);
+    if (bytes < VIDEO_INSTANCE_MIN_BYTES) {
+        bytes = VIDEO_INSTANCE_MIN_BYTES;
+    }
+    uint32_t flags = cpu_irq_save();
+    /* A claim can arrive before the title sets its display mode. Move the
+     * visible boot pixels before granting a claim that overlaps them. */
+    if (!boot_surface_released && !allocated_boot_surface &&
+        bytes > VIDEO_FRAMEBUFFER_RESERVE_BYTES - BOOT_PIXEL_BYTES) {
+        if (fb_title_active()) {
+            cpu_irq_restore(flags);
+            return false;
+        }
+        if (g_fb.pixels) {
+            void *surface = mm_alloc_pages(BOOT_PIXEL_PAGES);
+            if (!surface) {
+                cpu_irq_restore(flags);
+                return false;
+            }
+            __builtin_memcpy(surface, g_fb.pixels, BOOT_PIXEL_BYTES);
+            fb_flush();
+            video_set_scanout((uintptr_t)surface);
+            g_fb.pixels = surface;
+            allocated_boot_surface = surface;
+        }
+    }
+    bool ok = (!boot_surface_released && !allocated_boot_surface) ||
+              mm_resize_top_reserve(bytes);
+    if (ok) {
+        instance_bytes = bytes;
+    }
+    cpu_irq_restore(flags);
+    return ok;
+}
+
+void video_release_boot_surface(uint32_t scanout, uint32_t bytes)
+{
+    if (boot_surface_released) {
+        return;
+    }
+    uint32_t base = allocated_boot_surface ? (uintptr_t)allocated_boot_surface :
+                    mm_ram_bytes() - VIDEO_FRAMEBUFFER_RESERVE_BYTES;
+    if (scanout < base + BOOT_PIXEL_BYTES && base < scanout + bytes) {
+        return;
+    }
+    uint32_t flags = cpu_irq_save();
+    uint32_t before = mm_free_page_count();
+    if (allocated_boot_surface) {
+        mm_free_pages(allocated_boot_surface, BOOT_PIXEL_PAGES);
+        allocated_boot_surface = NULL;
+    }
+    mm_resize_top_reserve(instance_bytes);
+    boot_surface_released = true;
+    uint32_t released = mm_free_page_count() - before;
+    cpu_irq_restore(flags);
+    kprintf("  [kernel] boot framebuffer handed off: %u pages released, GPU reserve %u KiB\n",
+            released, instance_bytes / 1024);
+}
+
+void *video_acquire_boot_surface(void)
+{
+    if (allocated_boot_surface) {
+        return allocated_boot_surface;
+    }
+    if (instance_bytes <= VIDEO_INSTANCE_MIN_BYTES &&
+        mm_resize_top_reserve(VIDEO_FRAMEBUFFER_RESERVE_BYTES)) {
+        boot_surface_released = false;
+        return (void *)(mm_ram_bytes() - VIDEO_FRAMEBUFFER_RESERVE_BYTES);
+    }
+    allocated_boot_surface = mm_alloc_pages(BOOT_PIXEL_PAGES);
+    if (allocated_boot_surface) {
+        boot_surface_released = false;
+    }
+    return allocated_boot_surface;
+}
 
 void video_set_scanout(uint32_t fb_phys)
 {

@@ -51,7 +51,7 @@ enum probe_state { IDLE, ARMED, RUNNING, DONE };
 
 /* Pages hidden by the probe, by page index: bit 0 the identity address
  * index * 4 KiB, bit 1 the RAM alias address MM_RAM_ALIAS + index * 4 KiB. */
-static uint8_t hidden[FRAMES];
+static uint8_t hidden[FRAMES] FW_PRIVATE_BSS;
 static struct { uint32_t start, end; } data_ranges[MAX_DATA_RANGES];
 static unsigned data_range_count;
 

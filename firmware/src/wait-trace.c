@@ -22,7 +22,7 @@ struct entry {
     uint32_t a, b;
 };
 
-static struct entry ring[RING];
+static struct entry ring[RING] FW_PRIVATE_BSS;
 static uint32_t next;   /* total entries written; ring[next % RING] is next */
 
 static struct {

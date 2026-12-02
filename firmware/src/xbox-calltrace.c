@@ -42,12 +42,12 @@ static uint32_t counts[400];      /* calls per ordinal since the last report */
 struct record {
     uint32_t ordinal, caller, result, task;
 };
-static struct record ring[RING];
+static struct record ring[RING] FW_PRIVATE_BSS;
 static uint32_t ring_next;
 
 static struct pending_call {
     uint32_t slot, caller, record, ordinal, own;
-} shadow[SCHED_TASK_COUNT][DEPTH];
+} shadow[SCHED_TASK_COUNT][DEPTH] FW_PRIVATE_BSS;
 
 /* Each task's own last calls, so a stuck thread's history survives other
  * threads' busy loops overwriting the shared ring. Calls made by title
@@ -55,7 +55,7 @@ static struct pending_call {
 #define TASK_RING 32
 static struct task_call {
     uint32_t ordinal, caller, result, tick;
-} task_ring[SCHED_TASK_COUNT][TASK_RING];
+} task_ring[SCHED_TASK_COUNT][TASK_RING] FW_PRIVATE_BSS;
 static uint32_t task_ring_next[SCHED_TASK_COUNT];
 static uint32_t depth[SCHED_TASK_COUNT];
 
