@@ -26,6 +26,31 @@
  * along with this program; if not, see <http://www.gnu.org/licenses/>.
  */
 
+/*
+ * Kelvin reciprocal model based on xf_rcp in envytools, nvhw/xf.c.
+ * Copyright (C) 2018 Marcelina Kościelnicka <mwk@0x04.net>
+ * All Rights Reserved.
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a
+ * copy of this software and associated documentation files (the "Software"),
+ * to deal in the Software without restriction, including without limitation
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,
+ * and/or sell copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice (including the next
+ * paragraph) shall be included in all copies or substantial portions of the
+ * Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+ * OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ * ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
+ */
+
 #include "qemu/osdep.h"
 
 #include <stdio.h>
@@ -682,18 +707,56 @@ static const char* vsh_header =
     "  return vec4(greaterThanEqual(src0, src1));\n"
     "}\n"
     "\n"
-    "#define RCP(dest, mask, src) dest.mask = _RCP(_in(src).x).mask\n"
-    "vec4 _RCP(float src)\n"
+    /* Each fixed-point refinement rounds down. Expand x*(2-m*x) to
+     * 2*x - m*x*x, so only the second term needs a wide multiply. Rounding
+     * that term up before subtraction preserves the hardware rounding. */
+    "uint reciprocalRefine(uint estimate, uint mantissa, uint scale, uint shift)\n"
     "{\n"
-    "  return vec4(1.0 / src);\n"
+    "  uint hi, lo;\n"
+    "  umulExtended(estimate * estimate, mantissa, hi, lo);\n"
+    "  uint quotient = (hi << (32u - shift)) | (lo >> shift);\n"
+    "  uint remainder = lo & ((1u << shift) - 1u);\n"
+    "  return (estimate << scale) - quotient - uint(remainder != 0u);\n"
     "}\n"
     "\n"
-    "#define RCC(dest, mask, src) dest.mask = _RCC(_in(src).x).mask\n"
-    "vec4 _RCC(float src)\n"
+    "float kelvinReciprocal(float src, bool clamped)\n"
     "{\n"
-    "  float t = clampAwayZeroInf(1.0 / src);\n"
-    "  return vec4(t);\n"
+    "  uint bits = floatBitsToUint(src);\n"
+    "  uint signBit = bits & 0x80000000u;\n"
+    "  uint exponent = (bits >> 23u) & 255u;\n"
+    "  uint fraction = bits & 0x7fffffu;\n"
+    "  if (exponent == 255u && fraction != 0u) {\n"
+    "    return uintBitsToFloat(0x7fffffffu);\n"
+    "  }\n"
+    "  if (!clamped && exponent == 0u) {\n"
+    "    return uintBitsToFloat(signBit | 0x7f800000u);\n"
+    "  }\n"
+    "  int reciprocalExponent = 254 - int(exponent) - int(fraction != 0u);\n"
+    "  if (clamped && reciprocalExponent >= 191) {\n"
+    "    return uintBitsToFloat(signBit | 0x5f800000u);\n"
+    "  }\n"
+    "  if (clamped && reciprocalExponent < 63) {\n"
+    "    return uintBitsToFloat(signBit | 0x1f800000u);\n"
+    "  }\n"
+    "  if (reciprocalExponent <= 0) {\n"
+    "    return uintBitsToFloat(signBit);\n"
+    "  }\n"
+    "  if (fraction != 0u) {\n"
+    "    const uint seeds[64] = uint[64](\n"
+    "      127u,125u,123u,121u,120u,118u,116u,115u,113u,111u,110u,109u,107u,106u,104u,103u,\n"
+    "      102u,101u, 99u, 98u, 97u, 96u, 95u, 94u, 93u, 92u, 91u, 90u, 89u, 88u, 87u, 86u,\n"
+    "       85u, 84u, 83u, 82u, 82u, 81u, 80u, 79u, 78u, 78u, 77u, 76u, 76u, 75u, 74u, 73u,\n"
+    "       73u, 72u, 72u, 71u, 70u, 70u, 69u, 69u, 68u, 67u, 67u, 66u, 66u, 65u, 65u, 64u);\n"
+    "    uint mantissa = 0x800000u | fraction;\n"
+    "    uint seed = seeds[fraction >> 17u];\n"
+    "    uint refined = reciprocalRefine(seed, mantissa, 7u, 24u);\n"
+    "    fraction = reciprocalRefine(refined, mantissa, 12u, 25u) - 0x800000u;\n"
+    "  }\n"
+    "  return uintBitsToFloat(signBit | (uint(reciprocalExponent) << 23u) | fraction);\n"
     "}\n"
+    "\n"
+    "#define RCP(dest, mask, src) dest.mask = vec4(kelvinReciprocal(_in(src).x, false)).mask\n"
+    "#define RCC(dest, mask, src) dest.mask = vec4(kelvinReciprocal(_in(src).x, true)).mask\n"
     "\n"
     "#define RSQ(dest, mask, src) dest.mask = _RSQ(_in(src).x).mask\n"
     "vec4 _RSQ(float src)\n"
