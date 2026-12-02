@@ -1,0 +1,765 @@
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.1.57
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc5f07 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-12-02 17:34:48
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  361 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  362 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  363 ms] Display
+  640x480, 32 bpp, framebuffer at 03ec0000
+[  369 ms] Kernel memory
+  paging enabled, 15568 free pages
+  kernel PE at 80010000, 270336 bytes
+[  371 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  No game disc: insert one and restart
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x04000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.1.57
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc5f07 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-12-02 17:34:52
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f3ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  359 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (6 addresses)
+[  360 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  360 ms] Display
+  640x480, 32 bpp, framebuffer at 03ec0000
+[  364 ms] Kernel memory
+  paging enabled, 15568 free pages
+  kernel PE at 80010000, 270336 bytes
+[  365 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  ATAPI DVD: 3622736 blocks (read-only PIO)
+  XDVDFS PASS: opened /default.xbe (6684672 bytes)
+  ATA primary HDD: 15633072 sectors (read/write PIO)
+  XBE: base=00010000 image=7342592 stack=65536 sections=34
+  XBE: TLS directory at 005c70ec
+  XBE: not implemented yet, using a fallback: #71 IoFileObjectType (data, zeroed)
+  XBE: not implemented yet, using a fallback: #231 NtSuspendThread
+  XBE: not implemented yet, using a fallback: #326 XeImageFileName (data, zeroed)
+  XBE: not implemented yet, using a fallback: #270 RtlCompareString
+  XBE: not implemented yet, using a fallback: #357 IdexChannelObject (data, zeroed)
+  XBE: not implemented yet, using a fallback: #346 XcDESKeyParity
+  XBE: not implemented yet, using a fallback: #349 XcBlockCryptCBC
+  XBE: not implemented yet, using a fallback: #347 XcKeyTable
+  XBE: not implemented yet, using a fallback: #355 XePublicKeyData (data, zeroed)
+  XBE: not implemented yet, using a fallback: #353 XboxLANKey (data, zeroed)
+  XBE: not implemented yet, using a fallback: #345 XcModExp
+  XBE: not implemented yet, using a fallback: #86 IofCallDriver
+  XBE: not implemented yet, using a fallback: #62 IoBuildSynchronousFsdRequest
+  XBE: not implemented yet, using a fallback: #247 ObReferenceObjectByName
+  XBE: not implemented yet, using a fallback: #344 XcVerifyPKCS1Signature
+  XBE: not implemented yet, using a fallback: #42 HalDiskSerialNumber (data, zeroed)
+  XBE: not implemented yet, using a fallback: #41 HalDiskModelNumber (data, zeroed)
+  XBE: not implemented yet, using a fallback: #195 NtDeleteFile
+  XBE: not implemented yet, using a fallback: #228 NtSetSystemTime
+  XBE: not implemented yet, using a fallback: #170 MmDeleteKernelStack
+  XBE: not implemented yet, using a fallback: #169 MmCreateKernelStack
+  XBE: not implemented yet, using a fallback: #260 RtlAnsiStringToUnicodeString
+  XBE: not implemented yet, using a fallback: #308 RtlUnicodeStringToAnsiString
+  XBE: not implemented yet, using a fallback: #85 IoSynchronousFsdRequest
+  XBE: not implemented yet, using a fallback: #84 IoSynchronousDeviceIoControlRequest
+  XBE: 25 of 153 kernel imports use fallbacks
+  XBE: image loaded at 00010000
+  [kernel] XboxHardwareInfo flags=00000001
+  [kernel] PsCreateSystemThreadEx start=004ab76c ext=0 stack=65536 tls=148 suspended=0 debugger=0 system=004a9d63 -> 00000000 handle=54000020
+  [kernel] hard disk partition 1: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition1\" root=00000000 extra=00800021 -> status=00000000 handle=48000100
+  [kernel] NtQueryVolumeInformationFile handle=48000100 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\D:" -> "\Device\CdRom0" status=c0000035
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA" root=00000000 extra=03004021 -> status=00000000 handle=48000200
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA\55530008" root=00000000 extra=03004021 -> status=00000000 handle=48000300
+  [kernel] IoCreateSymbolicLink "\??\T:" -> "\Device\Harddisk0\partition1\TDATA\55530008" status=00000000
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA" root=00000000 extra=03004021 -> status=00000000 handle=48000400
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\55530008" root=00000000 extra=03004021 -> status=00000000 handle=48000500
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\55530008\TitleMeta.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48000601
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\55530008\TitleImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48000701
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\55530008\SaveImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48000801
+  [kernel] IoCreateSymbolicLink "\??\U:" -> "\Device\Harddisk0\partition1\UDATA\55530008" status=00000000
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48000900
+  ATA: first bus-master write: OK
+  [kernel] hard disk partition 5: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\Partition5\" root=00000000 extra=00800021 -> status=00000000 handle=48000a00
+  [kernel] NtQueryVolumeInformationFile handle=48000a00 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\Z:" -> "\Device\Harddisk0\Partition5" status=00000000
+  [kernel] NtOpenSymbolicLinkObject path="\??\D:" root=00000000 extra=00000000 -> status=00000000 handle=44440040
+  [kernel] NtCreateFile path="d:\common.fat" root=fffffffd extra=01000060 -> status=00000000 handle=43000300
+  [kernel] NtCreateFile path="d:\common.dat" root=fffffffd extra=01000060 -> status=00000000 handle=43000400
+  [kernel] NtOpenFile path="T:\$u\Levels\" root=fffffffd extra=00004021 -> status=c000003a handle=00000000
+  [kernel] NtOpenFile path="T:\$u\" root=fffffffd extra=00004021 -> status=c0000034 handle=00000000
+  [kernel] PsCreateSystemThreadEx start=002c0c40 ext=0 stack=32768 tls=148 suspended=0 debugger=0 system=004a9d63 -> 00000000 handle=54000041
+  [kernel] NtCreateFile path="D:\common.dat" root=fffffffd extra=01000068 -> status=00000000 handle=43000501
+  [kernel] interrupt connected on IRQ 1
+  [kernel] USB IRQ 1 entered title ISR
+  [kernel] USB IRQ 1 title ISR returned 1
+  [kernel] interrupt connected on IRQ 3
+  [kernel] PsCreateSystemThreadEx start=001fd4a0 ext=0 stack=16384 tls=148 suspended=0 debugger=0 system=004a9d63 -> 00000000 handle=54000062
+  [kernel] NtCreateFile path="D:\Videos\Ubisoft.bik" root=fffffffd extra=01000064 -> status=00000000 handle=43000602
+  [kernel] NtOpenFile path="D:\sounds_xb\" root=fffffffd extra=00004021 -> status=00000000 handle=43000703
+  [kernel] NtCreateFile path="D:\sounds_xb\m_menumusic.ss2" root=fffffffd extra=01000060 -> status=00000000 handle=43000903
+  [kernel] NtCreateFile path="Z:\sounds_xb\m_menumusic.ss2" root=fffffffd extra=01000060 -> status=00000000 handle=48000c00
+  [kernel] NtOpenFile path="Z:\sounds_xb\" root=fffffffd extra=00004021 -> status=00000000 handle=48000d00
+  [kernel] interrupt connected on IRQ 6
+  [kernel] NtOpenFile path="D:\sounds_xb\" root=fffffffd extra=00004021 -> status=00000000 handle=43000a03
+  [kernel] NtCreateFile path="D:\sounds_xb\gamecommon.ss2" root=fffffffd extra=01000060 -> status=00000000 handle=43000c03
+  [kernel] NtCreateFile path="Z:\sounds_xb\gamecommon.ss2" root=fffffffd extra=01000060 -> status=00000000 handle=48000f00
+  [kernel] NtOpenFile path="D:\sounds_xb\english\" root=fffffffd extra=00004021 -> status=00000000 handle=43000d03
+  [kernel] NtCreateFile path="D:\sounds_xb\english\gamecommon.ls2" root=fffffffd extra=01000060 -> status=00000000 handle=43000f03
+  [kernel] NtCreateFile path="Z:\sounds_xb\english\gamecommon.ls2" root=fffffffd extra=01000060 -> status=00000000 handle=48001100
+  [kernel] interrupt connected on IRQ 5
+  [kernel] NtOpenFile path="D:\sounds_xb\" root=fffffffd extra=00004021 -> status=00000000 handle=43001003
+  [kernel] NtCreateFile path="D:\sounds_xb\singlemaps.ss2" root=fffffffd extra=01000060 -> status=00000000 handle=43001203
+  [kernel] NtCreateFile path="Z:\sounds_xb\singlemaps.ss2" root=fffffffd extra=01000060 -> status=00000000 handle=48001300
+  [kernel] NtOpenFile path="D:\sounds_xb\english\" root=fffffffd extra=00004021 -> status=00000000 handle=43001303
+  [kernel] NtCreateFile path="D:\sounds_xb\english\singlemaps.ls2" root=fffffffd extra=01000060 -> status=00000000 handle=43001503
+  [kernel] NtCreateFile path="Z:\sounds_xb\english\singlemaps.ls2" root=fffffffd extra=01000060 -> status=00000000 handle=48001500
+  [kernel] NtOpenFile path="D:\sounds_xb\" root=fffffffd extra=00004021 -> status=00000000 handle=43001603
+  [kernel] NtCreateFile path="D:\sounds_xb\multiplayermaps.ss2" root=fffffffd extra=01000060 -> status=00000000 handle=43001803
+  [kernel] interrupt connected on IRQ 6
+  [kernel] NtCreateFile path="Z:\sounds_xb\multiplayermaps.ss2" root=fffffffd extra=01000060 -> status=00000000 handle=48001700
+  [kernel] NtOpenFile path="D:\" root=fffffffd extra=00004021 -> status=00000000 handle=43001903
+  [kernel] NtCreateFile path="D:\hdsound.fat" root=fffffffd extra=01000060 -> status=00000000 handle=43001b03
+  [kernel] NtCreateFile path="Z:\hdsound.fat" root=fffffffd extra=01000060 -> status=00000000 handle=48001900
+  [kernel] NtOpenFile path="D:\" root=fffffffd extra=00004021 -> status=00000000 handle=43001c03
+  [kernel] NtCreateFile path="D:\hdsound.dat" root=fffffffd extra=01000060 -> status=00000000 handle=43001e03
+  [kernel] NtCreateFile path="Z:\hdsound.dat" root=fffffffd extra=01000060 -> status=00000000 handle=48001b00
+  [kernel] NtOpenFile path="D:\" root=fffffffd extra=00004021 -> status=00000000 handle=43001f03
+  [kernel] NtCreateFile path="D:\weaponpack.dat" root=fffffffd extra=01000060 -> status=00000000 handle=43002103
+  [kernel] NtCreateFile path="Z:\weaponpack.dat" root=fffffffd extra=01000060 -> status=00000000 handle=48001d00
+  [kernel] NtOpenFile path="D:\" root=fffffffd extra=00004021 -> status=00000000 handle=43002203
+  [kernel] NtCreateFile path="D:\weaponpack.fat" root=fffffffd extra=01000060 -> status=00000000 handle=43002403
+  [kernel] interrupt connected on IRQ 5
+  [kernel] NtCreateFile path="Z:\weaponpack.fat" root=fffffffd extra=01000060 -> status=00000000 handle=48001f00
+  [kernel] PsCreateSystemThreadEx start=005ac2f0 ext=0 stack=32768 tls=148 suspended=1 debugger=0 system=004a9d63 -> 00000000 handle=54000083
+  [kernel] PsCreateSystemThreadEx start=005ac2f0 ext=0 stack=32768 tls=148 suspended=1 debugger=0 system=004a9d63 -> 00000000 handle=540000a4
+  [kernel] AvSetDisplayMode regs=fd000000 step=0 mode=0801010d format=00000012 pitch=2560 frame=037b4000
+  [kernel] CRTC 07=3e 09=40 12=df 13=40 18=ff 19=20 25=00 28=03 39=ff
+  [kernel] boot framebuffer handed off: 304 pages released, GPU reserve 64 KiB
+  [kernel] TV encoder field query: param=00000000 result=0
+  [kernel] NtCreateFile path="D:\Videos\Crytek.bik" root=fffffffd extra=01000064 -> status=00000000 handle=43002502
+  [kernel] interrupt connected on IRQ 6
+  [kernel] interrupt connected on IRQ 5
+  [kernel] PsCreateSystemThreadEx start=005ac2f0 ext=0 stack=32768 tls=148 suspended=1 debugger=0 system=004a9d63 -> 00000000 handle=540000c3
+  [kernel] PsCreateSystemThreadEx start=005ac2f0 ext=0 stack=32768 tls=148 suspended=1 debugger=0 system=004a9d63 -> 00000000 handle=540000e4
+  [kernel] NtCreateFile path="d:\dvdsound.fat" root=fffffffd extra=01000060 -> status=00000000 handle=43002702
+  [kernel] NtCreateFile path="d:\dvdsound.dat" root=fffffffd extra=01000060 -> status=00000000 handle=43002802
+  [kernel] interrupt connected on IRQ 6
+  [kernel] interrupt connected on IRQ 5
+  [kernel] NtCreateFile path="D:\SOUNDS_XB\dsstdfx.bin" root=fffffffd extra=01000060 -> status=00000000 handle=43002903
+  [kernel] PsCreateSystemThreadEx start=004ef325 ext=0 stack=32768 tls=148 suspended=0 debugger=0 system=004a9d63 -> 00000000 handle=54000103
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48002000
+  [kernel] NtOpenFile path="T:" root=fffffffd extra=00800021 -> status=00000000 handle=48002101
+  [kernel] NtQueryVolumeInformationFile handle=48002101 class=3 room=24 -> status=00000000
+  [kernel] non-volatile setting not supported: 0xffff
+  [kernel] non-volatile setting not supported: 0x101
+  [kernel] Ethernet PHY initialized: link flags=00
+  [kernel] interrupt connected on IRQ 4
+  [kernel] not implemented: #346 XcDESKeyParity from fffd937e -> 00000000 (call 1)
+  [kernel] PsCreateSystemThreadEx start=0026dde0 ext=0 stack=65536 tls=148 suspended=0 debugger=0 system=004a9d63 -> 00000000 handle=54000124
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48002201
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\CACHE\LocalCache00.bin" root=00000000 extra=03000068 -> status=00000000 handle=48002302
+  [kernel] not implemented: #169 MmCreateKernelStack from fffd937e -> 00000000 (call 1)
+  [kernel] NtCreateFile path="D:\DVDSound.dat" root=fffffffd extra=01000068 -> status=00000000 handle=43002a03
+  [kernel] NtCreateFile path="D:\Videos\Intro_FCI.bik" root=fffffffd extra=01000064 -> status=00000000 handle=43002b04
+  [kernel] PsCreateSystemThreadEx start=005ac2f0 ext=0 stack=32768 tls=148 suspended=1 debugger=0 system=004a9d63 -> 00000000 handle=54000145
+  [kernel] PsCreateSystemThreadEx start=005ac2f0 ext=0 stack=32768 tls=148 suspended=1 debugger=0 system=004a9d63 -> 00000000 handle=54000166
+  [kernel] free pages 10207; activity: #1 x1 #2 x5 #3 x1 #15 x30 #17 x16 #23 x38 #24 x14 #35 x1 #37 x2 #44 x11 #46 x2 #47 x18 #65 x8 #67 x4 #97 x24 #98 x11 #99 x483 #100 x6 #107 x19 #109 x11 #113 x10 #119 x3594 #126 x2 #128 x6925 #129 x231717 #137 x6 #143 x9 #145 x1121 #149 x30 #150 x1 #151 x2013 #153 x11 #158 x456 #159 x409 #160 x7297 #161 x239014 #165 x1 #166 x687 #168 x1 #169 x1 #171 x266 #173 x2657 #175 x4616 #180 x126 #181 x1 #184 x295 #186 x9 #187 x66 #189 x12 #190 x38 #192 x15 #199 x59 #202 x19 #203 x1 #207 x26 #210 x69 #211 x48 #215 x1 #218 x3 #219 x1873 #221 x812594 #224 x6 #225 x44 #226 x30 #234 x592896 #235 x274192 #236 x2 #246 x9 #250 x9 #252 x2 #253 x1 #255 x11 #258 x5 #277 x161271 #279 x99 #289 x226 #291 x44 #294 x161271 #301 x517 #335 x1 #336 x3 #337 x1 #338 x1 #339 x7 #340 x5 #346 x1
+  [kernel] CPU samples: 9745 in title, 4249 in kernel calls, counts below may undercount by up to 214
+  [kernel]   task 4 title region 0050afc0 x3619 eip=0050afd7 eax=0000000e ebx=00000001 ecx=00000309 edx=83c0c000 esi=00000319 edi=00000010
+  [kernel]   task 4 in #219 from 004a8b4f x1396
+  [kernel]   task 4 in #234 from 004a9a61 x525
+  [kernel]   task 4 in #221 from 004a9a2a x357
+  [kernel]   task 4 title region 001f6f80 x313 eip=001f6fa5 eax=03322a00 ebx=00000001 ecx=03ca5a10 edx=00000000 esi=00000001 edi=03db3e70
+  [kernel]   task 2 last: #161 from 005c488b -> 40000002
+  [kernel]   task 4 last: #119 from 005c34e6 -> 00000001
+  [kernel]   task 7 last: #158 from 0051b617 -> ffffffff (in the call)
+  [kernel]   task 8 blocked in #234 from 004a9a61 on 03c6ff48
+  [kernel]   task 9 blocked in #234 from 004a9a61 on 03c6fe48
+  [wait] 2344134 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/20003ms 2=blocked/p16/4ms 3=ready*/p16/4ms 4=ready/p8/30ms 5=ready/p10/4ms 6=ready/p9/1ms 7=ready/p8/4ms 8=blocked/p7/66ms 9=blocked/p8/46ms
+  [wait] task 1 blocked 20003 ms on 03e54788, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 4 ms on 03e47ffc, no timeout: 0 signals since, 0 taken by others
+  [wait] task 5 polling in #235 for 4131 ms, e.g. 03c6ffe8: 0 signals since
+  [wait] task 7 polling in #158 for 5 ms, e.g. 03f7ff30: 0 signals since
+  [wait] task 8 blocked 66 ms on 03c6ff48, 10 ms left (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 9 blocked 46 ms on 03c6fe48, 154 ms left (block older than the trace): 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 1869 (8383 KiB + 927 bytes)
+  [kernel]   last read handle=43002b04 offset=00000000001d72bc requested=65536 transferred=65536 status=00000000
+  [kernel]   last short or failed read handle=43000501 offset=0000000000a3c760 requested=65536 transferred=0 status=c0000011
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48002503
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48002604
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48002705
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48002806
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48002907
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48002a08
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48002b09
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48002c0a
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48002d0b
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48002e0c
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48002f0d
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800300e
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800310f
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48003210
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48003311
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48003412
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48003513
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48003614
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48003715
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48003816
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48003917
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48003a18
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48003b19
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48003c1a
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48003d1b
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48003e1c
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48003f1d
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800401e
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800411f
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48004220
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48004321
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48004422
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48004523
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\M_MenuMusic.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48004624
+  [kernel] NtCreateFile path="d:\videos\startmenu_boat.bik" root=fffffffd extra=01000060 -> status=00000000 handle=43002c04
+  [kernel] NtCreateFile path="D:\Videos\StartMenu_boat.bik" root=fffffffd extra=01000064 -> status=00000000 handle=43002d04
+  [kernel] NtOpenFile path="u:\" root=fffffffd extra=00004021 -> status=00000000 handle=48004725
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=01000060 -> status=00000000 handle=48004826
+  [kernel] NtOpenFile path="u:\" root=fffffffd extra=00004021 -> status=00000000 handle=48004925
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=01000060 -> status=00000000 handle=48004a26
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=00000000 handle=48004b25
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\profile.sav" root=fffffffd extra=01000060 -> status=00000000 handle=48004d25
+  [kernel] NtOpenFile path="u:\9FBDF33E7A0C\" root=fffffffd extra=00004021 -> status=00000000 handle=48004e25
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=00000000 handle=48004f25
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\00_training.fcs" root=fffffffd extra=01000060 -> status=00000000 handle=48005125
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=00000000 handle=48005225
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\fcs1.fcs" root=fffffffd extra=01000060 -> status=00000000 handle=48005425
+  [kernel] NtOpenFile path="u:\9FBDF33E7A0C\" root=fffffffd extra=00004021 -> status=00000000 handle=48005525
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=00000000 handle=48005625
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\00_training.fcs" root=fffffffd extra=01000060 -> status=00000000 handle=48005825
+  [kernel] NtOpenFile path="u:\9FBDF33E7A0C\" root=fffffffd extra=00004021 -> status=00000000 handle=48005925
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=00000000 handle=48005a25
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\tmp.mt" root=fffffffd extra=01000060 -> status=00000000 handle=48005c25
+  [kernel] NtOpenFile path="u:\9FBDF33E7A0C\" root=fffffffd extra=00004021 -> status=00000000 handle=48005d25
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=00000000 handle=48005e25
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\renamer.ren" root=fffffffd extra=01000060 -> status=00000000 handle=48006025
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=00000000 handle=48006125
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=00000000 handle=48006225
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C" root=fffffffd extra=01004020 -> status=00000000 handle=48006325
+  [kernel] NtCreateFile path="d:\videos\menusback_sun.bik" root=fffffffd extra=01000060 -> status=00000000 handle=43002e04
+  [kernel] NtCreateFile path="D:\Videos\MenusBack_sun.bik" root=fffffffd extra=01000064 -> status=00000000 handle=43002f04
+  [kernel] PsCreateSystemThreadEx start=005ac2f0 ext=0 stack=32768 tls=148 suspended=1 debugger=0 system=004a9d63 -> 00000000 handle=54000185
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\CACHE\LocalCache08.bin" root=00000000 extra=03000068 -> status=00000000 handle=48006425
+  [kernel] free pages 9641; activity: #24 x1 #99 x1887 #119 x3929 #128 x1552 #129 x169058 #143 x2 #145 x1202 #149 x17 #153 x68 #158 x1934 #159 x398 #160 x8170 #161 x177228 #166 x4 #171 x2 #173 x2633 #175 x5101 #184 x10 #186 x2 #187 x37 #189 x7 #190 x57 #192 x2 #199 x12 #202 x6 #207 x20 #210 x39 #211 x10 #219 x598 #221 x496232 #224 x1 #225 x7 #226 x22 #234 x496238 #235 x31993 #236 x1 #246 x2 #250 x2 #252 x196 #255 x1 #258 x2 #277 x80018 #289 x102 #291 x3 #294 x80018 #301 x1973 #335 x10 #336 x333 #337 x10 #340 x3
+  [kernel] CPU samples: 11733 in title, 2358 in kernel calls, counts below may undercount by up to 249
+  [kernel]   task 4 title region 0050afc0 x3720 eip=0050afd7 eax=0000000c ebx=00000004 ecx=0000078f edx=83c0c000 esi=0000079f edi=00000010
+  [kernel]   task 4 in #219 from 004a8b4f x433
+  [kernel]   task 4 in #234 from 004a9a61 x340
+  [kernel]   task 4 title region 005b6800 x334 eip=005b6837 eax=82d40400 ebx=033b7cd2 ecx=00000280 edx=0339b424 esi=000000a0 edi=82d40190
+  [kernel]   task 4 title region 001f6f80 x268 eip=001f6fa5 eax=03322a00 ebx=00000001 ecx=03ca5a10 edx=00000000 esi=00000003 edi=03db3e68
+  [kernel]   task 0 last: #119 from 0050d989 -> 00000001
+  [kernel]   task 2 last: #175 from 005c3656 -> 03ca5b04
+  [kernel]   task 4 blocked in #159 from 0050afff on 0051934c
+  [kernel]   task 5 last: #119 from 0050d989 -> 00000001
+  [kernel]   task 6 last: #99 from 004a9b33 -> ffffffff (in the call)
+  [kernel]   task 7 last: #158 from 0051b617 -> ffffffff (in the call)
+  [kernel]   task 8 blocked in #234 from 004a9a61 on 03c6fe08
+  [wait] 3696110 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/40012ms 2=blocked/p16/3ms 3=ready*/p16/1ms 4=blocked/p8/2ms 5=ready/p10/1ms 6=ready/p9/1ms 7=ready/p8/1ms 8=blocked/p8/159ms
+  [wait] task 1 blocked 40012 ms on 03e54788, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 3 ms on 03e47ffc, no timeout: 0 signals since, 0 taken by others
+  [wait] task 4 blocked 2 ms on 0051934c, no timeout: 0 signals since, 0 taken by others
+  [wait] task 5 polling in #235 for 6833 ms, e.g. 03c6ffe8: 0 signals since
+  [wait] task 7 polling in #158 for 5 ms, e.g. 03f7ff30: 0 signals since
+  [wait] task 8 blocked 159 ms on 03c6fe08, 41 ms left: 0 signals since, 0 taken by others
+  [kernel] DVD reads completed: 200 (13255 KiB + 64 bytes)
+  [kernel]   last read handle=43002f04 offset=000000000006583c requested=65536 transferred=65536 status=00000000
+  [kernel] NtOpenFile path="u:\9FBDF33E7A0C\" root=fffffffd extra=00004021 -> status=00000000 handle=48006525
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=00000000 handle=48006625
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\00_training.fcs" root=fffffffd extra=01000060 -> status=00000000 handle=48006825
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=00000000 handle=48006925
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\fcs1.fcs" root=fffffffd extra=01000060 -> status=00000000 handle=48006b25
+  [kernel] NtCreateFile path="d:\videos\menusback_sun.bik" root=fffffffd extra=01000060 -> status=00000000 handle=43003004
+  [kernel] NtCreateFile path="D:\Videos\MenusBack_sun.bik" root=fffffffd extra=01000064 -> status=00000000 handle=43003104
+  [kernel] PsCreateSystemThreadEx start=005ac2f0 ext=0 stack=32768 tls=148 suspended=1 debugger=0 system=004a9d63 -> 00000000 handle=540001a5
+  [kernel] NtOpenFile path="D:\Levels\" root=fffffffd extra=00004021 -> status=00000000 handle=43003205
+  [kernel] NtOpenFile path="D:\Levels\" root=fffffffd extra=00004021 -> status=00000000 handle=43003305
+  [kernel] NtOpenFile path="u:\9FBDF33E7A0C\" root=fffffffd extra=00004021 -> status=00000000 handle=48006c25
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=00000000 handle=48006d25
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\00_training.fcs" root=fffffffd extra=01000060 -> status=00000000 handle=48006f25
+  [kernel] NtOpenFile path="T:\$C\" root=fffffffd extra=00004021 -> status=c0000034 handle=00000000
+  [kernel] NtOpenFile path="u:\" root=fffffffd extra=00004021 -> status=00000000 handle=48007025
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=01000060 -> status=00000000 handle=48007126
+  [kernel] NtOpenFile path="u:\9FBDF33E7A0C\" root=fffffffd extra=00004021 -> status=00000000 handle=48007226
+  [kernel] NtCreateFile path="z:\weaponpack.fat" root=fffffffd extra=01000060 -> status=00000000 handle=48007425
+  [kernel] NtCreateFile path="z:\weaponpack.dat" root=fffffffd extra=01000060 -> status=00000000 handle=48007525
+  [kernel] PsCreateSystemThreadEx start=002c0c40 ext=0 stack=32768 tls=148 suspended=0 debugger=0 system=004a9d63 -> 00000000 handle=540001c5
+  [kernel] NtCreateFile path="Z:\weaponpack.dat" root=fffffffd extra=01000068 -> status=00000000 handle=48007626
+  [kernel] NtCreateFile path="d:\lua.fat" root=fffffffd extra=01000060 -> status=00000000 handle=43003504
+  [kernel] NtCreateFile path="d:\lua.dat" root=fffffffd extra=01000060 -> status=00000000 handle=43003604
+  [kernel] NtCreateFile path="d:\levels\00_training\00_training.fat" root=fffffffd extra=01000060 -> status=00000000 handle=43003805
+  [kernel] NtCreateFile path="d:\levels\00_training\00_training.dat" root=fffffffd extra=01000060 -> status=00000000 handle=43003905
+  [kernel] NtOpenFile path="T:\$u\Levels\00_training\" root=fffffffd extra=00004021 -> status=c000003a handle=00000000
+  [kernel] NtCreateFile path="D:\Levels\00_training\00_training.dat" root=fffffffd extra=01000068 -> status=00000000 handle=43003a06
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\SaveMeta.xbx" root=fffffffd extra=03000060 -> status=00000000 handle=48007727
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\00_training.fcs" root=fffffffd extra=01000060 -> status=00000000 handle=48007927
+  [kernel] NtCreateFile path="z:\hdsound.fat" root=fffffffd extra=01000060 -> status=00000000 handle=48007b27
+  [kernel] NtCreateFile path="z:\hdsound.dat" root=fffffffd extra=01000060 -> status=00000000 handle=48007c27
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48007e28
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48007f29
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800802a
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800812b
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800822c
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800832d
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800842e
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800852f
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48008630
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48008731
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48008832
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48008933
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48008a34
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48008b35
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48008c36
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48008d37
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48008e38
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48008f39
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800903a
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800913b
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800923c
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800933d
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800943e
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800953f
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48009640
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48009741
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48009842
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48009943
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48009a44
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48009b45
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48009c46
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48009d47
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48009e48
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\SingleMaps.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=48009f49
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800a14a
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800a24b
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800a34c
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800a44d
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800a54e
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800a64f
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800a750
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800a851
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800a952
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800aa53
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800ab54
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800ac55
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800ad56
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800ae57
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800af58
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800b059
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800b15a
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800b25b
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800b35c
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800b45d
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800b55e
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800b65f
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800b760
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800b861
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800b962
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800ba63
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800bb64
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800bc65
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800bd66
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800be67
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800bf68
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800c069
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800c16a
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\GameCommon.SS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800c26b
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800c46c
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800c56d
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800c66e
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800c76f
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800c870
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800c971
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800ca72
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800cb73
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800cc74
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800cd75
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800ce76
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800cf77
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800d078
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800d179
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800d27a
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800d37b
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800d47c
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800d57d
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800d67e
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800d77f
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800d880
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800d981
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800da82
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800db83
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800dc84
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800dd85
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800de86
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800df87
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800e088
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800e189
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800e28a
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800e38b
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800e48c
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\SingleMaps.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800e58d
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800e78e
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800e88f
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800e990
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800ea91
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800eb92
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800ec93
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800ed94
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800ee95
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800ef96
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800f097
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800f198
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800f299
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800f39a
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800f49b
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800f59c
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800f69d
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800f79e
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800f89f
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800f9a0
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800faa1
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800fba2
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800fca3
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800fda4
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800fea5
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=4800ffa6
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=480100a7
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=480101a8
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=480102a9
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=480103aa
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=480104ab
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=480105ac
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=480106ad
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=480107ae
+  [kernel] NtCreateFile path="Z:\SOUNDS_XB\english\GameCommon.LS2" root=fffffffd extra=01000048 -> status=00000000 handle=480108af
+  [kernel] NtAllocateVirtualMemory at 00000000 size 01000000 type 00002000 protect 00000004 failed: c0000017 (caller fffd937e), 2485 free pages
+  [kernel] NtAllocateVirtualMemory at 00000000 size 00800000 type 00002000 protect 00000004 failed: c0000017 (caller fffd937e), 2485 free pages
+  [kernel] NtCreateFile path="u:" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C" root=fffffffd extra=02004021 -> status=c0000035 handle=00000000
+  [kernel] NtCreateFile path="u:\9FBDF33E7A0C\profile.sav" root=fffffffd extra=03000064 -> status=00000000 handle=480109b0
+  [kernel] NtCreateFile path="Z:\HDSound.dat" root=fffffffd extra=01000068 -> status=00000000 handle=48010ab0
+  [kernel] ObReferenceObjectByHandle not supported for handle 0x48002503
+  [kernel] free pages 1398; activity: #99 x1817 #119 x7514 #128 x6 #129 x7379 #143 x3 #145 x1257 #149 x57 #153 x250 #158 x1864 #159 x57 #160 x7548 #161 x14927 #166 x3230 #171 x1127 #173 x2981 #175 x5565 #184 x1917 #186 x3 #187 x38 #189 x19 #190 x161 #192 x3 #199 x872 #202 x8 #207 x20 #210 x85 #211 x121 #219 x4868 #221 x57447 #224 x1 #225 x755 #226 x422 #234 x58205 #235 x2128 #236 x2 #246 x5 #250 x3 #252 x585 #255 x2 #258 x2 #277 x776627 #289 x254 #291 x46 #294 x776627 #301 x2173 #335 x2 #336 x3 #337 x2
+  [kernel] CPU samples: 12608 in title, 3926 in kernel calls, counts below may undercount by up to 417
+  [kernel]   task 4 in #219 from 004a8b4f x1961
+  [kernel]   task 4 title region 0050afc0 x801 eip=0050afe3 eax=00001e33 ebx=832c1f18 ecx=000000bc edx=00000002 esi=00517580 edi=00001d77
+  [kernel]   task 4 title region 002596c0 x1 eip=002596e0 eax=03593e70 ebx=00000017 ecx=83236700 edx=00619d48 esi=03d9c4d0 edi=00000016
+  [kernel]   task 4 title region 002f1f00 x1 eip=002f1f33 eax=0188797c ebx=00001a20 ecx=01887938 edx=0188755c esi=01887500 edi=029fbda0
+  [kernel]   task 4 title region 00198f40 x1 eip=00198f70 eax=00000002 ebx=028333e0 ecx=3d0f5c29 edx=0062665c esi=8207e000 edi=028333e0
+  [kernel]   task 2 last: #119 from 0050d989 -> 00000001
+  [kernel]   task 4 last: #119 from 0050d989 -> 00000001
+  [kernel]   task 5 last: #119 from 0050d989 -> 00000001
+  [kernel]   task 6 last: #99 from 004a9b33 -> ffffffff (in the call)
+  [kernel]   task 7 last: #158 from 0051b617 -> ffffffff (in the call)
+  [wait] 3924475 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/60019ms 2=blocked/p16/4ms 3=ready*/p16/3ms 4=ready/p8/1333ms 5=ready/p10/3ms 6=sleeping/p9/4ms 7=ready/p8/7ms 8=ready/p10/3ms
+  [wait] task 1 blocked 60019 ms on 03e54788, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 4 ms on 03e47ffc, no timeout: 0 signals since, 0 taken by others
+  [wait] task 5 polling in #235 for 991 ms, e.g. 03c6ffe8: 0 signals since
+  [wait] task 7 polling in #158 for 8 ms, e.g. 03f7ff30: 0 signals since
+  [wait] task 8 polling in #235 for 639 ms, e.g. 03c6fe68: 0 signals since
+  [kernel] DVD reads completed: 3850 (52397 KiB + 47 bytes)
+  [kernel]   last read handle=43002a03 offset=000000000c4c7800 requested=65536 transferred=65536 status=00000000
+  [kernel] ObReferenceObjectByHandle not supported for handle 0x4800812b
+  [kernel] ObReferenceObjectByHandle not supported for handle 0x4800c46c
+  [kernel] free pages 1325; activity: #99 x1890 #119 x9632 #128 x4 #129 x7839 #145 x1195 #153 x626 #158 x1857 #160 x17328 #161 x25167 #166 x155 #171 x101 #173 x3354 #175 x5845 #184 x37 #187 x8 #189 x16 #199 x54 #219 x471 #221 x44806 #225 x47 #234 x44923 #235 x1929 #246 x4 #252 x1105 #277 x279135 #291 x8 #294 x279135 #301 x2394
+  [kernel] CPU samples: 17731 in title, 585 in kernel calls, counts below may undercount by up to 554
+  [kernel]   task 4 title region 0025c580 x27 eip=0025c593 eax=005d656c ebx=03d98380 ecx=00000000 edx=02615b54 esi=831beb80 edi=0000005d
+  [kernel]   task 4 title region 002f1f00 x2 eip=002f1f33 eax=01a18b0c ebx=00000210 ecx=01a18ac8 edx=01a189ac esi=01a18950 edi=01a17940
+  [kernel]   task 4 title region 00508300 x1 eip=0050830d eax=00000000 ebx=fca6e970 ecx=00000060 edx=029d8ee0 esi=029d8ee0 edi=83b6d764
+  [kernel]   task 4 title region 000121c0 x1 eip=000121f7 eax=00000001 ebx=027d8010 ecx=00000000 edx=0062665c esi=03db3cc4 edi=03db3cc8
+  [kernel]   task 4 title region 0029b700 x1 eip=0029b73b eax=00000001 ebx=03ca314e ecx=83ec7708 edx=03ca3162 esi=83c7f050 edi=00000000
+  [kernel]   task 2 last: #161 from 005c488b -> 40000002
+  [kernel]   task 4 last: #119 from 005c34e6 -> 00000001
+  [kernel]   task 5 last: #119 from 0050d989 -> 00000001
+  [kernel]   task 6 last: #99 from 004a9b33 -> ffffffff (in the call)
+  [kernel]   task 7 last: #158 from 0051b617 -> ffffffff (in the call)
+  [wait] 4076142 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/80027ms 2=blocked/p16/4ms 3=ready*/p16/2ms 4=ready/p8/403ms 5=ready/p10/2ms 6=sleeping/p9/6ms 7=ready/p8/2ms 8=ready/p10/2ms
+  [wait] task 1 blocked 80027 ms on 03e54788, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 4 ms on 03e47ffc, no timeout: 0 signals since, 0 taken by others
+  [wait] task 5 polling in #235 for 8795 ms, e.g. 03c6ffe8: 0 signals since
+  [wait] task 7 polling in #158 for 4 ms, e.g. 03f7ff30: 0 signals since
+  [wait] task 8 polling in #235 for 558 ms, e.g. 03c6fe68: 0 signals since
+  [kernel] DVD reads completed: 9 (576 KiB + 0 bytes)
+  [kernel]   last read handle=43002a03 offset=000000000c557800 requested=65536 transferred=65536 status=00000000
+  [kernel] free pages 1320; activity: #99 x1904 #119 x10648 #128 x10 #129 x8001 #145 x1201 #153 x701 #158 x1893 #160 x19750 #161 x27751 #166 x253 #171 x248 #173 x3442 #175 x5945 #184 x30 #187 x20 #189 x20 #199 x30 #211 x1 #219 x496 #221 x43606 #225 x51 #226 x1 #234 x43699 #235 x1935 #246 x10 #252 x1156 #277 x291273 #291 x10 #294 x291273 #301 x2462
+  [kernel] CPU samples: 17902 in title, 579 in kernel calls, counts below may undercount by up to 559
+  [kernel]   task 4 title region 0025c580 x17 eip=0025c593 eax=003e3f44 ebx=03d98380 ecx=00000000 edx=02615b54 esi=831beb80 edi=0000003e
+  [kernel]   task 4 title region 0029c540 x2 eip=0029c550 eax=82152c60 ebx=00000000 ecx=8247150a edx=82152c60 esi=8323dc40 edi=83c7f050
+  [kernel]   task 4 title region 00258340 x1 eip=00258360 eax=03db3e24 ebx=0333b580 ecx=03db3e24 edx=00000000 esi=00000000 edi=832004b0
+  [kernel]   task 4 title region 00508480 x1 eip=00508487 eax=83acac1c ebx=0000012b ecx=00000000 edx=83acb0c8 esi=03366948 edi=83acb0c8
+  [kernel]   task 4 title region 00243180 x1 eip=00243186 eax=83a95ae4 ebx=00000000 ecx=00040344 edx=00000302 esi=00000001 edi=00000004
+  [kernel]   task 2 last: #161 from 005c488b -> 40000002
+  [kernel]   task 4 last: #119 from 0050d989 -> 00000001
+  [kernel]   task 6 last: #99 from 004a9b33 -> ffffffff (in the call)
+  [kernel]   task 7 last: #158 from 0051b617 -> ffffffff (in the call)
+  [kernel]   task 8 last: #119 from 0050d989 -> 00000001
+  [wait] 4227223 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/100035ms 2=ready/p16/1ms 3=ready*/p16/2ms 4=ready/p8/1621ms 5=ready/p10/2ms 6=sleeping/p9/5ms 7=ready/p8/2ms 8=ready/p10/2ms
+  [wait] task 1 blocked 100035 ms on 03e54788, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 5 polling in #235 for 28803 ms, e.g. 03c6ffe8: 0 signals since
+  [wait] task 7 polling in #158 for 6 ms, e.g. 03f7ff30: 0 signals since
+  [wait] task 8 polling in #235 for 130 ms, e.g. 03c6fe68: 0 signals since
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] free pages 1316; activity: #99 x1904 #119 x13034 #128 x12 #129 x8095 #145 x1200 #153 x674 #158 x1937 #160 x19763 #161 x27858 #166 x205 #171 x201 #173 x3425 #175 x5937 #184 x39 #187 x24 #189 x24 #199 x42 #211 x1 #219 x490 #221 x43824 #225 x54 #226 x1 #234 x43914 #235 x1934 #246 x12 #252 x1159 #277 x292003 #291 x12 #294 x292003 #301 x2509
+  [kernel] CPU samples: 18010 in title, 576 in kernel calls, counts below may undercount by up to 563
+  [kernel]   task 4 title region 0025c580 x2 eip=0025c593 eax=00323234 ebx=03d98380 ecx=00000000 edx=02615b54 esi=831beb80 edi=00000032
+  [kernel]   task 4 title region 002a8780 x1 eip=002a8790 eax=03511c68 ebx=03511ab4 ecx=4313053c edx=3ddb7fd4 esi=033e4770 edi=033e4770
+  [kernel]   task 4 title region 0029f080 x1 eip=0029f090 eax=83c7f050 ebx=03ca3158 ecx=82478ac0 edx=03ca3153 esi=000000fb edi=03ca3153
+  [kernel]   task 4 title region 002a0040 x1 eip=002a0053 eax=0000001c ebx=03ca3153 ecx=0347d1f4 edx=00000000 esi=0000001c edi=03ca3153
+  [kernel]   task 4 title region 00078e00 x1 eip=00078e18 eax=00000000 ebx=03cb51d0 ecx=0274e300 edx=005f6aa0 esi=0274e300 edi=00000005
+  [kernel]   task 2 last: #161 from 005c488b -> 40000002
+  [kernel]   task 4 last: #119 from 0050d989 -> 00000001
+  [kernel]   task 6 last: #99 from 004a9b33 -> ffffffff (in the call)
+  [kernel]   task 7 last: #158 from 0051b617 -> ffffffff (in the call)
+  [wait] 4384982 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/120044ms 2=ready/p16/3ms 3=ready*/p16/3ms 4=ready/p8/6250ms 5=ready/p10/3ms 6=sleeping/p9/6ms 7=ready/p8/3ms 8=ready/p10/3ms
+  [wait] task 1 blocked 120044 ms on 03e54788, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 5 polling in #235 for 48812 ms, e.g. 03c6ffe8: 0 signals since
+  [wait] task 7 polling in #158 for 5 ms, e.g. 03f7ff30: 0 signals since
+  [wait] task 8 polling in #235 for 372 ms, e.g. 03c6fe68: 0 signals since
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] ObReferenceObjectByHandle not supported for handle 0x4800c56d
+  [kernel] free pages 1316; activity: #99 x1908 #119 x12455 #128 x7761 #129 x8151 #145 x1201 #153 x664 #158 x1933 #160 x19182 #161 x27333 #166 x46 #171 x42 #173 x3394 #175 x5901 #184 x33 #187 x20 #189 x16 #199 x32 #211 x1 #219 x472 #221 x44250 #225 x50 #226 x1 #234 x44340 #235 x1938 #246 x10 #252 x1203 #277 x303141 #291 x8 #294 x303141 #301 x2525
+  [kernel] CPU samples: 18086 in title, 505 in kernel calls, counts below may undercount by up to 562
+  [kernel]   task 4 title region 0025c580 x18 eip=0025c593 eax=0098acd5 ebx=03d98380 ecx=00000000 edx=02615b54 esi=831beb80 edi=00000098
+  [kernel]   task 4 title region 00021800 x1 eip=00021800 eax=03db3f44 ebx=00629550 ecx=03db3ebc edx=0062665c esi=0273fad0 edi=02738bf0
+  [kernel]   task 4 title region 000f8a80 x1 eip=000f8ab3 eax=02814f80 ebx=02814f80 ecx=01d5805c edx=03cb5214 esi=03cb5214 edi=03caf230
+  [kernel]   task 4 title region 003b6c40 x1 eip=003b6c4d eax=00000008 ebx=0000001f ecx=00000003 edx=00000000 esi=029fd010 edi=00000000
+  [kernel]   task 4 title region 00382180 x1 eip=00382183 eax=00000001 ebx=ffffffff ecx=00000001 edx=bce15c9a esi=006c60d0 edi=006c611c
+  [kernel]   task 2 last: #145 from 0050db4e -> 00000001
+  [kernel]   task 4 last: #119 from 0050d989 -> 00000001
+  [kernel]   task 6 last: #99 from 004a9b33 -> ffffffff (in the call)
+  [kernel]   task 7 last: #158 from 0051b617 -> ffffffff (in the call)
+  [kernel]   task 8 last: #119 from 0050d989 -> 00000001
+  [wait] 4541874 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/140047ms 2=ready/p16/0ms 3=ready*/p16/0ms 4=ready/p8/7186ms 5=ready/p10/0ms 6=ready/p9/0ms 7=ready/p8/0ms 8=ready/p10/0ms
+  [wait] task 1 blocked 140047 ms on 03e54788, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 5 polling in #235 for 68815 ms, e.g. 03c6ffe8: 0 signals since
+  [wait] task 7 polling in #158 for 10 ms, e.g. 03f7ff30: 0 signals since
+  [wait] task 8 polling in #235 for 376 ms, e.g. 03c6fe68: 1 signals since
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] ObReferenceObjectByHandle not supported for handle 0x4800822c
+  [kernel] free pages 1266; activity: #99 x1812 #119 x10413 #128 x6 #129 x8320 #145 x1152 #153 x776 #158 x1838 #159 x1 #160 x23617 #161 x31937 #166 x60 #171 x33 #173 x3879 #175 x6635 #184 x47 #187 x12 #189 x31 #199 x44 #211 x3 #219 x603 #221 x43484 #225 x53 #226 x3 #234 x43581 #235 x1844 #246 x6 #252 x1043 #277 x301967 #291 x14 #294 x301967 #301 x2347
+  [kernel] CPU samples: 17072 in title, 653 in kernel calls, counts below may undercount by up to 537
+  [kernel]   task 4 title region 0029c580 x1 eip=0029c5b7 eax=01d733af ebx=00000000 ecx=01d72dc0 edx=00000003 esi=831df320 edi=83c7f050
+  [kernel]   task 6 in #219 from 004a8b0a x1
+  [kernel]   task 4 title region 00391fc0 x1 eip=00391ffd eax=03db3180 ebx=0188e9a4 ecx=00001f98 edx=006c1eb8 esi=8208d780 edi=000007a3
+  [kernel]   task 4 title region 004a9b40 x1 eip=004a9b63 eax=00000000 ebx=8327dc80 ecx=03c6ff10 edx=53000048 esi=00000067 edi=00000000
+  [kernel]   task 2 last: #161 from 005c488b -> 40000002
+  [kernel]   task 4 last: #234 from 004a9a61 -> 00000000
+  [kernel]   task 6 last: #99 from 004a9b33 -> ffffffff (in the call)
+  [kernel]   task 7 last: #158 from 0051b617 -> ffffffff (in the call)
+  [wait] 4688798 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/160071ms 2=ready/p16/0ms 3=ready*/p16/2ms 4=ready/p8/11142ms 5=ready/p10/2ms 6=sleeping/p9/5ms 7=ready/p8/2ms 8=ready/p10/2ms
+  [wait] task 1 blocked 160071 ms on 03e54788, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 5 polling in #235 for 88839 ms, e.g. 03c6ffe8: 0 signals since
+  [wait] task 7 polling in #158 for 5 ms, e.g. 03f7ff30: 0 signals since
+  [wait] task 8 polling in #235 for 526 ms, e.g. 03c6fe68: 0 signals since
+  [kernel] DVD reads completed: 0 (0 KiB + 0 bytes)
+  [kernel] ObReferenceObjectByHandle not supported for handle 0x4800a750
+  [kernel] ObReferenceObjectByHandle not supported for handle 0x4800a851
+  [kernel] ObReferenceObjectByHandle not supported for handle 0x4800a952
+  [kernel] free pages 1241; activity: #15 x294 #17 x274 #23 x568 #99 x1541 #119 x9319 #128 x6541 #129 x7196 #145 x1033 #153 x2752 #158 x1571 #159 x1 #160 x44313 #161 x51509 #166 x82 #171 x71 #173 x4489 #175 x6895 #184 x86 #187 x44 #189 x55 #199 x90 #210 x5 #211 x2 #219 x879 #221 x60745 #225 x83 #226 x2 #234 x60858 #235 x1579 #246 x22 #252 x787 #277 x325947 #289 x5 #291 x26 #294 x325946 #301 x1975
+  [kernel] CPU samples: 14615 in title, 872 in kernel calls, counts below may undercount by up to 466
+  [kernel]   task 6 in #219 from 004a8b0a x95
+  [kernel]   task 4 title region 002ba6c0 x1 eip=002ba6e0 eax=006de9ec ebx=006de9ec ecx=832447e0 edx=832447e8 esi=811a3720 edi=832447e8
+  [kernel]   task 4 title region 00583900 x1 eip=0058390a eax=00000000 ebx=032ecfb4 ecx=03c1d830 edx=423fffff esi=03c1d824 edi=83fc76b4
+  [kernel]   task 4 title region 005835c0 x1 eip=005835d9 eax=00000001 ebx=82b06340 ecx=00000080 edx=83fb8000 esi=02c72024 edi=00000000
+  [kernel]   task 4 in #221 from 004a9a2a x1
+  [kernel]   task 4 last: #221 from 004a9a2a -> 00000000
+  [kernel]   task 7 last: #158 from 0051b617 -> ffffffff (in the call)
+  [wait] 4874028 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/181138ms 2=blocked/p16/0ms 3=ready*/p16/0ms 4=ready/p8/2253ms 5=ready/p10/0ms 6=sleeping/p9/4ms 7=ready/p8/0ms 8=ready/p10/0ms
+  [wait] task 1 blocked 181138 ms on 03e54788, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 0 ms on 03e47ffc, no timeout: 0 signals since, 0 taken by others
+  [wait] task 5 polling in #235 for 1037 ms, e.g. 03c6ffe8: 0 signals since
+  [wait] task 7 polling in #158 for 3 ms, e.g. 03f7ff30: 0 signals since
+  [wait] task 8 polling in #235 for 375 ms, e.g. 03c6fe68: 0 signals since
+  [kernel] DVD reads completed: 13 (832 KiB + 0 bytes)
+  [kernel]   last read handle=43002a03 offset=0000000001b4a000 requested=65536 transferred=65536 status=00000000
+  [kernel] free pages 1440; activity: #15 x188 #17 x131 #23 x319 #99 x1717 #119 x11665 #128 x71 #129 x8015 #145 x1373 #149 x16 #153 x1654 #158 x1691 #159 x254 #160 x36239 #161 x44254 #166 x44 #171 x88 #173 x4080 #175 x6695 #184 x157 #187 x20 #189 x60 #199 x207 #210 x2 #219 x585 #221 x43385 #225 x38 #234 x43439 #235 x1735 #246 x10 #252 x985 #277 x256983 #289 x2 #291 x26 #294 x256984 #301 x1853
+  [kernel] CPU samples: 12320 in title, 678 in kernel calls, counts below may undercount by up to 369
+  [kernel]   task 4 title region 0050afc0 x635 eip=0050afd7 eax=0000001c ebx=00000004 ecx=0001d0d9 edx=83c0c000 esi=0001d0f9 edi=00000020
+  [kernel]   task 4 title region 0025c580 x159 eip=0025c593 eax=004b8179 ebx=03d98380 ecx=00000000 edx=02615b54 esi=831beb80 edi=0000004b
+  [kernel]   task 6 in #219 from 004a8b0a x3
+  [kernel]   task 4 title region 003aaec0 x1 eip=003aaefb eax=00000001 ebx=03db3c90 ecx=bf350348 edx=80000000 esi=018c15a0 edi=03db3c90
+  [kernel]   task 4 title region 00374640 x1 eip=00374661 eax=00000003 ebx=00000002 ecx=02619a24 edx=00000005 esi=00000008 edi=00000007
+  [kernel]   task 2 last: #161 from 005c488b -> 40000002
+  [kernel]   task 4 last: #119 from 0050d989 -> 00000001
+  [kernel]   task 6 last: #99 from 004a9b33 -> ffffffff (in the call)
+  [kernel]   task 7 last: #158 from 0051b617 -> ffffffff (in the call)
+  [wait] 5032691 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/201634ms 2=blocked/p16/2ms 3=ready*/p16/2ms 4=ready/p8/175ms 5=ready/p10/2ms 6=sleeping/p9/8ms 7=ready/p8/2ms 8=ready/p10/2ms
+  [wait] task 1 blocked 201634 ms on 03e54788, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 2 blocked 2 ms on 03e47ffc, no timeout: 0 signals since, 0 taken by others
+  [wait] task 5 polling in #235 for 11601 ms, e.g. 03c6ffe8: 0 signals since
+  [wait] task 7 polling in #158 for 12 ms, e.g. 03f7ff30: 0 signals since
+  [wait] task 8 polling in #235 for 11056 ms, e.g. 03c6fe68: 0 signals since
+  [kernel] DVD reads completed: 6 (384 KiB + 0 bytes)
+  [kernel]   last read handle=43002a03 offset=0000000001baa000 requested=65536 transferred=65536 status=00000000
+  [kernel] free pages 1500; activity: #15 x535 #17 x550 #23 x1085 #99 x1774 #119 x26244 #128 x6008 #129 x7267 #145 x1167 #149 x200 #153 x17709 #158 x1810 #159 x2 #160 x64148 #161 x71415 #166 x58 #171 x103 #173 x5068 #175 x7418 #184 x38 #187 x117 #189 x108 #199 x31 #210 x4 #211 x9 #219 x1214 #221 x89348 #225 x193 #226 x9 #234 x89505 #235 x1827 #246 x54 #252 x826 #277 x432377 #289 x4 #291 x52 #294 x432376 #301 x2262
+  [kernel] CPU samples: 16630 in title, 1130 in kernel calls, counts below may undercount by up to 532
+  [kernel]   task 6 in #219 from 004a8b0a x192
+  [kernel]   task 4 title region 001a4b80 x1 eip=001a4baa eax=fffffffe ebx=03db3aa4 ecx=00000027 edx=00000017 esi=0339ec20 edi=82ad9cc0
+  [kernel]   task 4 title region 0034fcc0 x1 eip=0034fcd2 eax=00623500 ebx=01902b00 ecx=812cb300 edx=03db37b0 esi=01900001 edi=01902bec
+  [kernel]   task 4 title region 00507dc0 x1 eip=00507df0 eax=0334f9b8 ebx=00000080 ecx=00000000 edx=00000020 esi=0334fa38 edi=005186a8
+  [kernel]   task 4 title region 00252ac0 x1 eip=00252ae7 eax=03d6b5f4 ebx=03cc95a0 ecx=00000000 edx=01a35220 esi=01a350c0 edi=00000000
+  [kernel]   task 2 last: #153 from 00581098 -> 00000001
+  [kernel]   task 4 last: #119 from 005c34e6 -> 00000001
+  [kernel]   task 6 last: #119 from 0050d989 -> 00000001
+  [kernel]   task 7 last: #158 from 0051b617 -> ffffffff (in the call)
+  [wait] 5314913 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/221643ms 2=ready/p16/0ms 3=ready*/p16/0ms 4=ready/p8/2669ms 5=ready/p10/0ms 6=ready/p9/4ms 7=ready/p8/4ms 8=ready/p10/4ms
+  [wait] task 1 blocked 221643 ms on 03e54788, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 5 polling in #235 for 1333 ms, e.g. 03c6ffe8: 0 signals since
+  [wait] task 7 polling in #158 for 5 ms, e.g. 03f7ff30: 0 signals since
+  [wait] task 8 polling in #235 for 635 ms, e.g. 03c6fe68: 0 signals since
+  [kernel] DVD reads completed: 47 (3008 KiB + 0 bytes)
+  [kernel]   last read handle=43002a03 offset=0000000001c8a000 requested=65536 transferred=65536 status=00000000
+  [kernel] free pages 1648; activity: #15 x379 #17 x414 #23 x793 #99 x1803 #119 x31386 #128 x8633 #129 x7523 #145 x1194 #149 x152 #153 x18497 #158 x1851 #159 x8 #160 x59889 #161 x67412 #166 x278 #171 x361 #173 x4566 #175 x7082 #184 x231 #187 x175 #189 x129 #199 x323 #210 x5 #211 x46 #219 x1261 #221 x97056 #225 x459 #226 x46 #234 x97382 #235 x1912 #246 x82 #252 x912 #277 x472336 #289 x5 #291 x62 #294 x472337 #301 x2375
+  [kernel] CPU samples: 16884 in title, 1187 in kernel calls, counts below may undercount by up to 545
+  [kernel]   task 6 in #219 from 004a8b0a x79
+  [kernel]   task 4 title region 004639c0 x1 eip=004639ef eax=03db3fc8 ebx=3d2c0832 ecx=00000000 edx=00000000 esi=006f5558 edi=824b1080
+  [kernel]   task 4 title region 005833c0 x1 eip=005833ee eax=0058df75 ebx=fe820424 ecx=0058df60 edx=998a9d87 esi=0000000a edi=0058df80
+  [kernel]   task 4 title region 0028cb40 x1 eip=0028cb49 eax=03ca3171 ebx=83c7d03c ecx=83c7f050 edx=0000000f esi=00000003 edi=00000003
+  [kernel]   task 4 title region 00450c40 x1 eip=00450c50 eax=00000002 ebx=01a4a820 ecx=01a4a820 edx=00625c40 esi=0273fad0 edi=03db3b70
+  [kernel]   task 2 last: #119 from 0050d989 -> 00000001
+  [kernel]   task 4 last: #301 from 0051be5e -> 00002733
+  [kernel]   task 5 last: #119 from 0050d989 -> 00000001
+  [kernel]   task 6 last: #99 from 004a9b33 -> ffffffff (in the call)
+  [kernel]   task 7 last: #158 from 0051b617 -> ffffffff (in the call)
+  [wait] 5627871 events traced (4096 in the ring), 0 alias wakes
+  [wait] tasks: 1=blocked/p16/241654ms 2=ready/p16/3ms 3=ready*/p16/3ms 4=ready/p8/316ms 5=ready/p10/3ms 6=sleeping/p9/10ms 7=ready/p8/7ms 8=ready/p10/3ms
+  [wait] task 1 blocked 241654 ms on 03e54788, no timeout (block older than the trace): 0 signals since, 0 taken by others
+  [wait] task 5 polling in #235 for 814 ms, e.g. 03c6ffe8: 0 signals since
+  [wait] task 7 polling in #158 for 8 ms, e.g. 03f7ff30: 0 signals since
+  [wait] task 8 polling in #235 for 412 ms, e.g. 03c6fe68: 0 signals since
+  [kernel] DVD reads completed: 230 (14720 KiB + 0 bytes)
+  [kernel]   last read handle=43002a03 offset=0000000001d7a000 requested=65536 transferred=65536 status=00000000
