@@ -41,6 +41,12 @@
 #include "../coppermine-xbe.h"
 #include "log-upload.hh"
 
+#ifdef _WIN32
+extern "C" {
+#include "qemu/accel.h"
+}
+#endif
+
 #include "../thirdparty/fatx/fatx.h"
 
 #define DEFAULT_XMU_SIZE 8388608
@@ -93,6 +99,13 @@ void MainMenuGeneralView::Draw()
 
 #if defined(__x86_64__)
     SectionTitle("Performance");
+#ifdef _WIN32
+    static const bool has_whpx = accel_find("whpx") != nullptr;
+    if (has_whpx) {
+        Toggle("Use Windows Hypervisor Platform", &g_config.perf.windows_hypervisor,
+               "Run the Xbox CPU using Windows hardware virtualization (requires restart)");
+    }
+#endif
     Toggle("Hard FPU emulation", &g_config.perf.hard_fpu,
            "Use hardware-accelerated floating point emulation (requires restart)");
 #endif

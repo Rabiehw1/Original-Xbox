@@ -392,6 +392,9 @@ sys:
     dvd_path: string
 
 perf:
+  windows_hypervisor:
+    type: bool
+    default: false
   hard_fpu:
     type: bool
     default: true

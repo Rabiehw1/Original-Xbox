@@ -2500,7 +2500,9 @@ static void configure_accelerators(const char *progname)
             bool have_kvm = accel_find("kvm");
             bool have_hvf = accel_find("hvf");
 
-            if (have_tcg && have_kvm) {
+            if (g_config.perf.windows_hypervisor && have_tcg && accel_find("whpx")) {
+                accelerators = "whpx:tcg";
+            } else if (have_tcg && have_kvm) {
                 if (g_str_has_suffix(progname, "kvm")) {
                     /* If the program name ends with "kvm", we prefer KVM */
                     accelerators = "kvm:tcg";
