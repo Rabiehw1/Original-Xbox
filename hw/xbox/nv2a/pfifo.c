@@ -279,8 +279,7 @@ static void pfifo_log_dma_history(NV2AState *d)
     }
 }
 
-/* Report a pusher error with the recent history, before upstream's
- * assertion stops the emulator. */
+/* Include recent submissions when reporting a pusher error to the guest. */
 static void pfifo_report_error(NV2AState *d, const char *what)
 {
     uint32_t *regs = d->pfifo.regs;
@@ -742,9 +741,6 @@ static void pfifo_run_pusher(NV2AState *d)
                              dma_get_v, word);
                 SET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR,
                          NV_PFIFO_CACHE1_DMA_STATE_ERROR_RESERVED_CMD);
-                // break;
-                pfifo_report_error(d, "reserved command");
-                assert(!"Reserved pb command - invalid GPU command. Check logs for more info");
             }
         }
 
