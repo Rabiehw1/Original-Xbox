@@ -38,6 +38,12 @@ static uint32_t *directory;
 static uint32_t *system_ptes;
 static int initialized;
 
+/* A complete failed search gives an upper bound for later requests in the
+ * same range. Allocating pages can only reduce it. Freeing pages clears it. */
+static struct {
+    uint32_t low, high, stride, longest;
+} failed_range;
+
 extern uint8_t __firmware_ram_start[];
 extern uint8_t __stack_top[];
 
@@ -277,6 +283,9 @@ bool mm_resize_top_reserve(uint32_t bytes)
         }
     }
     available_pages = available_pages + limit - end_page;
+    if (end_page != limit) {
+        failed_range.high = 0;
+    }
     end_page = limit;
     cpu_irq_restore(flags);
     return true;
@@ -309,6 +318,36 @@ out:
     return pages;
 }
 
+/* The large bottom-up probes use a separate search so the usual top-down
+ * allocator does not pay for tracking the largest run. */
+static uint32_t __attribute__((noinline))
+find_lowest_run(uint32_t count, uint32_t low, uint32_t high, uint32_t stride)
+{
+    if (failed_range.high == high && failed_range.low == low &&
+        failed_range.stride == stride && count > failed_range.longest) {
+        return 0;
+    }
+    uint32_t length = 0;
+    uint32_t longest = 0;
+    for (uint32_t page = low; page < high; page++) {
+        if (run_lengths[page]) {
+            if (length > longest) {
+                longest = length;
+            }
+            length = 0;
+        } else if (length || !(page & (stride - 1))) {
+            if (++length == count) {
+                return page + 1 - count;
+            }
+        }
+    }
+    failed_range.low = low;
+    failed_range.high = high;
+    failed_range.stride = stride;
+    failed_range.longest = length > longest ? length : longest;
+    return 0;
+}
+
 static void *alloc_between(uint32_t count, uint32_t lowest, uint32_t highest,
                            uint32_t alignment, bool bottom_up)
 {
@@ -328,27 +367,14 @@ static void *alloc_between(uint32_t count, uint32_t lowest, uint32_t highest,
     void *result = NULL;
     if (initialized && high > low && count <= high - low && count <= available_pages) {
         uint32_t stride = alignment / MM_PAGE_SIZE;
-        uint32_t length = 0;
         if (bottom_up) {
-            uint32_t start = 0;
-            for (uint32_t page = low; page < high; page++) {
-                if (run_lengths[page]) {
-                    length = 0;
-                    continue;
-                }
-                if (!length) {
-                    if (page & (stride - 1)) {
-                        continue;
-                    }
-                    start = page;
-                }
-                if (++length == count) {
-                    mark_run(start, count);
-                    result = (void *)(start * MM_PAGE_SIZE);
-                    break;
-                }
+            uint32_t start = find_lowest_run(count, low, high, stride);
+            if (start) {
+                mark_run(start, count);
+                result = (void *)(start * MM_PAGE_SIZE);
             }
         } else {
+            uint32_t length = 0;
             for (uint32_t page = high; page > low;) {
                 page--;
                 if (run_lengths[page]) {
@@ -529,6 +555,7 @@ int mm_free_pages(void *ptr, uint32_t count)
             run_lengths[i] = 0;
         }
         available_pages += count;
+        failed_range.high = 0;
         result = 0;
     }
 
