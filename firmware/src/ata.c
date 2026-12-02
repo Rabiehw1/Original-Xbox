@@ -439,6 +439,64 @@ static enum ata_result read_disk(uint32_t lba, uint32_t count, uint8_t *out)
     return read_chunk(lba, count, out);
 }
 
+/* Read within one HDD cache page. A failed speculative transfer is retried
+ * using exactly the range the caller requested. */
+static enum ata_result read_cached_disk(uint32_t lba, uint32_t count,
+                                        uint8_t *out, uint32_t capacity)
+{
+    const unsigned per_page = MM_PAGE_SIZE / ATA_SECTOR_SIZE;
+    struct cache_page *slot = cache_slot(lba / per_page);
+    unsigned block = lba % per_page;
+    uint32_t mask = ((1u << count) - 1) << block;
+    unsigned bytes = count * ATA_SECTOR_SIZE;
+    uint8_t *part = slot->data + block * ATA_SECTOR_SIZE;
+    if ((slot->valid & mask) != mask) {
+        uint32_t first = lba - block;
+        unsigned available = capacity - first;
+        unsigned fill = available < per_page ? available : per_page;
+        enum ata_result result = ATA_UNSUPPORTED;
+        if (dma_port && disk_supports_dma && dma_table &&
+            dma_describe_ram(dma_table, slot->data, fill * ATA_SECTOR_SIZE)) {
+            slot->valid = 0;
+            result = disk_dma(first, fill, false);
+        }
+        if (result != ATA_OK) {
+            result = read_disk(lba, count, out);
+            if (result == ATA_OK) {
+                __builtin_memcpy(part, out, bytes);
+                slot->valid |= mask;
+            }
+            return result;
+        }
+        slot->valid = (1u << fill) - 1;
+    }
+    __builtin_memcpy(out, part, bytes);
+    return ATA_OK;
+}
+
+/* FATX callers often consume part of a sector, a run of whole sectors,
+ * then the next partial sector. Reuse the page holding the previous read
+ * if the rest of this run fits within one additional page. Cold and large
+ * reads can DMA directly to the caller as usual. */
+static unsigned copy_cached_prefix(uint32_t lba, uint32_t count, uint8_t *out)
+{
+    const unsigned per_page = MM_PAGE_SIZE / ATA_SECTOR_SIZE;
+    unsigned block = lba % per_page;
+    if (!cache_count || count > 2 * per_page - block) {
+        return 0;
+    }
+    unsigned first = count < per_page - block ? count : per_page - block;
+    uint32_t tag = lba / per_page;
+    const struct cache_page *slot = &cache[tag % cache_count];
+    uint32_t mask = ((1u << first) - 1) << block;
+    if (slot->tag != tag || (slot->valid & mask) != mask ||
+        !mm_ram_range_writable((uintptr_t)out, count * ATA_SECTOR_SIZE)) {
+        return 0;
+    }
+    __builtin_memcpy(out, slot->data + block * ATA_SECTOR_SIZE, first * ATA_SECTOR_SIZE);
+    return first;
+}
+
 enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer)
 {
     if (!count || !buffer || count > (UINTPTR_MAX - (uintptr_t)buffer) /
@@ -454,45 +512,27 @@ enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer)
     } else if (lba >= capacity || count > capacity - lba) {
         result = ATA_RANGE;
     } else if (count == 1 && cache_count) {
-        unsigned per_page = MM_PAGE_SIZE / ATA_SECTOR_SIZE;
-        struct cache_page *slot = cache_slot(lba / per_page);
-        unsigned block = lba % per_page;
-        if (!cache_hit(slot, block, ATA_SECTOR_SIZE, buffer)) {
-            /* Adjacent directory and FAT sectors share a cache page.
-             * Fill it with a single DMA command, trimming the final page
-             * to the actual disk capacity. */
-            uint32_t first = lba - block;
-            unsigned available = capacity - first;
-            unsigned fill = available < per_page ? available : per_page;
-            result = ATA_UNSUPPORTED;
-            if (dma_port && disk_supports_dma && dma_table &&
-                dma_describe_ram(dma_table, slot->data, fill * ATA_SECTOR_SIZE)) {
-                slot->valid = 0;
-                result = disk_dma(first, fill, false);
-            }
-            if (result == ATA_OK) {
-                slot->valid = (1u << fill) - 1;
-                cache_hit(slot, block, ATA_SECTOR_SIZE, buffer);
-            } else {
-                /* A bad neighboring sector must not fail the requested read. */
-                result = read_disk(lba, 1, buffer);
-                if (result == ATA_OK) {
-                    cache_fill(slot, block, ATA_SECTOR_SIZE, buffer);
-                }
-            }
-        }
+        result = read_cached_disk(lba, count, buffer, capacity);
     } else {
         uint8_t *out = buffer;
-        while (count) {
-            uint32_t chunk = count < ATA_READ_MAX_SECTORS ? count :
-                                                            ATA_READ_MAX_SECTORS;
-            result = read_disk(lba, chunk, out);
-            if (result != ATA_OK) {
-                break;
+        unsigned prefix = copy_cached_prefix(lba, count, out);
+        if (prefix) {
+            if (count > prefix) {
+                result = read_cached_disk(lba + prefix, count - prefix,
+                                          out + prefix * ATA_SECTOR_SIZE, capacity);
             }
-            lba += chunk;
-            count -= chunk;
-            out += chunk * ATA_SECTOR_SIZE;
+        } else {
+            while (count) {
+                uint32_t chunk = count < ATA_READ_MAX_SECTORS ? count :
+                                                                ATA_READ_MAX_SECTORS;
+                result = read_disk(lba, chunk, out);
+                if (result != ATA_OK) {
+                    break;
+                }
+                lba += chunk;
+                count -= chunk;
+                out += chunk * ATA_SECTOR_SIZE;
+            }
         }
     }
     kapi_mutex_unlock(&channel_lock);
