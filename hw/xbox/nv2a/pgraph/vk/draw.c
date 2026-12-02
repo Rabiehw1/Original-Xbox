@@ -19,6 +19,10 @@
 
 #include "qemu/osdep.h"
 #include "qemu/fast-hash.h"
+#include "qemu/crc32c.h"
+#include "qemu/error-report.h"
+#include "qemu/units.h"
+#include "ui/coppermine-settings.h"
 #include "renderer.h"
 #include <math.h>
 
@@ -121,6 +125,82 @@ static bool pipeline_cache_entry_compare(Lru *lru, LruNode *node,
     return memcmp(&snode->key, key, sizeof(PipelineKey));
 }
 
+/* Driver binaries are local to a device and driver. The checksum covers the
+ * opaque bytes as well as the Vulkan header, before passing them to the driver. */
+#define PIPELINE_CACHE_LIMIT (128 * MiB)
+
+static char *pipeline_cache_path(const PGRAPHVkState *r)
+{
+    const VkPhysicalDeviceProperties *props = &r->device_props;
+    char uuid[2 * VK_UUID_SIZE + 1];
+    for (unsigned i = 0; i < VK_UUID_SIZE; i++) {
+        snprintf(uuid + 2 * i, 3, "%02x", props->pipelineCacheUUID[i]);
+    }
+    g_autofree char *name = g_strdup_printf("vk-%08x-%08x-%08x-%s.bin",
+        props->vendorID, props->deviceID, props->driverVersion, uuid);
+    return g_build_filename(coppermine_settings_get_base_path(), name, NULL);
+}
+
+static GMappedFile *load_pipeline_cache(PGRAPHVkState *r,
+                                        VkPipelineCacheCreateInfo *info)
+{
+    if (!g_config.perf.cache_shaders) {
+        return NULL;
+    }
+    g_autofree char *path = pipeline_cache_path(r);
+    g_autoptr(GMappedFile) file = g_mapped_file_new(path, false, NULL);
+    if (!file) {
+        return NULL;
+    }
+    gsize size = g_mapped_file_get_length(file);
+    if (size < sizeof(VkPipelineCacheHeaderVersionOne) + sizeof(uint32_t) ||
+        size > PIPELINE_CACHE_LIMIT + sizeof(uint32_t)) {
+        return NULL;
+    }
+    size -= sizeof(uint32_t);
+    const uint8_t *bytes = (const uint8_t *)g_mapped_file_get_contents(file);
+    VkPipelineCacheHeaderVersionOne header;
+    memcpy(&header, bytes, sizeof(header));
+    uint32_t checksum;
+    memcpy(&checksum, bytes + size, sizeof(checksum));
+    if (header.headerSize != sizeof(header) ||
+        header.headerVersion != VK_PIPELINE_CACHE_HEADER_VERSION_ONE ||
+        header.vendorID != r->device_props.vendorID ||
+        header.deviceID != r->device_props.deviceID ||
+        memcmp(header.pipelineCacheUUID, r->device_props.pipelineCacheUUID, VK_UUID_SIZE) ||
+        checksum != crc32c(0, bytes, size)) {
+        return NULL;
+    }
+    info->pInitialData = bytes;
+    info->initialDataSize = size;
+    return g_steal_pointer(&file);
+}
+
+void pgraph_vk_save_pipeline_cache(PGRAPHVkState *r)
+{
+    if (!g_config.perf.cache_shaders || !r->pipeline_cache_dirty) {
+        return;
+    }
+    size_t size = 0;
+    if (vkGetPipelineCacheData(r->device, r->vk_pipeline_cache, &size, NULL) != VK_SUCCESS ||
+        size < sizeof(VkPipelineCacheHeaderVersionOne) || size > PIPELINE_CACHE_LIMIT) {
+        return;
+    }
+    g_autofree uint8_t *bytes = g_malloc(size + sizeof(uint32_t));
+    if (vkGetPipelineCacheData(r->device, r->vk_pipeline_cache, &size, bytes) != VK_SUCCESS) {
+        return;
+    }
+    uint32_t checksum = crc32c(0, bytes, size);
+    memcpy(bytes + size, &checksum, sizeof(checksum));
+    g_autofree char *path = pipeline_cache_path(r);
+    g_autoptr(GError) error = NULL;
+    if (g_file_set_contents(path, (const char *)bytes, size + sizeof(checksum), &error)) {
+        r->pipeline_cache_dirty = false;
+    } else {
+        warn_report("Could not save Vulkan pipeline cache: %s", error->message);
+    }
+}
+
 static void init_pipeline_cache(PGRAPHState *pg)
 {
     PGRAPHVkState *r = pg->vk_renderer_state;
@@ -132,8 +212,15 @@ static void init_pipeline_cache(PGRAPHState *pg)
         .pInitialData = NULL,
         .pNext = NULL,
     };
-    VK_CHECK(vkCreatePipelineCache(r->device, &cache_info, NULL,
-                                   &r->vk_pipeline_cache));
+    g_autoptr(GMappedFile) cache = load_pipeline_cache(r, &cache_info);
+    VkResult result = vkCreatePipelineCache(r->device, &cache_info, NULL,
+                                            &r->vk_pipeline_cache);
+    if (result != VK_SUCCESS && cache) {
+        cache_info.initialDataSize = 0;
+        cache_info.pInitialData = NULL;
+        result = vkCreatePipelineCache(r->device, &cache_info, NULL, &r->vk_pipeline_cache);
+    }
+    VK_CHECK(result);
 
     const size_t pipeline_cache_size = 2048;
     lru_init(&r->pipeline_cache);
@@ -157,6 +244,7 @@ static void finalize_pipeline_cache(PGRAPHState *pg)
     g_free(r->pipeline_cache_entries);
     r->pipeline_cache_entries = NULL;
 
+    pgraph_vk_save_pipeline_cache(r);
     vkDestroyPipelineCache(r->device, r->vk_pipeline_cache, NULL);
 }
 
@@ -600,6 +688,7 @@ static void create_clear_pipeline(PGRAPHState *pg)
     VK_CHECK(vkCreateGraphicsPipelines(r->device, r->vk_pipeline_cache, 1,
                                        &pipeline_info, NULL, &pipeline));
 
+    r->pipeline_cache_dirty = true;
     snode->pipeline = pipeline;
     snode->layout = layout;
     snode->render_pass = pipeline_info.renderPass;
@@ -1008,6 +1097,7 @@ static void create_pipeline(PGRAPHState *pg)
     VK_CHECK(vkCreateGraphicsPipelines(r->device, r->vk_pipeline_cache, 1,
                                        &pipeline_create_info, NULL, &pipeline));
 
+    r->pipeline_cache_dirty = true;
     snode->pipeline = pipeline;
     snode->layout = layout;
     snode->render_pass = pipeline_create_info.renderPass;
