@@ -7,7 +7,7 @@ Coppermine is an original Xbox emulator for Windows, with its own clean-room boo
 
 ## Building
 
-GitHub Actions produces x86-64 and Arm64 Windows packages. To build locally, run `./build.sh` in a configured MSYS2 environment, or use `./build.sh -p win64-cross` with the MinGW cross-toolchain variables `CROSSPREFIX` and `CROSSAR`. The emulator is written to `dist/coppermine.exe`.
+GitHub Actions produces x86-64 Windows packages. To build locally, run `./build.sh` in a configured MSYS2 environment, or use `./build.sh -p win64-cross` with the MinGW cross-toolchain variables `CROSSPREFIX` and `CROSSAR`. The emulator is written to `dist/coppermine.exe`.
 
 To build the firmware, see [`firmware/README.md`](firmware/README.md).
 
@@ -34,6 +34,7 @@ Every push to `master` publishes a release on the [Releases page](https://github
 {
   "schema": 1,
   "name": "Coppermine",
+  "console": "xbox",
   "version": "0.1.7",
   "tag": "v0.1.7",
   "commit": "<full git SHA>",

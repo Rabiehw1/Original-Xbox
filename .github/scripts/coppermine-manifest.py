@@ -49,6 +49,7 @@ def asset(name):
 manifest = {
     "schema": 1,
     "name": "Coppermine",
+    "console": "xbox",
     "version": version,
     "tag": tag,
     "commit": commit,
