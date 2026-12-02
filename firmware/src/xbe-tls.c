@@ -15,23 +15,18 @@ struct tls_directory {
     uint32_t start, end, index, callbacks, zero_fill, characteristics;
 };
 
-struct title_pcr {
-    uint32_t exception_list;
-    void *stack_base, *stack_limit;
-    uint32_t subsystem_tib, fiber_data, arbitrary_user;
-    struct title_pcr *tib_self, *self;
-    struct title_thread **prcb;
-    uint32_t irql;
-    struct title_thread *current_thread;
-};
-
 struct title_env {
     struct title_pcr pcr;
     uint32_t tls_vector;
-    uint8_t tls_data[];
+    _Alignas(16) uint8_t tls_data[];
 };
 
-_Static_assert(offsetof(struct title_pcr, current_thread) == 0x28, "KPCR ABI");
+_Static_assert(offsetof(struct title_pcr, prcb) == 0x20, "KPCR Prcb");
+_Static_assert(offsetof(struct title_pcr, irql) == 0x24, "KPCR Irql");
+_Static_assert(offsetof(struct title_pcr, prcb_data.current_thread) == 0x28, "KPCR CurrentThread");
+_Static_assert(offsetof(struct title_pcr, prcb_data.dpc_list) == 0x50, "KPCR DpcListHead");
+_Static_assert(offsetof(struct title_pcr, prcb_data.dpc_active) == 0x58, "KPCR DpcRoutineActive");
+_Static_assert(sizeof(struct title_pcr) == 0x280, "KPCR");
 _Static_assert(offsetof(struct title_thread, tls) == 0x28, "KTHREAD ABI");
 _Static_assert(offsetof(struct title_thread, priority) == 0x32, "KTHREAD Priority");
 _Static_assert(offsetof(struct title_thread, base_priority) == 0x70, "KTHREAD BasePriority");
@@ -41,6 +36,14 @@ _Static_assert(sizeof(struct title_thread) == 0x140, "ETHREAD");
 _Static_assert(offsetof(struct xbe_tls, object) == 16, "OBJECT_HEADER Body");
 
 extern uint32_t xbe_fs_descriptor[17][2];
+static struct title_pcr *pcr_by_slot[sizeof(xbe_fs_descriptor) / sizeof(xbe_fs_descriptor[0])];
+
+struct title_pcr *xbe_tls_pcr(uint16_t selector)
+{
+    unsigned index = ((unsigned)selector - TLS_SELECTOR) / 8;
+    return !(selector & 7) && index < sizeof(pcr_by_slot) / sizeof(pcr_by_slot[0])
+        ? pcr_by_slot[index] : NULL;
+}
 
 static bool inside(uint32_t base, uint32_t size, uint32_t addr, uint32_t bytes)
 {
@@ -53,7 +56,9 @@ enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
 {
     /* Every title gets a processor block at FS, even without TLS data:
      * FS:[0] is its exception handler chain. */
-    (void)minimum;
+    if (slot >= sizeof(pcr_by_slot) / sizeof(pcr_by_slot[0])) {
+        return XBE_FORMAT;
+    }
     thread->selector = FLAT_SELECTOR;
     thread->stack_top = top;
     if (directory && !inside(base, image_size, directory, sizeof(struct tls_directory))) {
@@ -115,8 +120,10 @@ enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
     thread->object.stack_limit = env->pcr.stack_limit = stack;
     env->pcr.exception_list = UINT32_MAX;
     env->pcr.tib_self = env->pcr.self = &env->pcr;
-    env->pcr.current_thread = &thread->object;
-    env->pcr.prcb = &env->pcr.current_thread;
+    struct title_prcb *prcb = &env->pcr.prcb_data;
+    env->pcr.prcb = prcb;
+    prcb->current_thread = &thread->object;
+    prcb->dpc_list.next = prcb->dpc_list.prev = &prcb->dpc_list;
 
     uint32_t address = (uintptr_t)&env->pcr;
     xbe_fs_descriptor[slot][0] = (address << 16) | (sizeof(env->pcr) - 1);
@@ -125,12 +132,17 @@ enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
     thread->allocation = env;
     thread->pages = pages;
     thread->selector = TLS_SELECTOR + slot * 8;
+    pcr_by_slot[slot] = &env->pcr;
     return XBE_OK;
 }
 
 void xbe_tls_release(struct xbe_tls *thread)
 {
     if (thread->allocation) {
+        unsigned slot = (thread->selector - TLS_SELECTOR) / 8;
+        pcr_by_slot[slot] = NULL;
+        xbe_fs_descriptor[slot][0] = xbe_fs_descriptor[slot][1] = 0;
         mm_free_pages(thread->allocation, thread->pages);
+        thread->allocation = NULL;
     }
 }

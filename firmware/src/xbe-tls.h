@@ -4,6 +4,28 @@
 
 #include "xbe.h"
 
+/* Xbox KPCR and its embedded processor control block. The remaining PRCB
+ * storage is reserved (Cxbx-Reloaded, core/kernel/common/types.h). */
+struct title_prcb {
+    struct title_thread *current_thread, *next_thread, *idle_thread;
+    uint32_t reserved_0c[7];
+    struct {
+        void *next, *prev;
+    } dpc_list;
+    uint32_t dpc_active;
+    uint8_t reserved_34[0x224];
+};
+
+struct title_pcr {
+    uint32_t exception_list;
+    void *stack_base, *stack_limit;
+    uint32_t subsystem_tib, fiber_data, arbitrary_user;
+    struct title_pcr *tib_self, *self;
+    struct title_prcb *prcb;
+    uint8_t irql, reserved_25[3];
+    struct title_prcb prcb_data;
+};
+
 /* The title sees this ETHREAD both through FS:[0x28] and through a
  * referenced thread handle. Offsets and sizes follow nxdk's xboxkrnl.h. */
 struct title_thread {
@@ -43,5 +65,6 @@ enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
                                uint32_t image_size, uint32_t directory,
                                void *stack, void *top, unsigned slot, uint32_t minimum);
 void xbe_tls_release(struct xbe_tls *thread);
+struct title_pcr *xbe_tls_pcr(uint16_t selector);
 
 #endif

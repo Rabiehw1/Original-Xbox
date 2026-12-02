@@ -29,6 +29,7 @@
 #include "pic.h"
 #include "sched.h"
 #include "timer.h"
+#include "xbe-tls.h"
 #include "xbox-kernel.h"
 #include "xbox-thread.h"
 #include "xbox-sync.h"
@@ -191,6 +192,24 @@ static int32_t days_from_civil(int32_t y, uint32_t m, uint32_t d)
 
 /* ---- IRQL ----------------------------------------------------------------- */
 
+/* Interrupts and DPCs borrow the interrupted title thread's FS. Firmware
+ * tasks use the main title's processor block when entering a callback. */
+static uint16_t context_fs(void)
+{
+    uint16_t fs;
+    __asm__ volatile("mov %%fs, %0" : "=r"(fs));
+    return fs >= 0x18 ? fs : xbox_title_fs();
+}
+
+static void set_context_irql(uint8_t level)
+{
+    struct title_pcr *pcr = xbe_tls_pcr(context_fs());
+    irql = level;
+    if (pcr) {
+        pcr->irql = level;
+    }
+}
+
 static uint8_t raise_to(uint8_t new_irql)
 {
     uint8_t old = irql;
@@ -203,7 +222,7 @@ static uint8_t raise_to(uint8_t new_irql)
     if (old <= DISPATCH_LEVEL && new_irql > DISPATCH_LEVEL) {
         irq_saved_flags = cpu_irq_save();
     }
-    irql = new_irql;
+    set_context_irql(new_irql);
     return old;
 }
 
@@ -215,7 +234,7 @@ static void lower_to(uint8_t new_irql)
     if (new_irql >= old) {
         return;
     }
-    irql = new_irql;
+    set_context_irql(new_irql);
     if (old > DISPATCH_LEVEL && new_irql <= DISPATCH_LEVEL) {
         cpu_irq_restore(irq_saved_flags);
     }
@@ -295,16 +314,10 @@ static uint8_t STDCALL ke_remove_queue_dpc(struct kdpc *dpc)
     return removed;
 }
 
-/* The FS that DPCs and ISRs see: the interrupted title thread's own, as on
- * a retail kernel, where KeGetCurrentThread in a DPC is whatever thread was
- * running. A DPC that takes a critical section its thread already holds
- * then recurses instead of waiting on itself. Firmware tasks (including
- * the DPC task) use the title's main FS. */
-static uint16_t context_fs(void)
+static uint8_t STDCALL ke_is_executing_dpc(void)
 {
-    uint16_t fs;
-    __asm__ volatile("mov %%fs, %0" : "=r"(fs));
-    return fs >= 0x18 ? fs : xbox_title_fs();
+    struct title_pcr *pcr = xbe_tls_pcr(context_fs());
+    return pcr && pcr->prcb_data.dpc_active;
 }
 
 /* Run queued DPCs at DISPATCH_LEVEL with the current thread's FS. */
@@ -332,7 +345,17 @@ static void run_dpcs(void)
         if (!dpc) {
             break;
         }
-        xbox_call_title(context_fs(), routine, 4, args);
+        uint16_t fs = context_fs();
+        struct title_pcr *pcr = xbe_tls_pcr(fs);
+        uint32_t previous = 0;
+        if (pcr) {
+            previous = pcr->prcb_data.dpc_active;
+            pcr->prcb_data.dpc_active = 1;
+        }
+        xbox_call_title(fs, routine, 4, args);
+        if (pcr) {
+            pcr->prcb_data.dpc_active = previous;
+        }
     }
     lower_to(old);
 }
@@ -795,7 +818,7 @@ static void title_isr(struct isr_frame *f)
         return;
     }
     uint8_t old = irql;
-    irql = (uint8_t)intr->irql;
+    set_context_irql((uint8_t)intr->irql);
     uint32_t args[2] = { (uint32_t)intr, intr->context };
     bool first_usb_irq = (line == 1 || line == 9) && intr->service_count == 0;
     if (first_usb_irq) {
@@ -805,7 +828,7 @@ static void title_isr(struct isr_frame *f)
     uint8_t handled = (uint8_t)xbox_call_title(context_fs(), intr->routine, 2, args);
     xbox_title_isr_depth--;
     intr->service_count++;
-    irql = old;
+    set_context_irql(old);
     if (first_usb_irq) {
         kprintf("  [kernel] USB IRQ %u title ISR returned %u\n", line, handled);
     }
@@ -857,11 +880,11 @@ static uint8_t STDCALL ke_synchronize_execution(struct kinterrupt *intr,
     uint32_t flags = cpu_irq_save();
     uint8_t old = irql;
     if (intr->irql > irql) {
-        irql = (uint8_t)intr->irql;
+        set_context_irql((uint8_t)intr->irql);
     }
     uint32_t args[1] = { context };
     uint8_t result = (uint8_t)xbox_call_title(context_fs(), routine, 1, args);
-    irql = old;
+    set_context_irql(old);
     cpu_irq_restore(flags);
     return result;
 }
@@ -996,6 +1019,7 @@ uint32_t xbox_ke_export(uint32_t ordinal)
     case 109: return (uint32_t)ke_initialize_interrupt;
     case 113: return (uint32_t)ke_initialize_timer_ex;
     case 119: return (uint32_t)ke_insert_queue_dpc;
+    case 121: return (uint32_t)ke_is_executing_dpc;
     case 125: return (uint32_t)ke_query_interrupt_time;
     case 126: return (uint32_t)ke_query_performance_counter;
     case 127: return (uint32_t)ke_query_performance_frequency;
