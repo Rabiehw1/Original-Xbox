@@ -51,7 +51,9 @@ struct memory_information {
     uint32_t base, allocation_base, allocation_protect, bytes, state, protect, type;
 };
 
-static struct memory_run runs[512];
+/* Titles can hold hundreds of independent one-page allocations while
+ * loading a level. Keep the larger run table out of the title mapping. */
+static struct memory_run runs[3072] FW_PRIVATE_BSS;
 static uint32_t contiguous_failures[2];
 /* Zero means reserved. Allocated committed pages retain their Xbox flags. */
 static uint16_t page_protect[MM_MAX_RAM_BYTES / MM_PAGE_SIZE] FW_PRIVATE_BSS;
