@@ -62,6 +62,8 @@
 #define ATA_LBA28_SECTORS (1u << 28)
 #define ATA_READ_MAX_SECTORS 256u
 #define DMA_BOUNCE_OFFSET ATA_SECTOR_SIZE
+_Static_assert(ATAPI_READ_MAX_BLOCKS * ATAPI_BLOCK_SIZE <=
+               ATA_READ_MAX_SECTORS * ATA_SECTOR_SIZE, "DVD DMA must fit PRDs");
 /* A maximally unaligned 128 KiB transfer spans 33 pages, with 8 bytes
  * per descriptor. The rest of the descriptor page can stage transfers
  * without reserving a second page of the console's RAM. */
@@ -895,10 +897,13 @@ enum ata_result atapi_read_block(uint32_t lba, void *buffer)
 static bool dma_describe_ram(uint32_t *table, const void *buffer, uint32_t bytes)
 {
     uint32_t va = (uintptr_t)buffer;
-    if (((va | bytes) & 1) || bytes > ATA_READ_MAX_SECTORS * ATA_SECTOR_SIZE ||
+    if (!bytes || ((va | bytes) & 1) ||
+        bytes > ATA_READ_MAX_SECTORS * ATA_SECTOR_SIZE ||
         !mm_ram_range_writable(va, bytes)) {
         return false;
     }
+    uint32_t *descriptor = NULL;
+    uint32_t end = 0;
     while (bytes) {
         uint32_t span = MM_PAGE_SIZE - (va & (MM_PAGE_SIZE - 1));
         if (span > bytes) {
@@ -908,11 +913,20 @@ static bool dma_describe_ram(uint32_t *table, const void *buffer, uint32_t bytes
         if (phys >= mm_ram_bytes() || span > mm_ram_bytes() - phys) {
             return false;
         }
-        *table++ = phys;
-        *table++ = span | (span == bytes ? 0x80000000u : 0);
+        /* One PRD can describe consecutive physical pages up to the next
+         * 64 KiB boundary. A zero byte count encodes a full 64 KiB. */
+        if (!descriptor || phys != end || !(phys & 0xffffu)) {
+            descriptor = table;
+            table += 2;
+            descriptor[0] = phys;
+            descriptor[1] = 0;
+        }
+        descriptor[1] = (descriptor[1] + span) & 0xffffu;
+        end = phys + span;
         bytes -= span;
         va += span;
     }
+    descriptor[1] |= 0x80000000u;
     return true;
 }
 

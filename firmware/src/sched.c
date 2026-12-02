@@ -17,6 +17,8 @@
 #define STACK_PAGES 2
 #define SLICE_MS 10
 #define TITLE_STARVATION_MS (3 * SLICE_MS)
+#define STORAGE_STARVATION_MS 4
+#define STORAGE_FAIR_TURN_MS 3
 #define KERNEL_CODE_SELECTOR 0x08
 #define KERNEL_DATA_SELECTOR 0x10
 #define INITIAL_EFLAGS 0x202 /* reserved bit 1 and IF */
@@ -406,6 +408,10 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
     reap_exited();
     unsigned next = keep_slice ? current : 0;
     bool grant_quantum = false;
+    /* A stream of synchronous reads can renew its boost on every call.
+     * Give runnable title workers shorter, earlier turns during the stream. */
+    bool streaming = tasks[current].io_credit_ms || tasks[current].storage_active;
+    uint32_t starvation_ms = streaming ? STORAGE_STARVATION_MS : TITLE_STARVATION_MS;
     uint32_t oldest_wait = 0;
     for (unsigned offset = 1; offset <= SCHED_TASK_COUNT; offset++) {
         unsigned i = (current + offset) % SCHED_TASK_COUNT;
@@ -436,10 +442,9 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
         uint32_t since_run = now - task->last_run;
         uint32_t waited = since_ready < since_run ? since_ready : since_run;
         bool starved = i != current && task->priority < SCHED_KERNEL_PRIORITY &&
-                       waited >= TITLE_STARVATION_MS;
-        /* A runnable title worker which missed three quanta gets a turn.
-         * Charge only its CPU time: a higher-priority firmware interrupt
-         * task may preempt it before it has run for even one tick. */
+                       waited >= starvation_ms;
+        /* Charge only the worker's CPU time. A firmware interrupt task
+         * may preempt it before it has run for even one tick. */
         unsigned rank = starved ? 2 * SCHED_KERNEL_PRIORITY - 1 : task_rank(task);
         unsigned best = grant_quantum ? 2 * SCHED_KERNEL_PRIORITY - 1 : task_rank(&tasks[next]);
         if (!next || rank > best || (starved && rank == best &&
@@ -454,7 +459,7 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
         slice_end = now + SLICE_MS;
     }
     if (grant_quantum) {
-        tasks[next].aged_credit_ms = SLICE_MS;
+        tasks[next].aged_credit_ms = streaming ? STORAGE_FAIR_TURN_MS : SLICE_MS;
     }
     if (next == current) {
         return frame;

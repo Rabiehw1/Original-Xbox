@@ -94,14 +94,18 @@ int fatx_mount(struct fatx_volume *volume, uint32_t sector_count,
     return FATX_OK;
 }
 
-static int advance_chain(const struct fatx_volume *volume,
-                         struct fatx_chain *chain, uint8_t *sector)
+static int advance_chain_cached(const struct fatx_volume *volume,
+                                struct fatx_chain *chain, uint8_t *sector,
+                                uint32_t *cached_lba)
 {
     uint32_t entry = chain->cluster * volume->fat_entry_size;
-    int status = read_sector(volume, FATX_HEADER_SECTORS +
-                            entry / FATX_SECTOR_SIZE, sector);
-    if (status != FATX_OK) {
-        return status;
+    uint32_t lba = FATX_HEADER_SECTORS + entry / FATX_SECTOR_SIZE;
+    if (*cached_lba != lba) {
+        int status = read_sector(volume, lba, sector);
+        if (status != FATX_OK) {
+            return status;
+        }
+        *cached_lba = lba;
     }
 
     const uint8_t *value = sector + (entry % FATX_SECTOR_SIZE);
@@ -129,6 +133,13 @@ static int advance_chain(const struct fatx_volume *volume,
     }
     chain->cluster = next;
     return FATX_OK;
+}
+
+static int advance_chain(const struct fatx_volume *volume,
+                         struct fatx_chain *chain, uint8_t *sector)
+{
+    uint32_t cached_lba = UINT32_MAX;
+    return advance_chain_cached(volume, chain, sector, &cached_lba);
 }
 
 static unsigned char ascii_fold(unsigned char ch)
@@ -274,8 +285,9 @@ static int seek_chain(const struct fatx_volume *volume, uint32_t first,
     if (!chain->cluster || index < chain->steps) {
         *chain = (struct fatx_chain){.cluster = first, .checkpoint = first};
     }
+    uint32_t cached_lba = UINT32_MAX;
     while (chain->steps < index) {
-        int status = advance_chain(volume, chain, sector);
+        int status = advance_chain_cached(volume, chain, sector, &cached_lba);
         if (status != FATX_OK) {
             return status == FATX_END_OF_CHAIN ? FATX_CORRUPT : status;
         }
@@ -1021,8 +1033,23 @@ static int write_range(const struct fatx_volume *volume, uint32_t first,
         uint32_t start = offset % FATX_SECTOR_SIZE;
         uint32_t bytes;
         if (!start && size >= FATX_SECTOR_SIZE) {
-            /* A cluster is contiguous; the next one may be elsewhere. */
             uint32_t span = size < cb - offset ? size : cb - offset;
+            uint32_t cached_lba = UINT32_MAX;
+            /* Extend a whole-sector write across verified adjacent clusters.
+             * The next iteration seeks normally at a fragmented boundary. */
+            while (buffer && size - span >= FATX_SECTOR_SIZE) {
+                struct fatx_chain next = chain;
+                status = advance_chain_cached(volume, &next, sector, &cached_lba);
+                if (status != FATX_OK) {
+                    return status == FATX_END_OF_CHAIN ? FATX_CORRUPT : status;
+                }
+                if (next.cluster != chain.cluster + 1) {
+                    break;
+                }
+                chain = next;
+                uint32_t remaining = size - span;
+                span += remaining < cb ? remaining : cb;
+            }
             if (!buffer && span > sizeof(zeros)) {
                 span = sizeof(zeros);
             }
@@ -1052,7 +1079,8 @@ static int write_range(const struct fatx_volume *volume, uint32_t first,
             buffer += bytes;
         }
         size -= bytes;
-        offset += bytes;
+        /* Keep an exact end-of-cluster position until the next iteration. */
+        offset = ((offset + bytes - 1) % cb) + 1;
         if (size && offset == cb) {
             status = advance_chain(volume, &chain, sector);
             if (status != FATX_OK) {
@@ -1102,7 +1130,8 @@ int fatx_write(struct fatx_volume *volume, struct fatx_entry *entry,
         status = write_range(volume, updated.cluster, offset, buffer, size,
                              &updated.cursor);
     }
-    if (status == FATX_OK) {
+    if (status == FATX_OK && (updated.size != entry->size ||
+        updated.times[1] != timestamp || updated.times[2] != timestamp)) {
         updated.times[1] = updated.times[2] = timestamp;
         status = store_entry(volume, &updated);
     }
