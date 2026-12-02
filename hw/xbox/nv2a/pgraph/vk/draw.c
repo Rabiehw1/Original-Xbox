@@ -1853,10 +1853,8 @@ void pgraph_vk_set_surface_dirty(PGRAPHState *pg, bool color, bool zeta)
     /* FIXME: Does this apply to CLEARs too? */
     color = color && pgraph_color_write_enabled(pg);
     zeta = zeta && pgraph_zeta_write_enabled(pg);
-    pg->surface_color.draw_dirty |= color;
-    pg->surface_zeta.draw_dirty |= zeta;
-
     if (r->color_binding) {
+        pg->surface_color.draw_dirty |= color;
         r->color_binding->draw_dirty |= color;
         if (color) {
             r->color_binding->scanout_source = PGRAPH_SCANOUT_OTHER;
@@ -1866,6 +1864,7 @@ void pgraph_vk_set_surface_dirty(PGRAPHState *pg, bool color, bool zeta)
     }
 
     if (r->zeta_binding) {
+        pg->surface_zeta.draw_dirty |= zeta;
         r->zeta_binding->draw_dirty |= zeta;
         r->zeta_binding->frame_time = pg->frame_time;
         r->zeta_binding->cleared = false;

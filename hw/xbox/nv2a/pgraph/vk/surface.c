@@ -1429,21 +1429,29 @@ static void update_surface_part(NV2AState *d, bool upload, bool color)
     PGRAPHState *pg = &d->pgraph;
     PGRAPHVkState *r = pg->vk_renderer_state;
 
+    Surface *pg_surface = color ? &pg->surface_color : &pg->surface_zeta;
+    SurfaceBinding *current_binding = color ? r->color_binding
+                                            : r->zeta_binding;
+    if (!upload) {
+        /* Only the binding that was rendered can supply a readback.
+         * In particular, do not create a new target just to flush it. */
+        if (!tcg_enabled() && current_binding) {
+            pgraph_vk_surface_download_if_dirty(d, current_binding);
+        }
+        pg_surface->write_enabled_cache = false;
+        pg_surface->draw_dirty = false;
+        return;
+    }
+
     SurfaceBinding target;
     memset(&target, 0, sizeof(target));
     populate_surface_binding_target(d, color, &target);
-
-    Surface *pg_surface = color ? &pg->surface_color : &pg->surface_zeta;
 
     bool mem_dirty = !tcg_enabled() && memory_region_test_and_clear_dirty(
                                            d->vram, target.vram_addr,
                                            target.size, DIRTY_MEMORY_NV2A);
 
-    SurfaceBinding *current_binding = color ? r->color_binding
-                                            : r->zeta_binding;
-
-    if (!current_binding ||
-        (upload && (pg_surface->buffer_dirty || mem_dirty))) {
+    if (!current_binding || pg_surface->buffer_dirty || mem_dirty) {
         // FIXME: We don't need to be so aggressive flushing the command list
         // pgraph_vk_finish(pg, VK_FINISH_REASON_SURFACE_CREATE);
         pgraph_vk_ensure_not_in_render_pass(pg);
@@ -1588,17 +1596,6 @@ static void update_surface_part(NV2AState *d, bool upload, bool color)
 
         bind_surface(r, surface);
         pg_surface->buffer_dirty = false;
-    }
-
-    if (!upload && pg_surface->draw_dirty) {
-        if (!tcg_enabled()) {
-            // FIXME: Cannot monitor for reads/writes; flush now
-            download_surface(d, color ? r->color_binding : r->zeta_binding,
-                             true);
-        }
-
-        pg_surface->write_enabled_cache = false;
-        pg_surface->draw_dirty = false;
     }
 }
 

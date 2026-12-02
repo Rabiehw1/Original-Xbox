@@ -101,10 +101,8 @@ void pgraph_gl_set_surface_dirty(PGRAPHState *pg, bool color, bool zeta)
     /* FIXME: Does this apply to CLEARs too? */
     color = color && pgraph_color_write_enabled(pg);
     zeta = zeta && pgraph_zeta_write_enabled(pg);
-    pg->surface_color.draw_dirty |= color;
-    pg->surface_zeta.draw_dirty |= zeta;
-
     if (r->color_binding) {
+        pg->surface_color.draw_dirty |= color;
         r->color_binding->draw_dirty |= color;
         r->color_binding->frame_time = pg->frame_time;
         r->color_binding->cleared = false;
@@ -114,6 +112,7 @@ void pgraph_gl_set_surface_dirty(PGRAPHState *pg, bool color, bool zeta)
     }
 
     if (r->zeta_binding) {
+        pg->surface_zeta.draw_dirty |= zeta;
         r->zeta_binding->draw_dirty |= zeta;
         r->zeta_binding->frame_time = pg->frame_time;
         r->zeta_binding->cleared = false;
@@ -1152,16 +1151,27 @@ static void update_surface_part(NV2AState *d, bool upload, bool color)
     PGRAPHState *pg = &d->pgraph;
     PGRAPHGLState *r = pg->gl_renderer_state;
 
+    Surface *surface = color ? &pg->surface_color : &pg->surface_zeta;
+    if (!upload) {
+        /* A target can be detached or rebound since the write. Only an
+         * existing dirty binding owns pixels to copy back to guest RAM. */
+        SurfaceBinding *bound = color ? r->color_binding : r->zeta_binding;
+        if (!tcg_enabled() && bound) {
+            pgraph_gl_surface_download_if_dirty(d, bound);
+        }
+        surface->write_enabled_cache = false;
+        surface->draw_dirty = false;
+        return;
+    }
+
     SurfaceBinding entry;
     populate_surface_binding_entry(d, color, &entry);
-
-    Surface *surface = color ? &pg->surface_color : &pg->surface_zeta;
 
     bool mem_dirty = !tcg_enabled() && memory_region_test_and_clear_dirty(
                                            d->vram, entry.vram_addr, entry.size,
                                            DIRTY_MEMORY_NV2A);
 
-    if (upload && (surface->buffer_dirty || mem_dirty)) {
+    if (surface->buffer_dirty || mem_dirty) {
         pgraph_gl_unbind_surface(d, color);
 
         SurfaceBinding *found = pgraph_gl_surface_get(d, entry.vram_addr);
@@ -1319,19 +1329,6 @@ static void update_surface_part(NV2AState *d, bool upload, bool color)
         ASSERT_FRAMEBUFFER_COMPLETE();
 
         surface->buffer_dirty = false;
-    }
-
-    if (!upload && surface->draw_dirty) {
-        if (!tcg_enabled()) {
-            /* FIXME: Cannot monitor for reads/writes; flush now */
-            surface_download(d,
-                             color ? r->color_binding :
-                                     r->zeta_binding,
-                             true);
-        }
-
-        surface->write_enabled_cache = false;
-        surface->draw_dirty = false;
     }
 }
 
