@@ -62,6 +62,10 @@ all: $(TARGET)
 $(BUILD):
 	mkdir -p $@
 
+# Inline the small scheduler, thread-owner and lock checks on traced imports.
+# Keep the remaining firmware objects outside link-time optimisation.
+$(addprefix $(BUILD)/,sched.o xbox-thread.o xbox-sync.o xbox-calltrace.o): CFLAGS += -flto
+
 $(BUILD)/%.o: src/%.c src/*.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 

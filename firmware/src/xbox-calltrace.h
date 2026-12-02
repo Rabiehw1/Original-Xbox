@@ -5,7 +5,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* Forget stubs and records (before binding a new title's imports). */
+/* Reset tracing before binding a new title's imports. */
 void xbox_trace_reset(void);
 /* The address a title's import should point at: a tracing stub for a
  * function export, or the export itself for data. */

@@ -22,22 +22,18 @@
 #include "wait-trace.h"
 #include "wait-probe.h"
 
-#define MAX_STUBS   400
 #define DEPTH       64
 #define RING        512
 #define PENDING     0xFFFFFFFFu
 #define FLASH_START 0xFFFC0000u
 
-extern void xbox_trace_entry(void);
-extern void xbox_trace_lock_entry(void);
-
-struct stub {
-    uint8_t code[10];
-    uint16_t ordinal;
-    uint32_t target;
-};
-static struct stub stubs[MAX_STUBS];
-static uint32_t stub_count;
+/* Each ten-byte thunk is assembled in flash. Only its resolved function
+ * address varies at title bind time. Keeping generated code out of writable
+ * counter and task-state pages also avoids the emulator's code-write checks. */
+extern const uint8_t xbox_trace_stubs[][10];
+extern const uint32_t xbox_trace_stub_count;
+extern uint32_t xbox_trace_targets[];
+static bool imports_traced;
 
 static uint32_t counts[400];      /* calls per ordinal since the last report */
 
@@ -80,7 +76,7 @@ static struct profile {
 
 void xbox_trace_reset(void)
 {
-    stub_count = 0;
+    imports_traced = false;
     ring_next = 0;
     __builtin_memset(counts, 0, sizeof(counts));
     profile = (struct profile){0};
@@ -95,28 +91,12 @@ void xbox_trace_reset(void)
 uint32_t xbox_trace_wrap(uint32_t ordinal, uint32_t address)
 {
     /* Only functions: exports in flash. Data exports live in RAM. */
-    if (address < FLASH_START || stub_count == MAX_STUBS) {
+    if (address < FLASH_START || ordinal >= xbox_trace_stub_count) {
         return address;
     }
-    struct stub *s = &stubs[stub_count];
-    s->ordinal = (uint16_t)ordinal;
-    s->target = address;
-    uint32_t index = stub_count++;
-    uint32_t next = (uint32_t)&s->code[10];
-    uint32_t entry = (uint32_t)((ordinal == 277 || ordinal == 294) ?
-                                xbox_trace_lock_entry : xbox_trace_entry);
-    uint32_t rel = entry - next;
-    s->code[0] = 0x68;                  /* push imm32 */
-    s->code[1] = (uint8_t)index;
-    s->code[2] = (uint8_t)(index >> 8);
-    s->code[3] = 0;
-    s->code[4] = 0;
-    s->code[5] = 0xE9;                  /* jmp rel32 */
-    s->code[6] = (uint8_t)rel;
-    s->code[7] = (uint8_t)(rel >> 8);
-    s->code[8] = (uint8_t)(rel >> 16);
-    s->code[9] = (uint8_t)(rel >> 24);
-    return (uint32_t)s->code;
+    xbox_trace_targets[ordinal] = address;
+    imports_traced = true;
+    return (uintptr_t)xbox_trace_stubs[ordinal];
 }
 
 static uint32_t task(void)
@@ -129,10 +109,9 @@ static uint32_t task(void)
  * while unpacking a level. Count every call, but put only one in 256
  * in the history. Nested/unwound calls, ISRs and contention use the
  * normal entry path, which prunes the shadow stack and traces waits. */
-uint32_t xbox_trace_try_lock(uint32_t index, void *section)
+uint32_t xbox_trace_try_lock(uint32_t ordinal, void *section)
 {
     uint32_t flags = cpu_irq_save();
-    uint32_t ordinal = stubs[index].ordinal;
     bool done = false;
     if (!xbox_title_isr_depth && !depth[task()] && (counts[ordinal] & 255u)) {
         xbox_threads_check_reboot();
@@ -170,7 +149,7 @@ static void prune(uint32_t t, uint32_t slot)
     }
 }
 
-uint32_t xbox_trace_enter(uint32_t index, uint32_t caller, uint32_t slot)
+uint32_t xbox_trace_enter(uint32_t ordinal, uint32_t caller, uint32_t slot)
 {
     uint32_t flags = cpu_irq_save();
     uint32_t t = task();
@@ -179,9 +158,9 @@ uint32_t xbox_trace_enter(uint32_t index, uint32_t caller, uint32_t slot)
         xbox_threads_check_reboot();
     }
     uint32_t r = ring_next++ % RING;
-    ring[r].ordinal = stubs[index].ordinal;
-    if (stubs[index].ordinal < 400) {
-        counts[stubs[index].ordinal]++;
+    ring[r].ordinal = ordinal;
+    if (ordinal < sizeof(counts) / sizeof(counts[0])) {
+        counts[ordinal]++;
     }
     ring[r].caller = caller;
     ring[r].result = PENDING;
@@ -190,13 +169,13 @@ uint32_t xbox_trace_enter(uint32_t index, uint32_t caller, uint32_t slot)
     if (!xbox_title_isr_depth) {
         own = task_ring_next[t]++;
         task_ring[t][own % TASK_RING] = (struct task_call){
-            stubs[index].ordinal, caller, PENDING, timer_ticks()};
+            ordinal, caller, PENDING, timer_ticks()};
     }
     if (depth[t] < DEPTH) {
         shadow[t][depth[t]].slot = slot;
         shadow[t][depth[t]].caller = caller;
         shadow[t][depth[t]].record = ring_next - 1;
-        shadow[t][depth[t]].ordinal = stubs[index].ordinal;
+        shadow[t][depth[t]].ordinal = ordinal;
         shadow[t][depth[t]].own = own;
         depth[t]++;
     } else {
@@ -210,7 +189,7 @@ uint32_t xbox_trace_enter(uint32_t index, uint32_t caller, uint32_t slot)
         }
     }
     cpu_irq_restore(flags);
-    return stubs[index].target;
+    return xbox_trace_targets[ordinal];
 }
 
 uint32_t xbox_trace_leave(uint32_t result, uint32_t esp)
@@ -282,7 +261,7 @@ static bool same_call(const struct record *a, const struct record *b)
  * one or two calls (a loop) are folded into a single line. */
 void xbox_trace_dump(unsigned count)
 {
-    if (!stub_count) {
+    if (!imports_traced) {
         return;
     }
     if (count > RING) {
@@ -318,7 +297,7 @@ void xbox_trace_dump(unsigned count)
 
 void xbox_trace_sample(const struct isr_frame *f)
 {
-    if (!stub_count) {
+    if (!imports_traced) {
         return;
     }
     unsigned t = task();
@@ -483,7 +462,7 @@ static void report_samples(struct profile *snapshot)
  * nor draws is busy with. */
 void xbox_trace_activity(void)
 {
-    if (!stub_count) {
+    if (!imports_traced) {
         return;
     }
     uint32_t flags = cpu_irq_save();

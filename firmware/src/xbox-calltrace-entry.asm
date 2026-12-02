@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: GPL-2.0-or-later
 ;
 ; Kernel call tracing for titles (see xbox-calltrace.c). Each traced import
-; points at a 10-byte stub, "push index; jmp xbox_trace_entry". The entry
+; points at a 10-byte stub, "push ordinal; jmp xbox_trace_entry". The entry
 ; records the call, swaps the caller's return address for
 ; xbox_trace_exit and jumps to the real export with the caller's stack and
 ; registers unchanged, so stdcall, cdecl and fastcall all work. Original
@@ -17,6 +17,20 @@ extern xbox_trace_try_lock
 extern xbox_trace_enter
 extern xbox_trace_leave
 
+global xbox_trace_stubs
+align 16
+xbox_trace_stubs:
+%assign ordinal 0
+%rep 400                       ; documented retail and debug kernel ordinals
+    push strict dword ordinal
+%if ordinal == 277 || ordinal == 294
+    jmp near xbox_trace_lock_entry
+%else
+    jmp near xbox_trace_entry
+%endif
+%assign ordinal ordinal + 1
+%endrep
+
 ; RtlEnter/LeaveCriticalSection are void stdcall functions with one
 ; argument. Keep the original stub stack intact if a full trace is needed.
 xbox_trace_lock_entry:
@@ -24,7 +38,7 @@ xbox_trace_lock_entry:
     push ecx
     push edx
     push dword [esp + 20]       ; critical section
-    push dword [esp + 16]       ; stub index
+    push dword [esp + 16]       ; ordinal
     call xbox_trace_try_lock
     add esp, 8
     test eax, eax
@@ -32,22 +46,22 @@ xbox_trace_lock_entry:
     pop ecx
     pop eax
     jz xbox_trace_entry
-    add esp, 4                 ; discard stub index
+    add esp, 4                 ; discard ordinal
     ret 4
 
 xbox_trace_entry:
-    ; [esp] = stub index, [esp+4] = caller's return address
+    ; [esp] = ordinal, [esp+4] = caller's return address
     push eax
     push ecx
     push edx
-    ; [esp+12] = index, [esp+16] = return address
+    ; [esp+12] = ordinal, [esp+16] = return address
     lea eax, [esp + 16]         ; address of the return slot
     push eax
     push dword [esp + 20]       ; return address
-    push dword [esp + 20]       ; index
-    call xbox_trace_enter       ; cdecl (index, return, slot) -> target
+    push dword [esp + 20]       ; ordinal
+    call xbox_trace_enter       ; cdecl (ordinal, return, slot) -> target
     add esp, 12
-    mov [esp + 12], eax         ; the index slot becomes the jump target
+    mov [esp + 12], eax         ; the ordinal slot becomes the jump target
     mov dword [esp + 16], xbox_trace_exit
     pop edx
     pop ecx
@@ -80,3 +94,13 @@ xbox_trace_exit:
     pop ecx
     pop eax
     ret 124                     ; to the caller, with esp back where it was
+
+section .rodata
+align 4
+global xbox_trace_stub_count
+xbox_trace_stub_count: dd ordinal
+
+section .bss
+align 4
+global xbox_trace_targets
+xbox_trace_targets: resd ordinal
