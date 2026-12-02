@@ -50,6 +50,7 @@ typedef int (*fatx_write_sectors_fn)(void *context, uint32_t lba,
 struct fatx_volume {
     fatx_read_sector_fn read_sector;
     void *context;
+    int (*read_sectors)(void *context, uint32_t lba, uint32_t count, void *buffer);
     uint32_t sector_count;
     uint32_t sectors_per_cluster;
     uint32_t fat_entry_size;
@@ -66,7 +67,13 @@ struct fatx_volume {
 /* A file or directory found on a volume, with the location of its 64-byte
  * directory entry so size and first cluster can be updated. The root
  * directory has dirent_lba == 0. */
+struct fatx_chain {
+    uint32_t cluster, checkpoint, steps;
+};
+
 struct fatx_entry {
+    /* Last verified cluster, used for sequential data transfers. */
+    struct fatx_chain cursor;
     uint32_t cluster;
     uint32_t size;
     uint8_t attributes;
@@ -120,7 +127,7 @@ int fatx_create(struct fatx_volume *volume, const struct fatx_entry *parent,
 /* Read from or write to a file entry. Writes past the end extend the file,
  * zero-filling any gap, and update the directory entry. */
 int fatx_read_entry(const struct fatx_volume *volume,
-                    const struct fatx_entry *entry, uint32_t offset,
+                    struct fatx_entry *entry, uint32_t offset,
                     void *buffer, uint32_t size);
 int fatx_write(struct fatx_volume *volume, struct fatx_entry *entry,
                uint32_t offset, const void *buffer, uint32_t size,
@@ -147,6 +154,9 @@ int fatx_next_entry(const struct fatx_volume *volume,
 
 /* Free clusters on the volume (counted once, then kept up to date). */
 int fatx_free_clusters(struct fatx_volume *volume, uint32_t *count);
+/* Use a caller-supplied scratch buffer for sequential FAT reads. */
+int fatx_free_clusters_buffered(struct fatx_volume *volume, uint32_t *count,
+                                uint8_t *buffer, uint32_t buffer_sectors);
 
 /* As fatx_set_size, but growing does not write zeros: the caller keeps
  * track of which bytes past the old size have not been written yet and

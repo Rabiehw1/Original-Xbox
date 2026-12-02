@@ -14,6 +14,7 @@
 #include "idt.h"
 #include "xbox-kernel.h"
 #include "xbox-thread.h"
+#include "xbox-sync.h"
 #include "cpu.h"
 #include "sched.h"
 #include "timer.h"
@@ -28,6 +29,7 @@
 #define FLASH_START 0xFFFC0000u
 
 extern void xbox_trace_entry(void);
+extern void xbox_trace_lock_entry(void);
 
 struct stub {
     uint8_t code[10];
@@ -101,7 +103,9 @@ uint32_t xbox_trace_wrap(uint32_t ordinal, uint32_t address)
     s->target = address;
     uint32_t index = stub_count++;
     uint32_t next = (uint32_t)&s->code[10];
-    uint32_t rel = (uint32_t)xbox_trace_entry - next;
+    uint32_t entry = (uint32_t)((ordinal == 277 || ordinal == 294) ?
+                                xbox_trace_lock_entry : xbox_trace_entry);
+    uint32_t rel = entry - next;
     s->code[0] = 0x68;                  /* push imm32 */
     s->code[1] = (uint8_t)index;
     s->code[2] = (uint8_t)(index >> 8);
@@ -119,6 +123,24 @@ static uint32_t task(void)
 {
     uint32_t id = sched_running() ? sched_current_id() : 0;
     return id < SCHED_TASK_COUNT ? id : 0;
+}
+
+/* A title can take and release an uncontended lock millions of times
+ * while unpacking a level. Count every call, but put only one in 256
+ * in the history. Nested/unwound calls, ISRs and contention use the
+ * normal entry path, which prunes the shadow stack and traces waits. */
+uint32_t xbox_trace_try_lock(uint32_t index, void *section)
+{
+    uint32_t flags = cpu_irq_save();
+    uint32_t ordinal = stubs[index].ordinal;
+    bool done = false;
+    if (!xbox_title_isr_depth && !depth[task()] && (counts[ordinal] & 255u)) {
+        xbox_threads_check_reboot();
+        done = xbox_sync_try_fast_lock(ordinal, section);
+        counts[ordinal] += done;
+    }
+    cpu_irq_restore(flags);
+    return done;
 }
 
 void xbox_trace_invalid_wait(uint32_t handle)

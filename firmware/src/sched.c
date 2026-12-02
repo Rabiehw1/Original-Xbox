@@ -16,7 +16,7 @@
 
 #define STACK_PAGES 2
 #define SLICE_MS 10
-#define TITLE_STARVATION_MS 250
+#define TITLE_STARVATION_MS (3 * SLICE_MS)
 #define KERNEL_CODE_SELECTOR 0x08
 #define KERNEL_DATA_SELECTOR 0x10
 #define INITIAL_EFLAGS 0x202 /* reserved bit 1 and IF */
@@ -37,6 +37,8 @@ struct task {
     enum task_state state;
     unsigned priority;
     bool storage_active;
+    uint8_t io_credit_ms;
+    uint8_t aged_credit_ms;
     struct isr_frame *frame;
     void *stack;
     void (*entry)(void *);
@@ -67,7 +69,7 @@ static const struct fp_state initial_fp = {
 static struct task tasks[SCHED_TASK_COUNT];
 static unsigned current; /* slot zero is the boot stack and idle task */
 static uint32_t slice_end;
-static bool slice_boosted;
+static uint32_t accounted_at;
 static bool active;
 static bool resched_pending;    /* a wake made a task ready: switch soon */
 static volatile uint32_t preempt_off; /* >0: no timer-driven task switch */
@@ -77,6 +79,7 @@ static void set_state(struct task *task, enum task_state state)
 {
     task->state = state;
     task->state_since = timer_ticks();
+    task->aged_credit_ms = 0;
 }
 
 /* Waits are keyed by physical address, so an object reached through the
@@ -155,6 +158,7 @@ int sched_create_with_id(void (*entry)(void *), void *arg, unsigned *id)
     task->fp_saved = false;
     task->priority = SCHED_KERNEL_PRIORITY;
     task->storage_active = false;
+    task->io_credit_ms = 0;
     task->preempt_off = 0;
     task->last_run = timer_ticks();
     set_state(task, TASK_READY);
@@ -285,10 +289,35 @@ void sched_set_storage_active(bool active_storage)
     cpu_irq_restore(flags);
 }
 
+static void charge_runtime(uint32_t now)
+{
+    uint32_t elapsed = now - accounted_at;
+    accounted_at = now;
+    struct task *task = &tasks[current];
+    task->io_credit_ms = task->io_credit_ms > elapsed ? task->io_credit_ms - elapsed : 0;
+    task->aged_credit_ms = task->aged_credit_ms > elapsed ? task->aged_credit_ms - elapsed : 0;
+}
+
+/* Read completion is synchronous: the caller must run again to consume
+ * the data or submit the next transfer. Give it one normal guest quantum
+ * at the existing storage priority, shared with other threads at that
+ * priority. Time spent blocked or preempted must not consume the quantum. */
+void sched_disk_read_completed(void)
+{
+    uint32_t flags = cpu_irq_save();
+    charge_runtime(timer_ticks());
+    tasks[current].io_credit_ms = SLICE_MS;
+    cpu_irq_restore(flags);
+}
+
 static unsigned task_rank(const struct task *task)
 {
     unsigned priority = task->priority;
-    if (task->storage_active && priority < SCHED_KERNEL_PRIORITY - 1) {
+    if (task->aged_credit_ms && priority < SCHED_KERNEL_PRIORITY) {
+        return 2 * SCHED_KERNEL_PRIORITY - 1;
+    }
+    if ((task->storage_active || task->io_credit_ms) &&
+        priority < SCHED_KERNEL_PRIORITY - 1) {
         priority = SCHED_KERNEL_PRIORITY - 1;
     }
     return 2 * priority;
@@ -364,18 +393,19 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
         return frame;
     }
 
+    uint32_t now = timer_ticks();
+    charge_runtime(now);
     if (!force && preempt_off) {
         return frame;
     }
 
-    uint32_t now = timer_ticks();
     bool keep_slice = !force && !resched_pending && current &&
                       (int32_t)(now - slice_end) < 0;
     resched_pending = false;
 
     reap_exited();
     unsigned next = keep_slice ? current : 0;
-    bool boosted = keep_slice && slice_boosted;
+    bool grant_quantum = false;
     uint32_t oldest_wait = 0;
     for (unsigned offset = 1; offset <= SCHED_TASK_COUNT; offset++) {
         unsigned i = (current + offset) % SCHED_TASK_COUNT;
@@ -407,21 +437,24 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
         uint32_t waited = since_ready < since_run ? since_ready : since_run;
         bool starved = i != current && task->priority < SCHED_KERNEL_PRIORITY &&
                        waited >= TITLE_STARVATION_MS;
-        /* One guest quantum ahead of other title threads. Firmware tasks
-         * retain precedence, and the guest's base priority is unchanged. */
+        /* A runnable title worker which missed three quanta gets a turn.
+         * Charge only its CPU time: a higher-priority firmware interrupt
+         * task may preempt it before it has run for even one tick. */
         unsigned rank = starved ? 2 * SCHED_KERNEL_PRIORITY - 1 : task_rank(task);
-        unsigned best = boosted ? 2 * SCHED_KERNEL_PRIORITY - 1 : task_rank(&tasks[next]);
+        unsigned best = grant_quantum ? 2 * SCHED_KERNEL_PRIORITY - 1 : task_rank(&tasks[next]);
         if (!next || rank > best || (starved && rank == best &&
                                     next != current && waited > oldest_wait)) {
             next = i;
-            boosted = starved;
+            grant_quantum = starved && !task->aged_credit_ms;
             oldest_wait = waited;
         }
     }
 
     if (!keep_slice || next != current) {
         slice_end = now + SLICE_MS;
-        slice_boosted = boosted;
+    }
+    if (grant_quantum) {
+        tasks[next].aged_credit_ms = SLICE_MS;
     }
     if (next == current) {
         return frame;

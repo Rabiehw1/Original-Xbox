@@ -17,12 +17,6 @@
 #define FATX_DIRECTORY      0x10u
 #define FATX_END_OF_CHAIN   1
 
-struct fatx_chain {
-    uint32_t cluster;
-    uint32_t checkpoint;
-    uint32_t steps;
-};
-
 struct fatx_dirent {
     uint32_t cluster;
     uint32_t size;
@@ -270,8 +264,27 @@ int fatx_open(const struct fatx_volume *volume, const char *path,
     }
 }
 
-int fatx_read(const struct fatx_file *file, uint32_t offset, void *buffer,
-              uint32_t size)
+/* Resume a previously verified portion of this chain on forward seeks. */
+static int seek_chain(const struct fatx_volume *volume, uint32_t first,
+                      uint32_t index, struct fatx_chain *chain, uint8_t *sector)
+{
+    if (!valid_cluster(volume, first)) {
+        return FATX_CORRUPT;
+    }
+    if (!chain->cluster || index < chain->steps) {
+        *chain = (struct fatx_chain){.cluster = first, .checkpoint = first};
+    }
+    while (chain->steps < index) {
+        int status = advance_chain(volume, chain, sector);
+        if (status != FATX_OK) {
+            return status == FATX_END_OF_CHAIN ? FATX_CORRUPT : status;
+        }
+    }
+    return FATX_OK;
+}
+
+static int read_file(const struct fatx_file *file, uint32_t offset, void *buffer,
+                     uint32_t size, struct fatx_chain *cursor)
 {
     if (!file || !file->volume || !file->volume->read_sector ||
         (!buffer && size != 0) || offset > file->size ||
@@ -287,19 +300,15 @@ int fatx_read(const struct fatx_file *file, uint32_t offset, void *buffer,
     if (!valid_cluster(volume, file->first_cluster)) {
         return FATX_CORRUPT;
     }
-    struct fatx_chain chain = {
-        .cluster = file->first_cluster,
-        .checkpoint = file->first_cluster,
-    };
+    struct fatx_chain chain = *cursor;
     uint32_t cluster_bytes = volume->sectors_per_cluster * FATX_SECTOR_SIZE;
     uint8_t sector[FATX_SECTOR_SIZE];
-    for (; offset >= cluster_bytes; offset -= cluster_bytes) {
-        int status = advance_chain(volume, &chain, sector);
-        if (status != FATX_OK) {
-            return status == FATX_END_OF_CHAIN ? FATX_CORRUPT : status;
-        }
+    int status = seek_chain(volume, file->first_cluster, offset / cluster_bytes,
+                            &chain, sector);
+    if (status != FATX_OK) {
+        return status;
     }
-
+    offset %= cluster_bytes;
     uint8_t *output = buffer;
     while (size != 0) {
         uint32_t lba = cluster_sector(volume, chain.cluster) +
@@ -309,12 +318,19 @@ int fatx_read(const struct fatx_file *file, uint32_t offset, void *buffer,
         if (bytes > size) {
             bytes = size;
         }
-        int status = read_sector(volume, lba, sector);
-        if (status != FATX_OK) {
-            return status;
-        }
-        for (uint32_t i = 0; i < bytes; i++) {
-            output[i] = sector[start + i];
+        if (!start && size >= 2 * FATX_SECTOR_SIZE && volume->read_sectors) {
+            uint32_t span = size < cluster_bytes - offset ? size : cluster_bytes - offset;
+            uint32_t count = span / FATX_SECTOR_SIZE;
+            if (volume->read_sectors(volume->context, lba, count, output)) {
+                return FATX_IO;
+            }
+            bytes = count * FATX_SECTOR_SIZE;
+        } else {
+            status = read_sector(volume, lba, sector);
+            if (status != FATX_OK) {
+                return status;
+            }
+            __builtin_memcpy(output, sector + start, bytes);
         }
         output += bytes;
         size -= bytes;
@@ -327,14 +343,22 @@ int fatx_read(const struct fatx_file *file, uint32_t offset, void *buffer,
             offset = 0;
         }
     }
+    *cursor = chain;
     if (!reaches_eof) {
         return FATX_OK;
     }
-    int status = advance_chain(volume, &chain, sector);
+    status = advance_chain(volume, &chain, sector);
     if (status == FATX_END_OF_CHAIN) {
         return FATX_OK;
     }
     return status == FATX_OK ? FATX_CORRUPT : status;
+}
+
+int fatx_read(const struct fatx_file *file, uint32_t offset, void *buffer,
+              uint32_t size)
+{
+    struct fatx_chain cursor = {0};
+    return read_file(file, offset, buffer, size, &cursor);
 }
 
 /* ---- writing ------------------------------------------------------------
@@ -397,6 +421,22 @@ static uint32_t cluster_bytes(const struct fatx_volume *volume)
     return volume->sectors_per_cluster * FATX_SECTOR_SIZE;
 }
 
+static uint32_t fat_slot(const struct fatx_volume *volume, const uint8_t *p)
+{
+    return volume->fat_entry_size == 2 ?
+           (uint32_t)p[0] | (uint32_t)p[1] << 8 : read_le32(p);
+}
+
+static void set_fat_slot(const struct fatx_volume *volume, uint8_t *p, uint32_t value)
+{
+    if (volume->fat_entry_size == 2) {
+        p[0] = (uint8_t)value;
+        p[1] = (uint8_t)(value >> 8);
+    } else {
+        write_le32(p, value);
+    }
+}
+
 static int fat_get(const struct fatx_volume *volume, uint32_t cluster,
                    uint32_t *value)
 {
@@ -408,8 +448,7 @@ static int fat_get(const struct fatx_volume *volume, uint32_t cluster,
         return status;
     }
     const uint8_t *p = sector + byte % FATX_SECTOR_SIZE;
-    *value = volume->fat_entry_size == 2 ?
-             (uint32_t)p[0] | (uint32_t)p[1] << 8 : read_le32(p);
+    *value = fat_slot(volume, p);
     return FATX_OK;
 }
 
@@ -424,12 +463,7 @@ static int fat_set(const struct fatx_volume *volume, uint32_t cluster,
         return status;
     }
     uint8_t *p = sector + byte % FATX_SECTOR_SIZE;
-    if (volume->fat_entry_size == 2) {
-        p[0] = (uint8_t)value;
-        p[1] = (uint8_t)(value >> 8);
-    } else {
-        write_le32(p, value);
-    }
+    set_fat_slot(volume, p, value);
     return put_sector(volume, lba, sector);
 }
 
@@ -453,19 +487,17 @@ static int chain_next(const struct fatx_volume *volume, uint32_t cluster,
     return FATX_OK;
 }
 
-/* Take a free cluster, mark it as the end of a chain and link it after
- * prev (if any). */
-static int alloc_cluster(struct fatx_volume *volume, uint32_t prev,
-                         uint32_t *out)
+/* Commit a run of free entries in one FAT sector. When linking across
+ * sectors, persist the new run before publishing its first cluster. */
+static int alloc_extent(struct fatx_volume *volume, uint32_t prev, uint32_t want,
+                        uint32_t *first, uint32_t *taken)
 {
     uint8_t sector[FATX_SECTOR_SIZE];
     uint32_t loaded = UINT32_MAX;
-    uint32_t start = valid_cluster(volume, volume->free_hint) ?
-                     volume->free_hint : 1;
-    uint32_t cluster = start;
+    uint32_t cluster = valid_cluster(volume, volume->free_hint) ? volume->free_hint : 1;
+    const uint32_t width = volume->fat_entry_size, slots = FATX_SECTOR_SIZE / width;
     for (uint32_t n = 0; n < volume->cluster_count; n++) {
-        uint32_t byte = cluster * volume->fat_entry_size;
-        uint32_t lba = FATX_HEADER_SECTORS + byte / FATX_SECTOR_SIZE;
+        uint32_t lba = FATX_HEADER_SECTORS + cluster / slots;
         if (lba != loaded) {
             int status = read_sector(volume, lba, sector);
             if (status != FATX_OK) {
@@ -473,25 +505,41 @@ static int alloc_cluster(struct fatx_volume *volume, uint32_t prev,
             }
             loaded = lba;
         }
-        const uint8_t *p = sector + byte % FATX_SECTOR_SIZE;
-        uint32_t value = volume->fat_entry_size == 2 ?
-                         (uint32_t)p[0] | (uint32_t)p[1] << 8 : read_le32(p);
-        if (value == 0) {
-            int status = fat_set(volume, cluster, end_of_chain(volume));
-            if (status == FATX_OK && prev) {
+        uint32_t count = 0;
+        uint8_t *p = sector + (cluster % slots) * width;
+        while (count < want && count < slots - cluster % slots &&
+               count <= volume->cluster_count - cluster &&
+               !fat_slot(volume, p + count * width)) {
+            count++;
+        }
+        if (count) {
+            for (uint32_t i = 0; i < count; i++) {
+                set_fat_slot(volume, p + i * width, i + 1 == count ?
+                             end_of_chain(volume) : cluster + i + 1);
+            }
+            bool same_sector = prev && prev / slots == cluster / slots;
+            if (same_sector) {
+                set_fat_slot(volume, sector + (prev % slots) * width, cluster);
+            }
+            int status = put_sector(volume, lba, sector);
+            if (status == FATX_OK && prev && !same_sector) {
                 status = fat_set(volume, prev, cluster);
-                if (status != FATX_OK && fat_set(volume, cluster, 0) != FATX_OK) {
-                    volume->free_known = 0;
+                if (status != FATX_OK) {
+                    __builtin_memset(p, 0, count * width);
+                    if (put_sector(volume, lba, sector) != FATX_OK) {
+                        volume->free_known = 0;
+                    }
                 }
             }
             if (status != FATX_OK) {
                 return status;
             }
-            volume->free_hint = cluster + 1;
-            if (volume->free_known && volume->free_count) {
-                volume->free_count--;
+            volume->free_hint = cluster + count;
+            if (volume->free_known) {
+                volume->free_count -= count;
             }
-            *out = cluster;
+            *first = cluster;
+            *taken = count;
             return FATX_OK;
         }
         cluster = cluster == volume->cluster_count ? 1 : cluster + 1;
@@ -499,24 +547,49 @@ static int alloc_cluster(struct fatx_volume *volume, uint32_t prev,
     return FATX_FULL;
 }
 
+static int alloc_cluster(struct fatx_volume *volume, uint32_t prev, uint32_t *out)
+{
+    uint32_t taken;
+    return alloc_extent(volume, prev, 1, out, &taken);
+}
+
 static int free_chain(struct fatx_volume *volume, uint32_t cluster)
 {
-    for (uint32_t n = 0; cluster && n < volume->cluster_count; n++) {
-        uint32_t next;
-        int status = chain_next(volume, cluster, &next);
-        if (status == FATX_OK) {
-            status = fat_set(volume, cluster, 0);
+    uint8_t sector[FATX_SECTOR_SIZE];
+    const uint32_t width = volume->fat_entry_size, slots = FATX_SECTOR_SIZE / width;
+    while (cluster) {
+        if (!valid_cluster(volume, cluster)) {
+            return FATX_CORRUPT;
         }
+        uint32_t group = cluster / slots, lba = FATX_HEADER_SECTORS + group;
+        int status = read_sector(volume, lba, sector);
+        if (status != FATX_OK) {
+            return status;
+        }
+        uint32_t count = 0, lowest = cluster;
+        do {
+            uint8_t *p = sector + (cluster % slots) * width;
+            uint32_t next = fat_slot(volume, p);
+            if (next != end_of_chain(volume) && !valid_cluster(volume, next)) {
+                return FATX_CORRUPT;
+            }
+            if (cluster < lowest) {
+                lowest = cluster;
+            }
+            set_fat_slot(volume, p, 0);
+            count++;
+            cluster = next == end_of_chain(volume) ? 0 : next;
+        } while (cluster && cluster / slots == group);
+        status = put_sector(volume, lba, sector);
         if (status != FATX_OK) {
             return status;
         }
         if (volume->free_known) {
-            volume->free_count++;
+            volume->free_count += count;
         }
-        if (cluster < volume->free_hint) {
-            volume->free_hint = cluster;
+        if (lowest < volume->free_hint) {
+            volume->free_hint = lowest;
         }
-        cluster = next;
     }
     return FATX_OK;
 }
@@ -541,6 +614,7 @@ static int fill_cluster(const struct fatx_volume *volume, uint32_t cluster,
 static void decode_entry(const uint8_t *raw, uint32_t lba, uint32_t offset,
                          struct fatx_entry *entry)
 {
+    entry->cursor = (struct fatx_chain){0};
     entry->attributes = raw[1];
     entry->cluster = read_le32(raw + 44);
     entry->size = read_le32(raw + 48);
@@ -843,14 +917,14 @@ int fatx_create(struct fatx_volume *volume, const struct fatx_entry *parent,
 }
 
 int fatx_read_entry(const struct fatx_volume *volume,
-                    const struct fatx_entry *entry, uint32_t offset,
+                    struct fatx_entry *entry, uint32_t offset,
                     void *buffer, uint32_t size)
 {
     if (!entry || (entry->attributes & FATX_ATTR_DIRECTORY)) {
         return FATX_IS_DIRECTORY;
     }
     struct fatx_file file = {volume, entry->cluster, entry->size};
-    return fatx_read(&file, offset, buffer, size);
+    return read_file(&file, offset, buffer, size, &entry->cursor);
 }
 
 struct chain_growth {
@@ -880,15 +954,17 @@ static int ensure_chain(struct fatx_volume *volume, struct fatx_entry *entry,
     }
     uint32_t first = 0, tail = 0;
     while (have < needed) {
-        status = alloc_cluster(volume, tail, &tail);
+        uint32_t start, taken;
+        status = alloc_extent(volume, tail, needed - have, &start, &taken);
         if (status != FATX_OK) {
             free_chain(volume, first);
             return status;
         }
         if (!first) {
-            first = tail;
+            first = start;
         }
-        have++;
+        tail = start + taken - 1;
+        have += taken;
     }
     if (!first) {
         return FATX_OK;
@@ -915,26 +991,23 @@ static void rollback_growth(struct fatx_volume *volume,
     }
 }
 
-static int write_range(const struct fatx_volume *volume, uint32_t cluster,
-                       uint32_t offset, const uint8_t *buffer, uint32_t size)
+static int write_range(const struct fatx_volume *volume, uint32_t first,
+                       uint32_t offset, const uint8_t *buffer, uint32_t size,
+                       struct fatx_chain *cursor)
 {
     static const uint8_t zeros[8 * FATX_SECTOR_SIZE];
     uint32_t cb = cluster_bytes(volume);
-    for (; offset >= cb; offset -= cb) {
-        int status = chain_next(volume, cluster, &cluster);
-        if (status != FATX_OK) {
-            return status;
-        }
-        if (!cluster) {
-            return FATX_CORRUPT;
-        }
-    }
     uint8_t sector[FATX_SECTOR_SIZE];
+    struct fatx_chain chain = cursor ? *cursor : (struct fatx_chain){0};
+    int status = seek_chain(volume, first, offset / cb, &chain, sector);
+    if (status != FATX_OK) {
+        return status;
+    }
+    offset %= cb;
     while (size) {
-        uint32_t lba = cluster_sector(volume, cluster) + offset / FATX_SECTOR_SIZE;
+        uint32_t lba = cluster_sector(volume, chain.cluster) + offset / FATX_SECTOR_SIZE;
         uint32_t start = offset % FATX_SECTOR_SIZE;
         uint32_t bytes;
-        int status;
         if (!start && size >= FATX_SECTOR_SIZE) {
             /* A cluster is contiguous; the next one may be elsewhere. */
             uint32_t span = size < cb - offset ? size : cb - offset;
@@ -969,15 +1042,15 @@ static int write_range(const struct fatx_volume *volume, uint32_t cluster,
         size -= bytes;
         offset += bytes;
         if (size && offset == cb) {
-            status = chain_next(volume, cluster, &cluster);
+            status = advance_chain(volume, &chain, sector);
             if (status != FATX_OK) {
-                return status;
-            }
-            if (!cluster) {
-                return FATX_CORRUPT;
+                return status == FATX_END_OF_CHAIN ? FATX_CORRUPT : status;
             }
             offset = 0;
         }
+    }
+    if (cursor) {
+        *cursor = chain;
     }
     return FATX_OK;
 }
@@ -1009,12 +1082,13 @@ int fatx_write(struct fatx_volume *volume, struct fatx_entry *entry,
         status = ensure_chain(volume, &updated, end, &growth);
         if (status == FATX_OK && offset > entry->size) {
             status = write_range(volume, updated.cluster, entry->size, NULL,
-                                 offset - entry->size);
+                                 offset - entry->size, &updated.cursor);
         }
         updated.size = end;
     }
     if (status == FATX_OK) {
-        status = write_range(volume, updated.cluster, offset, buffer, size);
+        status = write_range(volume, updated.cluster, offset, buffer, size,
+                             &updated.cursor);
     }
     if (status == FATX_OK) {
         updated.times[1] = updated.times[2] = timestamp;
@@ -1052,7 +1126,7 @@ int fatx_zero_range(struct fatx_volume *volume, const struct fatx_entry *entry,
     if (offset > entry->size || length > entry->size - offset) {
         return FATX_INVALID;
     }
-    return length ? write_range(volume, entry->cluster, offset, NULL, length)
+    return length ? write_range(volume, entry->cluster, offset, NULL, length, NULL)
                   : FATX_OK;
 }
 
@@ -1086,7 +1160,7 @@ static int set_size(struct fatx_volume *volume, struct fatx_entry *entry,
         status = ensure_chain(volume, &updated, size, &growth);
         if (status == FATX_OK && zero) {
             status = write_range(volume, updated.cluster, entry->size, NULL,
-                                 size - entry->size);
+                                 size - entry->size, &updated.cursor);
         }
     } else if (!size) {
         detached = updated.cluster;
@@ -1112,6 +1186,9 @@ static int set_size(struct fatx_volume *volume, struct fatx_entry *entry,
     if (status != FATX_OK) {
         rollback_growth(volume, &growth);
         return status;
+    }
+    if (size < entry->size) {
+        updated.cursor = (struct fatx_chain){0};
     }
     updated.size = size;
     updated.times[1] = updated.times[2] = timestamp;
@@ -1329,32 +1406,57 @@ int fatx_next_entry(const struct fatx_volume *volume,
     return result < 0 ? result : FATX_NOT_FOUND;
 }
 
-int fatx_free_clusters(struct fatx_volume *volume, uint32_t *count)
+int fatx_free_clusters_buffered(struct fatx_volume *volume, uint32_t *count,
+                                uint8_t *buffer, uint32_t buffer_sectors)
 {
-    if (!volume || !count) {
+    if (!volume || !count || !buffer || !buffer_sectors || !volume->read_sector ||
+        (volume->fat_entry_size != 2 && volume->fat_entry_size != 4)) {
         return FATX_INVALID;
     }
     if (!volume->free_known) {
-        uint8_t sector[FATX_SECTOR_SIZE];
-        uint32_t loaded = UINT32_MAX, free = 0;
-        for (uint32_t c = 1; c <= volume->cluster_count; c++) {
-            uint32_t byte = c * volume->fat_entry_size;
-            uint32_t lba = FATX_HEADER_SECTORS + byte / FATX_SECTOR_SIZE;
-            if (lba != loaded) {
-                int status = read_sector(volume, lba, sector);
+        uint32_t free = 0;
+        uint32_t slots = FATX_SECTOR_SIZE / volume->fat_entry_size;
+        uint32_t sectors = volume->cluster_count / slots + 1;
+        if (!volume->read_sectors) {
+            buffer_sectors = 1;
+        }
+        for (uint32_t first = 0; first < sectors;) {
+            uint32_t n = sectors - first;
+            if (n > buffer_sectors) {
+                n = buffer_sectors;
+            }
+            uint32_t lba = FATX_HEADER_SECTORS + first;
+            if (lba >= volume->first_data_sector || n > volume->first_data_sector - lba) {
+                return FATX_CORRUPT;
+            }
+            if (n == 1) {
+                int status = read_sector(volume, lba, buffer);
                 if (status != FATX_OK) {
                     return status;
                 }
-                loaded = lba;
+            } else if (volume->read_sectors(volume->context, lba, n, buffer)) {
+                return FATX_IO;
             }
-            const uint8_t *p = sector + byte % FATX_SECTOR_SIZE;
-            uint32_t value = volume->fat_entry_size == 2 ?
-                             (uint32_t)p[0] | (uint32_t)p[1] << 8 : read_le32(p);
-            free += value == 0;
+            /* Slot zero is reserved. Padding after the last addressable
+             * cluster can contain zeros or data and is not free space. */
+            uint32_t entries = volume->cluster_count + 1 - first * slots;
+            if (entries > n * slots) {
+                entries = n * slots;
+            }
+            for (uint32_t i = first == 0; i < entries; i++) {
+                free += !fat_slot(volume, buffer + i * volume->fat_entry_size);
+            }
+            first += n;
         }
         volume->free_count = free;
         volume->free_known = 1;
     }
     *count = volume->free_count;
     return FATX_OK;
+}
+
+int fatx_free_clusters(struct fatx_volume *volume, uint32_t *count)
+{
+    uint8_t sector[FATX_SECTOR_SIZE];
+    return fatx_free_clusters_buffered(volume, count, sector, 1);
 }

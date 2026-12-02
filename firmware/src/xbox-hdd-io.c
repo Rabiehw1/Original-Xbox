@@ -26,6 +26,7 @@
 #include "timer.h"
 #include "sched.h"
 #include "xbox-hdd-io.h"
+#include "xbox-directory.h"
 #include "xbox-hdd-layout.h"
 
 #define STATUS_SUCCESS               0x00000000u
@@ -81,11 +82,6 @@
 #define MAX_FILES (1 << HDD_HANDLE_SLOT_BITS)
 #define MAX_LINKS 16
 
-struct ansi_string {
-    uint16_t length, capacity;
-    const char *buffer;
-};
-
 struct object_attributes {
     uint32_t root;
     const struct ansi_string *name;
@@ -116,11 +112,16 @@ struct partition {
 static struct partition partitions[XBOX_HDD_PARTITION_COUNT];
 static struct kapi_mutex lock;
 
-static int read_part(void *context, uint32_t lba, void *buffer)
+static int read_parts(void *context, uint32_t lba, uint32_t count, void *buffer)
 {
     const struct partition *p = context;
     uint32_t start = xbox_hdd_partitions[p->number].start;
-    return ata_read_sectors(start + lba, 1, buffer) == ATA_OK ? 0 : -1;
+    return ata_read_sectors(start + lba, count, buffer) == ATA_OK ? 0 : -1;
+}
+
+static int read_part(void *context, uint32_t lba, void *buffer)
+{
+    return read_parts(context, lba, 1, buffer);
 }
 
 static int write_part(void *context, uint32_t lba, uint32_t count,
@@ -155,6 +156,7 @@ static struct partition *partition(uint32_t number, uint32_t *status)
                 fatx_mount(&p->volume, sectors, read_part, p);
         }
         p->mounted = result == FATX_OK;
+        p->volume.read_sectors = read_parts;
         kprintf("  [kernel] hard disk partition %u: %s\n", number,
                 p->mounted ? (layout->writable ?
                               "FATX, writable" : "FATX, read-only") :
@@ -352,6 +354,7 @@ struct hdd_file {
     struct fatx_entry entry;
     uint64_t position;
     uint32_t next_index;         /* directory listing position */
+    struct ansi_string *pattern;
     bool delete_on_close;
     /* Bytes from valid to entry.size were added by a resize and not
      * written yet: they read as zeros and are filled in on disk only when
@@ -447,7 +450,12 @@ static uint32_t raw_io(struct hdd_file *f, uint64_t offset, uint8_t *buffer,
                      f->raw_writable ? f->raw_sectors : 0;
     uint32_t status = raw_io_at(f->raw_start, f->raw_sectors, limit, offset,
                                 buffer, size, write);
-    if (write && status == STATUS_SUCCESS && f->raw_start) {
+    if (write && f->raw_start) {
+        for (unsigned i = 0; i < MAX_FILES; i++) {
+            if (files[i].handle && files[i].part == f->part) {
+                files[i].entry.cursor = (struct fatx_chain){0};
+            }
+        }
         f->raw_dirty = true;
     }
     return status;
@@ -875,6 +883,8 @@ uint32_t xbox_hdd_close(uint32_t handle)
                 kprintf("  [kernel] delete on close failed: %d\n", result);
             }
         }
+        kfree(f->pattern);
+        f->pattern = NULL;
         f->handle = 0;
     }
     drop_lock();
@@ -933,6 +943,9 @@ uint32_t xbox_hdd_read(uint32_t handle, void *iosb, void *out, uint32_t size,
         }
     }
     drop_lock();
+    if (bytes) {
+        sched_disk_read_completed();
+    }
     return finish(io, status, bytes);
 }
 
@@ -1200,6 +1213,23 @@ static uint32_t rename_file(struct hdd_file *f, const void *in, uint32_t bytes)
     return fatx_status(result);
 }
 
+/* A first free-space query scans the FAT. Keep the bulk I/O scratch off
+ * the calling thread's stack and return it before reporting to the title. */
+static int free_clusters(struct fatx_volume *volume, uint32_t *count)
+{
+    const uint32_t pages = 8;
+    if (!volume->free_known && volume->read_sectors) {
+        uint8_t *buffer = mm_alloc_pages(pages);
+        if (buffer) {
+            int status = fatx_free_clusters_buffered(volume, count, buffer,
+                                     pages * MM_PAGE_SIZE / FATX_SECTOR_SIZE);
+            mm_free_pages(buffer, pages);
+            return status;
+        }
+    }
+    return fatx_free_clusters(volume, count);
+}
+
 /* Titles fill their X:/Y:/Z: cache by sizing a temporary file to each disc
  * file's length and skipping the file when that fails, until nothing more
  * fits. On a real console the copy runs behind the game at DVD speed, so
@@ -1222,7 +1252,7 @@ static bool cache_room(const struct hdd_file *f, uint32_t size)
     if (reserve > (16u << 20) / cb) {
         reserve = (16u << 20) / cb;
     }
-    if (fatx_free_clusters(v, &free) != FATX_OK) {
+    if (free_clusters(v, &free) != FATX_OK) {
         return true;
     }
     return free >= want - have && free - (want - have) >= reserve;
@@ -1331,7 +1361,7 @@ uint32_t xbox_hdd_query_volume(uint32_t handle, void *iosb, void *out,
     } else {
         struct fatx_volume *v = &f->part->volume;
         uint32_t free = 0;
-        int result = (kind == 3 || kind == 7) ? fatx_free_clusters(v, &free) :
+        int result = (kind == 3 || kind == 7) ? free_clusters(v, &free) :
                                                 FATX_OK;
         if (result != FATX_OK) {
             status = finish(io, fatx_status(result), 0);
@@ -1424,6 +1454,11 @@ uint32_t xbox_hdd_query_directory(uint32_t handle, void *iosb, void *output,
         status = finish(io, information_class != 1 ? STATUS_NOT_SUPPORTED :
                                                      STATUS_INVALID_PARAMETER, 0);
     } else {
+        status = xbox_directory_pattern(&f->pattern, pattern);
+        if (status) {
+            drop_lock();
+            return finish(io, status, 0);
+        }
         if (restart) {
             f->next_index = 0;
         }
@@ -1441,7 +1476,7 @@ uint32_t xbox_hdd_query_directory(uint32_t handle, void *iosb, void *output,
                 status = finish(io, fatx_status(result), 0);
                 break;
             }
-            if (!wildcard(pattern, name, length)) {
+            if (!wildcard(f->pattern, name, length)) {
                 f->next_index = index;
                 continue;
             }
@@ -1616,6 +1651,9 @@ bool xbox_hdd_delete_link(const void *name_string, uint32_t *status)
 void xbox_hdd_reset(void)
 {
     take_lock();
+    for (unsigned i = 0; files && i < MAX_FILES; i++) {
+        kfree(files[i].pattern);
+    }
     kfree(files);
     files = NULL;
     for (int i = 0; i < MAX_LINKS; i++) {

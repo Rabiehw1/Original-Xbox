@@ -608,6 +608,13 @@ static void STDCALL initialize_critical(struct critical_section *section)
     };
 }
 
+static void own_critical(struct critical_section *section, uintptr_t thread)
+{
+    section->owner = thread;
+    section->recursion++;
+    section->signal = 0;
+}
+
 static void STDCALL enter_critical(struct critical_section *section)
 {
     uint32_t flags = cpu_irq_save();
@@ -616,24 +623,46 @@ static void STDCALL enter_critical(struct critical_section *section)
     while (section->owner && section->owner != thread) {
         sched_block(section, SCHED_FOREVER);
     }
-    section->owner = thread;
-    section->recursion++;
-    section->signal = 0;
+    own_critical(section, thread);
     cpu_irq_restore(flags);
+}
+
+static void release_critical(struct critical_section *section)
+{
+    section->locks--;
+    if (--section->recursion == 0) {
+        section->owner = 0;
+        section->signal = 1;
+        /* locks starts at -1 and includes acquisitions blocked above. */
+        if (section->locks >= 0) {
+            sched_wake(section, 1);
+        }
+    }
 }
 
 static void STDCALL leave_critical(struct critical_section *section)
 {
     uint32_t flags = cpu_irq_save();
     if (section->owner == thread_token() && section->recursion > 0) {
-        section->locks--;
-        if (--section->recursion == 0) {
-            section->owner = 0;
-            section->signal = 1;
-            sched_wake(section, 1);
-        }
+        release_critical(section);
     }
     cpu_irq_restore(flags);
+}
+
+bool xbox_sync_try_fast_lock(uint32_t ordinal, void *address)
+{
+    struct critical_section *section = address;
+    if (ordinal == 277 && section->locks == -1 && !section->owner) {
+        section->locks++;
+        own_critical(section, thread_token());
+        return true;
+    }
+    if (ordinal == 294 && !section->locks && section->recursion == 1 &&
+        section->owner == thread_token()) {
+        release_critical(section);
+        return true;
+    }
+    return false;
 }
 
 uint32_t xbox_sync_export(uint32_t ordinal)

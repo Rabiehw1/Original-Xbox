@@ -54,12 +54,19 @@
 #define ATA_DEVICE_LBA 0x40
 #define ATA_CMD_READ 0x20
 #define ATA_CMD_WRITE 0x30
+#define ATA_CMD_READ_DMA 0xC8
 #define ATA_CMD_WRITE_DMA 0xCA
 #define ATA_CMD_FLUSH_CACHE 0xE7
 #define ATA_CMD_IDENTIFY 0xEC
 
 #define ATA_LBA28_SECTORS (1u << 28)
 #define ATA_READ_MAX_SECTORS 256u
+#define DMA_BOUNCE_OFFSET ATA_SECTOR_SIZE
+/* A maximally unaligned 128 KiB transfer spans 33 pages, with 8 bytes
+ * per descriptor. The rest of the descriptor page can receive odd-addressed
+ * reads without reserving a second page of the console's RAM. */
+_Static_assert((ATA_READ_MAX_SECTORS * ATA_SECTOR_SIZE / MM_PAGE_SIZE + 1) *
+               8 <= DMA_BOUNCE_OFFSET, "PRDs must not overlap the DMA buffer");
 #define ATA_POLL_TIMEOUT_MS 5000u
 #define ATA_POLL_LIMIT 8000000u
 
@@ -76,13 +83,13 @@ enum {
     DMA_START = 1, DMA_ACTIVE = 1, DMA_ERROR = 2, DMA_INTERRUPT = 4,
 };
 
-/* Page alignment keeps the descriptor and the transfer within the IDE
- * bus master's 64 KiB boundary. The ATA channel lock owns both pages. */
+/* The ATA channel lock owns this page-aligned descriptor table. */
 static uint32_t *dma_table;
-static uint8_t *dma_buffer;
+static bool dma_describe_ram(uint32_t *table, const void *buffer, uint32_t bytes);
+static enum ata_result disk_dma(uint32_t lba, uint32_t count, bool write);
 
 /* Shared, clean read cache under channel_lock. HDD sectors and DVD blocks
- * occupy separate tags. Large HDD reads retain the multi-sector PIO path. */
+ * occupy separate tags. */
 #define DVD_CACHE_TAG (1u << 31)
 struct cache_page {
     uint8_t *data;
@@ -362,10 +369,7 @@ enum ata_result ata_init(void)
         result = identify_drive();
     }
     if (result == ATA_OK && dma_port && disk_supports_dma && !dma_table) {
-        dma_table = mm_alloc_pages(2);
-        if (dma_table) {
-            dma_buffer = (uint8_t *)dma_table + MM_PAGE_SIZE;
-        }
+        dma_table = mm_alloc_pages(1);
     }
     kapi_mutex_unlock(&channel_lock);
     return result;
@@ -405,6 +409,36 @@ static enum ata_result read_chunk(uint32_t lba, uint32_t count, uint8_t *buffer)
     return wait_status(0, ATA_SR_DRQ, true);
 }
 
+static enum ata_result read_disk(uint32_t lba, uint32_t count, uint8_t *out)
+{
+    uint32_t bytes = count * ATA_SECTOR_SIZE;
+    if (dma_port && disk_supports_dma && dma_table) {
+        if (dma_describe_ram(dma_table, out, bytes)) {
+            return disk_dma(lba, count, false);
+        }
+        if (((uintptr_t)out & 1) && mm_ram_range_writable((uintptr_t)out, bytes)) {
+            uint8_t *bounce = (uint8_t *)dma_table + DMA_BOUNCE_OFFSET;
+            const uint32_t limit = (MM_PAGE_SIZE - DMA_BOUNCE_OFFSET) / ATA_SECTOR_SIZE;
+            while (count) {
+                uint32_t chunk = count < limit ? count : limit;
+                uint32_t size = chunk * ATA_SECTOR_SIZE;
+                dma_table[0] = mm_physical((uintptr_t)bounce);
+                dma_table[1] = 0x80000000u | size;
+                enum ata_result result = disk_dma(lba, chunk, false);
+                if (result != ATA_OK) {
+                    return result;
+                }
+                __builtin_memcpy(out, bounce, size);
+                out += size;
+                lba += chunk;
+                count -= chunk;
+            }
+            return ATA_OK;
+        }
+    }
+    return read_chunk(lba, count, out);
+}
+
 enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer)
 {
     if (!count || !buffer || count > (UINTPTR_MAX - (uintptr_t)buffer) /
@@ -424,9 +458,27 @@ enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer)
         struct cache_page *slot = cache_slot(lba / per_page);
         unsigned block = lba % per_page;
         if (!cache_hit(slot, block, ATA_SECTOR_SIZE, buffer)) {
-            result = read_chunk(lba, 1, buffer);
+            /* Adjacent directory and FAT sectors share a cache page.
+             * Fill it with a single DMA command, trimming the final page
+             * to the actual disk capacity. */
+            uint32_t first = lba - block;
+            unsigned available = capacity - first;
+            unsigned fill = available < per_page ? available : per_page;
+            result = ATA_UNSUPPORTED;
+            if (dma_port && disk_supports_dma && dma_table &&
+                dma_describe_ram(dma_table, slot->data, fill * ATA_SECTOR_SIZE)) {
+                slot->valid = 0;
+                result = disk_dma(first, fill, false);
+            }
             if (result == ATA_OK) {
-                cache_fill(slot, block, ATA_SECTOR_SIZE, buffer);
+                slot->valid = (1u << fill) - 1;
+                cache_hit(slot, block, ATA_SECTOR_SIZE, buffer);
+            } else {
+                /* A bad neighboring sector must not fail the requested read. */
+                result = read_disk(lba, 1, buffer);
+                if (result == ATA_OK) {
+                    cache_fill(slot, block, ATA_SECTOR_SIZE, buffer);
+                }
             }
         }
     } else {
@@ -434,7 +486,7 @@ enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer)
         while (count) {
             uint32_t chunk = count < ATA_READ_MAX_SECTORS ? count :
                                                             ATA_READ_MAX_SECTORS;
-            result = read_chunk(lba, chunk, out);
+            result = read_disk(lba, chunk, out);
             if (result != ATA_OK) {
                 break;
             }
@@ -482,13 +534,8 @@ static enum ata_result write_chunk(uint32_t lba, uint32_t count,
     return wait_status(0, ATA_SR_DRQ, true);
 }
 
-static enum ata_result write_dma_page(uint32_t lba, uint32_t count,
-                                      const uint8_t *buffer)
+static enum ata_result disk_dma(uint32_t lba, uint32_t count, bool write)
 {
-    uint32_t bytes = count * ATA_SECTOR_SIZE;
-    __builtin_memcpy(dma_buffer, buffer, bytes);
-    dma_table[0] = mm_physical((uintptr_t)dma_buffer);
-    dma_table[1] = bytes | 0x80000000u; /* end of descriptor table */
     __asm__ volatile("" ::: "memory");
 
     outb(command_port + ATA_DEVICE,
@@ -508,8 +555,8 @@ static enum ata_result write_dma_page(uint32_t lba, uint32_t count,
     outb(command_port + ATA_LBA_LOW, lba);
     outb(command_port + ATA_LBA_MID, lba >> 8);
     outb(command_port + ATA_LBA_HIGH, lba >> 16);
-    outb(command_port + ATA_COMMAND, ATA_CMD_WRITE_DMA);
-    outb(dma_port + DMA_COMMAND, DMA_START);
+    outb(command_port + ATA_COMMAND, write ? ATA_CMD_WRITE_DMA : ATA_CMD_READ_DMA);
+    outb(dma_port + DMA_COMMAND, DMA_START | (write ? 0 : 0x08));
 
     uint32_t start = timer_ticks();
     result = ATA_TIMEOUT;
@@ -552,13 +599,24 @@ enum ata_result ata_write_sectors(uint32_t lba, uint32_t count,
     } else {
         const uint8_t *in = buffer;
         unsigned per_page = MM_PAGE_SIZE / ATA_SECTOR_SIZE;
-        invalidate_blocks(lba / per_page, (lba + count - 1) / per_page);
+        struct cache_page *written = count == 1 ? cache_slot(lba / per_page) : NULL;
+        unsigned block = lba % per_page;
+        if (written) {
+            /* Transfer from the same stable bytes that will be cached.
+             * Publish the sector only after the write completes. */
+            written->valid &= ~(1u << block);
+            uint8_t *data = written->data + block * ATA_SECTOR_SIZE;
+            __builtin_memcpy(data, in, ATA_SECTOR_SIZE);
+            in = data;
+        } else {
+            invalidate_blocks(lba / per_page, (lba + count - 1) / per_page);
+        }
         while (count) {
             uint32_t chunk = count < ATA_READ_MAX_SECTORS ? count :
                                                             ATA_READ_MAX_SECTORS;
-            if (dma_port && disk_supports_dma && dma_table && count >= per_page) {
-                chunk = per_page;
-                result = write_dma_page(lba, chunk, in);
+            if (dma_port && disk_supports_dma && dma_table &&
+                dma_describe_ram(dma_table, in, chunk * ATA_SECTOR_SIZE)) {
+                result = disk_dma(lba, chunk, true);
                 static bool reported_dma;
                 if (!reported_dma) {
                     reported_dma = true;
@@ -574,6 +632,9 @@ enum ata_result ata_write_sectors(uint32_t lba, uint32_t count,
             lba += chunk;
             count -= chunk;
             in += chunk * ATA_SECTOR_SIZE;
+        }
+        if (written && result == ATA_OK) {
+            written->valid |= 1u << block;
         }
     }
     kapi_mutex_unlock(&channel_lock);
@@ -734,6 +795,8 @@ enum ata_result atapi_capacity(uint32_t *blocks)
     return result;
 }
 
+static bool try_dvd_dma(uint32_t lba, uint32_t count, void *buffer);
+
 enum ata_result atapi_read_block(uint32_t lba, void *buffer)
 {
     /* MMC READ(12), one logical block, using a 12-byte packet. */
@@ -745,7 +808,9 @@ enum ata_result atapi_read_block(uint32_t lba, void *buffer)
     unsigned block = lba % per_page;
     enum ata_result result = ATA_OK;
     if (!cache_hit(slot, block, ATAPI_BLOCK_SIZE, buffer)) {
-        result = packet_read(read, buffer, ATAPI_BLOCK_SIZE);
+        if (!try_dvd_dma(lba, 1, buffer)) {
+            result = packet_read(read, buffer, ATAPI_BLOCK_SIZE);
+        }
         if (result == ATA_OK) {
             cache_fill(slot, block, ATAPI_BLOCK_SIZE, buffer);
         } else {
@@ -756,13 +821,33 @@ enum ata_result atapi_read_block(uint32_t lba, void *buffer)
     return result;
 }
 
-/* Multi-block DVD reads by IDE bus mastering: one READ(12) packet with
- * the DMA feature bit moves up to 64 KiB without a port access per word.
- * The buffer is 16 separate pages, one descriptor each, so it need not be
- * physically contiguous. Any failure switches DVD reads back to PIO. */
-#define DVD_DMA_PAGES 16u
-static uint32_t *dvd_dma_table;
-static uint8_t *dvd_dma_pages[DVD_DMA_PAGES];
+/* Fill one page of bus-master PRDs from a RAM mapping. Splitting at
+ * each page handles disjoint system frames and the IDE 64 KiB boundary.
+ * Read-only sources and odd-aligned buffers use the copying paths. */
+static bool dma_describe_ram(uint32_t *table, const void *buffer, uint32_t bytes)
+{
+    uint32_t va = (uintptr_t)buffer;
+    if (((va | bytes) & 1) || bytes > ATA_READ_MAX_SECTORS * ATA_SECTOR_SIZE ||
+        !mm_ram_range_writable(va, bytes)) {
+        return false;
+    }
+    while (bytes) {
+        uint32_t span = MM_PAGE_SIZE - (va & (MM_PAGE_SIZE - 1));
+        if (span > bytes) {
+            span = bytes;
+        }
+        uint32_t phys = mm_physical(va);
+        if (phys >= mm_ram_bytes() || span > mm_ram_bytes() - phys) {
+            return false;
+        }
+        *table++ = phys;
+        *table++ = span | (span == bytes ? 0x80000000u : 0);
+        bytes -= span;
+        va += span;
+    }
+    return true;
+}
+
 static bool dvd_dma_failed;
 
 static bool dvd_dma_ready(void)
@@ -770,34 +855,15 @@ static bool dvd_dma_ready(void)
     if (dvd_dma_failed || !dma_port) {
         return false;
     }
-    if (!dvd_dma_table) {
-        uint32_t *table = mm_alloc_pages(1);
-        if (!table) {
-            dvd_dma_failed = true;
-            return false;
-        }
-        for (unsigned i = 0; i < DVD_DMA_PAGES; i++) {
-            dvd_dma_pages[i] = mm_alloc_pages(1);
-            if (!dvd_dma_pages[i]) {
-                dvd_dma_failed = true;
-                return false;
-            }
-        }
-        dvd_dma_table = table;
+    if (!dma_table) {
+        /* Both devices serialize on channel_lock, regardless of probe order. */
+        dma_table = mm_alloc_pages(1);
     }
-    return true;
+    return dma_table != NULL;
 }
 
 static enum ata_result packet_read_dma(uint32_t lba, uint32_t count)
 {
-    uint32_t bytes = count * ATAPI_BLOCK_SIZE;
-    uint32_t pages = (bytes + MM_PAGE_SIZE - 1) / MM_PAGE_SIZE;
-    for (uint32_t i = 0; i < pages; i++) {
-        uint32_t left = bytes - i * MM_PAGE_SIZE;
-        dvd_dma_table[i * 2] = mm_physical((uintptr_t)dvd_dma_pages[i]);
-        dvd_dma_table[i * 2 + 1] = (left < MM_PAGE_SIZE ? left : MM_PAGE_SIZE) |
-                                   (i + 1 == pages ? 0x80000000u : 0);
-    }
     __asm__ volatile("" ::: "memory");
 
     uint8_t packet[12] = {0xA8, 0, lba >> 24, lba >> 16, lba >> 8, lba,
@@ -812,7 +878,7 @@ static enum ata_result packet_read_dma(uint32_t lba, uint32_t count)
     uint8_t drive_flags = inb(dma_port + DMA_STATUS) & 0x60;
     outb(dma_port + DMA_COMMAND, 0);
     outb(dma_port + DMA_STATUS, drive_flags | DMA_ERROR | DMA_INTERRUPT);
-    outl(dma_port + DMA_TABLE, mm_physical((uintptr_t)dvd_dma_table));
+    outl(dma_port + DMA_TABLE, mm_physical((uintptr_t)dma_table));
     outb(command_port + ATA_FEATURES, 1);       /* data by DMA */
     outb(command_port + ATA_LBA_MID, 0);
     outb(command_port + ATA_LBA_HIGH, 0);
@@ -860,40 +926,46 @@ static enum ata_result packet_read_dma(uint32_t lba, uint32_t count)
     return result;
 }
 
+/* channel_lock protects the descriptors and both devices on the IDE bus. */
+static bool try_dvd_dma(uint32_t lba, uint32_t count, void *buffer)
+{
+    if (!dvd_dma_ready() ||
+        !dma_describe_ram(dma_table, buffer, count * ATAPI_BLOCK_SIZE)) {
+        return false;
+    }
+    enum ata_result result = packet_read_dma(lba, count);
+    if (result == ATA_OK) {
+        return true;
+    }
+    dvd_dma_failed = true;
+    kprintf("  ATA: DVD bus-master read failed (%s); using PIO\n",
+            ata_result_string(result));
+    if (inb(control_port) & (ATA_SR_BSY | ATA_SR_DRQ)) {
+        outb(control_port, ATA_CTL_NIEN | ATA_CTL_SRST);
+        sleep_ms(2);
+        outb(control_port, ATA_CTL_NIEN);
+        sleep_ms(2);
+        wait_status(0, ATA_SR_DRQ, false);
+    }
+    return false;
+}
+
 enum ata_result atapi_read_blocks(uint32_t lba, uint32_t count, void *buffer)
 {
     uint8_t *out = buffer;
     while (count) {
         uint32_t chunk = count < ATAPI_READ_MAX_BLOCKS ? count :
                                                          ATAPI_READ_MAX_BLOCKS;
-        enum ata_result result = ATA_IO_ERROR;
-        kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
-        if (chunk > 1 && dvd_dma_ready()) {
-            result = packet_read_dma(lba, chunk);
-            if (result == ATA_OK) {
-                for (uint32_t i = 0; i < chunk * ATAPI_BLOCK_SIZE; i += MM_PAGE_SIZE) {
-                    uint32_t n = chunk * ATAPI_BLOCK_SIZE - i;
-                    __builtin_memcpy(out + i, dvd_dma_pages[i / MM_PAGE_SIZE],
-                                     n < MM_PAGE_SIZE ? n : MM_PAGE_SIZE);
-                }
-            } else {
-                dvd_dma_failed = true;
-                kprintf("  ATA: DVD bus-master read failed (%s); using PIO\n",
-                        ata_result_string(result));
-                if (inb(control_port) & (ATA_SR_BSY | ATA_SR_DRQ)) {
-                    outb(control_port, ATA_CTL_NIEN | ATA_CTL_SRST);
-                    sleep_ms(2);
-                    outb(control_port, ATA_CTL_NIEN);
-                    sleep_ms(2);
-                    wait_status(0, ATA_SR_DRQ, false);
-                }
-            }
+        bool done = false;
+        if (chunk > 1) {
+            kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+            done = try_dvd_dma(lba, chunk, out);
+            kapi_mutex_unlock(&channel_lock);
         }
-        kapi_mutex_unlock(&channel_lock);
-        if (result != ATA_OK) {
-            /* PIO, a block at a time through the cache. */
+        if (!done) {
             for (uint32_t i = 0; i < chunk; i++) {
-                result = atapi_read_block(lba + i, out + i * ATAPI_BLOCK_SIZE);
+                enum ata_result result =
+                    atapi_read_block(lba + i, out + i * ATAPI_BLOCK_SIZE);
                 if (result != ATA_OK) {
                     return result;
                 }

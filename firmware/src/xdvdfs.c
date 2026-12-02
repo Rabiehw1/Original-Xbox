@@ -32,9 +32,17 @@ static bool extent_fits(uint32_t blocks, uint32_t lba, uint32_t bytes)
            (bytes - 1) / ATAPI_BLOCK_SIZE < blocks - lba;
 }
 
+/* Directory headers and names share sectors. Keep the last sector
+ * for this lookup only, including across levels of the path. */
+struct sector_scratch {
+    uint8_t data[ATAPI_BLOCK_SIZE];
+    uint32_t block;
+    bool valid;
+};
+
 static enum xbe_read_result read_extent(const struct xdvdfs_file *file,
                                         uint32_t offset, uint8_t *out,
-                                        uint32_t size, uint8_t *scratch)
+                                        uint32_t size, struct sector_scratch *scratch)
 {
     if (offset > file->size || size > file->size - offset) {
         return XBE_READ_CORRUPT;
@@ -56,12 +64,14 @@ static enum xbe_read_result read_extent(const struct xdvdfs_file *file,
                 return XBE_READ_IO;
             }
         } else {
-            if (atapi_read_block(block, scratch) != ATA_OK) {
-                return XBE_READ_IO;
+            if (!scratch->valid || scratch->block != block) {
+                if (atapi_read_block(block, scratch->data) != ATA_OK) {
+                    return XBE_READ_IO;
+                }
+                scratch->block = block;
+                scratch->valid = true;
             }
-            for (uint32_t i = 0; i < chunk; i++) {
-                out[i] = scratch[skip + i];
-            }
+            __builtin_memcpy(out, scratch->data + skip, chunk);
         }
         offset += chunk;
         out += chunk;
@@ -73,8 +83,9 @@ static enum xbe_read_result read_extent(const struct xdvdfs_file *file,
 enum xbe_read_result xdvdfs_read(const void *context, uint32_t offset,
                                 void *buffer, uint32_t size)
 {
-    uint8_t scratch[ATAPI_BLOCK_SIZE];
-    return read_extent(context, offset, buffer, size, scratch);
+    struct sector_scratch scratch;
+    scratch.valid = false;
+    return read_extent(context, offset, buffer, size, &scratch);
 }
 
 static unsigned fold(unsigned ch)
@@ -96,7 +107,7 @@ static int compare_name(const char *key, unsigned key_size,
 
 static enum xdvdfs_result read_entry(uint32_t blocks, const struct xdvdfs_file *root,
                                     uint16_t index, struct xdvdfs_entry *entry,
-                                    uint8_t *scratch)
+                                    struct sector_scratch *scratch)
 {
     uint8_t header[DIRECTORY_ENTRY_SIZE];
     uint32_t offset = (uint32_t)index * 4;
@@ -127,14 +138,15 @@ static enum xdvdfs_result read_entry(uint32_t blocks, const struct xdvdfs_file *
 enum xdvdfs_result xdvdfs_read_entry(uint32_t blocks, const struct xdvdfs_file *root,
                                     uint16_t index, struct xdvdfs_entry *entry)
 {
-    uint8_t scratch[ATAPI_BLOCK_SIZE];
-    return read_entry(blocks, root, index, entry, scratch);
+    struct sector_scratch scratch;
+    scratch.valid = false;
+    return read_entry(blocks, root, index, entry, &scratch);
 }
 
 static enum xdvdfs_result find_entry(uint32_t blocks, const struct xdvdfs_file *root,
                                     const char *key, unsigned key_size,
                                     struct xdvdfs_file *file, bool *directory,
-                                    uint8_t *scratch)
+                                    struct sector_scratch *scratch)
 {
     if (!root->size) {
         return XDVDFS_NO_TITLE;
@@ -179,7 +191,7 @@ static bool separator(char ch)
 static enum xdvdfs_result lookup_at(uint32_t blocks, struct xdvdfs_file root,
                                     const char *path, unsigned length,
                                     struct xdvdfs_file *file, bool *directory,
-                                    uint8_t *scratch)
+                                    struct sector_scratch *scratch)
 {
     while (length) {
         if (separator(*path)) {
@@ -226,14 +238,16 @@ enum xdvdfs_result xdvdfs_lookup_at(uint32_t blocks, const struct xdvdfs_file *r
                                    const char *path, unsigned length,
                                    struct xdvdfs_file *file, bool *directory)
 {
-    uint8_t scratch[ATAPI_BLOCK_SIZE];
-    return lookup_at(blocks, *root, path, length, file, directory, scratch);
+    struct sector_scratch scratch;
+    scratch.valid = false;
+    return lookup_at(blocks, *root, path, length, file, directory, &scratch);
 }
 
 enum xdvdfs_result xdvdfs_lookup(uint32_t blocks, const char *path, unsigned length,
                                 struct xdvdfs_file *file, bool *directory)
 {
-    uint8_t scratch[ATAPI_BLOCK_SIZE];
+    struct sector_scratch scratch;
+    scratch.valid = false;
     /* XGD1 full-disc dumps start the game partition at byte 0x18300000. */
     /* Older emulator builds expose the entire XGD1 at its raw offset. */
     const uint32_t starts[] = { 0, 0x30600 };
@@ -242,21 +256,21 @@ enum xdvdfs_result xdvdfs_lookup(uint32_t blocks, const char *path, unsigned len
         if (blocks <= start + VOLUME_LBA) {
             continue;
         }
-        if (atapi_read_block(start + VOLUME_LBA, scratch) != ATA_OK) {
+        if (atapi_read_block(start + VOLUME_LBA, scratch.data) != ATA_OK) {
             return XDVDFS_IO;
         }
-        if (!matches_magic(scratch) ||
-            !matches_magic(scratch + ATAPI_BLOCK_SIZE - (sizeof(magic) - 1))) {
+        if (!matches_magic(scratch.data) ||
+            !matches_magic(scratch.data + ATAPI_BLOCK_SIZE - (sizeof(magic) - 1))) {
             continue;
         }
         struct xdvdfs_file root = {
-            .lba = le32(scratch + 20), .size = le32(scratch + 24),
+            .lba = le32(scratch.data + 20), .size = le32(scratch.data + 24),
             .volume_start = start,
         };
         if (root.size && !extent_fits(blocks - start, root.lba, root.size)) {
             return XDVDFS_FORMAT;
         }
-        return lookup_at(blocks, root, path, length, file, directory, scratch);
+        return lookup_at(blocks, root, path, length, file, directory, &scratch);
     }
     return XDVDFS_UNRECOGNIZED_VOLUME;
 }

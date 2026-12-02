@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Xbox NT file ABI from XboxDev/nxdk's xboxkrnl.h. */
 #include "xbox-disc-io.h"
+#include "xbox-directory.h"
 #include "xbox-thread.h"
 #include "xbox-sync.h"
 #include "xbox-hdd-io.h"
@@ -8,6 +9,7 @@
 #include "ata.h"
 #include "kapi.h"
 #include "kheap.h"
+#include "sched.h"
 #include "mm.h"
 #include "console.h"
 #include "cpu.h"
@@ -45,11 +47,6 @@
 #define DISC_HANDLE_SLOT_BITS 8
 #define DISC_HANDLE_SLOTS (1u << DISC_HANDLE_SLOT_BITS)
 
-struct ansi_string {
-    uint16_t length, capacity;
-    const char *buffer;
-};
-
 struct object_attributes {
     uint32_t root;
     const struct ansi_string *name;
@@ -68,6 +65,7 @@ struct disc_handle {
     bool directory;
     uint32_t entries_seen;
     unsigned pending;
+    struct ansi_string *pattern;
     uint16_t nodes[64];
     struct xdvdfs_file file;
 };
@@ -123,6 +121,9 @@ void xbox_disc_set_media(uint32_t blocks)
     drive_link = blocks != 0;
     for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
         link_handles[i] = 0;
+    }
+    for (unsigned i = 0; files && i < DISC_HANDLE_SLOTS; i++) {
+        kfree(files[i].pattern);
     }
     kfree(files);
     files = NULL;
@@ -321,6 +322,8 @@ static uint32_t close_file_locked(uint32_t handle)
     if (!file) {
         return STATUS_INVALID_HANDLE;
     }
+    kfree(file->pattern);
+    file->pattern = NULL;
     file->handle = 0;
     return 0;
 }
@@ -369,6 +372,7 @@ static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *ou
     reads.calls++;
     reads.bytes += read.transferred;
     if (read.transferred) {
+        sched_disk_read_completed();
         security_reads = 0;
     }
     reads.last = read;
@@ -448,6 +452,30 @@ static bool match_name(const struct ansi_string *pattern, const struct xdvdfs_en
     return p == pattern->length;
 }
 
+uint32_t xbox_directory_pattern(struct ansi_string **saved, const struct ansi_string *first)
+{
+    if (*saved) {
+        return 0;
+    }
+    if (first && (!mm_ram_range_present((uintptr_t)first, sizeof(*first)) ||
+        first->length > first->capacity || first->length > 255 ||
+        (first->length && !mm_ram_range_present((uintptr_t)first->buffer, first->length)))) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    unsigned length = first ? first->length : 1;
+    struct ansi_string *copy = kmalloc(sizeof(*copy) + length);
+    if (!copy) {
+        return STATUS_INSUFFICIENT_RESOURCES;
+    }
+    char *text = (char *)(copy + 1);
+    if (length) {
+        __builtin_memcpy(text, first ? first->buffer : "*", length);
+    }
+    *copy = (struct ansi_string){length, length, text};
+    *saved = copy;
+    return 0;
+}
+
 static uint32_t query_directory_locked(uint32_t handle, uint32_t event, void *apc,
                                         void *context, struct io_status *io,
                                         struct directory_information *out,
@@ -466,9 +494,12 @@ static uint32_t query_directory_locked(uint32_t handle, uint32_t event, void *ap
     if (event || apc || information_class != 1) {
         return finish_io(io, STATUS_NOT_SUPPORTED, 0);
     }
-    if (!io || !out || (pattern && (!pattern->buffer ||
-        pattern->length > pattern->capacity || pattern->length > 255))) {
+    if (!io || !out) {
         return finish_io(io, STATUS_INVALID_PARAMETER, 0);
+    }
+    uint32_t status = xbox_directory_pattern(&file->pattern, pattern);
+    if (status) {
+        return finish_io(io, status, 0);
     }
     if (restart) {
         file->entries_seen = 0;
@@ -486,7 +517,7 @@ static uint32_t query_directory_locked(uint32_t handle, uint32_t event, void *ap
         if (result != XDVDFS_OK) {
             return finish_io(io, xdvdfs_status(result), 0);
         }
-        bool match = match_name(pattern, &entry);
+        bool match = match_name(file->pattern, &entry);
         uint32_t bytes = offsetof(struct directory_information, name) + entry.length;
         if (match && size < bytes) {
             return finish_io(io, STATUS_BUFFER_TOO_SMALL, 0);

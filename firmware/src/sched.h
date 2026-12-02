@@ -37,6 +37,7 @@ unsigned sched_current_id(void);
 void sched_set_priority(unsigned task, unsigned priority);
 /* Keep synchronous disk work moving while ordinary title threads poll. */
 void sched_set_storage_active(bool active);
+void sched_disk_read_completed(void);
 /* For diagnostics with interrupts disabled. NULL unless the task is blocked. */
 const void *sched_wait_object(unsigned task);
 

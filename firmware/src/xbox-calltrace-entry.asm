@@ -12,8 +12,28 @@ section .text
 
 global xbox_trace_entry
 global xbox_trace_exit
+global xbox_trace_lock_entry
+extern xbox_trace_try_lock
 extern xbox_trace_enter
 extern xbox_trace_leave
+
+; RtlEnter/LeaveCriticalSection are void stdcall functions with one
+; argument. Keep the original stub stack intact if a full trace is needed.
+xbox_trace_lock_entry:
+    push eax
+    push ecx
+    push edx
+    push dword [esp + 20]       ; critical section
+    push dword [esp + 16]       ; stub index
+    call xbox_trace_try_lock
+    add esp, 8
+    test eax, eax
+    pop edx
+    pop ecx
+    pop eax
+    jz xbox_trace_entry
+    add esp, 4                 ; discard stub index
+    ret 4
 
 xbox_trace_entry:
     ; [esp] = stub index, [esp+4] = caller's return address
