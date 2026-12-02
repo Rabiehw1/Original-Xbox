@@ -639,6 +639,16 @@ static int store_entry(const struct fatx_volume *volume,
         return status;
     }
     uint8_t *raw = sector + entry->dirent_offset;
+    /* Preallocated files often receive several writes within the same
+     * two-second FAT timestamp. Compare the current on-disk slot: another
+     * handle or a raw partition write may have changed it. */
+    if (read_le32(raw + 44) == entry->cluster &&
+        read_le32(raw + 48) == entry->size &&
+        read_le32(raw + 52) == entry->times[0] &&
+        read_le32(raw + 56) == entry->times[1] &&
+        read_le32(raw + 60) == entry->times[2]) {
+        return FATX_OK;
+    }
     write_le32(raw + 44, entry->cluster);
     write_le32(raw + 48, entry->size);
     write_le32(raw + 52, entry->times[0]);
@@ -938,9 +948,11 @@ static int ensure_chain(struct fatx_volume *volume, struct fatx_entry *entry,
 {
     uint32_t cb = cluster_bytes(volume);
     uint32_t needed = bytes / cb + (bytes % cb != 0);
-    uint32_t have = 0;
+    /* The open file already verified the links up to its data cursor.
+     * Truncation and raw partition writes invalidate that cursor. */
+    uint32_t have = entry->cursor.steps;
     uint32_t last = 0;
-    uint32_t cluster = entry->cluster;
+    uint32_t cluster = entry->cursor.cluster ? entry->cursor.cluster : entry->cluster;
     int status;
     while (cluster) {
         last = cluster;
