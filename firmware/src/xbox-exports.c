@@ -24,6 +24,7 @@
 #define FORMAT_A8R8G8B8 0x12u
 
 static uint32_t held_scanout_base;
+static uint32_t title_scanout_format;
 static void *saved_video_data;
 
 static uint32_t __attribute__((cdecl)) dbg_print(const char *format, ...)
@@ -177,30 +178,32 @@ static void release_held_scanout(void)
     }
 }
 
-static void restore_scanout(bool relaunch);
+enum scanout_action { SHOW_BOOT, HOLD_TITLE, MOVE_HELD_TITLE };
+
+static void restore_scanout(enum scanout_action action);
 
 /* A title's first big allocation can come before it sets a display mode:
- * stop showing the held frame and give its memory back. */
+ * move the visible frame out of its allocation so the pages can be reused. */
 static bool reclaim_held_scanout(void)
 {
     if (!held_scanout_base) {
         return false;
     }
     if (fb_title_active()) {
-        restore_scanout(false);
+        restore_scanout(MOVE_HELD_TITLE);
     } else {
         release_held_scanout();
     }
     return held_scanout_base == 0;
 }
 
-static void restore_scanout(bool relaunch)
+static void restore_scanout(enum scanout_action action)
 {
     sched_preempt_disable();
     if (fb_title_active()) {
-        uint32_t scanout = relaunch ? video_get_scanout() : 0;
+        uint32_t scanout = action != SHOW_BOOT ? video_get_scanout() : 0;
         uint32_t scanout_base = scanout ? xbox_memory_scanout_allocation(scanout) : 0;
-        if (scanout_base) {
+        if (action == HOLD_TITLE && scanout_base) {
             /* Keep the actual NV2A surface live, including a frame held by
              * the host renderer that has not been copied back to guest RAM. */
             if (held_scanout_base != scanout_base) {
@@ -215,11 +218,29 @@ static void restore_scanout(bool relaunch)
                 return;
             }
             g_fb.pixels = surface;
-            video_set_title_pitch(g_fb.pitch);
+            uint32_t pitch = video_set_title_pitch(g_fb.pitch);
+            uint32_t bytes = g_fb.pitch * g_fb.height;
+            uint32_t source = MM_RAM_ALIAS + scanout;
+            /* A compatible linear frame can survive the release in the
+             * firmware's own surface. Read through the GPU-shared mapping
+             * before giving the original allocation back to the title. */
+            bool moved = action == MOVE_HELD_TITLE && scanout_base &&
+                         scanout_base == held_scanout_base &&
+                         title_scanout_format == FORMAT_A8R8G8B8 &&
+                         pitch == g_fb.pitch &&
+                         bytes <= mm_ram_bytes() - scanout &&
+                         xbox_memory_scanout_allocation(scanout + bytes - 1) == scanout_base &&
+                         mm_ram_range_present(source, bytes);
+            if (moved) {
+                __builtin_memcpy(surface, (const void *)(uintptr_t)source, bytes);
+                fb_flush();
+            }
             video_set_scanout((uintptr_t)g_fb.pixels);
             release_held_scanout();
-            fb_set_title_active(0);
-            boot_screen_restore();
+            fb_set_title_active(moved);
+            if (!moved) {
+                boot_screen_restore();
+            }
         }
     }
     sched_preempt_enable();
@@ -227,7 +248,7 @@ static void restore_scanout(bool relaunch)
 
 void xbox_exports_restore_boot_screen(void)
 {
-    restore_scanout(false);
+    restore_scanout(SHOW_BOOT);
 }
 
 static void *STDCALL allocate_contiguous(uint32_t bytes)
@@ -245,7 +266,7 @@ static void STDCALL free_contiguous(void *base)
     sched_preempt_disable();
     if (fb_title_active() && xbox_memory_scanout_allocation(video_get_scanout()) ==
                        mm_physical((uintptr_t)base)) {
-        restore_scanout(xbox_system_pending_launch_page() != 0);
+        restore_scanout(xbox_system_pending_launch_page() ? HOLD_TITLE : SHOW_BOOT);
         if (fb_title_active()) {
             held_scanout_base = mm_physical((uintptr_t)base);
             sched_preempt_enable();
@@ -299,6 +320,7 @@ static uint32_t retail_display_mode(void *registers, uint32_t step,
             kprintf("  [kernel] CRTC pitch was %u, set to %u\n", before, pitch);
         }
     }
+    title_scanout_format = format;
     video_set_scanout(physical);
     video_release_boot_surface(physical, pitch * g_fb.height);
     if (held_scanout_base && xbox_memory_scanout_allocation(physical) != held_scanout_base) {
@@ -327,6 +349,7 @@ static uint32_t STDCALL set_display_mode(void *registers, uint32_t step,
     g_fb.pixels = (uint32_t *)(uintptr_t)frame;
     fb_flush();
     uint32_t physical = mm_physical(frame);
+    title_scanout_format = format;
     video_set_scanout(physical);
     video_release_boot_surface(physical, pitch * g_fb.height);
     if (held_scanout_base && physical != held_scanout_base) {
@@ -454,14 +477,14 @@ void xbox_exports_finish(void)
     xbox_sync_finish();
     /* Keep an active title surface live while returning the rest of its
      * pages. A firmware screen may need to allocate a new backing run. */
-    restore_scanout(true);
+    restore_scanout(HOLD_TITLE);
     saved_video_data = NULL;
     while (pool_blocks) {
         free_pool(pool_blocks->data);
     }
     xbox_memory_finish(xbox_system_pending_launch_page(), held_scanout_base);
     if (!xbox_system_pending_launch_page()) {
-        restore_scanout(false);
+        restore_scanout(SHOW_BOOT);
     }
     xbox_memory_set_reclaim(reclaim_held_scanout);
     uint32_t trimmed = kheap_trim();
