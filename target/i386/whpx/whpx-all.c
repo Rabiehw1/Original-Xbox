@@ -20,6 +20,9 @@
 #include "system/runstate.h"
 #include "qemu/main-loop.h"
 #include "hw/boards.h"
+#ifdef XBOX
+#include "hw/xbox/clock.h"
+#endif
 #include "hw/intc/ioapic.h"
 #include "hw/i386/apic_internal.h"
 #include "qemu/error-report.h"
@@ -2185,7 +2188,9 @@ int whpx_init_vcpu(CPUState *cpu)
      * query it from Hyper-V and record in env->tsc_khz, so that vcpu's TSC
      * frequency can be migrated later via this field.
      */
-    if (!env->tsc_khz) {
+    if (whpx->partition_tsc_hz) {
+        env->tsc_khz = whpx->partition_tsc_hz / 1000;
+    } else if (!env->tsc_khz) {
         hr = whp_dispatch.WHvGetCapability(
             WHvCapabilityCodeProcessorClockFrequency, &freq, sizeof(freq),
                 NULL);
@@ -2575,6 +2580,26 @@ static int whpx_accel_init(AccelState *as, MachineState *ms)
         ret = -EINVAL;
         goto error;
     }
+
+#ifdef XBOX
+    if (object_dynamic_cast(OBJECT(ms), MACHINE_TYPE_NAME("xbox"))) {
+        /* Titles convert RDTSC to elapsed time at the retail clock rate.
+         * Set the partition clock before setup so native RDTSC, MSR reads
+         * and restored TSC values all share the same hardware timebase. */
+        UINT64 frequency = XBOX_TSC_HZ;
+
+        hr = whp_dispatch.WHvSetPartitionProperty(
+            whpx->partition, WHvPartitionPropertyCodeProcessorClockFrequency,
+            &frequency, sizeof(frequency));
+        if (FAILED(hr)) {
+            error_report("WHPX: Cannot set the Xbox TSC to %u Hz, hr=%08lx",
+                         XBOX_TSC_HZ, hr);
+            ret = -ENOTSUP;
+            goto error;
+        }
+        whpx->partition_tsc_hz = frequency;
+    }
+#endif
 
     /*
      * Query the XSAVE capability of the partition. Any error here is not

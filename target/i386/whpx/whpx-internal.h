@@ -34,6 +34,7 @@ struct whpx_breakpoints {
 
 struct whpx_state {
     uint64_t mem_quota;
+    uint64_t partition_tsc_hz;
     WHV_PARTITION_HANDLE partition;
     uint64_t exception_exit_bitmap;
     int32_t running_cpus;
