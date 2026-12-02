@@ -244,6 +244,7 @@ DEFINE_PROTO(user)
 #undef DEFINE_PROTO
 
 DMAObject nv_dma_load(NV2AState *d, hwaddr dma_obj_address);
+DMAObject nv_dma_resolve(NV2AState *d, hwaddr dma_obj_address);
 void *nv_dma_map(NV2AState *d, hwaddr dma_obj_address, hwaddr *len);
 void pfifo_write_dma_reg(NV2AState *d, uint32_t reg, uint32_t value);
 void pfifo_trace_open(NV2AState *d, const char *dir);

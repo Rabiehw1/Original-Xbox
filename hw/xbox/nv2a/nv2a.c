@@ -79,7 +79,7 @@ DMAObject nv_dma_load(NV2AState *d, hwaddr dma_obj_address)
     };
 }
 
-void *nv_dma_map(NV2AState *d, hwaddr dma_obj_address, hwaddr *len)
+DMAObject nv_dma_resolve(NV2AState *d, hwaddr dma_obj_address)
 {
     DMAObject dma = nv_dma_load(d, dma_obj_address);
 
@@ -87,7 +87,12 @@ void *nv_dma_map(NV2AState *d, hwaddr dma_obj_address, hwaddr *len)
     trace_nv2a_dma_map(dma_obj_address, dma.dma_class, dma.dma_target,
                        dma.address, dma.limit);
     dma.address &= 0x07FFFFFF;
+    return dma;
+}
 
+void *nv_dma_map(NV2AState *d, hwaddr dma_obj_address, hwaddr *len)
+{
+    DMAObject dma = nv_dma_resolve(d, dma_obj_address);
     assert(dma.address < memory_region_size(d->vram));
     // assert(dma.address + dma.limit < memory_region_size(d->vram));
     *len = dma.limit;

@@ -525,6 +525,16 @@ static bool pfifo_pusher_should_stall(NV2AState *d)
            qatomic_read(&d->pgraph.waiting_for_nop);
 }
 
+/* PUT can be behind GET while following a jump or a subroutine. Even then,
+ * the puller's forward lookahead ends at the last complete mapped word. */
+static size_t pfifo_available_words(uint32_t get, uint32_t put, hwaddr dma_size)
+{
+    if (((get | put) & 3) || get >= dma_size) {
+        return 0;
+    }
+    return MIN((uint32_t)(put - get), dma_size - get) / sizeof(uint32_t);
+}
+
 static void pfifo_run_pusher(NV2AState *d)
 {
     uint32_t *push0 = &d->pfifo.regs[NV_PFIFO_CACHE1_PUSH0];
@@ -565,26 +575,27 @@ static void pfifo_run_pusher(NV2AState *d)
         GET_MASK(d->pfifo.regs[NV_PFIFO_CACHE1_DMA_INSTANCE],
                  NV_PFIFO_CACHE1_DMA_INSTANCE_ADDRESS) << 4;
 
-    hwaddr dma_len;
-    uint8_t *dma = nv_dma_map(d, dma_instance, &dma_len);
+    DMAObject dma = nv_dma_resolve(d, dma_instance);
+    hwaddr vram_size = memory_region_size(d->vram);
+    hwaddr dma_size = dma.address < vram_size ?
+        MIN(dma.limit + 1, vram_size - dma.address) : 0;
 
     while (!pfifo_pusher_should_stall(d)) {
         uint32_t dma_get_v = *dma_get;
         uint32_t dma_put_v = *dma_put;
         if (dma_get_v == dma_put_v) break;
-        if (dma_get_v >= dma_len) {
-            pfifo_report_error(d, "GET out of range");
-            assert(!"Dma value is out of range in PFIFO pusher");
+        size_t num_words_available =
+            pfifo_available_words(dma_get_v, dma_put_v, dma_size);
+        if (!num_words_available) {
+            fprintf(stderr, "NV2A: PFIFO DMA base=%08" HWADDR_PRIx
+                    " limit=%08" HWADDR_PRIx " mapped=%" HWADDR_PRIu "\n",
+                    dma.address, dma.limit, dma_size);
             SET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR,
                      NV_PFIFO_CACHE1_DMA_STATE_ERROR_PROTECTION);
             break;
         }
 
-        size_t num_words_available = dma_put_v - dma_get_v;
-        assert(num_words_available % 4 == 0);
-        num_words_available /= 4;
-
-        uint32_t *word_ptr = (uint32_t*)(dma + dma_get_v);
+        uint32_t *word_ptr = (uint32_t *)(d->vram_ptr + dma.address + dma_get_v);
         uint32_t word = ldl_le_p(word_ptr);
         dma_get_v += 4;
 
@@ -744,19 +755,18 @@ static void pfifo_run_pusher(NV2AState *d)
         }
     }
 
-    // NV2A_DPRINTF("DMA pusher done: max 0x%" HWADDR_PRIx ", 0x%" HWADDR_PRIx " - 0x%" HWADDR_PRIx "\n",
-    //      dma_len, control->dma_get, control->dma_put);
-
     uint32_t error = GET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR);
     if (error) {
         NV2A_DPRINTF("pb error: %d\n", error);
         pfifo_report_error(d, "DMA state error");
-        assert(!"Error reported in PFIFO dma state - check logs for more info");
-
         SET_MASK(*dma_push, NV_PFIFO_CACHE1_DMA_PUSH_STATUS, 1); /* suspended */
-
-        // d->pfifo.pending_interrupts |= NV_PFIFO_INTR_0_DMA_PUSHER;
-        // nv2a_update_irq(d);
+        /* MMIO takes the BQL before the FIFO lock. */
+        qemu_mutex_unlock(&d->pfifo.lock);
+        bql_lock();
+        qemu_mutex_lock(&d->pfifo.lock);
+        d->pfifo.pending_interrupts |= NV_PFIFO_INTR_0_DMA_PUSHER;
+        nv2a_update_irq(d);
+        bql_unlock();
     }
 }
 
