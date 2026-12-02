@@ -1,0 +1,291 @@
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x08000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.1.52
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+  emulator probe: 128 MiB responding, using that
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc5297 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 780 MHz
+  RTC 2026-12-01 23:04:04
+[  353 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f7ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  365 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (7 addresses)
+[  366 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  367 ms] Display
+  640x480, 32 bpp, framebuffer at 07ec0000
+[  372 ms] Kernel memory
+  paging enabled, 31699 free pages
+  kernel PE at 80010000, 573440 bytes
+[  373 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  No game disc: insert one and restart
+
+pre-RAM: start, profile emulator: RAM already initialised, no DRAM commands
+pre-RAM: delay source = 8254 channel 2, polled
+pre-RAM: PCI route to NV2A
+  01:00.0 = 10de:02a0, BAR0 at reset = 0x00000000
+  using BAR0 = 0xFD000000, size 0x01000000
+pre-RAM: NV2A chip ID = 0x02A000A3
+pre-RAM: PFB CFG0 = 0x00000000, CSTATUS = 0x08000000
+pre-RAM: controller table
+  - PFB CSTATUS reads non-zero (emulator reports RAM size here) [hw/xbox/nv2a/pfb.c]
+pre-RAM: data lines (walking 1 and 0)
+pre-RAM: address lines, markers up to 0x04000000
+pre-RAM: retention, waiting ms: 0x00000100
+pre-RAM: RAM qualified, MiB = 0x00000040
+
+Coppermine firmware 0.1.52
+
+[    0 ms] RAM
+  memory profile emulator: 64 MiB qualified before RAM use
+  emulator probe: 128 MiB responding, using that
+[    0 ms] CPU
+  GenuineIntel family 6 model 8 stepping 10
+  FPU on, SSE on, MTRRs set (RAM write-back, flash write-protect), caches on
+[    0 ms] Interrupts
+  IDT loaded, PICs remapped to vectors 20-2f
+  local APIC: virtual-wire mode
+  #BP breakpoint at fffc5297 handled, resuming
+[    0 ms] Timers
+  PIT at 1000 Hz: slept 250 ms, counted 250 ticks
+  CPU clock about 777 MHz
+  RTC 2026-12-01 23:04:10
+[  352 ms] PCI
+  00:00.0  10de:02a5  class 0600 (bridge)
+  00:00.3  1b36:0005  class 00ff (other)
+    BAR0  mem  e0000000-e0000fff
+    BAR1  io   c000-c0ff
+  00:01.0  10de:01b2  class 0601 (bridge)
+    BAR0  io   c100-c1ff
+  00:01.1  10de:01b4  class 0c05 (serial bus)
+    BAR1  io   c200-c21f
+  00:02.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed00000-fed000ff fixed
+  00:03.0  10de:01c2  class 0c03 (serial bus)
+    BAR0  mem  fed08000-fed080ff fixed
+  00:04.0  10de:01c3  class 0200 (network)
+    BAR0  mem  fef00000-fef003ff fixed
+    BAR1  io   e000-e007 fixed
+  00:05.0  10de:01b0  class 0401 (multimedia)
+    BAR0  mem  fe800000-fe87ffff fixed
+  00:06.0  10de:01b1  class 0401 (multimedia)
+    BAR2  mem  fec00000-fec00fff fixed
+  00:09.0  10de:01bc  class 0101 (storage)
+    BAR4  io   ff60-ff6f fixed
+  00:1e.0  10de:01b7  class 0604 (bridge)
+  bridge 00:1e.0 -> bus 1
+  01:00.0  10de:02a0  class 0300 (display)
+    BAR0  mem  fd000000-fdffffff fixed
+    BAR1  mem  f0000000-f7ffffff prefetch fixed
+  bridge 00:1e.0 window mem f0000000-fdffffff
+[  361 ms] GPU
+  NV2A at 01:00.0, registers fd000000, framebuffer f0000000
+  chip ID register = 02a000a3
+  memory still good after PCI/GPU setup (7 addresses)
+[  361 ms] Board
+  system controller: version P01
+  AV cable: HDTV (component) (01)
+  video encoder: Conexant CX25871 at SMBus 45
+[  362 ms] Display
+  640x480, 32 bpp, framebuffer at 07ec0000
+[  365 ms] Kernel memory
+  paging enabled, 31699 free pages
+  kernel PE at 80010000, 573440 bytes
+[  366 ms] Kernel scheduler
+[fw-status] ok: hardware and kernel started
+  ATAPI DVD: 3820880 blocks (read-only PIO)
+  XDVDFS PASS: opened /default.xbe (6684672 bytes)
+  ATA primary HDD: 15633072 sectors (read/write PIO)
+  XBE: base=00010000 image=7342592 stack=65536 sections=34
+  XBE: TLS directory at 005c70ec
+  XBE: not implemented yet, using a fallback: #71 IoFileObjectType (data, zeroed)
+  XBE: not implemented yet, using a fallback: #231 NtSuspendThread
+  XBE: not implemented yet, using a fallback: #326 XeImageFileName (data, zeroed)
+  XBE: not implemented yet, using a fallback: #270 RtlCompareString
+  XBE: not implemented yet, using a fallback: #357 IdexChannelObject (data, zeroed)
+  XBE: not implemented yet, using a fallback: #346 XcDESKeyParity
+  XBE: not implemented yet, using a fallback: #349 XcBlockCryptCBC
+  XBE: not implemented yet, using a fallback: #347 XcKeyTable
+  XBE: not implemented yet, using a fallback: #355 XePublicKeyData (data, zeroed)
+  XBE: not implemented yet, using a fallback: #353 XboxLANKey (data, zeroed)
+  XBE: not implemented yet, using a fallback: #345 XcModExp
+  XBE: not implemented yet, using a fallback: #86 IofCallDriver
+  XBE: not implemented yet, using a fallback: #62 IoBuildSynchronousFsdRequest
+  XBE: not implemented yet, using a fallback: #247 ObReferenceObjectByName
+  XBE: not implemented yet, using a fallback: #344 XcVerifyPKCS1Signature
+  XBE: not implemented yet, using a fallback: #42 HalDiskSerialNumber (data, zeroed)
+  XBE: not implemented yet, using a fallback: #41 HalDiskModelNumber (data, zeroed)
+  XBE: not implemented yet, using a fallback: #195 NtDeleteFile
+  XBE: not implemented yet, using a fallback: #228 NtSetSystemTime
+  XBE: not implemented yet, using a fallback: #170 MmDeleteKernelStack
+  XBE: not implemented yet, using a fallback: #169 MmCreateKernelStack
+  XBE: not implemented yet, using a fallback: #260 RtlAnsiStringToUnicodeString
+  XBE: not implemented yet, using a fallback: #308 RtlUnicodeStringToAnsiString
+  XBE: not implemented yet, using a fallback: #85 IoSynchronousFsdRequest
+  XBE: not implemented yet, using a fallback: #84 IoSynchronousDeviceIoControlRequest
+  XBE: 25 of 153 kernel imports use fallbacks
+  XBE: image loaded at 00010000
+  [kernel] XboxHardwareInfo flags=00000001
+  [kernel] PsCreateSystemThreadEx start=004ab76c ext=0 stack=65536 tls=148 suspended=0 debugger=0 system=004a9d63 -> 00000000 handle=54000020
+  [kernel] hard disk partition 1: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition1\" root=00000000 extra=00800021 -> status=00000000 handle=48000100
+  [kernel] NtQueryVolumeInformationFile handle=48000100 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\D:" -> "\Device\CdRom0" status=c0000035
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA" root=00000000 extra=03004021 -> status=00000000 handle=48000200
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\TDATA\55530008" root=00000000 extra=03004021 -> status=00000000 handle=48000300
+  [kernel] IoCreateSymbolicLink "\??\T:" -> "\Device\Harddisk0\partition1\TDATA\55530008" status=00000000
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA" root=00000000 extra=03004021 -> status=00000000 handle=48000400
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\55530008" root=00000000 extra=03004021 -> status=00000000 handle=48000500
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\55530008\TitleMeta.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48000601
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\55530008\TitleImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48000701
+  [kernel] NtCreateFile path="\Device\Harddisk0\partition1\UDATA\55530008\SaveImage.xbx" root=00000000 extra=03000022 -> status=00000000 handle=48000801
+  [kernel] IoCreateSymbolicLink "\??\U:" -> "\Device\Harddisk0\partition1\UDATA\55530008" status=00000000
+  [kernel] NtOpenFile path="\Device\Harddisk0\partition0" root=00000000 extra=00000010 -> status=00000000 handle=48000900
+  [kernel] hard disk partition 5: FATX, writable
+  [kernel] NtOpenFile path="\Device\Harddisk0\Partition5\" root=00000000 extra=00800021 -> status=00000000 handle=48000a00
+  [kernel] NtQueryVolumeInformationFile handle=48000a00 class=3 room=24 -> status=00000000
+  [kernel] IoCreateSymbolicLink "\??\Z:" -> "\Device\Harddisk0\Partition5" status=00000000
+  [kernel] NtOpenSymbolicLinkObject path="\??\D:" root=00000000 extra=00000000 -> status=00000000 handle=44440040
+  [kernel] title fault c0000005 at 002ba03e (param 00000000 87c22000), to the title's handlers
+  [kernel] 87c22000 is in a virtual run 07c12000+00100000 (initial protect 00000004), page protect 00000000
+  [kernel] nearest run below: contiguous 07bfb000+00001000
+  [kernel] fault registers esp=07d24f6c ebp=07d250a4 esi=87c22000 edi=006976d0 task 4
+  [kernel]   task 4's last 32 kernel calls, oldest first:
+  [kernel]     #277 from 004f041d, 2 ms ago -> 00000001
+  [kernel]     #294 from 004f0350, 2 ms ago -> 00000000
+  [kernel]     #277 from 004f041d, 2 ms ago -> 00000001
+  [kernel]     #294 from 004f0350, 2 ms ago -> 00000000
+  [kernel]     #277 from 004f041d, 2 ms ago -> 00000001
+  [kernel]     #294 from 004f0350, 2 ms ago -> 00000000
+  [kernel]     #277 from 004f041d, 2 ms ago -> 00000001
+  [kernel]     #294 from 004f0350, 2 ms ago -> 00000000
+  [kernel]     #277 from 004f041d, 2 ms ago -> 00000001
+  [kernel]     #294 from 004f0350, 2 ms ago -> 00000000
+  [kernel]     #277 from 002a7b86, 1 ms ago -> 00000001
+  [kernel]     #294 from 002a7bf6, 1 ms ago -> 00000000
+  [kernel]     #277 from 002a7b86, 1 ms ago -> 00000001
+  [kernel]     #166 from 004ac348, 1 ms ago -> 87bf7000
+  [kernel]     #294 from 002a7bf6, 1 ms ago -> 00000000
+  [kernel]     #277 from 002a7b86, 1 ms ago -> 00000001
+  [kernel]     #166 from 004ac348, 1 ms ago -> 87bf6000
+  [kernel]     #294 from 002a7bf6, 1 ms ago -> 00000000
+  [kernel]     #277 from 004ea9bd, 1 ms ago -> 00000001
+  [kernel]     #277 from 002a7b86, 1 ms ago -> 00000001
+  [kernel]     #294 from 002a7bf6, 1 ms ago -> 00000000
+  [kernel]     #277 from 004ea9bd, 0 ms ago -> 03d70201
+  [kernel]     #294 from 004ea9c8, 0 ms ago -> 00000001
+  [kernel]     #294 from 004ea9c8, 0 ms ago -> 00000000
+  [kernel]     #277 from 004ea9bd, 0 ms ago -> 00000001
+  [kernel]     #294 from 004ea9c8, 0 ms ago -> 00000000
+  [kernel]     #277 from 004ea9bd, 0 ms ago -> 00000001
+  [kernel]     #294 from 004ea9c8, 0 ms ago -> 00000000
+  [kernel]     #277 from 004ea9bd, 0 ms ago -> 00000001
+  [kernel]     #277 from 004ea9bd, 0 ms ago -> 03d70201
+  [kernel]     #294 from 004ea9c8, 0 ms ago -> 00000001
+  [kernel]     #277 from 002a7b86, 0 ms ago -> 00000001
+  [kernel] last 512 kernel calls, oldest first (ordinal, caller, task, result):
+  [kernel]   #294 from 004f0350 task 4 -> 00000000
+  [kernel]   #277 from 004f041d task 4 -> 00000001
+  [kernel]   ... 9 more calls repeating the lines above
+  [kernel]   #291 from 005036bb task 4 -> 006b83b8
+  [kernel]   #277 from 004f041d task 4 -> 00000001
+  [kernel]   #294 from 004f0350 task 4 -> 00000000
+  [kernel]   ... 9 more calls repeating the lines above
+  [kernel]   #277 from 004afb19 task 4 -> 00000001
+  [kernel]   #294 from 004b01c7 task 4 -> 00000000
+  [kernel]   #294 from 004f0350 task 4 -> 00000000
+  [kernel]   #277 from 004f041d task 4 -> 00000001
+  [kernel]   ... 126 more calls repeating the lines above
+  [kernel]   #277 from 004afb19 task 4 -> 00000001
+  [kernel]   #294 from 004b01c7 task 4 -> 00000000
+  [kernel]   #294 from 004f0350 task 4 -> 00000000
+  [kernel]   #277 from 004f041d task 4 -> 00000001
+  [kernel]   ... 254 more calls repeating the lines above
+  [kernel]   #277 from 004afb19 task 4 -> 00000001
+  [kernel]   #294 from 004b01c7 task 4 -> 00000000
+  [kernel]   #294 from 004f0350 task 4 -> 00000000
+  [kernel]   #277 from 004f041d task 4 -> 00000001
+  [kernel]   ... 75 more calls repeating the lines above
+  [kernel]   #277 from 002a7b86 task 4 -> 00000001
+  [kernel]   #294 from 002a7bf6 task 4 -> 00000000
+  [kernel]   ... 1 more calls repeating the lines above
+  [kernel]   #166 from 004ac348 task 4 -> 87bf7000
+  [kernel]   #294 from 002a7bf6 task 4 -> 00000000
+  [kernel]   #277 from 002a7b86 task 4 -> 00000001
+  [kernel]   #166 from 004ac348 task 4 -> 87bf6000
+  [kernel]   #294 from 002a7bf6 task 4 -> 00000000
+  [kernel]   #277 from 004ea9bd task 4 -> 00000001
+  [kernel]   #277 from 002a7b86 task 4 -> 00000001
+  [kernel]   #294 from 002a7bf6 task 4 -> 00000000
+  [kernel]   #277 from 004ea9bd task 4 -> 03d70201
+  [kernel]   #294 from 004ea9c8 task 4 -> 00000001
+  [kernel]   ... 1 more calls repeating the lines above
+  [kernel]   #277 from 004ea9bd task 4 -> 00000001
+  [kernel]   ... 5 more calls repeating the lines above
+  [kernel]   #294 from 004ea9c8 task 4 -> 00000001
+  [kernel]   #277 from 002a7b86 task 4 -> 00000001
+  [kernel] faulting task 4
+  [kernel] access violation: read from 87c22000
+  [kernel] eax=00690001 ebx=00007bfa ecx=00000003 edx=80028000
+  [kernel] esi=87c22000 edi=006976d0 ebp=07d250a4 esp=07d24f6c eflags=00010286
+  [kernel] stack+00: 006de9ec 0067970c 87bf7034 002a7bed
+  [kernel] stack+10: 07d25020 00000000 00155af7 00180018
+  [kernel] stack+20: 00000000 fffda3bf 00000000 07d25028
+  [kernel] stack+30: 00648848 00000001 00000000 004ea9c8
+
+*** Title exception not handled: code c0000005 at 002ba03e
+[fw-status] crashed: title exception not handled c0000005 at 002ba03e
