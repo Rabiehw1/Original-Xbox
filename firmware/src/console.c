@@ -14,6 +14,7 @@
  * PC16550D datasheet).
  */
 #include <stdarg.h>
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "console.h"
@@ -40,6 +41,7 @@
 #define UART_LCR    3
 #define UART_MCR    4
 #define UART_LSR    5
+#define UART_SCR    7
 #define UART_LSR_THRE 0x20
 
 #define DEBUGCON_PORT 0xE9
@@ -72,10 +74,21 @@ static void uart_init(void)
     outb(COM1 + UART_MCR, 0x03);    /* DTR + RTS */
 }
 
+/* Unassigned LPC I/O reads as all ones. Leave serial enabled on an
+ * unidentified device unless its 16550 scratch register also fails. */
+static bool uart_present = true;
+
 void console_init(void)
 {
     superio_enable_com1();
     uart_init();
+    uart_present = inb(COM1 + UART_LSR) != 0xff;
+    if (!uart_present) {
+        uint8_t scratch = inb(COM1 + UART_SCR);
+        outb(COM1 + UART_SCR, 0x55);
+        uart_present = inb(COM1 + UART_SCR) == 0x55;
+        outb(COM1 + UART_SCR, scratch);
+    }
 }
 
 /* Everything printed is also kept here so it can be replayed onto the
@@ -99,30 +112,51 @@ void console_putc(char c)
         }
         fbcon_putc(c);
     }
-
-    if (c == '\n') {
-        console_putc('\r');
-    }
-
-    /* Bounded wait so a missing UART can't hang the boot. */
-    for (int i = 0; i < 100000; i++) {
-        if (inb(COM1 + UART_LSR) & UART_LSR_THRE) {
-            break;
+    if (uart_present) {
+        if (c == '\n') {
+            console_putc('\r');
         }
+        /* Bounded wait so a missing UART can't hang the boot. */
+        for (int i = 0; i < 100000; i++) {
+            if (inb(COM1 + UART_LSR) & UART_LSR_THRE) {
+                break;
+            }
+        }
+        outb(COM1 + UART_THR, (uint8_t)c);
     }
-    outb(COM1 + UART_THR, (uint8_t)c);
 
     if (c != '\r') {
         outb(DEBUGCON_PORT, (uint8_t)c);
     }
 }
 
+/* When E9 is the only remaining sink, x86 string output can dispatch a
+ * run of bytes in one hypervisor exit. Keep boot display, replay buffer,
+ * and UART on the normal byte path while any of them accepts output. */
+static const char *console_text(const char *s, char delimiter)
+{
+    while (*s && *s != delimiter) {
+        if (uart_present || log_len < LOG_SIZE || !fb_title_active() ||
+            *s == '\r') {
+            console_putc(*s++);
+            continue;
+        }
+        const char *part = s;
+        uint32_t count = 0;
+        do {
+            s++;
+            count++;
+        } while (count < 128 && *s && *s != delimiter && *s != '\r');
+        __asm__ volatile("rep outsb" : "+S"(part), "+c"(count)
+                         : "d"((uint16_t)DEBUGCON_PORT) : "memory");
+    }
+    return s;
+}
+
 void console_puts(const char *s)
 {
     sched_preempt_disable();
-    while (*s) {
-        console_putc(*s++);
-    }
+    console_text(s, '\0');
     sched_preempt_enable();
 }
 
@@ -162,9 +196,9 @@ void kvprintf(const char *fmt, va_list ap)
      * output can't make the timer miss ticks. */
     sched_preempt_disable();
 
-    for (; *fmt; fmt++) {
+    while (*fmt) {
         if (*fmt != '%') {
-            console_putc(*fmt);
+            fmt = console_text(fmt, '%');
             continue;
         }
         fmt++;
@@ -179,7 +213,8 @@ void kvprintf(const char *fmt, va_list ap)
             width = width * 10 + (*fmt++ - '0');
         }
 
-        switch (*fmt) {
+        char specifier = *fmt++;
+        switch (specifier) {
         case 's': {
             const char *s = va_arg(ap, const char *);
             console_puts(s ? s : "(null)");
@@ -215,7 +250,7 @@ void kvprintf(const char *fmt, va_list ap)
             break;
         default:
             console_putc('%');
-            console_putc(*fmt);
+            console_putc(specifier);
             break;
         }
     }
