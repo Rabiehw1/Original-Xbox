@@ -281,6 +281,10 @@ void pgraph_gl_shader_write_cache_reload_list(PGRAPHState *pg)
 {
     PGRAPHGLState *r = pg->gl_renderer_state;
 
+    if (r->shader_loader_started) {
+        qemu_thread_join(&r->shader_disk_thread);
+        r->shader_loader_started = false;
+    }
     if (!g_config.perf.cache_shaders) {
         qatomic_set(&r->shader_cache_writeback_pending, false);
         qemu_event_set(&r->shader_cache_writeback_complete);
@@ -288,7 +292,7 @@ void pgraph_gl_shader_write_cache_reload_list(PGRAPHState *pg)
     }
 
     char *shader_lru_path = shader_get_lru_cache_path();
-    qemu_thread_join(&r->shader_disk_thread);
+
 
     FILE *lru_list = qemu_fopen(shader_lru_path, "wb");
     g_free(shader_lru_path);
@@ -378,6 +382,77 @@ static char *shader_get_binary_path(const char *shader_bin_dir, uint64_t hash)
     return g_strdup_printf("%s/%012" PRIx64, shader_bin_dir, hash & ~bin_mask);
 }
 
+typedef struct CachedDrawLayout {
+    struct {
+        GLint enabled, size, type, normalized, integer, stride;
+    } attr[16];
+    GLint blend, depth, stencil, mask[4], src, dst, srca, dsta, eq, eqa;
+    GLint depth_write, depth_func;
+} CachedDrawLayout;
+
+static char *draw_layout_path(uint64_t hash)
+{
+    g_autofree char *directory = shader_get_bin_directory(hash);
+    qemu_mkdir(directory);
+    g_autofree char *binary = shader_get_binary_path(directory, hash);
+    return g_strconcat(binary, ".layout", NULL);
+}
+
+void pgraph_gl_record_draw_layout(ShaderBinding *binding)
+{
+    if (!g_config.perf.cache_shaders || binding->layout_recorded) {
+        return;
+    }
+    binding->layout_recorded = true;
+    uint64_t hash = binding->node.hash;
+    CachedDrawLayout l = {0};
+    for (unsigned i = 0; i < 16; i++) {
+        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_ENABLED,&l.attr[i].enabled);
+        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_SIZE,&l.attr[i].size);
+        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_TYPE,&l.attr[i].type);
+        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_NORMALIZED,&l.attr[i].normalized);
+        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_INTEGER,&l.attr[i].integer);
+        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_STRIDE,&l.attr[i].stride);
+    }
+    l.blend=glIsEnabled(GL_BLEND); l.depth=glIsEnabled(GL_DEPTH_TEST);
+    l.stencil=glIsEnabled(GL_STENCIL_TEST);
+    glGetIntegerv(GL_COLOR_WRITEMASK,l.mask);
+    glGetIntegerv(GL_BLEND_SRC_RGB,&l.src); glGetIntegerv(GL_BLEND_DST_RGB,&l.dst);
+    glGetIntegerv(GL_BLEND_SRC_ALPHA,&l.srca); glGetIntegerv(GL_BLEND_DST_ALPHA,&l.dsta);
+    glGetIntegerv(GL_BLEND_EQUATION_RGB,&l.eq); glGetIntegerv(GL_BLEND_EQUATION_ALPHA,&l.eqa);
+    glGetIntegerv(GL_DEPTH_WRITEMASK,&l.depth_write); glGetIntegerv(GL_DEPTH_FUNC,&l.depth_func);
+    g_autofree char *path=draw_layout_path(hash);
+    g_file_set_contents(path,(const char *)&l,sizeof(l),NULL);
+}
+
+static bool apply_cached_draw_layout(uint64_t hash)
+{
+    g_autofree char *path=draw_layout_path(hash);
+    g_autofree char *data=NULL;
+    gsize len;
+    if (!g_file_get_contents(path,&data,&len,NULL) || len != sizeof(CachedDrawLayout)) return false;
+    CachedDrawLayout *l=(CachedDrawLayout *)data;
+    for (unsigned i = 0; i < 16; i++) {
+        /* Six vertices must fit the scratch VBO, including the final attribute. */
+        if (l->attr[i].stride < 0 || l->attr[i].stride > 2048) return false;
+    }
+    for (unsigned i=0;i<16;i++) {
+        if (!l->attr[i].enabled) {glDisableVertexAttribArray(i);continue;}
+        if (l->attr[i].integer)
+            glVertexAttribIPointer(i,l->attr[i].size,l->attr[i].type,l->attr[i].stride,NULL);
+        else
+            glVertexAttribPointer(i,l->attr[i].size,l->attr[i].type,l->attr[i].normalized,l->attr[i].stride,NULL);
+        glEnableVertexAttribArray(i);
+    }
+    if (l->blend) glEnable(GL_BLEND); else glDisable(GL_BLEND);
+    if (l->depth) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST);
+    if (l->stencil) glEnable(GL_STENCIL_TEST); else glDisable(GL_STENCIL_TEST);
+    glColorMask(l->mask[0],l->mask[1],l->mask[2],l->mask[3]);
+    glBlendFuncSeparate(l->src,l->dst,l->srca,l->dsta);
+    glBlendEquationSeparate(l->eq,l->eqa);
+    glDepthMask(l->depth_write); glDepthFunc(l->depth_func);
+    return glGetError() == GL_NO_ERROR;
+}
 static void shader_load_from_disk(PGRAPHState *pg, uint64_t hash)
 {
     PGRAPHGLState *r = pg->gl_renderer_state;
@@ -462,14 +537,36 @@ static void shader_load_from_disk(PGRAPHState *pg, uint64_t hash)
     g_free(cached_gl_vendor);
     g_free(cached_gl_version);
 
+    ShaderBinding warm = { .state = state, .program = program_buffer,
+        .program_size = shader_size, .program_format = program_binary_format };
+    bool have_layout = apply_cached_draw_layout(hash);
+    bool ready = have_layout && pgraph_gl_shader_load_from_memory(&warm);
+    program_buffer = warm.program;
+    if (ready) {
+        /* Complete the driver specialization before publishing this program
+         * to the render context. The warm-up context owns all scratch objects. */
+        glDrawArrays(warm.gl_primitive_mode, 0, 6);
+        glDrawElements(warm.gl_primitive_mode, 6, GL_UNSIGNED_INT, NULL);
+        glFinish();
+        while (glGetError() != GL_NO_ERROR) {}
+    }
     qemu_mutex_lock(&r->shader_cache_lock);
     LruNode *node = lru_lookup(&r->shader_cache, hash, &state);
     ShaderBinding *binding = container_of(node, ShaderBinding, node);
 
     /* If we happened to regenerate this shader already, then we may as well use the new one */
     if (binding->initialized) {
+        if (ready) glDeleteProgram(warm.gl_program);
+        g_free(program_buffer);
         qemu_mutex_unlock(&r->shader_cache_lock);
         return;
+    }
+    if (ready) {
+        binding->layout_recorded = true;
+        binding->initialized = true;
+        binding->gl_program = warm.gl_program;
+        binding->gl_primitive_mode = warm.gl_primitive_mode;
+        binding->uniform_locs = warm.uniform_locs;
     }
 
     binding->program_format = program_binary_format;
@@ -504,10 +601,56 @@ static void *shader_reload_lru_from_disk(void *arg)
         return NULL;
     }
 
+    glo_set_current(g_nv2a_context_warmup);
+    GLuint vao, vbo;
+    glGenVertexArrays(1, &vao);
+    glBindVertexArray(vao);
+    glGenBuffers(1, &vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    float vertices[8192] = { -1,-1,0,1, 1,-1,0,1, 0,1,0,1 };
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+    GLuint fb, rb[2], idx, tex[3];
+    glGenFramebuffers(1,&fb);
+    glBindFramebuffer(GL_FRAMEBUFFER,fb);
+    glGenRenderbuffers(2,rb);
+    glBindRenderbuffer(GL_RENDERBUFFER,rb[0]);
+    glRenderbufferStorage(GL_RENDERBUFFER,GL_RGBA8,4,4);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_RENDERBUFFER,rb[0]);
+    glBindRenderbuffer(GL_RENDERBUFFER,rb[1]);
+    glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH24_STENCIL8,4,4);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_STENCIL_ATTACHMENT,GL_RENDERBUFFER,rb[1]);
+    glGenBuffers(1,&idx);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,idx);
+    GLuint indices[6]={0,1,2,3,4,5};
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER,sizeof(indices),indices,GL_STATIC_DRAW);
+    GLenum targets[3]={GL_TEXTURE_2D,GL_TEXTURE_3D,GL_TEXTURE_CUBE_MAP};
+    glGenTextures(3,tex);
+    for (unsigned i=0;i<3;i++) {
+        glBindTexture(targets[i],tex[i]);
+        glTexParameteri(targets[i],GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+        if (i==1) glTexImage3D(targets[i],0,GL_RGBA8,1,1,1,0,GL_RGBA,GL_UNSIGNED_BYTE,NULL);
+        else for (unsigned face=0;face<(i==2?6:1);face++)
+            glTexImage2D(i==2?GL_TEXTURE_CUBE_MAP_POSITIVE_X+face:targets[i],0,GL_RGBA8,1,1,0,GL_RGBA,GL_UNSIGNED_BYTE,NULL);
+    }
+    for (unsigned unit=0;unit<4;unit++) {
+        glActiveTexture(GL_TEXTURE0+unit);
+        for(unsigned i=0;i<3;i++) glBindTexture(targets[i],tex[i]);
+    }
+    glViewport(0,0,4,4);
+    glEnable(GL_DEPTH_TEST);
     uint64_t hash;
     while (fread(&hash, sizeof(uint64_t), 1, lru_shaders_list) == 1) {
         shader_load_from_disk(pg, hash);
     }
+    fclose(lru_shaders_list);
+    glUseProgram(0);
+    glDeleteTextures(3,tex);
+    glDeleteRenderbuffers(2,rb);
+    glDeleteFramebuffers(1,&fb);
+    glDeleteBuffers(1,&idx);
+    glDeleteBuffers(1, &vbo);
+    glDeleteVertexArrays(1, &vao);
+    glo_set_current(NULL);
 
     return NULL;
 }
@@ -516,6 +659,7 @@ static void shader_cache_entry_init(Lru *lru, LruNode *node, const void *state)
 {
     ShaderBinding *binding = container_of(node, ShaderBinding, node);
     memcpy(&binding->state, state, sizeof(ShaderState));
+    binding->layout_recorded = false;
     binding->initialized = false;
     binding->cached = false;
     binding->program = NULL;
@@ -577,6 +721,7 @@ void pgraph_gl_init_shaders(PGRAPHState *pg)
     r->shader_cache.compare_nodes = shader_cache_entry_compare;
     r->shader_cache.post_node_evict = shader_cache_entry_post_evict;
 
+    r->shader_loader_started = true;
     qemu_thread_create(&r->shader_disk_thread, "pgraph.renderer_state->shader_cache",
                        shader_reload_lru_from_disk, pg, QEMU_THREAD_JOINABLE);
 

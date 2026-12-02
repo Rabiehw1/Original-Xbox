@@ -414,6 +414,7 @@ void pgraph_gl_flush_draw(NV2AState *d)
                                       pg->draw_arrays_max_count - 1,
                                       false, 0,
                                       pg->draw_arrays_max_count - 1);
+        pgraph_gl_record_draw_layout(r->shader_binding);
         glMultiDrawArrays(r->shader_binding->gl_primitive_mode,
                           pg->draw_arrays_start,
                           pg->draw_arrays_count,
@@ -456,6 +457,7 @@ void pgraph_gl_flush_draw(NV2AState *d)
         } else {
             nv2a_profile_inc_counter(NV2A_PROF_GEOM_BUFFER_UPDATE_4_NOTDIRTY);
         }
+        pgraph_gl_record_draw_layout(r->shader_binding);
         glDrawElements(r->shader_binding->gl_primitive_mode,
                        pg->inline_elements_length, GL_UNSIGNED_INT,
                        (void *)0);
@@ -489,6 +491,7 @@ void pgraph_gl_flush_draw(NV2AState *d)
             }
         }
 
+        pgraph_gl_record_draw_layout(r->shader_binding);
         glDrawArrays(r->shader_binding->gl_primitive_mode,
                      0, pg->inline_buffer_length);
     } else if (pg->inline_array_length) {
@@ -496,6 +499,7 @@ void pgraph_gl_flush_draw(NV2AState *d)
         nv2a_profile_inc_counter(NV2A_PROF_INLINE_ARRAYS);
 
         unsigned int index_count = pgraph_gl_bind_inline_array(d);
+        pgraph_gl_record_draw_layout(r->shader_binding);
         glDrawArrays(r->shader_binding->gl_primitive_mode,
                      0, index_count);
     } else {
