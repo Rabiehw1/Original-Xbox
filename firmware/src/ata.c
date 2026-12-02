@@ -63,8 +63,8 @@
 #define ATA_READ_MAX_SECTORS 256u
 #define DMA_BOUNCE_OFFSET ATA_SECTOR_SIZE
 /* A maximally unaligned 128 KiB transfer spans 33 pages, with 8 bytes
- * per descriptor. The rest of the descriptor page can receive odd-addressed
- * reads without reserving a second page of the console's RAM. */
+ * per descriptor. The rest of the descriptor page can stage transfers
+ * without reserving a second page of the console's RAM. */
 _Static_assert((ATA_READ_MAX_SECTORS * ATA_SECTOR_SIZE / MM_PAGE_SIZE + 1) *
                8 <= DMA_BOUNCE_OFFSET, "PRDs must not overlap the DMA buffer");
 #define ATA_POLL_TIMEOUT_MS 5000u
@@ -622,6 +622,19 @@ static enum ata_result disk_dma(uint32_t lba, uint32_t count, bool write)
     return result;
 }
 
+/* PRDs require even addresses in RAM. The guest may write from an odd
+ * address, and FATX fills unwritten ranges from a constant in firmware
+ * flash. Both sources can be copied through the existing descriptor page. */
+static bool can_stage_write(const uint8_t *source, uint32_t bytes)
+{
+    extern const uint8_t __text_start[], __text_end[];
+    uintptr_t address = (uintptr_t)source;
+    uintptr_t rom_end = (uintptr_t)__text_end;
+    return mm_ram_range_present(address, bytes) ||
+           (address >= (uintptr_t)__text_start && address < rom_end &&
+            bytes <= rom_end - address);
+}
+
 enum ata_result ata_write_sectors(uint32_t lba, uint32_t count,
                                   const void *buffer)
 {
@@ -654,8 +667,23 @@ enum ata_result ata_write_sectors(uint32_t lba, uint32_t count,
         while (count) {
             uint32_t chunk = count < ATA_READ_MAX_SECTORS ? count :
                                                             ATA_READ_MAX_SECTORS;
-            if (dma_port && disk_supports_dma && dma_table &&
-                dma_describe_ram(dma_table, in, chunk * ATA_SECTOR_SIZE)) {
+            bool dma = dma_port && disk_supports_dma && dma_table;
+            uint32_t bytes = chunk * ATA_SECTOR_SIZE;
+            if (dma && !dma_describe_ram(dma_table, in, bytes)) {
+                dma = can_stage_write(in, bytes);
+                if (dma) {
+                    uint8_t *bounce = (uint8_t *)dma_table + DMA_BOUNCE_OFFSET;
+                    const unsigned room = (MM_PAGE_SIZE - DMA_BOUNCE_OFFSET) / ATA_SECTOR_SIZE;
+                    if (chunk > room) {
+                        chunk = room;
+                    }
+                    bytes = chunk * ATA_SECTOR_SIZE;
+                    __builtin_memcpy(bounce, in, bytes);
+                    dma_table[0] = mm_physical((uintptr_t)bounce);
+                    dma_table[1] = 0x80000000u | bytes;
+                }
+            }
+            if (dma) {
                 result = disk_dma(lba, chunk, true);
                 static bool reported_dma;
                 if (!reported_dma) {
