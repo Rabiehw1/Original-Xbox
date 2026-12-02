@@ -326,6 +326,12 @@ void ActionLaunchGame(const char *path)
 
 void ActionQuitToLauncher()
 {
+    if (coppermine_has_command_line_disc()) {
+        fprintf(stderr, "Launch: returning to calling launcher\n");
+        ActionShutdown();
+        return;
+    }
+
     Error *err = NULL;
     coppermine_eject_disc(&err);
     if (err) {

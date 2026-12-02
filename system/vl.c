@@ -2124,7 +2124,7 @@ static void qemu_create_early_backends(bool using_bundled_firmware)
      */
     configure_blockdev(&bdo_queue, machine_class, snapshot);
     if (using_bundled_firmware && has_defaults &&
-        !g_config.general.show_welcome && !*g_config.sys.files.hdd_path &&
+        !coppermine_show_welcome_at_start() && !*g_config.sys.files.hdd_path &&
         object_dynamic_cast(OBJECT(current_machine), TYPE_XBOX_MACHINE)) {
         coppermine_attach_save_disk(snapshot);
     }
@@ -2986,6 +2986,15 @@ static const char *get_eeprom_path(void)
     return path;
 }
 
+/* argv storage lives for the process lifetime. Keep the command-line disc
+ * separate from the drive remembered in the user's settings. */
+static const char *startup_disc;
+
+bool coppermine_has_command_line_disc(void)
+{
+    return startup_disc && startup_disc[0];
+}
+
 void qemu_init(int argc, char **argv)
 {
     QemuOpts *opts;
@@ -3094,7 +3103,22 @@ void qemu_init(int argc, char **argv)
         autostart = 0;
     }
 
-    if (g_config.general.show_welcome) {
+    for (int i = 1; i < argc; i++) {
+        if (argv[i] && !strcmp(argv[i], "-dvd_path")) {
+            if (i + 1 >= argc || !argv[i + 1]) {
+                error_report("-dvd_path requires a disc image path");
+                exit(1);
+            }
+            startup_disc = argv[i + 1];
+            argv[i] = argv[i + 1] = NULL;
+            break;
+        }
+    }
+    if (coppermine_has_command_line_disc()) {
+        fprintf(stderr, "Launch: booting command-line disc directly\n");
+    }
+
+    if (coppermine_show_welcome_at_start()) {
         // Don't display an error if this is the first boot. Give user a chance
         // to configure the path.
         autostart = 0;
@@ -3129,24 +3153,10 @@ void qemu_init(int argc, char **argv)
         }
     }
 
-    const char *dvd_path = g_config.sys.files.dvd_path;
-    // With the launcher, every session starts with an empty drive and the
-    // game is chosen after launch.
-    if (g_config.general.launcher.show_on_start) {
-        dvd_path = "";
+    if (!coppermine_has_command_line_disc() && g_config.general.launcher.show_on_start) {
         coppermine_settings_set_string(&g_config.sys.files.dvd_path, "");
     }
-    // Allow overriding the dvd path from command line
-    for (int i = 1; i < argc; i++) {
-        if (argv[i] && strcmp(argv[i], "-dvd_path") == 0) {
-            argv[i] = NULL;
-            if (i < argc - 1 && argv[i+1]) {
-                dvd_path = argv[i+1];
-                argv[i+1] = NULL;
-            }
-            break;
-        }
-    }
+    const char *dvd_path = startup_disc ? startup_disc : g_config.sys.files.dvd_path;
 
     // Always populate DVD drive. If disc path is the empty string, drive is
     // connected but no media present.

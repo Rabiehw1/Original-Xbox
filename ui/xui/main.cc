@@ -136,9 +136,9 @@ void coppermine_hud_init(SDL_Window* window, void* sdl_gl_context)
     g_last_scale = g_viewport_mgr.m_scale;
     InitializeStyle();
     g_main_menu.SetNextViewIndex(g_config.general.last_viewed_menu_index);
-    first_boot_window.is_open = g_config.general.show_welcome;
+    first_boot_window.is_open = coppermine_show_welcome_at_start();
     if (g_config.general.launcher.show_on_start &&
-        !(g_config.sys.files.dvd_path && g_config.sys.files.dvd_path[0])) {
+        !coppermine_has_command_line_disc()) {
         first_boot_window.is_open = false;
         g_config.general.show_welcome = false;
         g_launcher.Open();

@@ -42,6 +42,14 @@ typedef struct gamepad_mappings GamepadMappings;
 
 extern struct config g_config;
 
+// A nonempty -dvd_path starts a direct game session for the calling launcher.
+bool coppermine_has_command_line_disc(void);
+
+static inline bool coppermine_show_welcome_at_start(void)
+{
+    return g_config.general.show_welcome && !coppermine_has_command_line_disc();
+}
+
 // Override the default config file paths
 void coppermine_settings_set_path(const char *path);
 

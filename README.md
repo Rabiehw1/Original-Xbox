@@ -113,6 +113,8 @@ xemu's documentation at [xemu.app](https://xemu.app) still applies to most of th
 
 ### Choosing a game
 
+In Arcadia, select an Xbox game and choose **Play**. Arcadia passes the image to Coppermine using `-dvd_path <image>`. Coppermine boots straight into the selected disc. **Machine → Quit to Launcher** and **Return to Library** in the controller menu end that game session and bring Arcadia back. The same direct-launch behavior is available to other frontends.
+
 Coppermine starts with an empty drive and shows the launcher: the `.iso` and `.xiso` discs in the games folder (and its immediate subfolders). Choose one, with a double-click, Enter or the controller's A button, and Coppermine inserts it and boots it. **Quit to Launcher** (Machine menu, or the controller menu: Guide, or Back + Start) ejects the disc and returns to the list. The chosen disc is not kept for the next launch. To keep the old behaviour, turn off `launcher.show_on_start` in `coppermine.toml`.
 
 Full Xbox disc images and converted XISOs both expose the game partition starting at block zero. If you have a security-sector dump from the same disc, put it beside the image with the same base name (for example, `Game.iso` and `Game.ss`). CopperMine also recognizes binary `.ss.bin` and `.dvd` files. The session's `coppermine.log` records which file the drive used or whether it synthesized a reply.
