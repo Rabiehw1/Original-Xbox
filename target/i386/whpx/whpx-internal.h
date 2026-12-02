@@ -44,6 +44,8 @@ struct whpx_state {
     bool kernel_irqchip_allowed;
     bool kernel_irqchip_required;
     bool apic_in_platform;
+    bool dirty_tracking;
+    QemuMutex dirty_lock;
 };
 
 extern struct whpx_state whpx_global;
@@ -76,6 +78,7 @@ void whpx_apic_get(APICCommonState *s);
  * on all versions and are not critical for basic functionality.
  */
 #define LIST_WINHVPLATFORM_FUNCTIONS_SUPPLEMENTAL(X) \
+    X(HRESULT, WHvQueryGpaRangeDirtyBitmap, (WHV_PARTITION_HANDLE Partition, WHV_GUEST_PHYSICAL_ADDRESS GuestAddress, UINT64 RangeSizeInBytes, UINT64 *Bitmap, UINT32 BitmapSizeInBytes)) \
   X(HRESULT, WHvSuspendPartitionTime, (WHV_PARTITION_HANDLE Partition)) \
   X(HRESULT, WHvRequestInterrupt, (WHV_PARTITION_HANDLE Partition, \
         WHV_INTERRUPT_CONTROL* Interrupt, UINT32 InterruptControlSize)) \
