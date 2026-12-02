@@ -11,6 +11,7 @@
 #include "mm.h"
 #include "console.h"
 #include "cpu.h"
+#include "timer.h"
 #include <stddef.h>
 
 #define STDCALL __attribute__((stdcall))
@@ -86,8 +87,35 @@ static struct read_activity {
     struct disc_read last, incomplete;
 } reads;
 
+/* There is no guest verdict in READ DVD STRUCTURE. Remember back-to-back
+ * security reads only until normal disc I/O resumes or the title changes. */
+static unsigned security_reads;
+static uint64_t last_security_read_ms;
+enum { SECURITY_RETRY_WINDOW_MS = 5000 };
+
+void xbox_disc_note_packet(const uint8_t packet[12])
+{
+    if (packet[0] != 0xad || packet[1] != 0 || packet[2] != 0xff ||
+        packet[3] != 0x02 || packet[4] != 0xfd || packet[5] != 0xff ||
+        packet[6] != 0xfe || packet[7] != 0) {
+        security_reads = 0;
+        return;
+    }
+    uint64_t now = timer_ticks64();
+    bool retry = security_reads && now - last_security_read_ms <= SECURITY_RETRY_WINDOW_MS;
+    security_reads = retry ? 2 : 1;
+    last_security_read_ms = now;
+}
+
+bool xbox_disc_security_retried(void)
+{
+    return security_reads == 2 &&
+           timer_ticks64() - last_security_read_ms <= SECURITY_RETRY_WINDOW_MS;
+}
+
 void xbox_disc_set_media(uint32_t blocks)
 {
+    security_reads = 0;
     reads = (struct read_activity){0};
     ata_set_cache_pages(0);
     xbox_hdd_reset();
@@ -340,6 +368,9 @@ static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *ou
     uint32_t flags = cpu_irq_save();
     reads.calls++;
     reads.bytes += read.transferred;
+    if (read.transferred) {
+        security_reads = 0;
+    }
     reads.last = read;
     if (read.status || read.transferred < read.requested) {
         reads.incomplete = read;

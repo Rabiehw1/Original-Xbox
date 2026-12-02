@@ -5,6 +5,8 @@
 #include <stdint.h>
 
 void xbox_disc_set_media(uint32_t blocks);
+void xbox_disc_note_packet(const uint8_t packet[12]);
+bool xbox_disc_security_retried(void);
 void xbox_disc_report_reads(void);
 uint32_t xbox_disc_export(uint32_t ordinal);
 

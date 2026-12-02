@@ -724,6 +724,7 @@ static void trace_quick_reboot(uint32_t caller)
      * for a dashboard launch the first is the reason. */
     enum { LAUNCH_DATA_OFFSET = 0x400 };
     uint32_t words[4];
+    bool security_exit = false;
     flags = cpu_irq_save();
     readable = mm_ram_range_present(address + LAUNCH_DATA_OFFSET, sizeof(words));
     if (readable) {
@@ -732,9 +733,16 @@ static void trace_quick_reboot(uint32_t caller)
             words[i] = (uint32_t)p[4 * i] | (uint32_t)p[4 * i + 1] << 8 |
                        (uint32_t)p[4 * i + 2] << 16 | (uint32_t)p[4 * i + 3] << 24;
         }
+        /* Observed rejection: an immediate, untargeted dashboard return
+         * with the default reason after retrying the security read. */
+        security_exit = header.type == 1 && !length && words[0] == 0 &&
+                        xbox_disc_security_retried();
     }
     cpu_irq_restore(flags);
     if (readable) {
+        if (security_exit) {
+            kprintf("  [kernel] disc security check failed: this image needs its security data (.ss) or a media-patched executable\n");
+        }
         kprintf("  [kernel] quick reboot launch data at %08x: "
                 "%08x %08x %08x %08x\n", address + LAUNCH_DATA_OFFSET,
                 words[0], words[1], words[2], words[3]);

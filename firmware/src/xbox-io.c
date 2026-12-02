@@ -424,6 +424,7 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len)
         status = STATUS_INVALID_PARAMETER;
     }
     complete_scsi_direct(in, status == STATUS_SUCCESS && !check, actual);
+    xbox_disc_note_packet(packet);
     cpu_irq_restore(flags);
     if (pages) {
         mm_free_pages(data, pages);
