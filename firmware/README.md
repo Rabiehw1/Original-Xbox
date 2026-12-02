@@ -20,8 +20,8 @@ The image boots with **no MCPX boot ROM**, qualifies RAM before using it, brings
 | PCI | Numbers buses behind bridges; sizes and assigns every BAR (memory at `0xE0000000+`, I/O at `0xC000+`); programs the AGP bridge's windows; enables decoding |
 | GPU | Finds the NV2A on bus 1 and checks its registers respond |
 | Board | Talks to the SMBus controller; reads the system controller's version and which AV cable is plugged in; detects which video encoder is fitted |
-| Display | Programs the GPU's display controller for 640×480, 32 bits per pixel, scanning out from a framebuffer in the top 4 MiB of RAM; draws a header, a colour test strip and a scrolling text console that replays the boot log; keeps a live uptime clock |
-| Kernel memory | Allocates zeroed 4 KiB pages. GPU-shared contiguous allocations use the physical RAM alias at `0x80000000`. System allocations use a separate virtual window at `0xD0000000` and can span disjoint physical pages. Reserves low firmware RAM, page tables and the framebuffer. Leaves the null page unmapped |
+| Display | Displays the boot log and uptime on a 640×480, 32-bit framebuffer near the top of RAM. Returns its pages to the allocator once the title supplies a separate display surface. |
+| Kernel memory | Allocates zeroed 4 KiB pages. GPU-shared contiguous allocations use the physical RAM alias at `0x80000000`. System allocations use a separate virtual window at `0xD0000000` and can span disjoint physical pages. Maps fixed device and flash ranges with 4 MiB pages on CPUs with PSE. Keeps the null page unmapped. |
 | Kernel tasks | Runs the highest-priority ready task and rotates equal-priority tasks on a 10 ms time slice. Tasks have private stacks, floating-point context, timed sleep and blocking waits. Titles can create a suspended thread, reference it by handle, change its base priority, resume it and wait for exit |
 | Kernel sync and heap | Events (manual- and auto-reset), recursive mutexes, counting semaphores, all with timeouts; a 16-byte-aligned heap for small and large blocks; boot-log printing that never interleaves between tasks |
 
