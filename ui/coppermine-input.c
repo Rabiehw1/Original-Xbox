@@ -267,6 +267,11 @@ void coppermine_input_init(void)
         SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     }
 
+    // Detect controllers on SDL's own thread. On Windows the default relies
+    // on device-change messages reaching a hidden window; with this a
+    // Bluetooth Xbox controller that never appeared is found.
+    SDL_SetHint(SDL_HINT_JOYSTICK_THREAD, "1");
+
     if (!SDL_Init(SDL_INIT_GAMEPAD)) {
         fprintf(stderr, "Failed to initialize SDL gamepad subsystem: %s\n", SDL_GetError());
         exit(1);
@@ -294,9 +299,10 @@ void coppermine_input_init(void)
                 SDL_VERSIONNUM_MICRO(SDL_GetVersion()), count);
         for (int i = 0; ids && i < count; i++) {
             const char *name = SDL_GetJoystickNameForID(ids[i]);
-            fprintf(stderr, "Input:   '%s' (vendor %04x, product %04x)%s\n",
+            const char *path = SDL_GetJoystickPathForID(ids[i]);
+            fprintf(stderr, "Input:   '%s' (vendor %04x, product %04x, %s)%s\n",
                     name ? name : "Unknown", SDL_GetJoystickVendorForID(ids[i]),
-                    SDL_GetJoystickProductForID(ids[i]),
+                    SDL_GetJoystickProductForID(ids[i]), path ? path : "no path",
                     SDL_IsGamepad(ids[i]) ? "" : " - not recognised as a gamepad");
         }
         SDL_free(ids);
@@ -521,6 +527,15 @@ void coppermine_input_process_sdl_events(const SDL_Event *event)
     } else if (event->type == SDL_EVENT_GAMEPAD_REMAPPED) {
         DPRINTF("Controller Remapped: %d\n", event->gdevice.which);
     } else if (event->type == SDL_EVENT_JOYSTICK_ADDED) {
+        {
+            const char *name = SDL_GetJoystickNameForID(event->jdevice.which);
+            const char *path = SDL_GetJoystickPathForID(event->jdevice.which);
+            fprintf(stderr, "Input: joystick added: '%s' (vendor %04x, product %04x, %s)\n",
+                    name ? name : "Unknown",
+                    SDL_GetJoystickVendorForID(event->jdevice.which),
+                    SDL_GetJoystickProductForID(event->jdevice.which),
+                    path ? path : "no path");
+        }
         if (!SDL_IsGamepad(event->jdevice.which)) {
             const char *name = SDL_GetJoystickNameForID(event->jdevice.which);
             SDL_GUID guid = SDL_GetJoystickGUIDForID(event->jdevice.which);
@@ -607,6 +622,17 @@ void coppermine_input_update_controller(ControllerState *state)
 
 void coppermine_input_update_controllers(void)
 {
+    // A second look a few seconds in: some Windows backends find
+    // controllers after startup.
+    static bool recounted;
+    if (!recounted && SDL_GetTicks() > 5000) {
+        recounted = true;
+        int count = 0;
+        SDL_JoystickID *ids = SDL_GetJoysticks(&count);
+        SDL_free(ids);
+        fprintf(stderr, "Input: SDL sees %d controller(s) after 5 seconds\n", count);
+    }
+
     ControllerState *iter;
     QTAILQ_FOREACH(iter, &available_controllers, entry) {
         coppermine_input_update_controller(iter);
