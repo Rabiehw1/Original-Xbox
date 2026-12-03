@@ -18,7 +18,6 @@
  */
 
 #include "qemu/osdep.h"
-#include "hw/xbox/operand-trace.h"
 #include "qemu/units.h"
 #include "qemu/cutils.h"
 #include "qemu/qemu-print.h"
@@ -9322,14 +9321,11 @@ static void x86_cpu_realizefn(DeviceState *dev, Error **errp)
     unsigned requested_lbr_fmt;
 
 #if defined(CONFIG_TCG) && !defined(CONFIG_USER_ONLY)
-    /* Use pc-relative instructions in system-mode */
-#if defined(XBOX) && !defined(TARGET_X86_64)
-    /* Diagnostic store PCs are absolute even across virtual aliases. */
-    if (!xbox_operand_trace_enabled)
+    /* Xbox titles that rewrite code frequently invalidate individual blocks.
+     * Absolute PCs let TCG evict each block from its own jump-cache slot. */
+#if !defined(XBOX) || defined(TARGET_X86_64)
+    tcg_cflags_set(cs, CF_PCREL);
 #endif
-    {
-        tcg_cflags_set(cs, CF_PCREL);
-    }
 #endif
 
     /*

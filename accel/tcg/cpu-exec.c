@@ -154,6 +154,7 @@ struct tb_desc {
     TCGTBCPUState s;
     CPUArchState *env;
     tb_page_addr_t page_addr0;
+    void *host_pc;
 };
 
 static bool tb_lookup_cmp(const void *p, const void *d)
@@ -203,7 +204,7 @@ tb_htable_lookup_common(CPUState *cpu, TCGTBCPUState s, const struct qht *ht,
 
     desc.s = s;
     desc.env = cpu_env(cpu);
-    phys_pc = get_page_addr_code(desc.env, s.pc);
+    phys_pc = get_page_addr_code_hostp(desc.env, s.pc, &desc.host_pc);
     if (phys_pc == -1) {
         return NULL;
     }
@@ -224,7 +225,8 @@ static bool inv_tb_lookup_cmp(const void *p, const void *d)
     const struct tb_desc *desc = d;
 
     return tb_lookup_cmp(p, d) &&
-           tb->ihash == tb_code_hash_func(desc->env, desc->s.pc, tb->size);
+           tb->ihash == tb_code_hash_func(desc->env, desc->s.pc, tb->size,
+                                          desc->host_pc);
 }
 
 TranslationBlock *inv_tb_htable_lookup(CPUState *cpu, TCGTBCPUState s)

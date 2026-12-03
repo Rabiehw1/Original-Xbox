@@ -23,6 +23,7 @@
  */
 
 #include "qemu/osdep.h"
+#include "qemu/bswap.h"
 #include "s3tc.h"
 
 static void decode_bc1_colors(uint16_t c0, uint16_t c1, uint8_t r[4],
@@ -71,21 +72,26 @@ static void write_block_to_texture(uint8_t *converted_data, uint32_t indices,
     int x0 = i * 4,
         y0 = j * 4;
 
-    int x1 = x0 + 4,
-        y1 = y0 + 4;
+    uint32_t palette[4];
+    for (int k = 0; k < 4; k++) {
+        palette[k] = r[k] | ((uint32_t)g[k] << 8) | ((uint32_t)b[k] << 16);
+        if (!separate_alpha) {
+            palette[k] |= (uint32_t)a[k] << 24;
+        }
+    }
 
-    for (int y = y0; y < y1 && y < height; y++) {
-        int y_index = 4 * (y - y0);
-        int z_plus_y_pos_factor = z_pos_factor + y * width;
-        for (int x = x0; x < x1 && x < width; x++) {
-            int xy_index = y_index + x - x0;
-            uint8_t index = (indices >> 2 * xy_index) & 0x03;
-            uint8_t alpha_index = separate_alpha ? xy_index : index;
-            uint8_t *p = converted_data + (z_plus_y_pos_factor + x) * 4;
-            *p++ = r[index];
-            *p++ = g[index];
-            *p++ = b[index];
-            *p++ = a[alpha_index];
+    int cols = MIN(4, width - x0);
+    int rows = MIN(4, height - y0);
+    for (int y = 0; y < rows; y++) {
+        uint8_t *row = converted_data + (z_pos_factor + (y0 + y) * width + x0) * 4;
+        unsigned row_indices = indices >> (8 * y);
+        for (int x = 0; x < cols; x++) {
+            uint32_t color = palette[row_indices & 3];
+            if (separate_alpha) {
+                color |= (uint32_t)a[4 * y + x] << 24;
+            }
+            stl_le_p(row + 4 * x, color);
+            row_indices >>= 2;
         }
     }
 }
