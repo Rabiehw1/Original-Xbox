@@ -274,7 +274,14 @@ void coppermine_hud_update(void)
             menu_button = true;
         }
 
-        if (ImGui::IsKeyPressed(ImGuiKey_F1)) {
+        // Test automation: COPPERMINE_UI_TEST=menu:<page> opens the menu
+        static bool ui_test_done;
+        const char *ui_test = ui_test_done ? nullptr : getenv("COPPERMINE_UI_TEST");
+        ui_test_done = true;
+        if (ui_test && !strncmp(ui_test, "menu:", 5)) {
+            g_main_menu.SetNextViewIndex(atoi(ui_test + 5));
+            g_scene_mgr.PushScene(g_main_menu);
+        } else if (ImGui::IsKeyPressed(ImGuiKey_F1)) {
             g_scene_mgr.PushScene(g_main_menu);
         } else if (ImGui::IsKeyPressed(ImGuiKey_F2)) {
             g_scene_mgr.PushScene(g_popup_menu);

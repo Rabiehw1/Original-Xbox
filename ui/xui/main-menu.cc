@@ -1758,6 +1758,7 @@ MainMenuScene::MainMenuScene()
       m_audio_button("Audio", ICON_FA_VOLUME_HIGH),
       m_network_button("Network", ICON_FA_NETWORK_WIRED),
       m_snapshots_button("Snapshots", ICON_FA_CLOCK_ROTATE_LEFT),
+      m_saves_button("Saves", ICON_FA_FLOPPY_DISK),
       m_system_button("System", ICON_FA_MICROCHIP),
       m_about_button("About", ICON_FA_CIRCLE_INFO)
 {
@@ -1769,6 +1770,7 @@ MainMenuScene::MainMenuScene()
     m_tabs.push_back(&m_audio_button);
     m_tabs.push_back(&m_network_button);
     m_tabs.push_back(&m_snapshots_button);
+    m_tabs.push_back(&m_saves_button);
     m_tabs.push_back(&m_system_button);
     m_tabs.push_back(&m_about_button);
 
@@ -1778,6 +1780,7 @@ MainMenuScene::MainMenuScene()
     m_views.push_back(&m_audio_view);
     m_views.push_back(&m_network_view);
     m_views.push_back(&m_snapshots_view);
+    m_views.push_back(&m_saves_view);
     m_views.push_back(&m_system_view);
     m_views.push_back(&m_about_view);
 
@@ -1803,7 +1806,7 @@ void MainMenuScene::DrawDashboardSettings(bool snapshots)
                               ImGuiChildFlags_Borders)) {
             static const char *const categories[] = {
                 "General", "Input", "Display", "Audio", "Network",
-                "Snapshots", "System", "About",
+                "Snapshots", "Saves", "System", "About",
             };
             for (int i = 0; i < IM_ARRAYSIZE(categories); ++i) {
                 if (ImGui::Selectable(categories[i], i == m_dashboard_view_index)) {
@@ -1833,12 +1836,12 @@ void MainMenuScene::LeaveDashboardSettings(bool snapshots)
 
 void MainMenuScene::ShowSystem()
 {
-    SetNextViewIndexWithFocus(6);
+    SetNextViewIndexWithFocus(7);
 }
 
 void MainMenuScene::ShowAbout()
 {
-    SetNextViewIndexWithFocus(7);
+    SetNextViewIndexWithFocus(8);
 }
 
 void MainMenuScene::SetNextViewIndexWithFocus(int i)

@@ -135,6 +135,31 @@ public:
 
 };
 
+class MainMenuSavesView : public virtual MainMenuTabView
+{
+public:
+    ~MainMenuSavesView();
+    void Draw() override;
+    void Hide() override;
+
+private:
+    void Reload();
+    void ClearTextures();
+    unsigned int Texture(const std::string &key, const void *image);
+    void DrawSaveRow(int title, int save);
+    void DrawConfirm();
+
+    bool m_loaded = false;
+    std::string m_error;
+    std::string m_status;
+    bool m_status_error = false;
+    void *m_list = nullptr;             // CoppermineSaveList
+    std::vector<std::pair<std::string, unsigned int>> m_textures;
+    // A delete or import waiting for confirmation
+    enum class Pending { None, DeleteSave, ReplaceImport } m_pending = Pending::None;
+    std::string m_pending_title, m_pending_dir, m_pending_path;
+};
+
 class MainMenuSystemView : public virtual MainMenuTabView
 {
 protected:
@@ -182,6 +207,7 @@ protected:
                                     m_audio_button,
                                     m_network_button,
                                     m_snapshots_button,
+                                    m_saves_button,
                                     m_system_button,
                                     m_about_button;
     std::vector<MainMenuTabView*>   m_views;
@@ -191,6 +217,7 @@ protected:
     MainMenuAudioView               m_audio_view;
     MainMenuNetworkView             m_network_view;
     MainMenuSnapshotsView           m_snapshots_view;
+    MainMenuSavesView               m_saves_view;
     MainMenuSystemView              m_system_view;
     MainMenuAboutView               m_about_view;
 

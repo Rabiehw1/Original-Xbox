@@ -7,6 +7,7 @@ coppermine_ss.add(files(
   'gl-helpers.cc',
   'input-manager.cc',
   'main-menu.cc',
+  'saves-view.cc',
   'main.cc',
   'misc.cc',
   'menubar.cc',

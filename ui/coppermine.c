@@ -47,6 +47,7 @@
 #include "coppermine-settings.h"
 #include "coppermine-log.h"
 #include "coppermine-snapshots.h"
+#include "coppermine-saves.h"
 #include "coppermine-version.h"
 #include "coppermine-os-utils.h"
 
@@ -914,6 +915,7 @@ static void gl_render_frame(struct coppermine_console *scon)
      */
     coppermine_main_loop_lock();
     coppermine_hud_update();
+    coppermine_saves_test_poll();
     coppermine_main_loop_unlock();
 
     coppermine_hud_render();
