@@ -389,6 +389,11 @@ static void switch_fp(struct task *from, struct task *to)
     from->fp_saved = true;
 }
 
+struct isr_frame *sched_irq_return(struct isr_frame *frame)
+{
+    return resched_pending ? sched_switch(frame, false) : frame;
+}
+
 struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
 {
     if (!active) {

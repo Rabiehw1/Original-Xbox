@@ -143,5 +143,5 @@ struct isr_frame *isr_dispatch(struct isr_frame *f)
         irq_handlers[irq](f);
     }
     pic_eoi(irq);
-    return irq == 0 ? sched_switch(f, false) : f;
+    return irq == 0 ? sched_switch(f, false) : sched_irq_return(f);
 }

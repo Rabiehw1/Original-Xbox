@@ -80,6 +80,7 @@ _Noreturn void sched_run(void);
 
 /* IDT dispatch hook. Called with interrupts disabled after IRQ0 EOI or
  * from the software scheduling gate. Returns the frame to restore. */
+struct isr_frame *sched_irq_return(struct isr_frame *frame);
 struct isr_frame *sched_switch(struct isr_frame *frame, bool force);
 
 #endif

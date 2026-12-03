@@ -232,6 +232,9 @@ void pgraph_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
     }
 
     qemu_mutex_unlock(&pg->lock);
+    if (addr == NV_PGRAPH_INTR || addr == NV_PGRAPH_INTR_EN) {
+        nv2a_update_irq(d);
+    }
     qemu_mutex_unlock(&d->pfifo.lock);
 }
 
@@ -696,6 +699,79 @@ static void pgraph_method_non_inc(MethodFunc handler, METHOD_HANDLER_ARG_DECL)
     }                                                             \
     DEF_METHOD_INT(gclass, name)
 
+/* Independent filled triangle strips can share an indexed draw. Commit only
+ * complete strips so a state change, branch or partial DMA packet resumes at
+ * its original boundary. Duplicate indices preserve strip winding and add
+ * only zero-area triangles between strips. */
+static size_t batch_indexed_strips(PGRAPHState *pg, unsigned subchannel,
+                                   const uint32_t *words, size_t available)
+{
+    const uint32_t begin = (1u << 18) | (subchannel << 13) | NV097_SET_BEGIN_END;
+    size_t pos = 1, consumed = 1;
+    unsigned committed = 0, strips = 0;
+    if (PG_GET_MASK(NV_PGRAPH_SETUPRASTER, NV_PGRAPH_SETUPRASTER_FRONTFACEMODE) !=
+            NV_PGRAPH_SETUPRASTER_FRONTFACEMODE_FILL ||
+        PG_GET_MASK(NV_PGRAPH_SETUPRASTER, NV_PGRAPH_SETUPRASTER_BACKFACEMODE) !=
+            NV_PGRAPH_SETUPRASTER_FRONTFACEMODE_FILL) {
+        return 1;
+    }
+    while (pos + 1 < available) {
+        unsigned used = committed;
+        bool first = true;
+        while (pos + 1 < available) {
+            uint32_t header = ldl_le_p(words + pos);
+            unsigned count = (header >> 18) & 0x7ff;
+            unsigned method = header & 0x1fff;
+            if ((header & 0xa0030003u) || ((header >> 13) & 7) != subchannel ||
+                (method != NV097_ARRAY_ELEMENT16 && method != NV097_ARRAY_ELEMENT32) ||
+                !count || (!(header & (1u << 30)) && count != 1) ||
+                count > available - pos - 1) {
+                break;
+            }
+            bool packed = method == NV097_ARRAY_ELEMENT16;
+            if (used + count * (packed ? 2 : 1) + 3 > NV2A_MAX_BATCH_LENGTH) {
+                goto done;
+            }
+            pos++;
+            for (unsigned i = 0; i < count; i++) {
+                uint32_t v = ldl_le_p(words + pos++);
+                unsigned index = packed ? v & 0xffff : v;
+                if (first && committed) {
+                    unsigned last = pg->inline_elements[committed - 1];
+                    pg->inline_elements[used++] = last;
+                    if (committed & 1) {
+                        pg->inline_elements[used++] = last;
+                    }
+                    pg->inline_elements[used++] = index;
+                }
+                first = false;
+                pg->inline_elements[used++] = index;
+                if (packed) {
+                    pg->inline_elements[used++] = v >> 16;
+                }
+            }
+        }
+        if (first || pos + 1 >= available || ldl_le_p(words + pos) != begin ||
+            ldl_le_p(words + pos + 1) != NV097_SET_BEGIN_END_OP_END) {
+            break;
+        }
+        strips++;
+        committed = used;
+        consumed = pos; /* Let PFIFO execute the final END normally. */
+        if (available - pos < 6 || ldl_le_p(words + pos + 2) != begin ||
+            ldl_le_p(words + pos + 3) != NV097_SET_BEGIN_END_OP_TRIANGLE_STRIP) {
+            break;
+        }
+        pos += 4;
+    }
+done:
+    if (strips < 2) {
+        return 1;
+    }
+    pg->inline_elements_length = committed;
+    return consumed;
+}
+
 int pgraph_method(NV2AState *d, unsigned int subchannel,
                    unsigned int method, uint32_t parameter,
                    uint32_t *parameters, size_t num_words_available,
@@ -857,6 +933,13 @@ int pgraph_method(NV2AState *d, unsigned int subchannel,
         size_t num_words_consumed = 1;
         handler(d, pg, subchannel, method, parameter, parameters,
                 num_words_available, &num_words_consumed, inc);
+
+        if (method == NV097_SET_BEGIN_END &&
+            parameter == NV097_SET_BEGIN_END_OP_TRIANGLE_STRIP &&
+            num_words_available == 1 && !pg->inline_elements_length) {
+            num_words_consumed = batch_indexed_strips(pg, subchannel, parameters,
+                                                      max_lookahead_words);
+        }
 
         /* Squash repeated BEGIN,DRAW_ARRAYS,END */
         #define LAM(i, mthd) ((parameters[i*2+1] & 0x31fff) == (mthd))
@@ -1979,9 +2062,12 @@ DEF_METHOD_INC(NV097, SET_TRANSFORM_PROGRAM)
                                 NV_PGRAPH_CHEOPS_OFFSET_PROG_LD_PTR);
 
     assert(program_load < NV2A_MAX_TRANSFORM_PROGRAM_LENGTH);
-    pg->program_data[program_load][slot%4] = parameter;
-    pg->program_data_dirty = true;
-    pg->vsh_carry_cache_dirty = true;
+    uint32_t *word = &pg->program_data[program_load][slot % 4];
+    if (*word != parameter) {
+        *word = parameter;
+        pg->program_data_dirty = true;
+        pg->vsh_carry_cache_dirty = true;
+    }
 
     if (slot % 4 == 3) {
         PG_SET_MASK(NV_PGRAPH_CHEOPS_OFFSET,

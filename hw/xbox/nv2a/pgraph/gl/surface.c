@@ -326,6 +326,49 @@ void pgraph_gl_render_surface_to_texture(NV2AState *d, SurfaceBinding *surface,
 
     nv2a_profile_inc_counter(NV2A_PROF_SURF_TO_TEX);
 
+    if (!surface->color) {
+        /* A linear depth texture may cover only the first pixels of each
+         * pitched row. Copy the matching rectangle in GPU storage. */
+        unsigned width = texture_shape->width * pg->surface_scale_factor;
+        unsigned height = texture_shape->height * pg->surface_scale_factor;
+        glActiveTexture(GL_TEXTURE0 + texture_unit);
+        glBindTexture(GL_TEXTURE_2D, texture->gl_texture);
+        if (texture_shape->color_format == NV097_SET_TEXTURE_FORMAT_COLOR_LU_IMAGE_B8G8R8A8) {
+            /* Preserve the packed depth and stencil bits while changing only
+             * the interpretation of the four bytes. Keep the transfer on GL. */
+            GLuint buffer;
+            glGenBuffers(1, &buffer);
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, buffer);
+            glBufferData(GL_PIXEL_PACK_BUFFER, (GLsizeiptr)width * height * 4,
+                         NULL, GL_STREAM_COPY);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, r->s2t_rndr.fbo);
+            glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+                                   GL_TEXTURE_2D, surface->gl_buffer, 0);
+            glReadBuffer(GL_NONE);
+            glReadPixels(0, 0, width, height, GL_DEPTH_STENCIL,
+                         GL_UNSIGNED_INT_24_8, NULL);
+            glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+                                   GL_TEXTURE_2D, 0, 0);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, r->gl_framebuffer);
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, buffer);
+            glTexImage2D(GL_TEXTURE_2D, 0, f->gl_internal_format, width, height,
+                         0, f->gl_format, f->gl_type, NULL);
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+            glDeleteBuffers(1, &buffer);
+            return;
+        }
+        if (!texture->draw_time || texture->scale != pg->surface_scale_factor) {
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH24_STENCIL8, width, height, 0,
+                         GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8, NULL);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+        }
+        glCopyImageSubData(surface->gl_buffer, GL_TEXTURE_2D, 0, 0, 0, 0,
+                           texture->gl_texture, GL_TEXTURE_2D, 0, 0, 0, 0,
+                           width, height, 1);
+        return;
+    }
+
     if (!surface_to_texture_can_fastpath(surface, texture_shape)) {
         render_surface_to_texture_slow(d, surface, texture,
                                               texture_shape, texture_unit);
@@ -356,6 +399,15 @@ bool pgraph_gl_check_surface_to_texture_compatibility(
 {
     // FIXME: Better checks/handling on formats and surface-texture compat
 
+    if (!surface->color) {
+        return !surface->swizzle && !shape->cubemap && shape->dimensionality == 2 &&
+               shape->levels == 1 && surface->pitch == shape->pitch &&
+               surface->width >= shape->width && surface->height >= shape->height &&
+               surface->fmt.gl_internal_format == GL_DEPTH24_STENCIL8 &&
+               (shape->color_format == NV097_SET_TEXTURE_FORMAT_COLOR_LU_IMAGE_DEPTH_X8_Y24_FIXED ||
+                shape->color_format == NV097_SET_TEXTURE_FORMAT_COLOR_LU_IMAGE_B8G8R8A8) &&
+               epoxy_has_gl_extension("GL_ARB_copy_image");
+    }
     if ((!surface->swizzle && surface->pitch != shape->pitch) ||
         surface->width != shape->width ||
         surface->height != shape->height) {

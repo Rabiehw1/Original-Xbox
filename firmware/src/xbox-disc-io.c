@@ -41,7 +41,8 @@
 #define READ_ACCESS 0x801200a9u
 /* Directory or non-directory, synchronous I/O, sequential, no intermediate
  * buffering and open-for-backup: all fine for read-only disc files. */
-#define DISC_OPEN_OPTIONS 0x407Fu
+/* FILE_OPEN_FOR_FREE_SPACE_QUERY permits opening the optical root for volume queries. */
+#define DISC_OPEN_OPTIONS 0x80407Fu
 #define LINK_HANDLE_BASE 0x44440000u
 #define HANDLE_BASE 0x43000000u
 #define DISC_HANDLE_SLOT_BITS 8
