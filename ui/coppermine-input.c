@@ -283,6 +283,25 @@ void coppermine_input_init(void)
         }
     }
 
+    // Say what SDL can see, so a controller that never shows up can be
+    // diagnosed from the log.
+    {
+        int count = 0;
+        SDL_JoystickID *ids = SDL_GetJoysticks(&count);
+        fprintf(stderr, "Input: SDL %d.%d.%d sees %d controller(s) at startup\n",
+                SDL_VERSIONNUM_MAJOR(SDL_GetVersion()),
+                SDL_VERSIONNUM_MINOR(SDL_GetVersion()),
+                SDL_VERSIONNUM_MICRO(SDL_GetVersion()), count);
+        for (int i = 0; ids && i < count; i++) {
+            const char *name = SDL_GetJoystickNameForID(ids[i]);
+            fprintf(stderr, "Input:   '%s' (vendor %04x, product %04x)%s\n",
+                    name ? name : "Unknown", SDL_GetJoystickVendorForID(ids[i]),
+                    SDL_GetJoystickProductForID(ids[i]),
+                    SDL_IsGamepad(ids[i]) ? "" : " - not recognised as a gamepad");
+        }
+        SDL_free(ids);
+    }
+
     // Create the keyboard input (always first)
     ControllerState *new_con = malloc(sizeof(ControllerState));
     memset(new_con, 0, sizeof(ControllerState));
@@ -364,13 +383,15 @@ void coppermine_save_peripheral_settings(int player_index, int peripheral_index,
 void coppermine_input_process_sdl_events(const SDL_Event *event)
 {
     if (event->type == SDL_EVENT_GAMEPAD_ADDED) {
-        DPRINTF("Controller Added: %d\n", event->gdevice.which);
+        const char *added = SDL_GetGamepadNameForID(event->gdevice.which);
+        fprintf(stderr, "Input: gamepad added: '%s'\n", added ? added : "Unknown");
 
         // Attempt to open the added controller
         SDL_Gamepad *sdl_con;
         sdl_con = SDL_OpenGamepad(event->gdevice.which);
         if (sdl_con == NULL) {
-            DPRINTF("Could not open joystick %d as a Gamepad\n", event->gdevice.which);
+            fprintf(stderr, "Input: could not open gamepad %u: %s\n",
+                    (unsigned int)event->gdevice.which, SDL_GetError());
             return;
         }
 
