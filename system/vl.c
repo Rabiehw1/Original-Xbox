@@ -2895,28 +2895,8 @@ static bool qemu_machine_creation_done(Error **errp)
     return true;
 }
 
-void qmp_x_exit_preconfig(Error **errp)
+static void qemu_start_configured_machine(void)
 {
-    if (phase_check(PHASE_MACHINE_INITIALIZED)) {
-        error_setg(errp, "The command is permitted only before machine initialization");
-        return;
-    }
-
-    qemu_init_board();
-    qemu_create_cli_devices();
-
-#ifdef XBOX
-    if (g_config.net.enable) {
-        coppermine_net_enable();
-    } else {
-        coppermine_net_disable();
-    }
-#endif
-
-    if (!qemu_machine_creation_done(errp)) {
-        return;
-    }
-
     if (loadvm) {
         RunState state = autostart ? RUN_STATE_RUNNING : runstate_get();
         load_snapshot(loadvm, NULL, false, NULL, &error_fatal);
@@ -2942,6 +2922,52 @@ void qmp_x_exit_preconfig(Error **errp)
     } else if (autostart) {
         qmp_cont(NULL);
     }
+}
+
+#ifdef XBOX
+static bool startup_snapshot_pending;
+
+/* Called with the main loop locked after SDL processes device arrivals. */
+void coppermine_input_ready_for_snapshot(void)
+{
+    if (startup_snapshot_pending) {
+        startup_snapshot_pending = false;
+        qemu_start_configured_machine();
+    }
+}
+#endif
+
+void qmp_x_exit_preconfig(Error **errp)
+{
+    if (phase_check(PHASE_MACHINE_INITIALIZED)) {
+        error_setg(errp, "The command is permitted only before machine initialization");
+        return;
+    }
+
+    qemu_init_board();
+    qemu_create_cli_devices();
+
+#ifdef XBOX
+    if (g_config.net.enable) {
+        coppermine_net_enable();
+    } else {
+        coppermine_net_disable();
+    }
+#endif
+
+    if (!qemu_machine_creation_done(errp)) {
+        return;
+    }
+
+#ifdef XBOX
+    /* -loadvm and -preconfig are mutually exclusive. SDL starts below,
+     * in qemu_init_displays(), after machine creation. */
+    if (loadvm && dpy.type == DISPLAY_TYPE_COPPERMINE) {
+        startup_snapshot_pending = true;
+        return;
+    }
+#endif
+    qemu_start_configured_machine();
 }
 
 static const char *get_eeprom_path(void)

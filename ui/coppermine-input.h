@@ -128,6 +128,7 @@ extern "C" {
 extern int *g_keyboard_scancode_map[25];
 
 void coppermine_input_init(void);
+void coppermine_input_ready_for_snapshot(void);
 void coppermine_input_process_sdl_events(const SDL_Event *event);
 void coppermine_input_update_controllers(void);
 void coppermine_input_update_controller(ControllerState *state);

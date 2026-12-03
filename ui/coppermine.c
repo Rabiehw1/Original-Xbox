@@ -1473,6 +1473,10 @@ int main(int argc, char **argv)
     coppermine_main_loop_unlock();
 
     struct coppermine_console *scon = &scon_list[0];
+    poll_events(scon);
+    coppermine_main_loop_lock();
+    coppermine_input_ready_for_snapshot();
+    coppermine_main_loop_unlock();
     while (!qatomic_read(&qemu_exiting)) {
         poll_events(scon);
         gl_render_frame(scon);
