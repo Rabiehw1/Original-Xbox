@@ -4,6 +4,7 @@ pfiles = [
   'xmu_mask.png',
   'logo_sdf.png',
   'coppermine_64x64.png',
+  'coppermine_256x256.png',
   'abxy.ttf',
   'Roboto-Medium.ttf',
   'RobotoCondensed-Regular.ttf',

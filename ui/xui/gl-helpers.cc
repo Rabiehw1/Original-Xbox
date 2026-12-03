@@ -23,6 +23,7 @@
 #include "data/controller_mask_s.png.h"
 #include "data/logo_sdf.png.h"
 #include "data/coppermine_64x64.png.h"
+#include "data/coppermine_256x256.png.h"
 #include "data/xmu_mask.png.h"
 #include "notifications.hh"
 #include "stb_image.h"
@@ -34,7 +35,7 @@
 #include "ui/shader/coppermine-logo-frag.h"
 
 Fbo *controller_fbo, *xmu_fbo, *logo_fbo;
-GLuint g_controller_duke_tex, g_controller_s_tex, g_logo_tex, g_icon_tex, g_xmu_tex;
+GLuint g_controller_duke_tex, g_controller_s_tex, g_logo_tex, g_icon_tex, g_brand_tex, g_xmu_tex;
 
 enum class ShaderType {
     Blit,
@@ -455,6 +456,7 @@ void InitCustomRendering(void)
     logo_fbo = new Fbo(512, 512);
 
     g_icon_tex = LoadTextureFromMemory(coppermine_64x64_data, coppermine_64x64_size, false);
+    g_brand_tex = LoadTextureFromMemory(coppermine_256x256_data, coppermine_256x256_size, false);
 
     g_framebuffer_shader = NewDecalShader(ShaderType::BlitGamma);
 }
