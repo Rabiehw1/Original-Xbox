@@ -158,7 +158,7 @@ static void run_worker(void *argument)
     flags = cpu_irq_save();
     thread_exited(&worker->tls, status);
     xbe_tls_release(&worker->tls);
-    mm_free_pages(worker->stack, worker->pages);
+    mm_free_pages_later(worker->stack, worker->pages);
 
     apc_count[worker->task] = 0;
     worker->running = false;

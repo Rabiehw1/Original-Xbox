@@ -66,26 +66,73 @@ static void mark_run(uint32_t first, uint32_t count)
     available_pages -= count;
 }
 
+/* Pages of exited title threads (their stacks and TLS) are held back for a
+ * while before reuse, oldest released first. A title can still read what a
+ * thread it has finished with left behind, as freed memory keeps its
+ * contents for a while on the console; 007: Everything or Nothing follows a
+ * record on its first movie thread's stack when it starts the next one.
+ * Held pages count as free, and any allocation that would otherwise fail
+ * releases them first. */
+#define HELD_RUNS 16u
+#define HELD_PAGES_MAX 512u   /* 2 MiB */
+static struct {
+    uint32_t first, count;
+} held[HELD_RUNS];
+static unsigned held_runs;
+static uint32_t held_pages;
+
+static void release_run(uint32_t first, uint32_t count)
+{
+    for (uint32_t i = first; i < first + count; i++) {
+        run_lengths[i] = 0;
+    }
+    available_pages += count;
+    failed_range.high = 0;
+}
+
+static void release_oldest_held(void)
+{
+    release_run(held[0].first, held[0].count);
+    held_pages -= held[0].count;
+    held_runs--;
+    for (unsigned i = 0; i < held_runs; i++) {
+        held[i] = held[i + 1];
+    }
+}
+
+/* Returns whether anything was released, so the caller can retry. */
+static bool release_held(void)
+{
+    if (!held_runs) {
+        return false;
+    }
+    while (held_runs) {
+        release_oldest_held();
+    }
+    return true;
+}
+
 static uint32_t take_run(uint32_t count)
 {
-    uint32_t length = 0;
-
-    if (count == 0 || count > available_pages) {
+    if (count == 0 || count > available_pages + held_pages) {
         return 0;
     }
-    for (uint32_t step = 0; step < end_page - first_page; step++) {
-        /* Allocate from the top, keeping the fixed-base title range clear. */
-        uint32_t i = end_page - 1 - step;
-        if (run_lengths[i]) {
-            length = 0;
-            continue;
+    do {
+        uint32_t length = 0;
+        for (uint32_t step = 0; step < end_page - first_page; step++) {
+            /* Allocate from the top, keeping the fixed-base title range clear. */
+            uint32_t i = end_page - 1 - step;
+            if (run_lengths[i]) {
+                length = 0;
+                continue;
+            }
+            if (++length == count) {
+                uint32_t first = i;
+                mark_run(first, count);
+                return first;
+            }
         }
-        if (++length == count) {
-            uint32_t first = i;
-            mark_run(first, count);
-            return first;
-        }
-    }
+    } while (release_held());
     return 0;
 }
 
@@ -278,6 +325,10 @@ bool mm_resize_top_reserve(uint32_t bytes)
     uint32_t flags = cpu_irq_save();
     for (uint32_t page = limit; page < end_page; page++) {
         if (run_lengths[page]) {
+            if (release_held()) {
+                page = limit - 1;   /* look again */
+                continue;
+            }
             cpu_irq_restore(flags);
             return false;
         }
@@ -299,11 +350,15 @@ void *mm_alloc_pages_at(uint32_t address, uint32_t count)
 
     if (!initialized || (address & PAGE_MASK) != 0 || !count ||
         first < first_page || first >= end_page || count > end_page - first ||
-        count > available_pages) {
+        count > available_pages + held_pages) {
         goto out;
     }
     for (uint32_t i = first; i < first + count; i++) {
         if (run_lengths[i]) {
+            if (release_held()) {
+                i = first - 1;  /* look again */
+                continue;
+            }
             goto out;
         }
     }
@@ -365,7 +420,10 @@ static void *alloc_between(uint32_t count, uint32_t lowest, uint32_t highest,
         high = end_page;
     }
     void *result = NULL;
-    if (initialized && high > low && count <= high - low && count <= available_pages) {
+    bool retried = false;
+again:
+    if (initialized && high > low && count <= high - low &&
+        count <= available_pages + held_pages) {
         uint32_t stride = alignment / MM_PAGE_SIZE;
         if (bottom_up) {
             uint32_t start = find_lowest_run(count, low, high, stride);
@@ -389,6 +447,10 @@ static void *alloc_between(uint32_t count, uint32_t lowest, uint32_t highest,
                 }
             }
         }
+    }
+    if (!result && !retried && release_held()) {
+        retried = true;
+        goto again;
     }
     cpu_irq_restore(flags);
     if (result) {
@@ -501,6 +563,9 @@ bool mm_firmware_frame(uint32_t frame)
 void *mm_alloc_system_pages(uint32_t count)
 {
     uint32_t flags = cpu_irq_save();
+    if (count > available_pages) {
+        release_held();
+    }
     if (!count || count > available_pages) {
         cpu_irq_restore(flags);
         return NULL;
@@ -607,10 +672,38 @@ bool mm_ram_range_writable(uint32_t address, uint32_t size)
     return ram_range_access(address, size, PTE_PRESENT | PTE_WRITE);
 }
 
+int mm_free_pages_later(void *ptr, uint32_t count)
+{
+    uint32_t address = (uint32_t)ptr;
+    uint32_t first = address / MM_PAGE_SIZE;
+    uint32_t flags = cpu_irq_save();
+    int result = -1;
+
+    if (initialized && (address & PAGE_MASK) == 0 &&
+        first >= first_page && first < end_page &&
+        count > 0 && count <= end_page - first && run_lengths[first] == count) {
+        if (count > HELD_PAGES_MAX) {
+            release_run(first, count);
+        } else {
+            while (held_runs == HELD_RUNS || held_pages + count > HELD_PAGES_MAX) {
+                release_oldest_held();
+            }
+            held[held_runs].first = first;
+            held[held_runs].count = count;
+            held_runs++;
+            held_pages += count;
+        }
+        result = 0;
+    }
+
+    cpu_irq_restore(flags);
+    return result;
+}
+
 uint32_t mm_free_page_count(void)
 {
     uint32_t flags = cpu_irq_save();
-    uint32_t count = available_pages;
+    uint32_t count = available_pages + held_pages;
     cpu_irq_restore(flags);
     return count;
 }

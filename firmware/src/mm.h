@@ -57,6 +57,9 @@ void mm_set_page_access(uint32_t address, bool present, bool writable,
 
 /* Release the exact run returned by mm_alloc_pages. Returns 0 on success. */
 int mm_free_pages(void *ptr, uint32_t count);
+/* Frees pages after a delay: they stay unused until newer pages are held
+ * past the limit or an allocation needs them. */
+int mm_free_pages_later(void *ptr, uint32_t count);
 
 /* Diagnostics (wait probe). Clear (hide) or set the present bit of the
  * page-table entry for virt. *frame gets the entry's physical page, or

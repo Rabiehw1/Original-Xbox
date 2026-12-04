@@ -151,7 +151,7 @@ void xbe_tls_release(struct xbe_tls *thread)
         unsigned slot = (thread->selector - TLS_SELECTOR) / 8;
         pcr_by_slot[slot] = NULL;
         xbe_fs_descriptor[slot][0] = xbe_fs_descriptor[slot][1] = 0;
-        mm_free_pages(thread->allocation, thread->pages);
+        mm_free_pages_later(thread->allocation, thread->pages);
         thread->allocation = NULL;
     }
 }
