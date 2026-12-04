@@ -364,6 +364,7 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
     file->access = access;
     file->share = share;
     file->options = options;
+    file->ops_logged = 0;
     files[i].handle = HANDLE_BASE | ((uint32_t)++next_handle << DISC_HANDLE_SLOT_BITS) | i;
     *handle = files[i].handle;
     return finish_io(io, 0, 1); /* FILE_OPENED */
