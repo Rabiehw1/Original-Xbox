@@ -199,6 +199,19 @@ static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
                                             uint32_t protect)
 {
     uint32_t asked = bytes;
+    /* Requests are rounded up to whole pages (Microsoft's driver docs,
+     * "Allocating System-Space Memory"), and a zero-byte request gets one
+     * page too. 007: Everything or Nothing's movie player asks for 0
+     * write-combined bytes for its menu background movies; refused, its
+     * error path slowly drains the game's own memory pool until loading
+     * the text archive fails (garbled text, then a crash). */
+    if (!bytes) {
+        static unsigned zero_requests;
+        if (zero_requests++ < 4) {
+            kprintf("  [kernel] contiguous allocation of 0 bytes: one page\n");
+        }
+        bytes = MM_PAGE_SIZE;
+    }
     bytes = round_bytes(bytes);
     if (!bytes || !valid_protect(protect) || low > high ||
         (alignment && (alignment & (alignment - 1)))) {

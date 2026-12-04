@@ -2,6 +2,8 @@
 // Like 007: Everything or Nothing between levels: the title frees a large
 // contiguous block, starts a thread, then asks for a block of the same size.
 // The new thread's stack must not land in the freed block and split it.
+// Also: a zero-byte contiguous request (007's movie player makes them) gets
+// memory rather than NULL.
 #include <hal/debug.h>
 #include <windows.h>
 #include <xboxkrnl/xboxkrnl.h>
@@ -36,6 +38,9 @@ int main(void)
     void *again = MmAllocateContiguousMemory(BIG);
     DbgPrint("LEVEL-TEST after a new thread, 8 MiB again: %s\n", again ? "ok" : "FAILED");
     (void)h;
+    // A movie player's zero-byte request gets memory, not NULL.
+    void *zero = MmAllocateContiguousMemoryEx(0, 0, 0xFFFFFFFF, 0, PAGE_READWRITE | PAGE_WRITECOMBINE);
+    DbgPrint("LEVEL-TEST zero-byte contiguous request: %s\n", zero ? "ok" : "FAILED");
     for (;;)
         Sleep(1000);
     return 0;

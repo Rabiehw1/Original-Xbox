@@ -184,9 +184,11 @@ static int create_task(void (*entry)(void *), void *arg, unsigned *id,
     if (behind_creator && active && current && priority <= tasks[current].priority) {
         uint32_t now = timer_ticks();
         task->behind = current;
-        /* At least a full quantum: ours are shorter than the console's. */
-        task->behind_until = (int32_t)(slice_end - (now + SLICE_MS)) > 0 ?
-                             slice_end : now + SLICE_MS;
+        /* At least three of our quanta of wall time: ours are shorter than
+         * the console's, and on the console only the creator's running time
+         * uses its quantum up, not time spent preempted by interrupts and
+         * kernel tasks. It ends as soon as the creator waits or sleeps. */
+        task->behind_until = now + 3 * SLICE_MS;
     }
     task->storage_active = false;
     task->io_credit_ms = 0;
