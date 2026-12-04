@@ -69,6 +69,21 @@ int main(void)
             bad++;
     }
     t1 = GetTickCount();
+    /* 007's archive loader: a 16-byte header, then the directory from
+     * offset 16 into a heap buffer that is not page aligned. */
+    for (int k = 0; k < 4 && ok; k++) {
+        static const DWORD starts[] = {16, 2050, 4096 + 16, 77777};
+        static const DWORD lengths[] = {153700, 150000, 131072 + 100, 200001};
+        unsigned char *big = malloc(lengths[k] + 0x800);
+        unsigned char *dst = big + 0x6f0;
+        BOOL same = big && read_at(f, starts[k], dst, lengths[k]) &&
+                    !memcmp(dst, all + starts[k], lengths[k]);
+        if (!same)
+            bad++;
+        DbgPrint("DISC-TEST unaligned read %lu at %lu: %s\n", lengths[k], starts[k],
+                 same ? "ok" : "FAILED");
+        free(big);
+    }
     LONG during = counter - before;
     stop = 1;
     DbgPrint("DISC-TEST sequential 64 KiB reads match: %s, %lu ms\n",

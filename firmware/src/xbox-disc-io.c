@@ -500,6 +500,47 @@ static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *ou
     }
     struct disc_read read = { .handle = handle, .requested = size };
     read.status = read_disc(file, &read, io, out, offset);
+    /* Check large reads against a second, sector-by-sector read (the
+     * slow PIO path): a wrong directory read would stay invisible until a
+     * lookup misses. Diagnostics, first 24 large reads only. */
+    static unsigned verified;
+    if (read.transferred >= 32768 && verified < 24) {
+        verified++;
+        static uint8_t *sector;
+        if (!sector) {
+            sector = kmalloc(ATAPI_BLOCK_SIZE);
+        }
+        uint32_t base = file->file.volume_start + file->file.lba;
+        uint32_t bad_at = UINT32_MAX, sum = 0;
+        for (uint32_t done = 0; sector && done < read.transferred && bad_at == UINT32_MAX;) {
+            uint64_t pos = read.offset + done;
+            uint32_t skip = (uint32_t)(pos % ATAPI_BLOCK_SIZE);
+            uint32_t n = ATAPI_BLOCK_SIZE - skip;
+            if (n > read.transferred - done) {
+                n = read.transferred - done;
+            }
+            if (atapi_read_block(base + (uint32_t)(pos / ATAPI_BLOCK_SIZE), sector) != ATA_OK) {
+                bad_at = done;
+                break;
+            }
+            for (uint32_t k = 0; k < n; k++) {
+                uint8_t v = ((const uint8_t *)out)[done + k];
+                sum = sum * 31 + v;
+                if (v != sector[skip + k]) {
+                    bad_at = done + k;
+                    break;
+                }
+            }
+            done += n;
+        }
+        if (bad_at == UINT32_MAX) {
+            kprintf("  [io] %08x: verify %u bytes at %u: ok (hash %08x)\n", handle,
+                    read.transferred, (uint32_t)read.offset, sum);
+        } else {
+            kprintf("  [io] %08x: verify %u bytes at %u: MISMATCH at +%u\n", handle,
+                    read.transferred, (uint32_t)read.offset, bad_at);
+        }
+    }
     uint32_t drive_ms = 0;
     if (read.transferred) {
         uint32_t base = file->file.volume_start + file->file.lba;
