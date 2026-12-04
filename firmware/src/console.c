@@ -243,6 +243,9 @@ void kvprintf(const char *fmt, va_list ap)
         case 'x':
             put_unsigned(va_arg(ap, uint32_t), 16, 0, width, pad);
             break;
+        case 'p':   /* DbgPrint pointers: 32-bit, zero-padded hex */
+            put_unsigned(va_arg(ap, uint32_t), 16, 0, 8, '0');
+            break;
         case 'X':
             put_unsigned(va_arg(ap, uint32_t), 16, 1, width, pad);
             break;

@@ -198,6 +198,47 @@ static uint32_t finish_io(struct io_status *io, uint32_t code, uint32_t bytes)
     return code;
 }
 
+/* A path whose folder is missing: name the first folder that isn't on the
+ * disc, once per folder, so a log tells a title probing for optional
+ * files apart from a lookup the firmware gets wrong. */
+static void report_missing_folder(const char *path, unsigned length)
+{
+    static unsigned reports;
+    static uint32_t reported[24];
+    if (reports >= sizeof(reported) / sizeof(reported[0])) {
+        return;
+    }
+    for (unsigned end = 0; end < length; end++) {
+        if (path[end] != '\\' && path[end] != '/') {
+            continue;
+        }
+        struct xdvdfs_file found;
+        bool directory;
+        if (!end || xdvdfs_lookup(disc_blocks, path, end, &found, &directory) == XDVDFS_OK) {
+            continue;
+        }
+        uint32_t hash = 2166136261u;  /* FNV-1a of the missing prefix */
+        for (unsigned i = 0; i < end; i++) {
+            char c = path[i];
+            hash = (hash ^ (uint8_t)(c >= 'a' && c <= 'z' ? c - 32 : c)) * 16777619u;
+        }
+        for (unsigned i = 0; i < reports; i++) {
+            if (reported[i] == hash) {
+                return;
+            }
+        }
+        reported[reports++] = hash;
+        char folder[128], asked[256];
+        unsigned f = end < sizeof(folder) - 1 ? end : sizeof(folder) - 1;
+        unsigned a = length < sizeof(asked) - 1 ? length : sizeof(asked) - 1;
+        __builtin_memcpy(folder, path, f);
+        __builtin_memcpy(asked, path, a);
+        folder[f] = asked[a] = 0;
+        kprintf("  [kernel] disc has no folder \"%s\" (asked for \"%s\")\n", folder, asked);
+        return;
+    }
+}
+
 static uint32_t xdvdfs_status(enum xdvdfs_result result)
 {
     switch (result) {
@@ -274,6 +315,9 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
                xdvdfs_lookup(disc_blocks, name->buffer + skip, name->length - skip,
                              &file->file, &file->directory);
     if (result != XDVDFS_OK) {
+        if (result == XDVDFS_PATH_NOT_FOUND && !root) {
+            report_missing_folder(name->buffer + skip, name->length - skip);
+        }
         return finish_io(io, xdvdfs_status(result), 0);
     }
     if ((options & 1) && !file->directory) {
