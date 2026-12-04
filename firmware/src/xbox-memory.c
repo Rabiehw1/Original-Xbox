@@ -681,9 +681,11 @@ static bool committed_range(uint32_t address, uint32_t bytes)
     return true;
 }
 
-/* A title heap segment's blocks, for a crash report: 8-byte block headers
- * (size in 8-byte units, then flags: busy 0x01, last in its range 0x10) as
- * the title's own heap writes them. Title data, never code. */
+/* A title heap segment's blocks, for a crash report: 16-byte block headers
+ * whose first half-word is the block size in 16-byte units, with flags in
+ * byte 5 (busy 0x01, last in its range 0x10), as the title's own heap
+ * writes them (observed: a 2048-byte block is 0x81 units, its data 16
+ * bytes after the header). Title data, never code. */
 static void walk_heap_segment(uint32_t segment)
 {
     const uint32_t *h = (const uint32_t *)(uintptr_t)segment;
@@ -697,7 +699,7 @@ static void walk_heap_segment(uint32_t segment)
     while (entry >= segment && entry < end && walked < 20000 &&
            committed_range(entry, 8)) {
         const uint8_t *e = (const uint8_t *)(uintptr_t)entry;
-        uint32_t bytes = (uint32_t)(e[0] | e[1] << 8) * 8;
+        uint32_t bytes = (uint32_t)(e[0] | e[1] << 8) * 16;
         uint8_t flags = e[5];
         if (!bytes) {
             kprintf("  [heap]   stop at %08x: zero size\n", entry);
@@ -712,7 +714,7 @@ static void walk_heap_segment(uint32_t segment)
             free_bytes += bytes;
             largest_free = bytes > largest_free ? bytes : largest_free;
         }
-        if (bytes >= (16u << 10) && listed < 40) {
+        if (bytes >= (8u << 10) && listed < 60) {
             listed++;
             kprintf("  [heap]   %08x %6u KiB %s flags %02x\n", entry, bytes >> 10,
                     flags & 1 ? "busy" : "free", flags);
