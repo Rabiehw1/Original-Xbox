@@ -18,6 +18,8 @@ bool xbox_thread_close(uint32_t handle, uint32_t *status);
 uint32_t xbox_thread_reference(uint32_t handle, void *type, void **object);
 void xbox_thread_dereference(void *object);
 uint32_t xbox_thread_export(uint32_t ordinal);
+/* Crash report: the title's threads and their states. */
+void xbox_threads_report(void);
 
 /* NtQueueApcThread: queue a user APC for a thread handle (or
  * NtCurrentThread()). */

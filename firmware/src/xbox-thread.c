@@ -154,6 +154,11 @@ static void run_worker(void *argument)
         status = xbe_call_on_stack((uintptr_t)worker_entry, worker->tls.stack_top,
                                    worker->tls.selector, &worker->kernel_stack, worker);
     }
+    static unsigned exits_logged;
+    if (exits_logged++ < 64) {
+        kprintf("  [kernel] thread %08x (start %08x, task %u) exited with %08x\n",
+                worker->handle, (uint32_t)worker->start, worker->task, status);
+    }
     xbox_sync_thread_exit();
     flags = cpu_irq_save();
     thread_exited(&worker->tls, status);
@@ -182,9 +187,10 @@ static uint32_t STDCALL create_thread(uint32_t *handle, uint32_t extension,
                                           id, start, arg, suspended, debugger,
                                           system);
     kprintf("  [kernel] PsCreateSystemThreadEx start=%08x ext=%u stack=%u tls=%u "
-            "suspended=%u debugger=%u system=%08x -> %08x handle=%08x\n", (uint32_t)start,
-            extension, stack_size, tls_size, suspended, debugger, (uint32_t)system, status,
-            handle && !status ? *handle : 0);
+            "suspended=%u debugger=%u system=%08x -> %08x handle=%08x task %u\n",
+            (uint32_t)start, extension, stack_size, tls_size, suspended, debugger,
+            (uint32_t)system, status, handle && !status ? *handle : 0,
+            handle && !status ? workers[*handle & (WORKER_SLOTS - 1)].task : 0);
     return status;
 }
 
@@ -246,6 +252,23 @@ static uint32_t create_thread_inner(uint32_t *handle, uint32_t extension,
     }
     sched_preempt_enable();
     return result;
+}
+
+/* Crash report: each title thread slot still in use. */
+void xbox_threads_report(void)
+{
+    kprintf("  [kernel] title threads (launch thread is task %u):\n", launch_task);
+    for (unsigned i = 0; i < sizeof(workers) / sizeof(workers[0]); i++) {
+        const struct worker *w = &workers[i];
+        if (!w->running && !w->tls.object_header.pointers) {
+            continue;
+        }
+        kprintf("  [kernel]   %08x start %08x task %u: %s, state %u, suspend %u, "
+                "handles %u, references %u\n", w->handle, (uint32_t)w->start,
+                w->task, w->running ? "running" : "exited", w->tls.object.state,
+                w->tls.object.suspend_count, w->tls.object_header.handles,
+                w->tls.object_header.pointers);
+    }
 }
 
 static _Noreturn void STDCALL terminate_thread(uint32_t status)

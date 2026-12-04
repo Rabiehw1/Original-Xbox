@@ -18,6 +18,8 @@
 #include "idt.h"
 #include "sched.h"
 #include "mm.h"
+#include "wait-trace.h"
+#include "xbox-thread.h"
 #include "xbox-calltrace.h"
 #include "xbox-kernel.h"
 #include "xbox-memory.h"
@@ -128,6 +130,17 @@ static void report_fault(const struct exception_record *record,
                     stack[row], stack[row + 1], stack[row + 2], stack[row + 3]);
         }
     }
+    /* Where the data registers point, then the title's memory and threads:
+     * a null from a full pool shows which allocations filled it. */
+    const uint32_t pointers[] = {ctx->ebx, ctx->esi, ctx->edi, ctx->ebp};
+    for (unsigned i = 0; i < sizeof(pointers) / sizeof(pointers[0]); i++) {
+        if (pointers[i] >= 0x10000u) {
+            xbox_memory_describe(pointers[i]);
+        }
+    }
+    xbox_memory_report();
+    xbox_threads_report();
+    wait_trace_report();
 }
 
 static bool valid_frame(uint32_t frame)

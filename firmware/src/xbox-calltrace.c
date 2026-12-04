@@ -234,6 +234,15 @@ uint32_t xbox_trace_leave(uint32_t result, uint32_t esp)
     return caller;
 }
 
+uint32_t xbox_trace_current_caller(void)
+{
+    uint32_t flags = cpu_irq_save();
+    uint32_t t = task();
+    uint32_t caller = depth[t] ? shadow[t][depth[t] - 1].caller : 0;
+    cpu_irq_restore(flags);
+    return caller;
+}
+
 bool xbox_trace_top_level_wait(unsigned task)
 {
     if (depth[task] != 1) {

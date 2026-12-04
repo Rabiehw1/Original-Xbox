@@ -11,6 +11,7 @@
 #include "kernel-image.h"
 #include "mm.h"
 #include "sched.h"
+#include "xbox-calltrace.h"
 #include <stddef.h>
 
 #define STDCALL __attribute__((stdcall))
@@ -45,6 +46,7 @@ enum memory_kind { VIRTUAL, CONTIGUOUS, SYSTEM };
 struct memory_run {
     uint32_t base, bytes, initial_protect;
     enum memory_kind kind;
+    uint32_t caller;  /* title call site that made it (crash reports) */
 };
 
 struct memory_information {
@@ -55,6 +57,31 @@ struct memory_information {
  * loading a level. Keep the larger run table out of the title mapping. */
 static struct memory_run runs[3072] FW_PRIVATE_BSS;
 static uint32_t contiguous_failures[2];
+static const char *const kind_names[] = {"virtual", "contiguous", "system"};
+
+/* Large title allocations and frees, as they happen, so a crash report can
+ * show which blocks a title kept. Kernel bookkeeping only. */
+#define JOURNAL_MIN_BYTES (64u << 10)
+#define JOURNAL_LINES 800u
+static unsigned journal_lines;
+
+static void journal(const char *what, enum memory_kind kind, uint32_t base,
+                    uint32_t bytes, uint32_t caller)
+{
+    if (bytes < JOURNAL_MIN_BYTES) {
+        return;
+    }
+    if (journal_lines++ >= JOURNAL_LINES) {
+        if (journal_lines == JOURNAL_LINES + 1) {
+            kprintf("  [mem] journal full; later blocks are only in the crash "
+                    "report\n");
+        }
+        return;
+    }
+    kprintf("  [mem] %s %s %u KiB at %08x, caller %08x task %u, %u pages free\n",
+            what, kind_names[kind], bytes >> 10, base, caller, sched_current_id(),
+            mm_free_page_count());
+}
 /* Zero means reserved. Allocated committed pages retain their Xbox flags. */
 static uint16_t page_protect[MM_MAX_RAM_BYTES / MM_PAGE_SIZE] FW_PRIVATE_BSS;
 
@@ -242,13 +269,17 @@ static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
             contiguous_failures[0] = 0;  /* log the failures after the probe */
         }
         if (address) {
-            *run = (struct memory_run){(uintptr_t)address, bytes, protect, CONTIGUOUS};
+            *run = (struct memory_run){(uintptr_t)address, bytes, protect, CONTIGUOUS,
+                                       xbox_trace_current_caller()};
             set_pages(run->base, bytes, protect, false);
             address = (void *)(uintptr_t)(MM_RAM_ALIAS + run->base);
         }
     }
     uint32_t failures = address ? 0 : ++contiguous_failures[run == NULL];
     sched_preempt_enable();
+    if (address) {
+        journal("+alloc", CONTIGUOUS, (uintptr_t)address, bytes, run->caller);
+    }
     if (failures && (failures <= 4 || failures % 256 == 0)) {
         kprintf("  [kernel] contiguous allocation failed: %u bytes, %08x-%08x, "
                 "alignment %08x, protect %08x, free pages %u, longest free run %u "
@@ -290,10 +321,13 @@ void xbox_memory_free_contiguous(void *address)
     uint32_t base = mm_physical((uintptr_t)address);
     sched_preempt_disable();
     struct memory_run *run = find_run(base);
+    uint32_t bytes = 0;
     if (run && run->kind == CONTIGUOUS && run->base == base) {
+        bytes = run->bytes;
         release_run(run);
     }
     sched_preempt_enable();
+    journal("-free", CONTIGUOUS, (uintptr_t)address, bytes, xbox_trace_current_caller());
 }
 
 static void *STDCALL allocate_system(uint32_t bytes, uint32_t protect)
@@ -306,7 +340,8 @@ static void *STDCALL allocate_system(uint32_t bytes, uint32_t protect)
     struct memory_run *run = free_slot();
     void *address = run ? mm_alloc_system_pages(bytes / MM_PAGE_SIZE) : NULL;
     if (address) {
-        *run = (struct memory_run){(uintptr_t)address, bytes, protect, SYSTEM};
+        *run = (struct memory_run){(uintptr_t)address, bytes, protect, SYSTEM,
+                                   xbox_trace_current_caller()};
         set_pages(run->base, bytes, protect, false);
     }
     sched_preempt_enable();
@@ -336,7 +371,8 @@ static uint32_t STDCALL free_system(void *address, uint32_t bytes)
         if (!suffix) {
             goto out;
         }
-        *suffix = (struct memory_run){base + size, tail, run->initial_protect, SYSTEM};
+        *suffix = (struct memory_run){base + size, tail, run->initial_protect, SYSTEM,
+                                      run->caller};
     }
     if (offset) {
         run->bytes = offset;
@@ -395,7 +431,8 @@ static uint32_t STDCALL allocate_virtual_inner(void **address, uint32_t zero_bit
                                                   MM_PAGE_SIZE);
         if (allocated) {
             base = (uintptr_t)allocated;
-            *run = (struct memory_run){base, bytes, protect, VIRTUAL};
+            *run = (struct memory_run){base, bytes, protect, VIRTUAL,
+                                       xbox_trace_current_caller()};
             set_pages(base, bytes, type & MEM_COMMIT ? protect : 0, false);
             result = 0;
         } else if (base) {
@@ -417,6 +454,10 @@ static uint32_t STDCALL allocate_virtual(void **address, uint32_t zero_bits,
     uint32_t want = size ? *size : 0, at = address ? (uint32_t)*address : 0;
     uint32_t status = allocate_virtual_inner(address, zero_bits, size, type,
                                              protect);
+    if (!status) {
+        journal(type & MEM_RESERVE ? "+reserve" : "+commit", VIRTUAL,
+                (uint32_t)*address, *size, xbox_trace_current_caller());
+    }
     if (status) {
         kprintf("  [kernel] NtAllocateVirtualMemory at %08x size %08x "
                 "type %08x protect %08x failed: %08x (caller %08x), %u free "
@@ -426,7 +467,8 @@ static uint32_t STDCALL allocate_virtual(void **address, uint32_t zero_bits,
     return status;
 }
 
-static uint32_t STDCALL free_virtual(void **address, uint32_t *size, uint32_t type)
+static uint32_t STDCALL free_virtual_inner(void **address, uint32_t *size,
+                                           uint32_t type)
 {
     if (!address || !size || (type != MEM_RELEASE && type != MEM_DECOMMIT)) {
         return STATUS_INVALID_PARAMETER;
@@ -454,6 +496,16 @@ static uint32_t STDCALL free_virtual(void **address, uint32_t *size, uint32_t ty
     }
     sched_preempt_enable();
     return result;
+}
+
+static uint32_t STDCALL free_virtual(void **address, uint32_t *size, uint32_t type)
+{
+    uint32_t status = free_virtual_inner(address, size, type);
+    if (!status) {
+        journal(type == MEM_RELEASE ? "-release" : "-decommit", VIRTUAL,
+                (uint32_t)*address, *size, xbox_trace_current_caller());
+    }
+    return status;
 }
 
 /* Page-aligned regions of the guest PE as reported by the memory APIs. */
@@ -587,7 +639,7 @@ void xbox_memory_describe(uint32_t address)
 {
     uint32_t base = run_address(address);
     const struct memory_run *run = find_run(base & ~PAGE_MASK);
-    static const char *const kinds[] = {"virtual", "contiguous", "system"};
+    static const char *const *const kinds = kind_names;
     if (run) {
         kprintf("  [kernel] %08x is in a %s run %08x+%08x (initial protect "
                 "%08x), page protect %08x\n", address, kinds[run->kind],
@@ -608,6 +660,84 @@ void xbox_memory_describe(uint32_t address)
     if (below) {
         kprintf("  [kernel] nearest run below: %s %08x+%08x\n",
                 kinds[below->kind], below->base, below->bytes);
+    }
+}
+
+/* The title's allocations at a crash: totals, the call sites holding the
+ * most memory and the large blocks, so a full pool can be traced to what
+ * filled it. */
+void xbox_memory_report(void)
+{
+    struct group { uint32_t caller, count, bytes; enum memory_kind kind; };
+    static struct group groups[48] FW_PRIVATE_BSS;
+    static struct memory_run large[32] FW_PRIVATE_BSS;
+    unsigned group_count = 0, large_count = 0, runs_used = 0;
+    uint32_t other_count = 0, other_bytes = 0;
+    uint32_t count[3] = {0}, bytes[3] = {0}, committed = 0;
+
+    sched_preempt_disable();
+    for (unsigned i = 0; i < sizeof(runs) / sizeof(runs[0]); i++) {
+        const struct memory_run *run = &runs[i];
+        if (!run->base) {
+            continue;
+        }
+        runs_used++;
+        count[run->kind]++;
+        bytes[run->kind] += run->bytes;
+        if (run->kind == VIRTUAL) {
+            for (uint32_t off = 0; off < run->bytes; off += MM_PAGE_SIZE) {
+                committed += *protection_at(run->base + off) ? MM_PAGE_SIZE : 0;
+            }
+        }
+        unsigned g = 0;
+        while (g < group_count &&
+               (groups[g].caller != run->caller || groups[g].kind != run->kind)) {
+            g++;
+        }
+        if (g == group_count && group_count < sizeof(groups) / sizeof(groups[0])) {
+            groups[group_count++] = (struct group){run->caller, 0, 0, run->kind};
+        }
+        if (g < group_count) {
+            groups[g].count++;
+            groups[g].bytes += run->bytes;
+        } else {
+            other_count++;
+            other_bytes += run->bytes;
+        }
+        if (run->bytes >= (512u << 10) && large_count < sizeof(large) / sizeof(large[0])) {
+            large[large_count++] = *run;
+        }
+    }
+    sched_preempt_enable();
+
+    kprintf("  [mem] title memory: %u runs; virtual %u (%u KiB, %u KiB committed), "
+            "contiguous %u (%u KiB), system %u (%u KiB); %u pages free, longest "
+            "free run %u pages\n", runs_used, count[VIRTUAL], bytes[VIRTUAL] >> 10,
+            committed >> 10, count[CONTIGUOUS], bytes[CONTIGUOUS] >> 10,
+            count[SYSTEM], bytes[SYSTEM] >> 10, mm_free_page_count(),
+            mm_largest_free_run());
+    /* Largest holders first. */
+    for (unsigned i = 0; i < group_count; i++) {
+        for (unsigned j = i + 1; j < group_count; j++) {
+            if (groups[j].bytes > groups[i].bytes) {
+                struct group t = groups[i];
+                groups[i] = groups[j];
+                groups[j] = t;
+            }
+        }
+    }
+    for (unsigned i = 0; i < group_count && i < 32; i++) {
+        kprintf("  [mem]   caller %08x %s: %u runs, %u KiB\n", groups[i].caller,
+                kind_names[groups[i].kind], groups[i].count, groups[i].bytes >> 10);
+    }
+    if (other_count) {
+        kprintf("  [mem]   other call sites: %u runs, %u KiB\n", other_count,
+                other_bytes >> 10);
+    }
+    for (unsigned i = 0; i < large_count; i++) {
+        kprintf("  [mem]   block %08x+%08x %s protect %08x, caller %08x\n",
+                large[i].base, large[i].bytes, kind_names[large[i].kind],
+                large[i].initial_protect, large[i].caller);
     }
 }
 

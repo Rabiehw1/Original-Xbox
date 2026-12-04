@@ -15,6 +15,9 @@ void xbox_trace_dump(unsigned count);
 /* One task's recent kernel calls. */
 void xbox_trace_dump_task(unsigned task);
 
+/* The title call site of the current task's innermost kernel call, or 0. */
+uint32_t xbox_trace_current_caller(void);
+
 /* Record a rejected NtWaitForSingleObjectEx handle for the activity report. */
 void xbox_trace_invalid_wait(uint32_t handle);
 bool xbox_trace_top_level_wait(unsigned task);

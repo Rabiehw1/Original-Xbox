@@ -12,6 +12,8 @@ void xbox_memory_free_contiguous(void *base);
  * true if it freed something, and the allocation is retried. */
 /* Log what title allocation (if any) holds an address. */
 void xbox_memory_describe(uint32_t address);
+/* Crash report: the title's allocations by call site and the large ones. */
+void xbox_memory_report(void);
 void xbox_memory_set_reclaim(bool (*reclaim)(void));
 bool xbox_memory_is_launch_page(uint32_t address);
 uint32_t xbox_memory_scanout_allocation(uint32_t physical);
