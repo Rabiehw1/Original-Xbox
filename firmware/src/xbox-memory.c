@@ -671,6 +671,92 @@ void xbox_memory_describe(uint32_t address)
     }
 }
 
+static bool committed_range(uint32_t address, uint32_t bytes)
+{
+    for (uint32_t a = address & ~PAGE_MASK; a < address + bytes; a += MM_PAGE_SIZE) {
+        if (!find_run(a) || !*protection_at(a)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* A title heap segment's blocks, for a crash report: 8-byte block headers
+ * (size in 8-byte units, then flags: busy 0x01, last in its range 0x10) as
+ * the title's own heap writes them. Title data, never code. */
+static void walk_heap_segment(uint32_t segment)
+{
+    const uint32_t *h = (const uint32_t *)(uintptr_t)segment;
+    uint32_t entry = h[0x28 / 4], end = h[0x2c / 4];
+    kprintf("  [heap] segment %08x: heap %08x, pages %u, first %08x, end %08x, "
+            "uncommitted %u pages in %u ranges (largest %u KiB)\n", segment,
+            h[0x18 / 4], h[0x24 / 4], entry, end, h[0x30 / 4], h[0x34 / 4],
+            h[0x1c / 4] >> 10);
+    uint32_t busy = 0, busy_bytes = 0, free = 0, free_bytes = 0, largest_free = 0;
+    unsigned listed = 0, walked = 0;
+    while (entry >= segment && entry < end && walked < 20000 &&
+           committed_range(entry, 8)) {
+        const uint8_t *e = (const uint8_t *)(uintptr_t)entry;
+        uint32_t bytes = (uint32_t)(e[0] | e[1] << 8) * 8;
+        uint8_t flags = e[5];
+        if (!bytes) {
+            kprintf("  [heap]   stop at %08x: zero size\n", entry);
+            break;
+        }
+        walked++;
+        if (flags & 1) {
+            busy++;
+            busy_bytes += bytes;
+        } else {
+            free++;
+            free_bytes += bytes;
+            largest_free = bytes > largest_free ? bytes : largest_free;
+        }
+        if (bytes >= (16u << 10) && listed < 40) {
+            listed++;
+            kprintf("  [heap]   %08x %6u KiB %s flags %02x\n", entry, bytes >> 10,
+                    flags & 1 ? "busy" : "free", flags);
+        }
+        if (flags & 0x10) {
+            kprintf("  [heap]   last entry of a range at %08x (end %08x)\n",
+                    entry, entry + bytes);
+            break;
+        }
+        entry += bytes;
+    }
+    kprintf("  [heap]   %u busy (%u KiB), %u free (%u KiB, largest %u KiB), "
+            "%u walked\n", busy, busy_bytes >> 10, free, free_bytes >> 10,
+            largest_free >> 10, walked);
+}
+
+/* A title heap's header and segments, found by their signatures. */
+static void report_title_heaps(const struct memory_run *large, unsigned count)
+{
+    for (unsigned i = 0; i < count; i++) {
+        if (large[i].kind != VIRTUAL || !committed_range(large[i].base, 0x400)) {
+            continue;
+        }
+        const uint32_t *w = (const uint32_t *)(uintptr_t)large[i].base;
+        if (w[4] == 0xeeffeeffu) {
+            kprintf("  [heap] heap header at %08x:\n", large[i].base);
+            for (unsigned row = 0; row < 0x320 / 4; row += 8) {
+                kprintf("  [heap]   +%03x: %08x %08x %08x %08x %08x %08x %08x %08x\n",
+                        row * 4, w[row], w[row + 1], w[row + 2], w[row + 3],
+                        w[row + 4], w[row + 5], w[row + 6], w[row + 7]);
+            }
+            /* Its first segment follows the header. */
+            for (unsigned off = 0x18; off < 0x1000 - 0x40; off += 8) {
+                if (w[off / 4 + 4] == 0xffeeffeeu) {
+                    walk_heap_segment(large[i].base + off);
+                    break;
+                }
+            }
+        } else if (w[4] == 0xffeeffeeu) {
+            walk_heap_segment(large[i].base);
+        }
+    }
+}
+
 /* The title's allocations at a crash: totals, the call sites holding the
  * most memory and the large blocks, so a full pool can be traced to what
  * filled it. */
@@ -742,6 +828,7 @@ void xbox_memory_report(void)
         kprintf("  [mem]   other call sites: %u runs, %u KiB\n", other_count,
                 other_bytes >> 10);
     }
+    report_title_heaps(large, large_count);
     for (unsigned i = 0; i < large_count; i++) {
         kprintf("  [mem]   block %08x+%08x %s protect %08x, caller %08x",
                 large[i].base, large[i].bytes, kind_names[large[i].kind],
