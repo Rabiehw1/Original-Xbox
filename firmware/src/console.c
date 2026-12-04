@@ -212,6 +212,10 @@ void kvprintf(const char *fmt, va_list ap)
         while (*fmt >= '0' && *fmt <= '9') {
             width = width * 10 + (*fmt++ - '0');
         }
+        /* DbgPrint callers write %ld and %lx; long is 32 bits here. */
+        while (*fmt == 'l') {
+            fmt++;
+        }
 
         char specifier = *fmt++;
         switch (specifier) {

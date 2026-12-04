@@ -224,13 +224,14 @@ static uint32_t create_thread_inner(uint32_t *handle, uint32_t extension,
             };
             if (xbe_tls_prepare(&worker->tls, image_base, image_size, tls_directory,
                                 stack, stack + pages * MM_PAGE_SIZE, slot + 1,
-                                tls_size) == XBE_OK && sched_create_with_id(run_worker, worker, &worker->task) == 0) {
+                                tls_size) == XBE_OK &&
+                sched_create_behind_current(run_worker, worker, &worker->task,
+                                            SCHED_TITLE_PRIORITY) == 0) {
                 apc_count[worker->task] = 0;
                 worker->handle = THREAD_HANDLE | ((++generation & 0x7ffffu) << WORKER_GENERATION_SHIFT) | slot;
                 init_thread_object(&worker->tls, worker->handle, (uintptr_t)start,
                                    suspended != 0, true);
                 worker->tls.object.state = suspended ? 5 : 1; /* Waiting or Ready */
-                sched_set_priority(worker->task, SCHED_TITLE_PRIORITY);
                 *handle = worker->handle;
                 if (id) {
                     *id = worker->handle;

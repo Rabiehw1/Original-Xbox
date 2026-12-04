@@ -15,11 +15,20 @@ struct tls_directory {
     uint32_t start, end, index, callbacks, zero_fill, characteristics;
 };
 
+/* KTHREAD.TlsData points at a dword that holds the address of the TLS
+ * data, and the data starts right after it, 16-byte aligned: thread
+ * startup code finds the data at TlsData + 4 (nxdk's WinapiThreadStartup
+ * asserts both). The padding puts the dword just below the aligned data. */
 struct title_env {
     struct title_pcr pcr;
+    uint8_t reserved[12];
     uint32_t tls_vector;
     _Alignas(16) uint8_t tls_data[];
 };
+_Static_assert(offsetof(struct title_env, tls_data) ==
+               offsetof(struct title_env, tls_vector) + sizeof(uint32_t),
+               "TLS data follows the TlsData dword");
+_Static_assert(offsetof(struct title_env, tls_data) % 16 == 0, "TLS data alignment");
 
 _Static_assert(offsetof(struct title_pcr, prcb) == 0x20, "KPCR Prcb");
 _Static_assert(offsetof(struct title_pcr, irql) == 0x24, "KPCR Irql");

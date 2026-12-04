@@ -405,9 +405,11 @@ static uint32_t STDCALL ex_query_non_volatile_setting(uint32_t index,
 {
     static uint32_t seen[16];
     uint32_t dword;
-    if (index == 0xFF) {
+    if (index == 0xFFFF || index == 0xFF) {
         /* XC_MAX_ALL: the whole 256-byte EEPROM, as binary (Cxbx-Reloaded,
-         * a GPL emulator, documents the same behaviour). */
+         * a GPL emulator, documents the same behaviour). nxdk's xboxkrnl.h
+         * defines XC_MAX_ALL as 0xFFFF, which its C runtime asks for to
+         * seed rand_s; 0xFF is kept for callers that pass it. */
         if (type) {
             *type = REG_BINARY;
         }

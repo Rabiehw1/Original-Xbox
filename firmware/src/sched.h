@@ -15,6 +15,10 @@ struct isr_frame;
 /* Create a kernel task. It exits when its entry function returns.
  * Returns 0 on success or -1 when no stack or task slot is available. */
 int sched_create_with_id(void (*entry)(void *), void *arg, unsigned *id);
+/* Creates a task at the given priority that first runs once the creating
+ * task waits or its current quantum ends (if it isn't higher priority). */
+int sched_create_behind_current(void (*entry)(void *), void *arg, unsigned *id,
+                                unsigned priority);
 int sched_create(void (*entry)(void *), void *arg);
 
 /* Task-context calls. A zero delay yields to another runnable task. */

@@ -55,6 +55,8 @@ struct task {
     bool fp_saved;
     struct fp_state fp;
     uint32_t preempt_off;       /* its preempt_off while switched out */
+    unsigned behind;            /* creator it waits behind, 0 for none */
+    uint32_t behind_until;      /* ...until this tick at the latest */
 };
 
 /* FXSAVE-format image with all registers clear, an empty x87 stack,
@@ -120,7 +122,26 @@ static void reap_exited(void)
     }
 }
 
+static int create_task(void (*entry)(void *), void *arg, unsigned *id,
+                       unsigned priority, bool behind_creator);
+
 int sched_create_with_id(void (*entry)(void *), void *arg, unsigned *id)
+{
+    return create_task(entry, arg, id, SCHED_KERNEL_PRIORITY, false);
+}
+
+/* A new thread of no higher priority than its creator is queued behind it,
+ * as on the console (NT's KeReadyThread): the creator keeps the processor
+ * until it waits or its current quantum ends, so it can store the new
+ * thread's handle and hand over its data before the thread first runs. */
+int sched_create_behind_current(void (*entry)(void *), void *arg, unsigned *id,
+                                unsigned priority)
+{
+    return create_task(entry, arg, id, priority, true);
+}
+
+static int create_task(void (*entry)(void *), void *arg, unsigned *id,
+                       unsigned priority, bool behind_creator)
 {
     if (!entry) {
         return -1;
@@ -158,7 +179,15 @@ int sched_create_with_id(void (*entry)(void *), void *arg, unsigned *id)
     task->entry = entry;
     task->arg = arg;
     task->fp_saved = false;
-    task->priority = SCHED_KERNEL_PRIORITY;
+    task->priority = priority;
+    task->behind = 0;
+    if (behind_creator && active && current && priority <= tasks[current].priority) {
+        uint32_t now = timer_ticks();
+        task->behind = current;
+        /* At least a full quantum: ours are shorter than the console's. */
+        task->behind_until = (int32_t)(slice_end - (now + SLICE_MS)) > 0 ?
+                             slice_end : now + SLICE_MS;
+    }
     task->storage_active = false;
     task->io_credit_ms = 0;
     task->preempt_off = 0;
@@ -442,6 +471,14 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
         }
         if (task->state != TASK_READY || (keep_slice && i == current)) {
             continue;
+        }
+        if (task->behind) {
+            const struct task *creator = &tasks[task->behind];
+            if (creator->state == TASK_READY &&
+                (int32_t)(now - task->behind_until) < 0) {
+                continue;   /* its creator still has the rest of its quantum */
+            }
+            task->behind = 0;
         }
         uint32_t since_ready = now - task->state_since;
         uint32_t since_run = now - task->last_run;

@@ -256,6 +256,22 @@ static void FASTCALL kf_lower_irql(uint8_t new_irql)
     lower_to(new_irql);
 }
 
+/* KeGetCurrentIrql and KeGetCurrentThread: the PCR holds both, the IRQL
+ * at FS:[0x24] and the PRCB's CurrentThread at FS:[0x28] (KPCR and KPRCB
+ * layouts from nxdk's xboxkrnl.h). Each title thread's FS points at its
+ * own PCR, whose CurrentThread is that thread's KTHREAD. */
+static uint8_t STDCALL ke_get_current_irql(void)
+{
+    return irql;
+}
+
+static void *STDCALL ke_get_current_thread(void)
+{
+    void *thread;
+    __asm__ volatile ("movl %%fs:0x28, %0" : "=r"(thread));
+    return thread;
+}
+
 static uint8_t STDCALL ke_raise_irql_to_dpc_level(void)
 {
     return raise_to(DISPATCH_LEVEL);
@@ -1013,6 +1029,8 @@ uint32_t xbox_ke_export(uint32_t ordinal)
     case 97:  return (uint32_t)ke_cancel_timer;
     case 98:  return (uint32_t)ke_connect_interrupt;
     case 100: return (uint32_t)ke_disconnect_interrupt;
+    case 103: return (uint32_t)ke_get_current_irql;
+    case 104: return (uint32_t)ke_get_current_thread;
     case 107: return (uint32_t)ke_initialize_dpc;
     case 110: return (uint32_t)ke_initialize_mutant;
     case 112: return (uint32_t)ke_initialize_semaphore;
