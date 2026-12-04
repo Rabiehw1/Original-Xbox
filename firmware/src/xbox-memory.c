@@ -238,8 +238,10 @@ static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
     sched_preempt_enable();
     if (failures && (failures <= 4 || failures % 256 == 0)) {
         kprintf("  [kernel] contiguous allocation failed: %u bytes, %08x-%08x, "
-                "alignment %08x, protect %08x, free pages %u (%s, failure %u)\n",
+                "alignment %08x, protect %08x, free pages %u, longest free run %u "
+                "(%s, failure %u)\n",
                 bytes, low, high, alignment, protect, mm_free_page_count(),
+                mm_largest_free_run(),
                 run ? "no eligible physical run" : "allocation table full", failures);
 
     } else if (address && bytes >= (16u << 20)) {

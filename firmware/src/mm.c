@@ -112,25 +112,55 @@ static bool release_held(void)
     return true;
 }
 
+/* The firmware's own pages (thread stacks and TLS, heap, I/O buffers) go in
+ * the smallest free gap that fits, at its top, so they don't split the large
+ * runs titles ask for: 007: Everything or Nothing frees its level, starts a
+ * movie thread, then asks for 12.8 MiB contiguous. Gaps above 16 MiB come
+ * first: below that is where the next title's fixed image goes, and kernel
+ * pages can outlive a title (a same-disc reboot keeps the kernel running). */
+#define KERNEL_PAGES_FLOOR (0x01000000u / MM_PAGE_SIZE)
+
+static uint32_t best_gap(uint32_t count, uint32_t floor)
+{
+    uint32_t best_first = 0, best_length = UINT32_MAX;
+    uint32_t length = 0;
+    uint32_t bottom = floor > first_page ? floor : first_page;
+    for (uint32_t i = end_page; i > bottom;) {
+        i--;
+        bool free = !run_lengths[i];
+        if (free) {
+            length++;
+            if (i != bottom) {
+                continue;
+            }
+        }
+        /* A gap of `length` pages ends here; its lowest page: */
+        uint32_t low = free ? i : i + 1;
+        if (length >= count && length < best_length) {
+            best_length = length;
+            best_first = low + length - count;  /* top of the gap */
+            if (length == count) {
+                break;
+            }
+        }
+        length = 0;
+    }
+    return best_length == UINT32_MAX ? 0 : best_first;
+}
+
 static uint32_t take_run(uint32_t count)
 {
     if (count == 0 || count > available_pages + held_pages) {
         return 0;
     }
     do {
-        uint32_t length = 0;
-        for (uint32_t step = 0; step < end_page - first_page; step++) {
-            /* Allocate from the top, keeping the fixed-base title range clear. */
-            uint32_t i = end_page - 1 - step;
-            if (run_lengths[i]) {
-                length = 0;
-                continue;
-            }
-            if (++length == count) {
-                uint32_t first = i;
-                mark_run(first, count);
-                return first;
-            }
+        uint32_t first = best_gap(count, KERNEL_PAGES_FLOOR);
+        if (!first) {
+            first = best_gap(count, first_page);
+        }
+        if (first) {
+            mark_run(first, count);
+            return first;
         }
     } while (release_held());
     return 0;
@@ -698,6 +728,20 @@ int mm_free_pages_later(void *ptr, uint32_t count)
 
     cpu_irq_restore(flags);
     return result;
+}
+
+uint32_t mm_largest_free_run(void)
+{
+    uint32_t flags = cpu_irq_save();
+    uint32_t longest = 0, length = 0;
+    for (uint32_t i = first_page; i < end_page; i++) {
+        length = run_lengths[i] ? 0 : length + 1;
+        if (length > longest) {
+            longest = length;
+        }
+    }
+    cpu_irq_restore(flags);
+    return longest;
 }
 
 uint32_t mm_free_page_count(void)
