@@ -68,13 +68,29 @@ static bool boot_disc(void)
     } else {
         kprintf("  ATA primary HDD: %s\n", ata_result_string(hdd));
     }
-    const struct xbe_source source = {file.size, &file, xdvdfs_read};
+    struct xbe_source source = {file.size, &file, xdvdfs_read};
     xbox_disc_set_media(blocks);
+    xbox_system_set_image_name("default.xbe");
     bool launched = launch_title(&source, "Disc");
-    while (launched && xbox_system_take_disc_relaunch()) {
+    char next[256];
+    while (launched && xbox_system_take_disc_relaunch(next, sizeof(next))) {
         xbox_disc_set_media(blocks);
-        kprintf("  Disc: relaunching /default.xbe with preserved launch data\n");
-        launched = launch_title(&source, "Disc");
+        unsigned length = 0;
+        while (next[length]) {
+            length++;
+        }
+        /* A title may hand over to another executable on its disc (007:
+         * Everything or Nothing runs its driving missions in driving.xbe). */
+        enum xdvdfs_result found = xdvdfs_open(blocks, next, length, &file);
+        if (found != XDVDFS_OK) {
+            kprintf("  Disc: %s not found on the disc\n", next);
+            launched = false;
+        } else {
+            source.size = file.size;
+            kprintf("  Disc: launching /%s with preserved launch data\n", next);
+            xbox_system_set_image_name(next);
+            launched = launch_title(&source, "Disc");
+        }
         if (!launched) {
             xbox_system_finish();
             xbox_exports_restore_boot_screen();

@@ -68,7 +68,10 @@ uint32_t xbox_system_export(uint32_t ordinal);
 void xbox_system_begin(void);
 void xbox_system_finish(void);
 uint32_t xbox_system_pending_launch_page(void);
-bool xbox_system_take_disc_relaunch(void);
+/* A quick reboot to an executable on the same disc: its disc path. */
+bool xbox_system_take_disc_relaunch(char *path, unsigned room);
+/* XeImageFileName for the executable about to start (a disc path). */
+void xbox_system_set_image_name(const char *disc_path);
 uint64_t xbox_system_time(void);
 
 /* Nonzero while a title interrupt service routine runs. */
