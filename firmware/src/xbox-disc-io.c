@@ -518,6 +518,27 @@ static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *ou
                 read.transferred, read.status, (uint32_t)(uintptr_t)out,
                 timer_ticks(), sched_current_id(), drive_ms,
                 overlapped ? " (overlapped)" : "");
+        /* Small records (a level's descriptor, a table) name the files a
+         * loader goes on to open: print their readable runs. Data files
+         * only; an executable is never read through here. */
+        if (read.transferred && read.transferred <= 4096 && read.offset >= 16) {
+            const uint8_t *d = out;
+            char run[72];
+            unsigned n = 0, printed = 0;
+            for (uint32_t i = 0; i <= read.transferred && printed < 24; i++) {
+                uint8_t ch = i < read.transferred ? d[i] : 0;
+                if (ch >= 0x20 && ch < 0x7f && n < sizeof(run) - 1) {
+                    run[n++] = (char)ch;
+                    continue;
+                }
+                if (n >= 4) {
+                    run[n] = 0;
+                    kprintf("  [io]   +%04x \"%s\"\n", i - n, run);
+                    printed++;
+                }
+                n = 0;
+            }
+        }
     }
     uint32_t flags = cpu_irq_save();
     reads.calls++;
