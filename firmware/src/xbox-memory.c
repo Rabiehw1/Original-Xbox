@@ -12,6 +12,7 @@
 #include "mm.h"
 #include "sched.h"
 #include "xbox-calltrace.h"
+#include "timer.h"
 #include <stddef.h>
 
 #define STDCALL __attribute__((stdcall))
@@ -61,14 +62,14 @@ static const char *const kind_names[] = {"virtual", "contiguous", "system"};
 
 /* Large title allocations and frees, as they happen, so a crash report can
  * show which blocks a title kept. Kernel bookkeeping only. */
-#define JOURNAL_MIN_BYTES (64u << 10)
-#define JOURNAL_LINES 800u
+#define JOURNAL_MIN_BYTES (64u << 10)  /* contiguous; virtual: every call */
+#define JOURNAL_LINES 1500u
 static unsigned journal_lines;
 
 static void journal(const char *what, enum memory_kind kind, uint32_t base,
                     uint32_t bytes, uint32_t caller)
 {
-    if (bytes < JOURNAL_MIN_BYTES) {
+    if (kind != VIRTUAL && bytes < JOURNAL_MIN_BYTES) {
         return;
     }
     if (journal_lines++ >= JOURNAL_LINES) {
@@ -78,9 +79,9 @@ static void journal(const char *what, enum memory_kind kind, uint32_t base,
         }
         return;
     }
-    kprintf("  [mem] %s %s %u KiB at %08x, caller %08x task %u, %u pages free\n",
-            what, kind_names[kind], bytes >> 10, base, caller, sched_current_id(),
-            mm_free_page_count());
+    kprintf("  [mem] %s %s %u KiB at %08x, caller %08x task %u, %u pages free, "
+            "%u ms\n", what, kind_names[kind], bytes >> 10, base, caller,
+            sched_current_id(), mm_free_page_count(), timer_ticks());
 }
 /* Zero means reserved. Allocated committed pages retain their Xbox flags. */
 static uint16_t page_protect[MM_MAX_RAM_BYTES / MM_PAGE_SIZE] FW_PRIVATE_BSS;
@@ -735,9 +736,27 @@ void xbox_memory_report(void)
                 other_bytes >> 10);
     }
     for (unsigned i = 0; i < large_count; i++) {
-        kprintf("  [mem]   block %08x+%08x %s protect %08x, caller %08x\n",
+        kprintf("  [mem]   block %08x+%08x %s protect %08x, caller %08x",
                 large[i].base, large[i].bytes, kind_names[large[i].kind],
                 large[i].initial_protect, large[i].caller);
+        if (large[i].kind == VIRTUAL) {
+            /* Committed pages and ranges: a heap at the end of its reserve
+             * has no room to grow. */
+            uint32_t committed_here = 0, ranges = 0, top = 0;
+            bool in_range = false;
+            for (uint32_t off = 0; off < large[i].bytes; off += MM_PAGE_SIZE) {
+                bool on = *protection_at(large[i].base + off) != 0;
+                if (on) {
+                    committed_here += MM_PAGE_SIZE;
+                    top = large[i].base + off + MM_PAGE_SIZE;
+                    ranges += !in_range;
+                }
+                in_range = on;
+            }
+            kprintf(", %u KiB committed in %u ranges, top %08x", committed_here >> 10,
+                    ranges, top);
+        }
+        kprintf("\n");
     }
 }
 

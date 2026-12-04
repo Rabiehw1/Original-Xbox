@@ -69,6 +69,7 @@ struct disc_handle {
     struct ansi_string *pattern;
     uint16_t nodes[64];
     struct xdvdfs_file file;
+    uint8_t ops_logged;   /* first operations on each file (io trace) */
 };
 static struct disc_handle *files;
 static uint16_t next_handle;
@@ -187,6 +188,25 @@ static struct disc_handle *get_file(uint32_t handle)
     }
     struct disc_handle *file = &files[handle & (DISC_HANDLE_SLOTS - 1)];
     return file->handle == handle ? file : NULL;
+}
+
+/* The first few reads, seeks and queries on each disc file, so a title's
+ * own loader can be followed in the log: archive headers, then the reads
+ * that use them. Offsets and sizes only, never file contents. */
+#define IO_TRACE_PER_FILE 8u
+static unsigned io_trace_lines;
+
+static bool io_trace(struct disc_handle *file)
+{
+    if (file->ops_logged >= IO_TRACE_PER_FILE || io_trace_lines >= 1200) {
+        return false;
+    }
+    if (!file->ops_logged) {
+        kprintf("  [io] %08x: file size %u\n", file->handle, file->file.size);
+    }
+    file->ops_logged++;
+    io_trace_lines++;
+    return true;
 }
 
 static uint32_t finish_io(struct io_status *io, uint32_t code, uint32_t bytes)
@@ -367,6 +387,11 @@ static uint32_t close_file_locked(uint32_t handle)
     if (!file) {
         return STATUS_INVALID_HANDLE;
     }
+    if (file->ops_logged && io_trace_lines < 1200) {
+        io_trace_lines++;
+        kprintf("  [io] %08x: closed at %u ms, task %u\n", handle, timer_ticks(),
+                sched_current_id());
+    }
     kfree(file->pattern);
     file->pattern = NULL;
     file->handle = 0;
@@ -413,6 +438,12 @@ static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *ou
     }
     struct disc_read read = { .handle = handle, .requested = size };
     read.status = read_disc(file, &read, io, out, offset);
+    if (io_trace(file)) {
+        kprintf("  [io] %08x: read %u at %u -> %u, status %08x, buffer %08x, "
+                "%u ms, task %u\n", handle, size, (uint32_t)read.offset,
+                read.transferred, read.status, (uint32_t)(uintptr_t)out,
+                timer_ticks(), sched_current_id());
+    }
     uint32_t flags = cpu_irq_save();
     reads.calls++;
     reads.bytes += read.transferred;
@@ -752,11 +783,16 @@ static uint32_t STDCALL query_information(uint32_t handle, struct io_status *io,
         return xbox_hdd_query_information(handle, io, out, room, kind);
     }
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
-    const struct disc_handle *file = get_file(handle);
+    struct disc_handle *file = get_file(handle);
     uint32_t status;
     if (!file) {
         status = finish_io(io, STATUS_INVALID_HANDLE, 0);
     } else {
+        if (io_trace(file)) {
+            kprintf("  [io] %08x: query class %u (room %u), position %u, %u ms, "
+                    "task %u\n", handle, kind, room, (uint32_t)file->position,
+                    timer_ticks(), sched_current_id());
+        }
         switch (kind) {
         case 4: { /* FileBasicInformation */
             struct file_basic basic = {.attributes = file->directory ? 0x11 : 0x21};
@@ -863,6 +899,11 @@ static uint32_t STDCALL set_information(uint32_t handle, struct io_status *io,
     } else {
         file->position = *(const int64_t *)in;
         status = 0;
+    }
+    if (file && io_trace(file)) {
+        kprintf("  [io] %08x: set class %u (%u bytes) -> %08x, position %u, "
+                "%u ms, task %u\n", handle, kind, bytes, status,
+                (uint32_t)file->position, timer_ticks(), sched_current_id());
     }
     kapi_mutex_unlock(&disc_handles_lock);
     return finish_io(io, status, 0);
