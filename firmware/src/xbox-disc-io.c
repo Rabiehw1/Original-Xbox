@@ -190,6 +190,66 @@ static struct disc_handle *get_file(uint32_t handle)
     return file->handle == handle ? file : NULL;
 }
 
+/* DVD drive timing. A synchronous NtReadFile on the console waits while
+ * the drive seeks and transfers, and the other threads run meanwhile
+ * (Microsoft, "Synchronous and Asynchronous I/O"). Games were only ever
+ * run with those waits: 007: Everything or Nothing opens its text
+ * archive twice at a level start and relies on the first copy being
+ * released while the drive seeks to the level data; with reads that
+ * finish at once its archive pool overflows and the loader crashes.
+ * The figures are public: the drive reads at 2X on the inner tracks to
+ * 5X on the outer ones, 1X = 1250 KB/s, mostly 4-5X for game data
+ * (AnandTech, "Also a DVD player", 2001); the Samsung drive's PC
+ * counterpart (SD-616) lists 115 ms typical DVD access and its SD-604
+ * 100 ms for a 1/3-stroke access. Reads that continue where the last one
+ * ended, or re-read its sectors, need no seek. The drive serves one
+ * request at a time. */
+#define DVD_BYTES_PER_MS 5000u       /* about 4X */
+#define DVD_SEEK_MIN_MS 20u
+#define DVD_SEEK_SPAN_MS 130u        /* full stroke: 150 ms */
+#define DVD_READ_AHEAD_BLOCKS 64u    /* part of the drive's 512 KB buffer */
+static uint32_t drive_head, drive_last_start;
+static uint64_t drive_free_at;
+static struct { uint32_t reads, seeks; uint64_t ms; } drive_stats;
+
+static uint32_t isqrt(uint32_t v)
+{
+    uint32_t r = 0;
+    for (uint32_t bit = 1u << 30; bit; bit >>= 2) {
+        if (v >= r + bit) {
+            v -= r + bit;
+            r = (r >> 1) + bit;
+        } else {
+            r >>= 1;
+        }
+    }
+    return r;
+}
+
+/* Milliseconds the drive needs for blocks [first, first + count). */
+static uint32_t drive_time(uint32_t first, uint32_t count)
+{
+    uint32_t ms = 0;
+    if (first < drive_last_start || first > drive_head + DVD_READ_AHEAD_BLOCKS) {
+        uint32_t distance = first > drive_head ? first - drive_head : drive_head - first;
+        uint32_t span = disc_blocks ? disc_blocks : 1;
+        if (distance > span) {
+            distance = span;
+        }
+        /* sqrt(distance / span) in thousandths, in 32-bit arithmetic */
+        uint32_t ratio = (distance >> 4) * 1000u / ((span >> 4) | 1u);
+        uint32_t fraction = isqrt((ratio > 1000u ? 1000u : ratio) * 1000u);
+        ms = DVD_SEEK_MIN_MS + DVD_SEEK_SPAN_MS * fraction / 1000u;
+        drive_stats.seeks++;
+    }
+    ms += (count * ATAPI_BLOCK_SIZE + DVD_BYTES_PER_MS - 1) / DVD_BYTES_PER_MS;
+    drive_last_start = first;
+    drive_head = first + count;
+    drive_stats.reads++;
+    drive_stats.ms += ms;
+    return ms;
+}
+
 /* The first few reads, seeks and queries on each disc file, so a title's
  * own loader can be followed in the log: archive headers, then the reads
  * that use them. Offsets and sizes only, never file contents. */
@@ -431,7 +491,8 @@ static uint32_t read_disc(struct disc_handle *file, struct disc_read *read,
 }
 
 static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *out,
-                                 uint32_t size, const int64_t *offset)
+                                 uint32_t size, const int64_t *offset,
+                                 bool overlapped, uint64_t *done_at)
 {
     struct disc_handle *file = get_file(handle);
     if (!file) {
@@ -439,17 +500,29 @@ static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *ou
     }
     struct disc_read read = { .handle = handle, .requested = size };
     read.status = read_disc(file, &read, io, out, offset);
+    uint32_t drive_ms = 0;
+    if (read.transferred) {
+        uint32_t base = file->file.volume_start + file->file.lba;
+        uint32_t first = base + (uint32_t)(read.offset / ATAPI_BLOCK_SIZE);
+        uint32_t last = base + (uint32_t)((read.offset + read.transferred - 1) /
+                                          ATAPI_BLOCK_SIZE);
+        drive_ms = drive_time(first, last - first + 1);
+        uint64_t now = timer_ticks64();
+        uint64_t start = drive_free_at > now ? drive_free_at : now;
+        drive_free_at = start + drive_ms;
+        *done_at = drive_free_at;
+    }
     if (io_trace(file)) {
         kprintf("  [io] %08x: read %u at %u -> %u, status %08x, buffer %08x, "
-                "%u ms, task %u\n", handle, size, (uint32_t)read.offset,
+                "%u ms, task %u, drive %u ms%s\n", handle, size, (uint32_t)read.offset,
                 read.transferred, read.status, (uint32_t)(uintptr_t)out,
-                timer_ticks(), sched_current_id());
+                timer_ticks(), sched_current_id(), drive_ms,
+                overlapped ? " (overlapped)" : "");
     }
     uint32_t flags = cpu_irq_save();
     reads.calls++;
     reads.bytes += read.transferred;
     if (read.transferred) {
-        sched_disk_read_completed();
         security_reads = 0;
     }
     reads.last = read;
@@ -476,6 +549,8 @@ void xbox_disc_report_reads(void)
     cpu_irq_restore(flags);
     kprintf("  [kernel] DVD reads completed: %u (%u KiB + %u bytes)\n",
             snapshot.calls, (uint32_t)(snapshot.bytes >> 10), (uint32_t)snapshot.bytes & 1023u);
+    kprintf("  [kernel] DVD drive model: %u reads, %u seeks, %u ms in total\n",
+            drive_stats.reads, drive_stats.seeks, (uint32_t)drive_stats.ms);
     if (snapshot.calls) {
         print_read("last read", &snapshot.last);
         if (snapshot.incomplete.handle && !snapshot.last.status &&
@@ -695,9 +770,27 @@ static uint32_t STDCALL read_file(uint32_t handle, uint32_t event, void *apc,
     if (xbox_hdd_is_handle(handle)) {
         result = xbox_hdd_read(handle, io, out, size, offset);
     } else {
+        uint64_t done_at = 0;
         kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
-        result = read_file_locked(handle, io, out, size, offset);
+        result = read_file_locked(handle, io, out, size, offset, event || apc,
+                                  &done_at);
         kapi_mutex_unlock(&disc_handles_lock);
+        if (done_at && !event && !apc) {
+            /* A synchronous read waits for the drive, as on the console.
+             * An overlapped read returns at once (the title goes on while
+             * the drive works) but still keeps the drive busy for the
+             * next request. */
+            for (;;) {
+                uint64_t now = timer_ticks64();
+                if (now >= done_at) {
+                    break;
+                }
+                sched_sleep((uint32_t)(done_at - now));
+            }
+        }
+        if (done_at) {
+            sched_disk_read_completed();
+        }
     }
     /* Overlapped reads complete here, synchronously. */
     if (result != STATUS_INVALID_HANDLE && (event || apc)) {
