@@ -138,10 +138,6 @@ void pgraph_gl_bind_vertex_attributes(NV2AState *d, unsigned int min_element,
         hwaddr attrib_data_addr;
         size_t stride;
 
-        if (needs_conversion) {
-            pg->compressed_attrs |= (1 << i);
-        }
-
         hwaddr start = 0;
         if (inline_data) {
             glBindBuffer(GL_ARRAY_BUFFER, r->gl_inline_array_buffer);
@@ -181,6 +177,7 @@ void pgraph_gl_bind_vertex_attributes(NV2AState *d, unsigned int min_element,
         }
 
         if (needs_conversion) {
+            pg->compressed_attrs |= (1 << i);
             glVertexAttribIPointer(i, gl_count, gl_type, stride,
                                    (void *)attrib_data_addr);
         } else {

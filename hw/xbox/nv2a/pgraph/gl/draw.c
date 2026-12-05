@@ -172,7 +172,6 @@ void pgraph_gl_draw_begin(NV2AState *d)
     assert(r->color_binding || r->zeta_binding);
 
     pgraph_gl_bind_textures(d);
-    pgraph_gl_bind_shaders(pg);
 
     glColorMask(mask_red, mask_green, mask_blue, mask_alpha);
     glDepthMask(!!(control_0 & NV_PGRAPH_CONTROL_0_ZWRITEENABLE));
@@ -393,6 +392,14 @@ void pgraph_gl_draw_end(NV2AState *d)
     NV2A_GL_DGROUP_END();
 }
 
+/* Select the shader after binding the current draw's vertex attributes. */
+static void prepare_draw_shader(PGRAPHState *pg)
+{
+    PGRAPHGLState *r = pg->gl_renderer_state;
+    pgraph_gl_bind_shaders(pg);
+    pgraph_gl_record_draw_layout(r->shader_binding);
+}
+
 void pgraph_gl_flush_draw(NV2AState *d)
 {
     PGRAPHState *pg = &d->pgraph;
@@ -401,7 +408,6 @@ void pgraph_gl_flush_draw(NV2AState *d)
     if (!(r->color_binding || r->zeta_binding)) {
         return;
     }
-    assert(r->shader_binding);
 
     if (pg->draw_arrays_length) {
         NV2A_GL_DPRINTF(false, "Draw Arrays");
@@ -414,7 +420,7 @@ void pgraph_gl_flush_draw(NV2AState *d)
                                       pg->draw_arrays_max_count - 1,
                                       false, 0,
                                       pg->draw_arrays_max_count - 1);
-        pgraph_gl_record_draw_layout(r->shader_binding);
+        prepare_draw_shader(pg);
         glMultiDrawArrays(r->shader_binding->gl_primitive_mode,
                           pg->draw_arrays_start,
                           pg->draw_arrays_count,
@@ -457,7 +463,7 @@ void pgraph_gl_flush_draw(NV2AState *d)
         } else {
             nv2a_profile_inc_counter(NV2A_PROF_GEOM_BUFFER_UPDATE_4_NOTDIRTY);
         }
-        pgraph_gl_record_draw_layout(r->shader_binding);
+        prepare_draw_shader(pg);
         glDrawElements(r->shader_binding->gl_primitive_mode,
                        pg->inline_elements_length, GL_UNSIGNED_INT,
                        (void *)0);
@@ -466,10 +472,7 @@ void pgraph_gl_flush_draw(NV2AState *d)
         nv2a_profile_inc_counter(NV2A_PROF_INLINE_BUFFERS);
         assert(pg->inline_array_length == 0);
 
-        if (pg->compressed_attrs) {
-            pg->compressed_attrs = 0;
-            pgraph_gl_bind_shaders(pg);
-        }
+        pg->compressed_attrs = 0;
 
         for (int i = 0; i < NV2A_VERTEXSHADER_ATTRIBUTES; i++) {
             VertexAttribute *attr = &pg->vertex_attributes[i];
@@ -491,7 +494,7 @@ void pgraph_gl_flush_draw(NV2AState *d)
             }
         }
 
-        pgraph_gl_record_draw_layout(r->shader_binding);
+        prepare_draw_shader(pg);
         glDrawArrays(r->shader_binding->gl_primitive_mode,
                      0, pg->inline_buffer_length);
     } else if (pg->inline_array_length) {
@@ -499,7 +502,7 @@ void pgraph_gl_flush_draw(NV2AState *d)
         nv2a_profile_inc_counter(NV2A_PROF_INLINE_ARRAYS);
 
         unsigned int index_count = pgraph_gl_bind_inline_array(d);
-        pgraph_gl_record_draw_layout(r->shader_binding);
+        prepare_draw_shader(pg);
         glDrawArrays(r->shader_binding->gl_primitive_mode,
                      0, index_count);
     } else {
