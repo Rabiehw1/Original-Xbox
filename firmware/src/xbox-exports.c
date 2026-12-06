@@ -19,6 +19,9 @@
 
 /* ABI and ordinals from XboxDev/nxdk's public xboxkrnl headers and .def. */
 #define STDCALL __attribute__((stdcall))
+#define STATUS_BUFFER_OVERFLOW 0x80000005u
+#define STATUS_INVALID_PARAMETER_2 0xC00000F0u
+#define STATUS_NO_MEMORY 0xC0000017u
 #define STATUS_NOT_SUPPORTED 0xC00000BBu
 #define MODE_640_480P 0x88070701u
 #define FORMAT_A8R8G8B8 0x12u
@@ -116,6 +119,46 @@ static void STDCALL free_pool(void *address)
     }
     sched_preempt_enable();
     kfree(block);
+}
+
+struct unicode_string {
+    uint16_t length, maximum_length;
+    uint16_t *buffer;
+};
+
+static uint32_t STDCALL ansi_string_to_unicode(struct unicode_string *target,
+                                               const struct ansi_string *source,
+                                               uint8_t allocate)
+{
+    uint32_t length = (uint32_t)source->length * sizeof(uint16_t);
+    uint32_t required = length + sizeof(uint16_t);
+    if (required > UINT16_MAX) {
+        return STATUS_INVALID_PARAMETER_2;
+    }
+
+    target->length = length;
+    if (allocate) {
+        target->maximum_length = required;
+        target->buffer = allocate_pool(required);
+        if (!target->buffer) {
+            return STATUS_NO_MEMORY;
+        }
+    } else if (required > target->maximum_length) {
+        return STATUS_BUFFER_OVERFLOW;
+    }
+
+    /* The Xbox single-byte conversion zero-extends each input byte. */
+    for (uint32_t i = 0; i < source->length; i++) {
+        target->buffer[i] = (uint8_t)source->buffer[i];
+    }
+    target->buffer[source->length] = 0;
+    return 0;
+}
+
+static void STDCALL free_unicode_string(struct unicode_string *string)
+{
+    free_pool(string->buffer);
+    *string = (struct unicode_string){0};
 }
 
 static uint32_t STDCALL yield_execution(void)
@@ -450,8 +493,10 @@ uint32_t xbox_export_address(uint32_t ordinal)
     case 171: return (uintptr_t)free_contiguous;
     case 173: return (uintptr_t)physical_address;
     case 238: return (uintptr_t)yield_execution;
+    case 260: return (uintptr_t)ansi_string_to_unicode;
     case 269: return (uintptr_t)compare_memory_ulong;
     case 279: return (uintptr_t)equal_string;
+    case 287: return (uintptr_t)free_unicode_string;
     case 289: return (uintptr_t)init_ansi_string;
     default: {
         uint32_t thread = xbox_thread_export(ordinal);
