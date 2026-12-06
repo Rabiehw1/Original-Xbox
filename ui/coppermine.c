@@ -1478,6 +1478,9 @@ int main(int argc, char **argv)
     coppermine_input_ready_for_snapshot();
     coppermine_main_loop_unlock();
     while (!qatomic_read(&qemu_exiting)) {
+#ifdef _WIN32
+        win32_dxgi_present_wait_for_frame();
+#endif
         poll_events(scon);
         gl_render_frame(scon);
     }

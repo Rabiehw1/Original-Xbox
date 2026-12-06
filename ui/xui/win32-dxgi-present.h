@@ -45,6 +45,11 @@ void win32_dxgi_present_cleanup(void);
 bool win32_dxgi_present_is_active(void);
 
 /**
+ * Wait for room in the swap chain before sampling input and acquiring a frame.
+ */
+void win32_dxgi_present_wait_for_frame(void);
+
+/**
  * Call before rendering the UI frame. Binds the DXGI interop FBO.
  */
 void win32_dxgi_present_begin_frame(void);

@@ -96,6 +96,7 @@ public:
     {
         return m_active.load(std::memory_order_acquire);
     }
+    void WaitForFrame();
     void BeginFrame();
     void EndFrame(bool vsync);
     void Resize(int width, int height);
@@ -130,6 +131,8 @@ private:
     ComPtr<ID3D11Device> m_d3d_device;
     ComPtr<ID3D11DeviceContext> m_d3d_context;
     ComPtr<IDXGISwapChain1> m_swap_chain;
+    HANDLE m_frame_ready = nullptr;
+    UINT m_swap_chain_flags = 0;
     ComPtr<ID3D11Texture2D> m_shared_texture;
 
     HANDLE m_wgl_device = nullptr;
@@ -327,7 +330,7 @@ bool Win32DxgiPresenter::PerformResize(int width, int height)
         m_d3d_context->Flush();
     }
 
-    UINT flags = m_allow_tearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
+    UINT flags = m_swap_chain_flags;
     HRESULT res = m_swap_chain->ResizeBuffers(0, static_cast<UINT>(width),
                                               static_cast<UINT>(height),
                                               DXGI_FORMAT_UNKNOWN, flags);
@@ -478,9 +481,17 @@ bool Win32DxgiPresenter::Init(SDL_Window *window)
             "win32_dxgi_present: QueryInterface(IDXGIFactory5) unsupported\n");
     }
 
-    res = dxgi_factory->CreateSwapChainForHwnd(m_d3d_device.Get(), hwnd,
-                                               &swap_chain_desc, nullptr,
-                                               nullptr, &m_swap_chain);
+    swap_chain_desc.Flags |= DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+    const auto create_swap_chain = [&]() {
+        return dxgi_factory->CreateSwapChainForHwnd(
+            m_d3d_device.Get(), hwnd, &swap_chain_desc, nullptr, nullptr,
+            &m_swap_chain);
+    };
+    res = create_swap_chain();
+    if (FAILED(res)) {
+        swap_chain_desc.Flags &= ~DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+        res = create_swap_chain();
+    }
     if (FAILED(res)) {
         fprintf(stderr,
                 "win32_dxgi_present: CreateSwapChainForHwnd (flip discard) "
@@ -501,6 +512,18 @@ bool Win32DxgiPresenter::Init(SDL_Window *window)
                     (unsigned long)res);
             Cleanup();
             return false;
+        }
+    }
+
+    m_swap_chain_flags = swap_chain_desc.Flags;
+    if (m_swap_chain_flags & DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT) {
+        ComPtr<IDXGISwapChain2> waitable_chain;
+        if (SUCCEEDED(m_swap_chain.As(&waitable_chain)) &&
+            SUCCEEDED(waitable_chain->SetMaximumFrameLatency(1))) {
+            m_frame_ready = waitable_chain->GetFrameLatencyWaitableObject();
+        }
+        if (m_frame_ready) {
+            fprintf(stderr, "win32_dxgi_present: one-frame waitable swap chain active\n");
         }
     }
 
@@ -550,12 +573,26 @@ void Win32DxgiPresenter::Cleanup()
         m_wgl_device = nullptr;
     }
 
+    if (m_frame_ready) {
+        CloseHandle(m_frame_ready);
+        m_frame_ready = nullptr;
+    }
+    m_swap_chain_flags = 0;
     m_swap_chain.Reset();
     m_d3d_context.Reset();
     m_d3d_device.Reset();
     m_window = nullptr;
     m_width = 0;
     m_height = 0;
+}
+
+void Win32DxgiPresenter::WaitForFrame()
+{
+    if (IsActive() && m_frame_ready &&
+        !(SDL_GetWindowFlags(m_window) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN))) {
+        /* Keep processing messages if the compositor stops presenting. */
+        WaitForSingleObject(m_frame_ready, 50);
+    }
 }
 
 void Win32DxgiPresenter::BeginFrame()
@@ -665,6 +702,11 @@ bool win32_dxgi_present_is_active(void)
     return g_dxgi_presenter.IsActive();
 }
 
+void win32_dxgi_present_wait_for_frame(void)
+{
+    g_dxgi_presenter.WaitForFrame();
+}
+
 void win32_dxgi_present_begin_frame(void)
 {
     g_dxgi_presenter.BeginFrame();
@@ -685,6 +727,10 @@ void win32_dxgi_present_resize(int width, int height)
 #else // !_WIN32
 
 extern "C" {
+
+void win32_dxgi_present_wait_for_frame(void)
+{
+}
 
 bool win32_dxgi_present_init(SDL_Window *window)
 {
