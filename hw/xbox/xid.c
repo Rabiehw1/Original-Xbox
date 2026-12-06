@@ -99,7 +99,12 @@ bool update_input(USBXIDGamepadState *s)
 
     s->in_state.bAnalogButtons[GAMEPAD_LEFT_TRIGGER] = state->axis[CONTROLLER_AXIS_LTRIG] >> 7;
     s->in_state.bAnalogButtons[GAMEPAD_RIGHT_TRIGGER] = state->axis[CONTROLLER_AXIS_RTRIG] >> 7;
-    s->in_state.sThumbLX = state->axis[CONTROLLER_AXIS_LSTICK_X];
+    int16_t lx = state->axis[CONTROLLER_AXIS_LSTICK_X];
+    if (lx != s->in_state.sThumbLX && !s->device_index &&
+        getenv("COPPERMINE_TEST_PAD_MAPPING")) {
+        fprintf(stderr, "Test guest XID sample axis=%d\n", (int)lx);
+    }
+    s->in_state.sThumbLX = lx;
     s->in_state.sThumbLY = state->axis[CONTROLLER_AXIS_LSTICK_Y];
     s->in_state.sThumbRX = state->axis[CONTROLLER_AXIS_RSTICK_X];
     s->in_state.sThumbRY = state->axis[CONTROLLER_AXIS_RSTICK_Y];

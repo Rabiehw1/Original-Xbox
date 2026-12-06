@@ -768,6 +768,65 @@ static void vblank_timer_callback(void *opaque)
 }
 
 #ifdef _WIN32
+static SDL_Joystick *test_joystick;
+static HANDLE test_pad_mapping;
+static volatile LONG *test_pad_state;
+
+static void SDLCALL test_pad_update(void *opaque)
+{
+    if (!test_joystick) {
+        return;
+    }
+    static LONG previous = -1;
+    LONG state = InterlockedCompareExchange(test_pad_state, 0, 0);
+    if (state == previous) {
+        return;
+    }
+    previous = state;
+    SDL_SetJoystickVirtualAxis(test_joystick, SDL_GAMEPAD_AXIS_LEFTX,
+                               (Sint16)(state & 0xffff));
+    SDL_SetJoystickVirtualButton(test_joystick, SDL_GAMEPAD_BUTTON_NORTH,
+                                 !!(state & 0x10000));
+    SDL_SetJoystickVirtualButton(test_joystick, SDL_GAMEPAD_BUTTON_START,
+                                 !!(state & 0x20000));
+    fprintf(stderr, "Test SDL gamepad sample axis=%d\n",
+            (int)(Sint16)(state & 0xffff));
+}
+
+static void test_pad_attach(const char *mapping_name)
+{
+    test_pad_mapping = CreateFileMappingA(INVALID_HANDLE_VALUE, NULL,
+                                          PAGE_READWRITE, 0, sizeof(LONG),
+                                          mapping_name);
+    if (!test_pad_mapping) {
+        abort();
+    }
+    test_pad_state = MapViewOfFile(test_pad_mapping, FILE_MAP_ALL_ACCESS,
+                                   0, 0, sizeof(LONG));
+    if (!test_pad_state) {
+        abort();
+    }
+    SDL_VirtualJoystickDesc desc;
+    SDL_INIT_INTERFACE(&desc);
+    desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+    desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+    desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+    desc.axis_mask = (1u << SDL_GAMEPAD_AXIS_COUNT) - 1;
+    desc.button_mask = (1u << SDL_GAMEPAD_BUTTON_COUNT) - 1;
+    desc.name = "Coppermine latency test pad";
+    desc.Update = test_pad_update;
+    SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
+    test_joystick = SDL_OpenJoystick(id);
+    if (!test_joystick) {
+        fprintf(stderr, "Could not attach virtual gamepad: %s\n", SDL_GetError());
+        abort();
+    }
+    char guid[35];
+    SDL_GUIDToString(SDL_GetJoystickGUID(test_joystick), guid, sizeof(guid));
+    coppermine_settings_set_string(&g_config.input.bindings.port1, guid);
+    fprintf(stderr, "Test gamepad attached with GUID %s\n", guid);
+}
+
 static void *gamepad_poll_thread(void *opaque)
 {
     while (!qatomic_read(&qemu_exiting)) {
@@ -1482,12 +1541,19 @@ int main(int argc, char **argv)
 
 #ifdef _WIN32
     /* A blocking present must not delay updates to SDL's gamepad state. */
-    bool manual_gamepad_updates =
+    const char *test_mapping = getenv("COPPERMINE_TEST_PAD_MAPPING");
+    bool legacy_update = test_mapping && getenv("COPPERMINE_TEST_PAD_LEGACY");
+    bool manual_gamepad_updates = !legacy_update &&
         SDL_SetHint(SDL_HINT_AUTO_UPDATE_JOYSTICKS, "0");
     QemuThread gamepad_thread;
 #endif
     coppermine_main_loop_lock();
     coppermine_input_init();
+#ifdef _WIN32
+    if (test_mapping) {
+        test_pad_attach(test_mapping);
+    }
+#endif
     coppermine_main_loop_unlock();
 #ifdef _WIN32
     if (manual_gamepad_updates) {
@@ -1512,6 +1578,14 @@ int main(int argc, char **argv)
 #endif
     qemu_sem_post(&display_shutdown_sem);
     qemu_thread_join(&thread);
+#ifdef _WIN32
+    if (test_joystick) {
+        SDL_CloseJoystick(test_joystick);
+        test_joystick = NULL;
+        UnmapViewOfFile((const void *)test_pad_state);
+        CloseHandle(test_pad_mapping);
+    }
+#endif
     display_finalize();
     return exit_status;
 }
