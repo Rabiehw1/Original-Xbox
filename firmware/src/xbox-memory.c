@@ -56,7 +56,43 @@ struct memory_information {
 
 /* Titles can hold hundreds of independent one-page allocations while
  * loading a level. Keep the larger run table out of the title mapping. */
-static struct memory_run runs[3072] FW_PRIVATE_BSS;
+static struct memory_run initial_runs[3072] FW_PRIVATE_BSS;
+
+struct memory_run_block {
+    struct memory_run_block *next;
+    struct memory_run *slots;
+    unsigned count;
+};
+
+#define EXTRA_RUNS_PER_PAGE \
+    ((MM_PAGE_SIZE - sizeof(struct memory_run_block)) / sizeof(struct memory_run))
+
+struct memory_run_page {
+    struct memory_run_block block;
+    struct memory_run slots[EXTRA_RUNS_PER_PAGE];
+};
+
+_Static_assert(sizeof(struct memory_run_page) <= MM_PAGE_SIZE,
+               "allocation bookkeeping must fit in one page");
+
+static struct memory_run_block run_table = {
+    .slots = initial_runs,
+    .count = sizeof(initial_runs) / sizeof(initial_runs[0]),
+};
+
+struct memory_run_cursor {
+    struct memory_run_block *block;
+    unsigned index;
+};
+
+static struct memory_run *next_run(struct memory_run_cursor *cursor)
+{
+    if (cursor->block && cursor->index == cursor->block->count) {
+        cursor->block = cursor->block->next;
+        cursor->index = 0;
+    }
+    return cursor->block ? &cursor->block->slots[cursor->index++] : NULL;
+}
 static uint32_t contiguous_failures[2];
 static const char *const kind_names[] = {"virtual", "contiguous", "system"};
 
@@ -128,8 +164,8 @@ static uint32_t round_bytes(uint32_t bytes)
 
 static struct memory_run *find_run(uint32_t address)
 {
-    for (unsigned i = 0; i < sizeof(runs) / sizeof(runs[0]); i++) {
-        struct memory_run *run = &runs[i];
+    struct memory_run_cursor cursor = { .block = &run_table };
+    for (struct memory_run *run; (run = next_run(&cursor));) {
         if (run->base && address >= run->base && address - run->base < run->bytes) {
             return run;
         }
@@ -139,12 +175,29 @@ static struct memory_run *find_run(uint32_t address)
 
 static struct memory_run *free_slot(void)
 {
-    for (unsigned i = 0; i < sizeof(runs) / sizeof(runs[0]); i++) {
-        if (!runs[i].base) {
-            return &runs[i];
+    struct memory_run_cursor cursor = { .block = &run_table };
+    for (struct memory_run *run; (run = next_run(&cursor));) {
+        if (!run->base) {
+            return run;
         }
     }
-    return NULL;
+
+    /* Small allocations may exhaust the inline records before RAM fills.
+     * Use the kernel page allocator directly to avoid tracking this page
+     * as a title allocation and recursively looking for another record. */
+    struct memory_run_page *page = mm_alloc_system_pages(1);
+    if (!page) {
+        return NULL;
+    }
+    page->block.slots = page->slots;
+    page->block.count = EXTRA_RUNS_PER_PAGE;
+    struct memory_run_block *tail = &run_table;
+    while (tail->next) {
+        tail = tail->next;
+    }
+    tail->next = &page->block;
+    kprintf("  [mem] added %u allocation records\n", page->block.count);
+    return page->slots;
 }
 
 static void protect_page(uint32_t address, uint32_t protect)
@@ -658,8 +711,8 @@ void xbox_memory_describe(uint32_t address)
                 "bytes from there)\n", address, mm_free_bytes_at(base & ~PAGE_MASK));
     }
     const struct memory_run *below = NULL;
-    for (unsigned i = 0; i < sizeof(runs) / sizeof(runs[0]); i++) {
-        const struct memory_run *r = &runs[i];
+    struct memory_run_cursor cursor = { .block = &run_table };
+    for (const struct memory_run *r; (r = next_run(&cursor));) {
         if (r->base && r->base + r->bytes <= (base & ~PAGE_MASK) &&
             (!below || r->base > below->base)) {
             below = r;
@@ -772,8 +825,8 @@ void xbox_memory_report(void)
     uint32_t count[3] = {0}, bytes[3] = {0}, committed = 0;
 
     sched_preempt_disable();
-    for (unsigned i = 0; i < sizeof(runs) / sizeof(runs[0]); i++) {
-        const struct memory_run *run = &runs[i];
+    struct memory_run_cursor cursor = { .block = &run_table };
+    for (const struct memory_run *run; (run = next_run(&cursor));) {
         if (!run->base) {
             continue;
         }
@@ -886,11 +939,28 @@ void xbox_memory_finish(uint32_t retained_page, uint32_t scanout_base)
 {
     uint32_t retained_base = mm_physical(retained_page);
     contiguous_failures[0] = contiguous_failures[1] = 0;
-    for (unsigned i = 0; i < sizeof(runs) / sizeof(runs[0]); i++) {
-        if (runs[i].base && runs[i].base != retained_base &&
-            runs[i].base != scanout_base) {
-            release_run(&runs[i]);
+    struct memory_run_block *previous = NULL;
+    for (struct memory_run_block *block = &run_table; block;) {
+        struct memory_run_block *next = block->next;
+        bool retained = false;
+        for (unsigned i = 0; i < block->count; i++) {
+            struct memory_run *run = &block->slots[i];
+            if (!run->base) {
+                continue;
+            }
+            if (run->base == retained_base || run->base == scanout_base) {
+                retained = true;
+            } else {
+                release_run(run);
+            }
         }
+        if (previous && !retained) {
+            previous->next = next;
+            mm_free_system_pages((uintptr_t)block, 1);
+        } else {
+            previous = block;
+        }
+        block = next;
     }
 }
 
