@@ -31,7 +31,6 @@
 #define XBE_MAX_IMPORTS         366u
 #define XBE_STANDARD_BASE       0x00010000u
 #define XBE_LOW_RESERVED_END    (1u << 20)
-#define XBE_MAX_STACK_RESERVE   (1u << 20)
 #define XBE_STACK_OVERHEAD     (2u * MM_PAGE_SIZE)
 #define XBE_HOME_BASE           0x01000000u
 #define XBE_HOME_CAPACITY       (4u << 20)
@@ -321,10 +320,6 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
         kprintf("  XBE: non-kernel imports required at %08x\n", other_imports);
         unsupported = true;
     }
-    if (stack_reserve > XBE_MAX_STACK_RESERVE) {
-        kprintf("  XBE: requested stack exceeds %u bytes\n", XBE_MAX_STACK_RESERVE);
-        unsupported = true;
-    }
 
     uint32_t encoded_entry = le32(header + 0x128);
     uint32_t encoded_thunk = le32(header + 0x158);
@@ -367,7 +362,7 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
             result = XBE_UNSUPPORTED;
         }
         if (result == XBE_OK) {
-            uint32_t stack_pages = (stack_reserve + XBE_STACK_OVERHEAD +
+            uint32_t stack_pages = ((uint64_t)stack_reserve + XBE_STACK_OVERHEAD +
                                     MM_PAGE_SIZE - 1) / MM_PAGE_SIZE;
             uint8_t *stack = mm_alloc_pages(stack_pages);
             if (!stack) {
