@@ -41,7 +41,7 @@ static int g_use_hard_fpu;
 #if defined(XBOX) && defined(__x86_64__)
 #include "ui/coppermine-settings.h"
 #define MAP_GEN_HELPER_SOFT_HARD(name) \
-    (g_use_hard_fpu ? gen_helper_##name##__hard : gen_helper_##name##__soft)
+    (use_hard_fpu(s) ? gen_helper_##name##__hard : gen_helper_##name##__soft)
 #define gen_helper_flds_FT0       MAP_GEN_HELPER_SOFT_HARD(flds_FT0)
 #define gen_helper_fldl_FT0       MAP_GEN_HELPER_SOFT_HARD(fldl_FT0)
 #define gen_helper_fildl_FT0      MAP_GEN_HELPER_SOFT_HARD(fildl_FT0)
@@ -1641,6 +1641,16 @@ static bool fpu_using_double_precision(DisasContext *s)
     return s->flags & HF_FPU_PC_MASK;
 }
 
+static bool use_hard_fpu(DisasContext *s)
+{
+    /*
+     * The x87 precision control rounds arithmetic results only. The fast
+     * path's single-precision temporaries also round loads and register
+     * copies, so use the full x87 representation in single-precision mode.
+     */
+    return g_use_hard_fpu && fpu_using_double_precision(s);
+}
+
 static void gen_movi_f32(DisasContext *s, TCGv_f32 ret, float arg)
 {
     tcg_gen_mov32i_f32(ret, tcg_constant_i32(*(uint32_t *)&arg));
@@ -1737,25 +1747,25 @@ static void gen_flush_fp(DisasContext *s)
  * Ugly macros to handle soft FPU helper generation
  */
 #define GEN_HELPER_FALLBACK_v_v(func) do { \
-        if (!g_use_hard_fpu) { \
+        if (!use_hard_fpu(s)) { \
             gen_helper_ ## func(tcg_env); \
             return; \
         }} while(0)
 
 #define GEN_HELPER_FALLBACK_v_i(func, arg) do { \
-        if (!g_use_hard_fpu) { \
+        if (!use_hard_fpu(s)) { \
             gen_helper_ ## func(tcg_env, tcg_constant_i32(arg)); \
             return; \
         }} while(0)
 
 #define GEN_HELPER_FALLBACK_v_T(func, arg) do { \
-        if (!g_use_hard_fpu) { \
+        if (!use_hard_fpu(s)) { \
             gen_helper_ ## func(tcg_env, arg); \
             return; \
         }} while(0)
 
 #define GEN_HELPER_FALLBACK_T_v(func, arg) do { \
-        if (!g_use_hard_fpu) { \
+        if (!use_hard_fpu(s)) { \
             gen_helper_ ## func(arg, tcg_env); \
             return; \
         }} while(0)
@@ -1945,7 +1955,7 @@ static void gen_fcos(DisasContext *s)
 
 static void gen_helper_fp_arith_ST0_FT0(DisasContext *s, int op)
 {
-    if (g_use_hard_fpu) {
+    if (use_hard_fpu(s)) {
         fp_pc_wrapper(gen_helper_fp_arith_ST0_FT0)(s, op);
     } else {
         switch (op) {
@@ -1985,7 +1995,7 @@ static void gen_fcom_ST0_FT0(DisasContext *s)
 /* NOTE the exception in "r" op ordering */
 static void gen_helper_fp_arith_STN_ST0(DisasContext *s, int op, int opreg)
 {
-    if (g_use_hard_fpu) {
+    if (use_hard_fpu(s)) {
         fp_pc_wrapper(gen_helper_fp_arith_STN_ST0)(s, op, opreg);
     } else {
         TCGv_i32 tmp = tcg_constant_i32(opreg);
