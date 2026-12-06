@@ -262,6 +262,11 @@ static void render_surface_to(NV2AState *d, SurfaceBinding *surface,
     glDisable(GL_DEPTH_TEST);
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     glClearColor(0.0f, 0.0f, 1.0f, 1.0f);
+
+    /* Submit pending rendering to the source surface before sampling it.
+     * On NVIDIA Windows drivers, the texture copy can otherwise miss draws
+     * from the render pass that just wrote the source surface. */
+    glFlush();
     glClear(GL_COLOR_BUFFER_BIT);
     glDrawArrays(GL_TRIANGLES, 0, 3);
 
