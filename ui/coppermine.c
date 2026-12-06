@@ -827,10 +827,14 @@ static void test_pad_attach(const char *mapping_name)
     fprintf(stderr, "Test gamepad attached with GUID %s\n", guid);
 }
 
+static GMutex gamepad_poll_lock;
+
 static void *gamepad_poll_thread(void *opaque)
 {
     while (!qatomic_read(&qemu_exiting)) {
+        g_mutex_lock(&gamepad_poll_lock);
         SDL_UpdateGamepads();
+        g_mutex_unlock(&gamepad_poll_lock);
         /* Match the emulated controller's 4 ms USB interrupt interval. */
         SDL_Delay(4);
     }
@@ -1042,11 +1046,25 @@ static bool event_watch_callback(void *userdata, SDL_Event *event)
             }
         }
 #endif
-        gl_render_frame(scon);
-    } else if (event->type == SDL_EVENT_WINDOW_EXPOSED) {
-        gl_render_frame(scon);
+    } else if (event->type != SDL_EVENT_WINDOW_EXPOSED) {
+        return true;
     }
 
+#ifdef _WIN32
+    /*
+     * SDL holds its event-watch lock during this callback. A gamepad update
+     * can hold the joystick lock while waiting to dispatch an event. Do not
+     * enter rendering (and the BQL) during that update. The normal loop
+     * renders the next frame if this callback skips a redraw.
+     */
+    if (!g_mutex_trylock(&gamepad_poll_lock)) {
+        return true;
+    }
+#endif
+    gl_render_frame(scon);
+#ifdef _WIN32
+    g_mutex_unlock(&gamepad_poll_lock);
+#endif
     return true; // Ignored
 }
 
@@ -1555,15 +1573,15 @@ int main(int argc, char **argv)
     }
 #endif
     coppermine_main_loop_unlock();
+
+    struct coppermine_console *scon = &scon_list[0];
+    poll_events(scon);
 #ifdef _WIN32
     if (manual_gamepad_updates) {
         qemu_thread_create(&gamepad_thread, "gamepad-poll", gamepad_poll_thread,
                            NULL, QEMU_THREAD_JOINABLE);
     }
 #endif
-
-    struct coppermine_console *scon = &scon_list[0];
-    poll_events(scon);
     coppermine_main_loop_lock();
     coppermine_input_ready_for_snapshot();
     coppermine_main_loop_unlock();
