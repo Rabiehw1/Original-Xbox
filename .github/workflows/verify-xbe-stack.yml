@@ -1,0 +1,29 @@
+name: Verify XBE firmware
+on:
+  push:
+    branches: [fix/xbe-stack-reserve]
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: firmware
+      - name: Install firmware build tools
+        run: sudo apt-get update && sudo apt-get install -qy clang lld llvm nasm qemu-system-x86
+      - name: Build and smoke-test firmware
+        env:
+          FW_VERSION: nfl-stack-test
+        run: |
+          make -C firmware
+          make -C firmware MEMPROFILE=qemu-pc BUILD=build-qemu
+          result=0
+          timeout 12s qemu-system-i386 -bios firmware/build-qemu/bios.bin -m 64 -display none -vga none -nic none -debugcon stdio -no-reboot > firmware-boot.log 2>&1 || result=$?
+          cat firmware-boot.log
+          test "$result" -eq 0 || test "$result" -eq 124
+          grep -F '[fw-status] ok: hardware and kernel started' firmware-boot.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: nfl-stack-test-firmware
+          path: firmware/build/bios.bin
+          if-no-files-found: error
