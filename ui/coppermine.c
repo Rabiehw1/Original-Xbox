@@ -859,9 +859,15 @@ static void scripted_screenshot(struct coppermine_console *scon)
         return;
     }
     g_autofree uint8_t *px = g_malloc((size_t)w * h * 3);
+    GLint draw_fbo, read_fbo, pack_alignment;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw_fbo);
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read_fbo);
+    glGetIntegerv(GL_PACK_ALIGNMENT, &pack_alignment);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, draw_fbo);
     glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, px);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, read_fbo);
+    glPixelStorei(GL_PACK_ALIGNMENT, pack_alignment);
     g_autofree char *tmp = g_strdup_printf("%s/shot.tmp", dir);
     g_autofree char *dst = g_strdup_printf("%s/shot.ppm", dir);
     FILE *f = fopen(tmp, "wb");

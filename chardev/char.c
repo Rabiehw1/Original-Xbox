@@ -240,13 +240,11 @@ void qemu_chr_be_update_read_handlers(Chardev *s,
            || !context);
 
 #ifdef XBOX
-    if (context != NULL) {
-#endif
-
+    /* A detached frontend passes NULL. Move the watches back to the main
+     * loop before the frontend's I/O thread destroys its context. */
+    s->gcontext = context ? context : qemu_main_context;
+#else
     s->gcontext = context;
-
-#ifdef XBOX
-    }
 #endif
 
     if (cc->chr_update_read_handler) {
