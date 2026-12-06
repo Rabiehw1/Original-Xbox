@@ -30,7 +30,7 @@
 #define INITIAL_THREAD_BIT WORKER_SLOTS
 #define WORKER_HANDLE_MASK (0xff000000u | INITIAL_THREAD_BIT)
 #define WORKER_GENERATION_SHIFT 5
-#define MAX_STACK (1u << 20)
+#define MAX_TLS_REQUEST (1u << 20)
 
 typedef void (STDCALL *start_routine)(void *);
 typedef void (STDCALL *system_routine)(start_routine, void *);
@@ -203,7 +203,7 @@ static uint32_t create_thread_inner(uint32_t *handle, uint32_t extension,
     if (extension || debugger) {
         return STATUS_NOT_SUPPORTED;
     }
-    if (!handle || !start || stack_size > MAX_STACK || tls_size > MAX_STACK) {
+    if (!handle || !start || tls_size > MAX_TLS_REQUEST) {
         return STATUS_INVALID_PARAMETER;
     }
 
@@ -221,7 +221,7 @@ static uint32_t create_thread_inner(uint32_t *handle, uint32_t extension,
     uint32_t result = STATUS_INSUFFICIENT_RESOURCES;
     if (slot < sizeof(workers) / sizeof(workers[0])) {
         struct worker *worker = &workers[slot];
-        uint32_t pages = 2 + (stack_size + MM_PAGE_SIZE - 1) / MM_PAGE_SIZE;
+        uint32_t pages = 2 + ((uint64_t)stack_size + MM_PAGE_SIZE - 1) / MM_PAGE_SIZE;
         uint8_t *stack = mm_alloc_pages(pages);
         if (stack) {
             *worker = (struct worker){
