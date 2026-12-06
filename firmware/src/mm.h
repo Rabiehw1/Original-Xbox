@@ -44,6 +44,17 @@ static inline bool mm_system_address(uint32_t address)
     return address - MM_SYSTEM_BASE < MM_MAX_RAM_BYTES;
 }
 
+/* User VA reservations have no backing until the title commits pages. */
+#define MM_RESERVE_BASE  0x10000000u
+#define MM_RESERVE_LIMIT 0x20000000u
+static inline bool mm_reserve_address(uint32_t address)
+{
+    return address - MM_RESERVE_BASE < MM_RESERVE_LIMIT - MM_RESERVE_BASE;
+}
+
+bool mm_back_reserve_page(uint32_t address);
+void mm_unback_reserve_page(uint32_t address);
+
 void *mm_alloc_system_pages(uint32_t count);
 void mm_free_system_pages(uint32_t address, uint32_t count);
 

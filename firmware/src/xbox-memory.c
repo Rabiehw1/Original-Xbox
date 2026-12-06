@@ -131,12 +131,21 @@ bool xbox_memory_title_frame(uint32_t frame)
 
 static uint32_t run_address(uint32_t address)
 {
-    return mm_system_address(address) ? address : mm_physical(address);
+    return mm_system_address(address) || mm_reserve_address(address) ?
+           address : mm_physical(address);
 }
 
 static uint16_t *protection_at(uint32_t address)
 {
     return &page_protect[mm_physical(address) / MM_PAGE_SIZE];
+}
+
+static uint32_t page_protection(uint32_t address)
+{
+    if (mm_reserve_address(address) && !mm_physical(address)) {
+        return 0;
+    }
+    return *protection_at(address);
 }
 
 static bool valid_protect(uint32_t protect)
@@ -213,7 +222,14 @@ static void set_pages(uint32_t base, uint32_t bytes, uint32_t protect, bool clea
 {
     for (uint32_t off = 0; off < bytes; off += MM_PAGE_SIZE) {
         uint32_t address = base + off;
-        if (clear_new && !*protection_at(address)) {
+        if (!protect && mm_reserve_address(address)) {
+            if (mm_physical(address)) {
+                *protection_at(address) = 0;
+                mm_unback_reserve_page(address);
+            }
+            continue;
+        }
+        if (clear_new && !page_protection(address)) {
             mm_set_page_access(address, true, true, false);
             uint32_t *words = (uint32_t *)(uintptr_t)address;
             for (unsigned w = 0; w < MM_PAGE_SIZE / sizeof(*words); w++) {
@@ -226,6 +242,10 @@ static void set_pages(uint32_t base, uint32_t bytes, uint32_t protect, bool clea
 
 static void release_pages(uint32_t base, uint32_t bytes, enum memory_kind kind)
 {
+    if (mm_reserve_address(base)) {
+        set_pages(base, bytes, 0, false);
+        return;
+    }
     for (uint32_t i = 0; i < bytes; i += MM_PAGE_SIZE) {
         uint32_t address = base + i;
         mm_set_page_access(address, true, true, false);
@@ -443,6 +463,45 @@ out:
     return released;
 }
 
+static uint32_t reserve_virtual_range(uint32_t bytes, uint32_t high)
+{
+    uint32_t base = MM_RESERVE_BASE;
+    uint32_t last = high < MM_RESERVE_LIMIT ? high : MM_RESERVE_LIMIT - 1;
+    while (base <= last && bytes - 1 <= last - base) {
+        struct memory_run_cursor cursor = { .block = &run_table };
+        const struct memory_run *run;
+        while ((run = next_run(&cursor))) {
+            if (mm_reserve_address(run->base) &&
+                run->base < base + bytes && run->base + run->bytes > base) {
+                base = run->base + run->bytes;
+                break;
+            }
+        }
+        if (!run) {
+            return base;
+        }
+    }
+    return 0;
+}
+
+static bool commit_reserved_range(uint32_t base, uint32_t bytes)
+{
+    for (uint32_t off = 0; off < bytes; off += MM_PAGE_SIZE) {
+        uint32_t address = base + off;
+        if (!mm_physical(address) && !mm_back_reserve_page(address)) {
+            /* Previously committed pages already have protection recorded.
+             * Roll back the new backing while leaving the reservation intact. */
+            for (uint32_t i = 0; i < off; i += MM_PAGE_SIZE) {
+                if (!page_protection(base + i)) {
+                    mm_unback_reserve_page(base + i);
+                }
+            }
+            return false;
+        }
+    }
+    return true;
+}
+
 static uint32_t STDCALL allocate_virtual_inner(void **address, uint32_t zero_bits,
                                          uint32_t *size, uint32_t type,
                                          uint32_t protect)
@@ -473,24 +532,33 @@ static uint32_t STDCALL allocate_virtual_inner(void **address, uint32_t zero_bit
         if (run->kind != VIRTUAL || (type & MEM_RESERVE) ||
             bytes > run->bytes - (base - run->base)) {
             result = STATUS_CONFLICTING_ADDRESSES;
-        } else {
-            set_pages(base, bytes, protect, true);
+        } else if (!mm_reserve_address(base) || commit_reserved_range(base, bytes)) {
+            set_pages(base, bytes, protect, !mm_reserve_address(base));
             result = 0;
         }
     } else if (base && !(type & MEM_RESERVE)) {
         result = STATUS_CONFLICTING_ADDRESSES;
     } else if ((run = free_slot())) {
-        void *allocated = base ? mm_alloc_pages_at(base, bytes / MM_PAGE_SIZE) :
-                           mm_alloc_pages_between(bytes / MM_PAGE_SIZE, 0, high,
-                                                  MM_PAGE_SIZE);
-        if (allocated) {
-            base = (uintptr_t)allocated;
+        uint32_t reserved_base = !base && type == MEM_RESERVE ?
+                                 reserve_virtual_range(bytes, high) : 0;
+        if (reserved_base) {
+            base = reserved_base;
             *run = (struct memory_run){base, bytes, protect, VIRTUAL,
                                        xbox_trace_current_caller()};
-            set_pages(base, bytes, type & MEM_COMMIT ? protect : 0, false);
             result = 0;
-        } else if (base) {
-            result = STATUS_CONFLICTING_ADDRESSES;
+        } else {
+            void *allocated = base ? mm_alloc_pages_at(base, bytes / MM_PAGE_SIZE) :
+                               mm_alloc_pages_between(bytes / MM_PAGE_SIZE, 0, high,
+                                                      MM_PAGE_SIZE);
+            if (allocated) {
+                base = (uintptr_t)allocated;
+                *run = (struct memory_run){base, bytes, protect, VIRTUAL,
+                                           xbox_trace_current_caller()};
+                set_pages(base, bytes, type & MEM_COMMIT ? protect : 0, false);
+                result = 0;
+            } else if (base) {
+                result = STATUS_CONFLICTING_ADDRESSES;
+            }
         }
     }
     if (!result) {
@@ -601,17 +669,27 @@ static uint32_t STDCALL query_virtual(const void *address, struct memory_informa
     }
     uint32_t alias = (uintptr_t)address - run_address((uintptr_t)address);
     uint32_t base = run_address((uintptr_t)address) & ~PAGE_MASK;
-    if (base >= MM_MAX_RAM_BYTES && !mm_system_address(base)) {
+    if (base >= MM_MAX_RAM_BYTES && !mm_system_address(base) &&
+        !mm_reserve_address(base)) {
         return STATUS_INVALID_PARAMETER;
     }
     sched_preempt_disable();
     const struct memory_run *run = find_run(base);
-    protect = run ? *protection_at(base) : 0;
+    protect = run ? page_protection(base) : 0;
     if (run) {
         do {
             bytes += MM_PAGE_SIZE;
         } while (base + bytes < run->base + run->bytes &&
-                 *protection_at(base + bytes) == protect);
+                 page_protection(base + bytes) == protect);
+    } else if (mm_reserve_address(base)) {
+        uint32_t next = MM_RESERVE_LIMIT;
+        struct memory_run_cursor cursor = { .block = &run_table };
+        for (const struct memory_run *r; (r = next_run(&cursor));) {
+            if (r->base > base && r->base < next) {
+                next = r->base;
+            }
+        }
+        bytes = next - base;
     } else {
         bytes = mm_free_bytes_at(base);
         if (!bytes) {
@@ -637,7 +715,7 @@ static uint32_t STDCALL query_protect(const void *address)
     }
     uint32_t page = mm_physical((uintptr_t)address) / MM_PAGE_SIZE;
     return page < sizeof(page_protect) / sizeof(page_protect[0]) ?
-           page_protect[page] : 0;
+           page_protection((uintptr_t)address) : 0;
 }
 
 static uint32_t STDCALL query_size(const void *address)
@@ -674,12 +752,12 @@ static uint32_t STDCALL protect_virtual(void **address, uint32_t *size,
     const struct memory_run *run = find_run(base);
     if (run && bytes && bytes <= run->bytes - (base - run->base)) {
         uint32_t offset = 0;
-        while (offset < bytes && *protection_at(base + offset)) {
+        while (offset < bytes && page_protection(base + offset)) {
             offset += MM_PAGE_SIZE;
         }
         result = STATUS_NOT_COMMITTED;
         if (offset == bytes) {
-            *old = *protection_at(base);
+            *old = page_protection(base);
             set_pages(base, bytes, protect, false);
             *address = (void *)(uintptr_t)(base + alias);
             *size = bytes;
@@ -705,7 +783,7 @@ void xbox_memory_describe(uint32_t address)
         kprintf("  [kernel] %08x is in a %s run %08x+%08x (initial protect "
                 "%08x), page protect %08x\n", address, kinds[run->kind],
                 run->base, run->bytes, run->initial_protect,
-                *protection_at(base));
+                page_protection(base));
     } else {
         kprintf("  [kernel] %08x is not in any title allocation (%u free "
                 "bytes from there)\n", address, mm_free_bytes_at(base & ~PAGE_MASK));
@@ -727,7 +805,7 @@ void xbox_memory_describe(uint32_t address)
 static bool committed_range(uint32_t address, uint32_t bytes)
 {
     for (uint32_t a = address & ~PAGE_MASK; a < address + bytes; a += MM_PAGE_SIZE) {
-        if (!find_run(a) || !*protection_at(a)) {
+        if (!find_run(a) || !page_protection(a)) {
             return false;
         }
     }
@@ -835,7 +913,7 @@ void xbox_memory_report(void)
         bytes[run->kind] += run->bytes;
         if (run->kind == VIRTUAL) {
             for (uint32_t off = 0; off < run->bytes; off += MM_PAGE_SIZE) {
-                committed += *protection_at(run->base + off) ? MM_PAGE_SIZE : 0;
+                committed += page_protection(run->base + off) ? MM_PAGE_SIZE : 0;
             }
         }
         unsigned g = 0;
@@ -909,7 +987,7 @@ void xbox_memory_report(void)
         /* The first words of a title heap region: its own header (data,
          * never code), to read how much free space the heap believes it
          * has and whether it may grow. */
-        if (large[i].kind == VIRTUAL && *protection_at(large[i].base) &&
+        if (large[i].kind == VIRTUAL && page_protection(large[i].base) &&
             mm_ram_range_present(large[i].base, 64)) {
             const uint32_t *w = (const uint32_t *)(uintptr_t)large[i].base;
             for (unsigned row = 0; row < 16; row += 8) {
