@@ -59,6 +59,10 @@ static void tcp_chr_change_state(SocketChardev *s, TCPChardevState state)
 static void tcp_chr_reconn_timer_cancel(SocketChardev *s)
 {
     if (s->reconnect_timer) {
+        if (getenv("COPPERMINE_TEST_GSOURCE")) {
+            fprintf(stderr, "source destroy: %s:%d %p\n",
+                    __FILE__, __LINE__, (void *)(s->reconnect_timer));
+        }
         g_source_destroy(s->reconnect_timer);
         g_source_unref(s->reconnect_timer);
         s->reconnect_timer = NULL;
@@ -338,6 +342,10 @@ static GSource *tcp_chr_add_watch(Chardev *chr, GIOCondition cond)
 static void remove_hup_source(SocketChardev *s)
 {
     if (s->hup_source != NULL) {
+        if (getenv("COPPERMINE_TEST_GSOURCE")) {
+            fprintf(stderr, "source destroy: %s:%d %p\n",
+                    __FILE__, __LINE__, (void *)(s->hup_source));
+        }
         g_source_destroy(s->hup_source);
         g_source_unref(s->hup_source);
         s->hup_source = NULL;
@@ -650,6 +658,10 @@ static void tcp_chr_connect(void *opaque)
 static void tcp_chr_telnet_destroy(SocketChardev *s)
 {
     if (s->telnet_source) {
+        if (getenv("COPPERMINE_TEST_GSOURCE")) {
+            fprintf(stderr, "source destroy: %s:%d %p\n",
+                    __FILE__, __LINE__, (void *)(s->telnet_source));
+        }
         g_source_destroy(s->telnet_source);
         g_source_unref(s->telnet_source);
         s->telnet_source = NULL;

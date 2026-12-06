@@ -67,6 +67,10 @@ static gboolean io_watch_poll_prepare(GSource *source,
         g_source_set_callback(iwp->src, iwp->fd_read, iwp->opaque, NULL);
         g_source_attach(iwp->src, iwp->context);
     } else {
+        if (getenv("COPPERMINE_TEST_GSOURCE")) {
+            fprintf(stderr, "source destroy: %s:%d %p\n",
+                    __FILE__, __LINE__, (void *)(iwp->src));
+        }
         g_source_destroy(iwp->src);
         g_source_unref(iwp->src);
         iwp->src = NULL;
@@ -89,6 +93,10 @@ static void io_watch_poll_finalize(GSource *source)
 {
     IOWatchPoll *iwp = io_watch_poll_from_source(source);
     if (iwp->src) {
+        if (getenv("COPPERMINE_TEST_GSOURCE")) {
+            fprintf(stderr, "source destroy: %s:%d %p\n",
+                    __FILE__, __LINE__, (void *)(iwp->src));
+        }
         g_source_destroy(iwp->src);
         g_source_unref(iwp->src);
         iwp->src = NULL;
@@ -135,6 +143,10 @@ static void io_remove_watch_poll(GSource *source)
     IOWatchPoll *iwp;
 
     iwp = io_watch_poll_from_source(source);
+    if (getenv("COPPERMINE_TEST_GSOURCE")) {
+        fprintf(stderr, "source destroy: %s:%d %p\n",
+                __FILE__, __LINE__, (void *)(&iwp->parent));
+    }
     g_source_destroy(&iwp->parent);
 }
 

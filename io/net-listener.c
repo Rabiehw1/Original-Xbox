@@ -208,6 +208,10 @@ qio_net_listener_unwatch(QIONetListener *listener, const char *caller)
     for (i = 0; i < listener->nsioc; i++) {
         if (!listener->aio_context) {
             if (listener->source[i]->io_source) {
+                if (getenv("COPPERMINE_TEST_GSOURCE")) {
+                    fprintf(stderr, "source destroy: %s:%d %p\n",
+                            __FILE__, __LINE__, (void *)(listener->source[i]->io_source));
+                }
                 g_source_destroy(listener->source[i]->io_source);
                 g_source_unref(listener->source[i]->io_source);
                 listener->source[i]->io_source = NULL;

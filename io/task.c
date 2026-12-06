@@ -185,6 +185,10 @@ void qio_task_wait_thread(QIOTask *task)
     }
 
     trace_qio_task_thread_source_cancel(task, task->thread->completion);
+    if (getenv("COPPERMINE_TEST_GSOURCE")) {
+        fprintf(stderr, "source destroy: %s:%d %p\n",
+                __FILE__, __LINE__, (void *)(task->thread->completion));
+    }
     g_source_destroy(task->thread->completion);
     qemu_mutex_unlock(&task->thread_lock);
 
