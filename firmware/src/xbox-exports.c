@@ -155,6 +155,43 @@ static uint32_t STDCALL ansi_string_to_unicode(struct unicode_string *target,
     return 0;
 }
 
+static uint32_t STDCALL unicode_string_to_ansi(struct ansi_string *target,
+                                               const struct unicode_string *source,
+                                               uint8_t allocate)
+{
+    uint16_t chars = source->length / sizeof(uint16_t);
+    target->length = chars;
+    uint32_t status = 0;
+    if (allocate) {
+        target->maximum_length = chars + 1;
+        target->buffer = allocate_pool(target->maximum_length);
+        if (!target->buffer) {
+            return STATUS_NO_MEMORY;
+        }
+    } else if (chars >= target->maximum_length) {
+        if (!target->maximum_length) {
+            return STATUS_BUFFER_OVERFLOW;
+        }
+        chars = target->maximum_length - 1;
+        target->length = chars;
+        status = STATUS_BUFFER_OVERFLOW;
+    }
+
+    char *buffer = (char *)target->buffer;
+    for (uint16_t i = 0; i < chars; i++) {
+        uint16_t ch = source->buffer[i];
+        buffer[i] = ch <= UINT8_MAX ? (char)ch : '?';
+    }
+    buffer[chars] = 0;
+    return status;
+}
+
+static void STDCALL free_ansi_string(struct ansi_string *string)
+{
+    free_pool((void *)string->buffer);
+    *string = (struct ansi_string){0};
+}
+
 static void STDCALL free_unicode_string(struct unicode_string *string)
 {
     free_pool(string->buffer);
@@ -496,8 +533,10 @@ uint32_t xbox_export_address(uint32_t ordinal)
     case 260: return (uintptr_t)ansi_string_to_unicode;
     case 269: return (uintptr_t)compare_memory_ulong;
     case 279: return (uintptr_t)equal_string;
+    case 286: return (uintptr_t)free_ansi_string;
     case 287: return (uintptr_t)free_unicode_string;
     case 289: return (uintptr_t)init_ansi_string;
+    case 308: return (uintptr_t)unicode_string_to_ansi;
     default: {
         uint32_t thread = xbox_thread_export(ordinal);
         if (thread) {
