@@ -504,7 +504,8 @@ void *mm_alloc_pages_lowest(uint32_t count, uint32_t lowest, uint32_t highest,
 uint32_t mm_physical(uint32_t address)
 {
     if (!initialized || (address >= total_ram && address - PHYSICAL_ALIAS >= total_ram &&
-                         !mm_system_address(address))) {
+                         !mm_system_address(address) &&
+                         !mm_reserve_address(address))) {
         return address;
     }
     uint32_t pde = directory[address >> 22];
@@ -529,6 +530,10 @@ void mm_set_page_access(uint32_t address, bool present, bool writable, bool unca
     uint32_t phys = mm_physical(address) & ~PAGE_MASK;
     uint32_t bits = (present ? PTE_PRESENT : 0) | (writable ? PTE_WRITE : 0) |
                     (uncached ? PTE_PCD | PTE_PWT : 0);
+    if (mm_reserve_address(address)) {
+        set_pte(address & ~PAGE_MASK, phys, bits);
+        return;
+    }
     set_pte(phys, phys, bits);
     if (phys < total_ram) {
         set_pte(PHYSICAL_ALIAS + phys, phys, bits);
@@ -658,6 +663,53 @@ int mm_free_pages(void *ptr, uint32_t count)
     return result;
 }
 
+/* These page mappings are private to the Xbox virtual-memory services.
+ * Physical frames remain individually owned so decommit can return any subset. */
+bool mm_back_reserve_page(uint32_t address)
+{
+    uint32_t index = address >> 22;
+    uint32_t *table = (uint32_t *)(directory[index] & ~PAGE_MASK);
+    bool new_table = !table;
+    if (new_table) {
+        table = mm_alloc_pages(1);
+        if (!table) {
+            return false;
+        }
+    }
+
+    void *page = mm_alloc_pages(1);
+    if (!page) {
+        if (new_table) {
+            mm_free_pages(table, 1);
+        }
+        return false;
+    }
+    if (new_table) {
+        directory[index] = (uintptr_t)table | PTE_PRESENT | PTE_WRITE;
+    }
+    set_pte(address, (uintptr_t)page, PTE_PRESENT | PTE_WRITE);
+    return true;
+}
+
+void mm_unback_reserve_page(uint32_t address)
+{
+    uint32_t index = address >> 22;
+    uint32_t *table = (uint32_t *)(directory[index] & ~PAGE_MASK);
+    uint32_t phys = mm_physical(address);
+    if (!phys) {
+        return;
+    }
+    set_pte(address, 0, 0);
+    mm_free_pages((void *)(uintptr_t)phys, 1);
+    for (unsigned i = 0; i < TABLE_ENTRIES; i++) {
+        if (table[i]) {
+            return;
+        }
+    }
+    directory[index] = 0;
+    mm_free_pages(table, 1);
+}
+
 /* Accepts a RAM address given directly or through the alias, and checks
  * the mapping the caller will use. */
 static bool ram_range_access(uint32_t address, uint32_t size, uint32_t mask)
@@ -666,7 +718,11 @@ static bool ram_range_access(uint32_t address, uint32_t size, uint32_t mask)
     if (!initialized || !size) {
         return false;
     }
-    if (mm_system_address(address)) {
+    if (mm_reserve_address(address)) {
+        if (size > MM_RESERVE_LIMIT - address) {
+            return false;
+        }
+    } else if (mm_system_address(address)) {
         uint32_t offset = address - MM_SYSTEM_BASE;
         if (offset >= total_ram || size > total_ram - offset) {
             return false;
