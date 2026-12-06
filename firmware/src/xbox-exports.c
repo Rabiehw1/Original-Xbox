@@ -126,6 +126,22 @@ struct unicode_string {
     uint16_t *buffer;
 };
 
+static void STDCALL init_unicode_string(struct unicode_string *string,
+                                        const uint16_t *source)
+{
+    uint16_t chars = 0;
+    while (source && chars < UINT16_MAX / sizeof(uint16_t) - 1 &&
+           source[chars]) {
+        chars++;
+    }
+
+    *string = (struct unicode_string){
+        .length = chars * sizeof(uint16_t),
+        .maximum_length = source ? (chars + 1) * sizeof(uint16_t) : 0,
+        .buffer = (uint16_t *)source,
+    };
+}
+
 static uint32_t STDCALL ansi_string_to_unicode(struct unicode_string *target,
                                                const struct ansi_string *source,
                                                uint8_t allocate)
@@ -536,6 +552,7 @@ uint32_t xbox_export_address(uint32_t ordinal)
     case 286: return (uintptr_t)free_ansi_string;
     case 287: return (uintptr_t)free_unicode_string;
     case 289: return (uintptr_t)init_ansi_string;
+    case 290: return (uintptr_t)init_unicode_string;
     case 308: return (uintptr_t)unicode_string_to_ansi;
     default: {
         uint32_t thread = xbox_thread_export(ordinal);
