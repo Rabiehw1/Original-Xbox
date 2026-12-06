@@ -22,6 +22,7 @@ jobs:
       - name: Build and smoke test
         run: |
           make -C firmware
+          llvm-nm --format=posix firmware/build/bios.elf > firmware-symbols.txt
           make -C firmware MEMPROFILE=qemu-pc BUILD=build-qemu
           result=0
           timeout 12s qemu-system-i386 -bios firmware/build-qemu/bios.bin -m 64 -display none -vga none -nic none -debugcon stdio -no-reboot > firmware-boot.log 2>&1 || result=$?
@@ -34,3 +35,4 @@ jobs:
           path: |
             firmware/build/bios.bin
             firmware-boot.log
+            firmware-symbols.txt
