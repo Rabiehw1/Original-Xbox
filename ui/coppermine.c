@@ -767,6 +767,18 @@ static void vblank_timer_callback(void *opaque)
     timer_mod_ns(vblank_timer, now + vblank_interval_ns);
 }
 
+#ifdef _WIN32
+static void *gamepad_poll_thread(void *opaque)
+{
+    while (!qatomic_read(&qemu_exiting)) {
+        SDL_UpdateGamepads();
+        /* Match the emulated controller's 4 ms USB interrupt interval. */
+        SDL_Delay(4);
+    }
+    return NULL;
+}
+#endif
+
 static void *vblank_timer_thread(void *opaque)
 {
     struct coppermine_console *scon = (struct coppermine_console *)opaque;
@@ -1468,9 +1480,21 @@ int main(int argc, char **argv)
     tcg_register_init_ctx();
     qemu_set_current_aio_context(qemu_get_aio_context());
 
+#ifdef _WIN32
+    /* A blocking present must not delay updates to SDL's gamepad state. */
+    bool manual_gamepad_updates =
+        SDL_SetHint(SDL_HINT_AUTO_UPDATE_JOYSTICKS, "0");
+    QemuThread gamepad_thread;
+#endif
     coppermine_main_loop_lock();
     coppermine_input_init();
     coppermine_main_loop_unlock();
+#ifdef _WIN32
+    if (manual_gamepad_updates) {
+        qemu_thread_create(&gamepad_thread, "gamepad-poll", gamepad_poll_thread,
+                           NULL, QEMU_THREAD_JOINABLE);
+    }
+#endif
 
     struct coppermine_console *scon = &scon_list[0];
     poll_events(scon);
@@ -1481,6 +1505,11 @@ int main(int argc, char **argv)
         poll_events(scon);
         gl_render_frame(scon);
     }
+#ifdef _WIN32
+    if (manual_gamepad_updates) {
+        qemu_thread_join(&gamepad_thread);
+    }
+#endif
     qemu_sem_post(&display_shutdown_sem);
     qemu_thread_join(&thread);
     display_finalize();

@@ -712,6 +712,8 @@ void coppermine_input_update_sdl_kbd_controller_state(ControllerState *state)
 
 void coppermine_input_update_sdl_controller_state(ControllerState *state)
 {
+    /* Read a single report while the SDL poll thread may publish new state. */
+    SDL_LockJoysticks();
     state->buttons = 0;
     memset(state->axis, 0, sizeof(state->axis));
 
@@ -752,6 +754,7 @@ void coppermine_input_update_sdl_controller_state(ControllerState *state)
     state->axis[5] = SDL_GET_AXIS(state, axis_right_y);
 
 #undef SDL_GET_AXIS
+    SDL_UnlockJoysticks();
 
 // FIXME: Check range
 #define INVERT_AXIS(controller_axis) \
