@@ -1691,7 +1691,7 @@ if not get_option('sdl').auto() or have_system
       'SDL_STATIC': 'ON',
       'SDL_TEST_LIBRARY': 'OFF',
       'SDL_TRAY': 'OFF',
-      'SDL_VIRTUAL_JOYSTICK': 'OFF',
+      'SDL_VIRTUAL_JOYSTICK': 'ON',
       'SDL_X11_XTEST': 'OFF',
     })
     sdl3_sp = cmake.subproject('sdl3', options: sdl3_cmake_opts, required: get_option('sdl'))
