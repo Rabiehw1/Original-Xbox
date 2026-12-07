@@ -282,17 +282,24 @@ void xbox_memory_set_reclaim(bool (*reclaim)(void))
     reclaim_hook = reclaim;
 }
 
-/* A title's main pool goes at the lowest address that fits, so what is left
- * free stays next to the kernel's own allocations at the top of RAM and the
- * long-lived ones made while the title runs don't split the low range for
- * the next title. */
+/* Put a title's large pool near the bottom of RAM to limit fragmentation,
+ * while leaving space for devices that must allocate below 16 MiB. */
 static void *place_contiguous(uint32_t bytes, uint32_t low, uint32_t high,
                               uint32_t alignment)
 {
     uint32_t pages = bytes / MM_PAGE_SIZE;
-    return bytes >= (16u << 20) ?
-           mm_alloc_pages_lowest(pages, low, high, alignment) :
-           mm_alloc_pages_between(pages, low, high, alignment);
+    if (bytes < (16u << 20)) {
+        return mm_alloc_pages_between(pages, low, high, alignment);
+    }
+    /* Leave the low physical window available for later bounded allocations. */
+    const uint32_t low_window_end = 16u << 20;
+    if (low < low_window_end && high >= low_window_end) {
+        void *address = mm_alloc_pages_lowest(pages, low_window_end, high, alignment);
+        if (address) {
+            return address;
+        }
+    }
+    return mm_alloc_pages_lowest(pages, low, high, alignment);
 }
 
 static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,

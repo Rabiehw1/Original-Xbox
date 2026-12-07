@@ -627,6 +627,19 @@ static void STDCALL enter_critical(struct critical_section *section)
     cpu_irq_restore(flags);
 }
 
+static uint8_t STDCALL try_enter_critical(struct critical_section *section)
+{
+    uint32_t flags = cpu_irq_save();
+    uintptr_t thread = thread_token();
+    bool acquired = !section->owner || section->owner == thread;
+    if (acquired) {
+        section->locks++;
+        own_critical(section, thread);
+    }
+    cpu_irq_restore(flags);
+    return acquired;
+}
+
 static void release_critical(struct critical_section *section)
 {
     section->locks--;
@@ -685,6 +698,7 @@ uint32_t xbox_sync_export(uint32_t ordinal)
     case 277: return (uintptr_t)enter_critical;
     case 291: return (uintptr_t)initialize_critical;
     case 294: return (uintptr_t)leave_critical;
+    case 306: return (uintptr_t)try_enter_critical;
     default: return 0;
     }
 }
