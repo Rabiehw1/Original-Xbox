@@ -78,8 +78,11 @@
 #define CAN_WRITE    0x40000006u   /* GENERIC_WRITE, write/append data */
 
 #define HDD_HANDLE_BASE 0x48000000u
-#define HDD_HANDLE_SLOT_BITS 8
-#define MAX_FILES (1 << HDD_HANDLE_SLOT_BITS)
+#define HDD_HANDLE_SLOT_BITS 9
+#define HDD_HANDLE_SLOT_MASK ((1u << HDD_HANDLE_SLOT_BITS) - 1u)
+#define HDD_HANDLE_SERIAL_MASK (0x00ffffffu >> HDD_HANDLE_SLOT_BITS)
+#define HDD_INITIAL_FILES 256
+#define HDD_MAX_FILES (1 << HDD_HANDLE_SLOT_BITS)
 #define MAX_LINKS 16
 
 struct object_attributes {
@@ -368,6 +371,7 @@ struct hdd_file {
     uint32_t path_length;
 };
 static struct hdd_file *files;
+static int file_capacity;
 
 static bool same_entry(const struct hdd_file *f, const struct partition *part,
                        const struct fatx_entry *entry)
@@ -380,7 +384,7 @@ static bool same_entry(const struct hdd_file *f, const struct partition *part,
 static void update_open_entries(const struct partition *part,
                                 const struct fatx_entry *entry)
 {
-    for (unsigned i = 0; i < MAX_FILES; i++) {
+    for (int i = 0; i < file_capacity; i++) {
         if (same_entry(&files[i], part, entry)) {
             files[i].entry = *entry;
             if (files[i].valid > entry->size) {
@@ -393,7 +397,7 @@ static void update_open_entries(const struct partition *part,
 static void set_valid(const struct partition *part,
                       const struct fatx_entry *entry, uint32_t valid)
 {
-    for (unsigned i = 0; i < MAX_FILES; i++) {
+    for (int i = 0; i < file_capacity; i++) {
         if (same_entry(&files[i], part, entry)) {
             files[i].valid = valid < files[i].entry.size ? valid :
                                                            files[i].entry.size;
@@ -439,8 +443,46 @@ static struct hdd_file *get(uint32_t handle)
     if (!files || (handle & 0xFF000000u) != HDD_HANDLE_BASE) {
         return NULL;
     }
-    struct hdd_file *f = &files[handle & (MAX_FILES - 1)];
+    unsigned slot = handle & HDD_HANDLE_SLOT_MASK;
+    if (slot >= (unsigned)file_capacity) {
+        return NULL;
+    }
+    struct hdd_file *f = &files[slot];
     return f->handle == handle ? f : NULL;
+}
+
+/* The caller holds the HDD lock. Grow only when a title needs more slots. */
+static int reserve_slot(uint32_t *status)
+{
+    for (int i = 0; i < file_capacity; i++) {
+        if (!files[i].handle) {
+            return i;
+        }
+    }
+    if (file_capacity == HDD_MAX_FILES) {
+        *status = STATUS_TOO_MANY_OPENED_FILES;
+        return -1;
+    }
+    int capacity = file_capacity ? HDD_MAX_FILES : HDD_INITIAL_FILES;
+    struct hdd_file *expanded = kzalloc(capacity * sizeof(*expanded));
+    if (!expanded) {
+        *status = STATUS_INSUFFICIENT_RESOURCES;
+        return -1;
+    }
+    for (int i = 0; i < file_capacity; i++) {
+        expanded[i] = files[i];
+    }
+    int first_free = file_capacity;
+    kfree(files);
+    files = expanded;
+    file_capacity = capacity;
+    return first_free;
+}
+
+static uint32_t new_handle(int slot)
+{
+    uint32_t generation = ++serial & HDD_HANDLE_SERIAL_MASK;
+    return HDD_HANDLE_BASE | (generation << HDD_HANDLE_SLOT_BITS) | (uint32_t)slot;
 }
 
 static uint32_t raw_io(struct hdd_file *f, uint64_t offset, uint8_t *buffer,
@@ -451,7 +493,7 @@ static uint32_t raw_io(struct hdd_file *f, uint64_t offset, uint8_t *buffer,
     uint32_t status = raw_io_at(f->raw_start, f->raw_sectors, limit, offset,
                                 buffer, size, write);
     if (write && f->raw_start) {
-        for (unsigned i = 0; i < MAX_FILES; i++) {
+        for (int i = 0; i < file_capacity; i++) {
             if (files[i].handle && files[i].part == f->part) {
                 files[i].entry.cursor = (struct fatx_chain){0};
             }
@@ -593,13 +635,6 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
         return finish(io, STATUS_INVALID_PARAMETER, 0);
     }
     take_lock();
-    if (!files) {
-        files = kzalloc(MAX_FILES * sizeof(*files));
-        if (!files) {
-            drop_lock();
-            return finish(io, STATUS_INSUFFICIENT_RESOURCES, 0);
-        }
-    }
     uint32_t status;
     char path[256];
     uint32_t length = 0, number = 0;
@@ -640,15 +675,8 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
             } else if (disposition != FILE_OPEN && disposition != FILE_OPEN_IF) {
                 status = STATUS_ACCESS_DENIED;
             } else {
-                int slot = -1;
-                for (int i = 0; i < MAX_FILES; i++) {
-                    if (!files[i].handle) {
-                        slot = i;
-                        break;
-                    }
-                }
+                int slot = reserve_slot(&status);
                 if (slot < 0) {
-                    status = STATUS_TOO_MANY_OPENED_FILES;
                     goto out;
                 }
                 struct hdd_file *f = &files[slot];
@@ -657,8 +685,7 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
                     .part = &partitions[0], .raw = true, .raw_start = 0,
                     .raw_sectors = ata_sector_count(),
                 };
-                f->handle = HDD_HANDLE_BASE | ((uint32_t)++serial << HDD_HANDLE_SLOT_BITS) |
-                            (uint32_t)slot;
+                f->handle = new_handle(slot);
                 *handle = f->handle;
                 drop_lock();
                 return finish(io, STATUS_SUCCESS, INFO_OPENED);
@@ -674,15 +701,8 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
                 status = STATUS_OBJECT_PATH_NOT_FOUND;
                 goto out;
             }
-            int slot = -1;
-            for (int i = 0; i < MAX_FILES; i++) {
-                if (!files[i].handle) {
-                    slot = i;
-                    break;
-                }
-            }
+            int slot = reserve_slot(&status);
             if (slot < 0) {
-                status = STATUS_TOO_MANY_OPENED_FILES;
                 goto out;
             }
             uint32_t sectors = xbox_hdd_partitions[number].sectors;
@@ -698,8 +718,7 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
                 .raw_sectors = sectors,
                 .raw_writable = xbox_hdd_partitions[number].writable,
             };
-            f->handle = HDD_HANDLE_BASE | ((uint32_t)++serial << HDD_HANDLE_SLOT_BITS) |
-                        (uint32_t)slot;
+            f->handle = new_handle(slot);
             *handle = f->handle;
             drop_lock();
             return finish(io, STATUS_SUCCESS, INFO_OPENED);
@@ -710,15 +729,8 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
         }
     }
 
-    int slot = -1;
-    for (int i = 0; i < MAX_FILES; i++) {
-        if (!files[i].handle) {
-            slot = i;
-            break;
-        }
-    }
+    int slot = reserve_slot(&status);
     if (slot < 0) {
-        status = STATUS_TOO_MANY_OPENED_FILES;
         goto out;
     }
     bool want_write = (access & WRITE_ACCESS) || disposition != FILE_OPEN ||
@@ -732,7 +744,7 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
         if (options & FILE_DELETE_ON_CLOSE) {
             requested |= 4;
         }
-        for (unsigned i = 0; i < MAX_FILES; i++) {
+        for (int i = 0; i < file_capacity; i++) {
             struct hdd_file *open = &files[i];
             if (same_entry(open, part, &entry) &&
                 ((requested & ~open->share) || (share_access(open->access) & ~share) ||
@@ -822,8 +834,8 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
         .path_length = length, .valid = entry.size,
     };
     /* Another handle may have a lazy resize pending on this file. */
-    for (unsigned i = 0; i < MAX_FILES; i++) {
-        if ((int)i != slot && same_entry(&files[i], part, &entry) &&
+    for (int i = 0; i < file_capacity; i++) {
+        if (i != slot && same_entry(&files[i], part, &entry) &&
             files[i].valid < f->valid) {
             f->valid = files[i].valid;
         }
@@ -831,8 +843,7 @@ uint32_t xbox_hdd_create(uint32_t *handle, uint32_t access, const void *attrs,
     for (uint32_t i = 0; i < length; i++) {
         f->path[i] = path[i];
     }
-    f->handle = HDD_HANDLE_BASE | ((uint32_t)++serial << HDD_HANDLE_SLOT_BITS) |
-                (uint32_t)slot;
+    f->handle = new_handle(slot);
     *handle = f->handle;
     drop_lock();
     return finish(io, STATUS_SUCCESS, info);
@@ -856,7 +867,7 @@ uint32_t xbox_hdd_close(uint32_t handle)
         }
         if (!f->raw && !f->delete_on_close && f->valid < f->entry.size) {
             bool still_open = false;
-            for (unsigned i = 0; i < MAX_FILES; i++) {
+            for (int i = 0; i < file_capacity; i++) {
                 still_open |= &files[i] != f && same_entry(&files[i], f->part,
                                                           &f->entry);
             }
@@ -870,7 +881,7 @@ uint32_t xbox_hdd_close(uint32_t handle)
         }
         if (f->delete_on_close && !f->raw) {
             bool still_open = false;
-            for (unsigned i = 0; i < MAX_FILES; i++) {
+            for (int i = 0; i < file_capacity; i++) {
                 struct hdd_file *other = &files[i];
                 if (other != f && same_entry(other, f->part, &f->entry)) {
                     other->delete_on_close = true;
@@ -1189,7 +1200,7 @@ static uint32_t rename_file(struct hdd_file *f, const void *in, uint32_t bytes)
     }
     if (info.replace && fatx_lookup(volume, path, length, &target) == FATX_OK &&
         !same_entry(f, f->part, &target)) {
-        for (unsigned i = 0; i < MAX_FILES; i++) {
+        for (int i = 0; i < file_capacity; i++) {
             if (same_entry(&files[i], f->part, &target)) {
                 return STATUS_SHARING_VIOLATION;
             }
@@ -1200,7 +1211,7 @@ static uint32_t rename_file(struct hdd_file *f, const void *in, uint32_t bytes)
     result = fatx_move_file(volume, &moved, &parent, path + name_start,
                             length - name_start, info.replace);
     if (result == FATX_OK) {
-        for (unsigned i = 0; i < MAX_FILES; i++) {
+        for (int i = 0; i < file_capacity; i++) {
             if (same_entry(&files[i], f->part, &source)) {
                 files[i].entry = moved;
                 files[i].path_length = length;
@@ -1651,11 +1662,12 @@ bool xbox_hdd_delete_link(const void *name_string, uint32_t *status)
 void xbox_hdd_reset(void)
 {
     take_lock();
-    for (unsigned i = 0; files && i < MAX_FILES; i++) {
+    for (int i = 0; i < file_capacity; i++) {
         kfree(files[i].pattern);
     }
     kfree(files);
     files = NULL;
+    file_capacity = 0;
     for (int i = 0; i < MAX_LINKS; i++) {
         links[i].letter = 0;
     }
