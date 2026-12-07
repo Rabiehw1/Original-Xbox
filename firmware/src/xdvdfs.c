@@ -121,6 +121,9 @@ static enum xdvdfs_result read_entry(uint32_t blocks, const struct xdvdfs_file *
     entry->file = (struct xdvdfs_file){
         .lba = le32(header + 4), .size = le32(header + 8),
         .volume_start = root->volume_start,
+        /* Use the directory record so files sharing an extent have distinct IDs.
+         * ID zero identifies the root directory. */
+        .id = (uint64_t)root->lba * ATAPI_BLOCK_SIZE + offset + 1,
     };
     entry->children[0] = header[0] | (uint16_t)header[1] << 8;
     entry->children[1] = header[2] | (uint16_t)header[3] << 8;

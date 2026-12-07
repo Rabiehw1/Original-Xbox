@@ -906,6 +906,11 @@ static uint32_t STDCALL query_information(uint32_t handle, struct io_status *io,
             status = copy_information(io, out, room, &standard, sizeof(standard));
             break;
         }
+        case 6: { /* FileInternalInformation */
+            status = copy_information(io, out, room, &file->file.id,
+                                      sizeof(file->file.id));
+            break;
+        }
         case 8: /* FileAccessInformation */
             status = copy_information(io, out, room, &file->access, sizeof(file->access));
             break;
