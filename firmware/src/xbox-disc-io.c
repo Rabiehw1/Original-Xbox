@@ -2,6 +2,7 @@
 /* Xbox NT file ABI from XboxDev/nxdk's xboxkrnl.h. */
 #include "xbox-disc-io.h"
 #include "xbox-directory.h"
+#include "dvd-timing.h"
 #include "xbox-thread.h"
 #include "xbox-sync.h"
 #include "xbox-hdd-io.h"
@@ -59,6 +60,7 @@ struct io_status {
 };
 
 static uint32_t disc_blocks;
+static struct dvd_timing drive;
 static struct kapi_mutex disc_handles_lock;
 struct disc_handle {
     uint32_t handle, access, share, options;
@@ -120,6 +122,7 @@ void xbox_disc_set_media(uint32_t blocks)
     ata_set_cache_pages(0);
     xbox_hdd_reset();
     disc_blocks = blocks;
+    drive = (struct dvd_timing){0};
     drive_link = blocks != 0;
     for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
         link_handles[i] = 0;
@@ -188,66 +191,6 @@ static struct disc_handle *get_file(uint32_t handle)
     }
     struct disc_handle *file = &files[handle & (DISC_HANDLE_SLOTS - 1)];
     return file->handle == handle ? file : NULL;
-}
-
-/* DVD drive timing. A synchronous NtReadFile on the console waits while
- * the drive seeks and transfers, and the other threads run meanwhile
- * (Microsoft, "Synchronous and Asynchronous I/O"). Games were only ever
- * run with those waits: 007: Everything or Nothing opens its text
- * archive twice at a level start and relies on the first copy being
- * released while the drive seeks to the level data; with reads that
- * finish at once its archive pool overflows and the loader crashes.
- * The figures are public: the drive reads at 2X on the inner tracks to
- * 5X on the outer ones, 1X = 1250 KB/s, mostly 4-5X for game data
- * (AnandTech, "Also a DVD player", 2001); the Samsung drive's PC
- * counterpart (SD-616) lists 115 ms typical DVD access and its SD-604
- * 100 ms for a 1/3-stroke access. Reads that continue where the last one
- * ended, or re-read its sectors, need no seek. The drive serves one
- * request at a time. */
-#define DVD_BYTES_PER_MS 5000u       /* about 4X */
-#define DVD_SEEK_MIN_MS 20u
-#define DVD_SEEK_SPAN_MS 130u        /* full stroke: 150 ms */
-#define DVD_READ_AHEAD_BLOCKS 64u    /* part of the drive's 512 KB buffer */
-static uint32_t drive_head, drive_last_start;
-static uint64_t drive_free_at;
-static struct { uint32_t reads, seeks; uint64_t ms; } drive_stats;
-
-static uint32_t isqrt(uint32_t v)
-{
-    uint32_t r = 0;
-    for (uint32_t bit = 1u << 30; bit; bit >>= 2) {
-        if (v >= r + bit) {
-            v -= r + bit;
-            r = (r >> 1) + bit;
-        } else {
-            r >>= 1;
-        }
-    }
-    return r;
-}
-
-/* Milliseconds the drive needs for blocks [first, first + count). */
-static uint32_t drive_time(uint32_t first, uint32_t count)
-{
-    uint32_t ms = 0;
-    if (first < drive_last_start || first > drive_head + DVD_READ_AHEAD_BLOCKS) {
-        uint32_t distance = first > drive_head ? first - drive_head : drive_head - first;
-        uint32_t span = disc_blocks ? disc_blocks : 1;
-        if (distance > span) {
-            distance = span;
-        }
-        /* sqrt(distance / span) in thousandths, in 32-bit arithmetic */
-        uint32_t ratio = (distance >> 4) * 1000u / ((span >> 4) | 1u);
-        uint32_t fraction = isqrt((ratio > 1000u ? 1000u : ratio) * 1000u);
-        ms = DVD_SEEK_MIN_MS + DVD_SEEK_SPAN_MS * fraction / 1000u;
-        drive_stats.seeks++;
-    }
-    ms += (count * ATAPI_BLOCK_SIZE + DVD_BYTES_PER_MS - 1) / DVD_BYTES_PER_MS;
-    drive_last_start = first;
-    drive_head = first + count;
-    drive_stats.reads++;
-    drive_stats.ms += ms;
-    return ms;
 }
 
 /* The first few reads, seeks and queries on each disc file, so a title's
@@ -547,11 +490,8 @@ static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *ou
         uint32_t first = base + (uint32_t)(read.offset / ATAPI_BLOCK_SIZE);
         uint32_t last = base + (uint32_t)((read.offset + read.transferred - 1) /
                                           ATAPI_BLOCK_SIZE);
-        drive_ms = drive_time(first, last - first + 1);
-        uint64_t now = timer_ticks64();
-        uint64_t start = drive_free_at > now ? drive_free_at : now;
-        drive_free_at = start + drive_ms;
-        *done_at = drive_free_at;
+        *done_at = dvd_schedule_read(&drive, disc_blocks, first, last - first + 1,
+                                     timer_ticks64(), &drive_ms);
     }
     if (io_trace(file)) {
         kprintf("  [io] %08x: read %u at %u -> %u, status %08x, buffer %08x, "
@@ -607,12 +547,14 @@ void xbox_disc_report_reads(void)
 {
     uint32_t flags = cpu_irq_save();
     struct read_activity snapshot = reads;
+    struct dvd_timing drive_snapshot = drive;
     reads = (struct read_activity){0};
     cpu_irq_restore(flags);
     kprintf("  [kernel] DVD reads completed: %u (%u KiB + %u bytes)\n",
             snapshot.calls, (uint32_t)(snapshot.bytes >> 10), (uint32_t)snapshot.bytes & 1023u);
-    kprintf("  [kernel] DVD drive model: %u reads, %u seeks, %u ms in total\n",
-            drive_stats.reads, drive_stats.seeks, (uint32_t)drive_stats.ms);
+    kprintf("  [kernel] DVD drive model: %u reads, %u seeks, %u cache hits, %u ms in total\n",
+            drive_snapshot.reads, drive_snapshot.seeks, drive_snapshot.cache_hits,
+            (uint32_t)drive_snapshot.service_ms);
     if (snapshot.calls) {
         print_read("last read", &snapshot.last);
         if (snapshot.incomplete.handle && !snapshot.last.status &&
