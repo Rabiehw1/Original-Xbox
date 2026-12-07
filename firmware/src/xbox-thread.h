@@ -8,7 +8,7 @@ struct xbe_tls;
 void xbox_threads_begin(uint32_t base, uint32_t size, uint32_t tls,
                         struct xbe_tls *initial, uint32_t entry);
 uint32_t xbox_threads_run(uint32_t entry, void *top, uint32_t fs);
-void xbox_threads_finish(uint32_t exit_status);
+void xbox_threads_finish(uint32_t exit_status, void *stack, uint32_t pages);
 void xbox_threads_request_reboot(void);
 struct isr_frame;
 bool xbox_threads_reboot_checkpoint(unsigned task, struct isr_frame *frame,

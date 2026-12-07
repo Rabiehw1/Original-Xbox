@@ -910,7 +910,9 @@ static bool dma_describe_ram(uint32_t *table, const void *buffer, uint32_t bytes
             span = bytes;
         }
         uint32_t phys = mm_physical(va);
-        if (phys >= mm_ram_bytes() || span > mm_ram_bytes() - phys) {
+        /* Zero is also the translation failure result. Never DMA into
+         * frame zero if a virtual page could not be made resident. */
+        if (!phys || phys >= mm_ram_bytes() || span > mm_ram_bytes() - phys) {
             return false;
         }
         /* One PRD can describe consecutive physical pages up to the next

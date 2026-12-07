@@ -6,10 +6,9 @@
  *
  * Sources: signatures from XboxDev/nxdk's xboxkrnl.h. Original code.
  *
- * Kernel RAM is identity-mapped and never paged out, so locking and
- * persisting pages need no work. The TV encoder options are not described
- * in any public header; each one a title asks for is logged and reports a
- * result of 0, so the log shows which ones to build next.
+ * Only private virtual reservation pages can move. Once locked, the frame
+ * remains stable until decommit, even across nested lock/unlock pairs.
+ * Unknown TV encoder options are logged and return 0.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -144,13 +143,23 @@ static uint32_t STDCALL mm_claim_gpu_instance_memory(uint32_t bytes,
 static void STDCALL mm_lock_unlock_buffer_pages(uint32_t base, uint32_t bytes,
                                                 uint8_t unlock)
 {
-    (void)base; (void)bytes; (void)unlock;
+    if (unlock || !bytes || bytes - 1 > UINT32_MAX - base) {
+        return;
+    }
+    uint32_t last = base + bytes - 1;
+    uint32_t addr = base < MM_RESERVE_BASE ? MM_RESERVE_BASE :
+                    base & ~(MM_PAGE_SIZE - 1);
+    for (; addr <= last && addr < MM_RESERVE_LIMIT; addr += MM_PAGE_SIZE) {
+        mm_physical(addr);
+    }
 }
 
 static void STDCALL mm_lock_unlock_physical_page(uint32_t physical,
                                                  uint8_t unlock)
 {
-    (void)physical; (void)unlock;
+    if (!unlock) {
+        mm_pin_frame(physical);
+    }
 }
 
 static void STDCALL mm_persist_contiguous_memory(uint32_t base, uint32_t bytes,

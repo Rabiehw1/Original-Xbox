@@ -34,6 +34,11 @@ void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
 void *mm_alloc_pages_lowest(uint32_t count, uint32_t lowest, uint32_t highest,
                             uint32_t alignment);
 
+/* Last resort for contiguous allocations. Move only private, unpinned
+ * reservation backing and carry its per-frame protection information. */
+void *mm_compact_pages(uint32_t count, uint32_t lowest, uint32_t highest,
+                       uint32_t alignment);
+
 /* Physical alias for title and allocated RAM (xboxdevwiki memory map).
  * Titles turn GPU addresses into pointers by adding this base. */
 #define MM_RAM_ALIAS 0x80000000u
@@ -52,13 +57,24 @@ static inline bool mm_reserve_address(uint32_t address)
     return address - MM_RESERVE_BASE < MM_RESERVE_LIMIT - MM_RESERVE_BASE;
 }
 
+/* Unexposed zero-filled pages can be reconstructed under pressure. */
+uint16_t mm_zero_protection(uint32_t address);
+bool mm_resolve_zero(uint32_t address);
+void mm_protect_zero(uint32_t address, uint16_t protect, bool present,
+                     bool writable, bool uncached);
+extern uint16_t mm_page_protect[MM_MAX_RAM_BYTES / MM_PAGE_SIZE];
+
 bool mm_back_reserve_page(uint32_t address);
 void mm_unback_reserve_page(uint32_t address);
 
 void *mm_alloc_system_pages(uint32_t count);
 void mm_free_system_pages(uint32_t address, uint32_t count);
 
-/* Translate a title, kernel, system or physical-alias VA to its frame. */
+/* Internal lookup for the virtual memory manager with preemption disabled.
+ * Use mm_physical for any address that can escape to a device or caller. */
+uint32_t mm_lookup_physical(uint32_t address);
+void mm_pin_frame(uint32_t physical);
+/* Translate and pin reservation backing until decommit. */
 uint32_t mm_physical(uint32_t address);
 
 /* Change permissions for a page inside an owned RAM run, given by its

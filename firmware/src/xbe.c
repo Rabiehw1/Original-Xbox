@@ -378,12 +378,13 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
                                       section_table, count, section_loaded);
                     xbox_threads_begin(base, image_size, tls, &thread, entry);
                     *exit_code = xbox_threads_run(entry, thread.stack_top, thread.selector);
-                    xbox_threads_finish(*exit_code);
+                    xbox_threads_finish(*exit_code, stack, stack_pages);
                     xbox_kernel_finish();
                     xbox_exports_finish();
                     xbe_tls_release(&thread);
+                } else {
+                    mm_free_pages(stack, stack_pages);
                 }
-                mm_free_pages(stack, stack_pages);
             }
         }
     }

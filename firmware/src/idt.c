@@ -90,6 +90,9 @@ static void exception(struct isr_frame *f)
     if (wait_probe_exception(f)) {
         return;
     }
+    if (f->vector == 14 && !(f->error_code & 1) && mm_resolve_zero(read_cr2())) {
+        return;
+    }
     /* A fault in title code goes to the title's exception handlers. */
     if (xbox_seh_fault(f)) {
         return;

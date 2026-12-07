@@ -12,6 +12,7 @@
 #include "cpu.h"
 #include "kernel-image.h"
 #include "mm.h"
+#include "mm-compact.h"
 
 #define BOOT_RAM_BYTES   (1u << 20)
 #define MMIO_START       0xE0000000u
@@ -28,12 +29,15 @@
 #define TABLE_ENTRIES    1024u
 #define PAGE_MASK        (MM_PAGE_SIZE - 1u)
 
-/* A nonzero run length identifies its first page. The sentinel marks pages
- * within a run and pages held permanently by the kernel page tables. */
+/* A run starts with its length. UINT16_MAX marks interior and permanent
+ * pages. MOVABLE_PAGE marks a single private virtual backing page. */
 static uint16_t run_lengths[MM_MAX_RAM_BYTES / MM_PAGE_SIZE] FW_PRIVATE_BSS;
 static uint32_t first_page;
 static uint32_t end_page;
 static uint32_t available_pages;
+uint16_t mm_page_protect[MM_MAX_RAM_BYTES / MM_PAGE_SIZE] FW_PRIVATE_BSS;
+#define PTE_ZERO         (1u << 9)
+#define PTE_READABLE     (1u << 10)
 static uint32_t *directory;
 static uint32_t *system_ptes;
 static int initialized;
@@ -501,7 +505,7 @@ void *mm_alloc_pages_lowest(uint32_t count, uint32_t lowest, uint32_t highest,
     return alloc_between(count, lowest, highest, alignment, true);
 }
 
-uint32_t mm_physical(uint32_t address)
+uint32_t mm_lookup_physical(uint32_t address)
 {
     if (!initialized || (address >= total_ram && address - PHYSICAL_ALIAS >= total_ram &&
                          !mm_system_address(address) &&
@@ -515,7 +519,30 @@ uint32_t mm_physical(uint32_t address)
     const uint32_t *table = (const uint32_t *)(pde & ~PAGE_MASK);
     uint32_t pte = table[(address / MM_PAGE_SIZE) % TABLE_ENTRIES];
     /* Reserved system pages retain their frame with the present bit clear. */
-    return pte ? (pte & ~PAGE_MASK) | (address & PAGE_MASK) : 0;
+    return pte && !(pte & PTE_ZERO) ? (pte & ~PAGE_MASK) | (address & PAGE_MASK) : 0;
+}
+
+void mm_pin_frame(uint32_t physical)
+{
+    uint32_t page = physical / MM_PAGE_SIZE;
+    uint32_t flags = cpu_irq_save();
+    if (page < end_page && run_lengths[page] == MOVABLE_PAGE) {
+        run_lengths[page] = 1;
+    }
+    cpu_irq_restore(flags);
+}
+
+uint32_t mm_physical(uint32_t address)
+{
+    if (!mm_reserve_address(address)) {
+        return mm_lookup_physical(address);
+    }
+    uint32_t flags = cpu_irq_save();
+    mm_resolve_zero(address);
+    uint32_t physical = mm_lookup_physical(address);
+    mm_pin_frame(physical);
+    cpu_irq_restore(flags);
+    return physical;
 }
 
 static void set_pte(uint32_t virt, uint32_t phys, uint32_t bits)
@@ -525,9 +552,172 @@ static void set_pte(uint32_t virt, uint32_t phys, uint32_t bits)
     __asm__ volatile("invlpg (%0)" :: "r"(virt) : "memory");
 }
 
+static uint32_t *pte_slot(uint32_t virt)
+{
+    uint32_t pde = directory[virt >> 22];
+    if (!(pde & PTE_PRESENT) || (pde & PDE_LARGE)) {
+        return NULL;
+    }
+    return &((uint32_t *)(pde & ~PAGE_MASK))[(virt / MM_PAGE_SIZE) % TABLE_ENTRIES];
+}
+
+/* A nonpresent zero PTE holds the original protection in place of a
+ * frame number. No shared writable zero page or physical alias escapes. */
+uint16_t mm_zero_protection(uint32_t address)
+{
+    uint32_t *slot = initialized && mm_reserve_address(address) ? pte_slot(address) : NULL;
+    return slot && (*slot & PTE_ZERO) ? *slot >> 12 : 0;
+}
+
+void mm_protect_zero(uint32_t address, uint16_t protect, bool present,
+                     bool writable, bool uncached)
+{
+    set_pte(address & ~PAGE_MASK, (uint32_t)protect << 12,
+            PTE_ZERO | (present ? PTE_READABLE : 0) | (writable ? PTE_WRITE : 0) |
+            (uncached ? PTE_PCD | PTE_PWT : 0));
+}
+
+/* Only private, cached pages with no exposed frame number are eligible.
+ * Check every word before discarding. A clean PTE alone is insufficient
+ * because the loader or a previous mapping could have written the frame. */
+static uint32_t reclaim_zero_pages(uint32_t need)
+{
+    uint32_t freed = 0;
+    for (uint32_t d = MM_RESERVE_BASE >> 22; d < MM_RESERVE_LIMIT >> 22; d++) {
+        if (!(directory[d] & PTE_PRESENT)) {
+            continue;
+        }
+        uint32_t *table = (uint32_t *)(directory[d] & ~PAGE_MASK);
+        for (unsigned i = 0; i < TABLE_ENTRIES; i++) {
+            uint32_t pte = table[i], frame = pte / MM_PAGE_SIZE;
+            if ((pte & (PTE_PRESENT | PTE_WRITE | PTE_PCD | PTE_PWT)) !=
+                (PTE_PRESENT | PTE_WRITE) || run_lengths[frame] != MOVABLE_PAGE ||
+                !mm_page_protect[frame]) {
+                continue;
+            }
+            const uint32_t *words = (const uint32_t *)(frame * MM_PAGE_SIZE);
+            unsigned w = 0;
+            while (w < MM_PAGE_SIZE / sizeof(*words) && !words[w]) {
+                w++;
+            }
+            if (w != MM_PAGE_SIZE / sizeof(*words)) {
+                continue;
+            }
+            mm_protect_zero((d << 22) + i * MM_PAGE_SIZE, mm_page_protect[frame],
+                            true, true, false);
+            mm_page_protect[frame] = 0;
+            release_run(frame, 1);
+            if (++freed == need) {
+                return freed;
+            }
+        }
+    }
+    return freed;
+}
+
+bool mm_resolve_zero(uint32_t address)
+{
+    uint32_t flags = cpu_irq_save();
+    uint16_t protect = mm_zero_protection(address);
+    if (!protect) {
+        cpu_irq_restore(flags);
+        return false;
+    }
+    uint32_t pte = *pte_slot(address);
+    uint32_t page = take_run(1);
+    if (!page && reclaim_zero_pages(1)) {
+        page = take_run(1);
+    }
+    if (page) {
+        zero_pages((void *)(page * MM_PAGE_SIZE), 1);
+        run_lengths[page] = MOVABLE_PAGE;
+        mm_page_protect[page] = protect;
+        set_pte(address & ~PAGE_MASK, page * MM_PAGE_SIZE,
+                (pte & (PTE_WRITE | PTE_PWT | PTE_PCD)) |
+                ((pte & PTE_READABLE) ? PTE_PRESENT : 0));
+    }
+    cpu_irq_restore(flags);
+    return page && (pte & PTE_READABLE);
+}
+
+void *mm_compact_pages(uint32_t count, uint32_t lowest, uint32_t highest,
+                       uint32_t alignment)
+{
+    if (!count || lowest > highest || alignment < MM_PAGE_SIZE ||
+        (alignment & (alignment - 1))) {
+        return NULL;
+    }
+    uint32_t flags = cpu_irq_save();
+    uint32_t low = lowest / MM_PAGE_SIZE + ((lowest & PAGE_MASK) != 0);
+    uint32_t high = highest / MM_PAGE_SIZE + ((highest & PAGE_MASK) == PAGE_MASK);
+    if (low < first_page) {
+        low = first_page;
+    }
+    if (high > end_page) {
+        high = end_page;
+    }
+    uint32_t first = compact_target(run_lengths, low, high, count,
+                                    alignment / MM_PAGE_SIZE);
+    /* Reclaim only on a real shortage. Leave room for page faults and
+     * kernel I/O during a burst of physical allocations. */
+    if (first && count > available_pages) {
+        reclaim_zero_pages(count - available_pages + 16);
+    }
+    if (!first || count > available_pages) {
+        cpu_irq_restore(flags);
+        return NULL;
+    }
+
+    /* The free count guarantees one outside destination per occupied
+     * target page. Walk only populated reserve tables for reverse mappings.
+     * No IRQ may expose a physical address between the scan and remap. */
+    uint32_t dest = end_page;
+    for (uint32_t d = MM_RESERVE_BASE >> 22; d < MM_RESERVE_LIMIT >> 22; d++) {
+        if (!(directory[d] & PTE_PRESENT)) {
+            continue;
+        }
+        uint32_t *table = (uint32_t *)(directory[d] & ~PAGE_MASK);
+        for (unsigned i = 0; i < TABLE_ENTRIES; i++) {
+            uint32_t pte = table[i], src = pte / MM_PAGE_SIZE;
+            if ((pte & PTE_ZERO) || src - first >= count || run_lengths[src] != MOVABLE_PAGE) {
+                continue;
+            }
+            do {
+                if (dest == first_page) {
+                    cpu_irq_restore(flags);
+                    return NULL;
+                }
+                dest--;
+            } while (dest - first < count || run_lengths[dest]);
+            run_lengths[dest] = MOVABLE_PAGE;
+            uint32_t *to = (uint32_t *)(dest * MM_PAGE_SIZE);
+            const uint32_t *from = (const uint32_t *)(src * MM_PAGE_SIZE);
+            for (unsigned w = 0; w < MM_PAGE_SIZE / sizeof(*to); w++) {
+                to[w] = from[w];
+            }
+            mm_page_protect[dest] = mm_page_protect[src];
+            mm_page_protect[src] = 0;
+            run_lengths[src] = 0;
+            set_pte((d << 22) + i * MM_PAGE_SIZE, dest * MM_PAGE_SIZE, pte & PAGE_MASK);
+        }
+    }
+    /* Never overwrite a live mapping if its ownership metadata disagrees. */
+    for (uint32_t i = first; i < first + count; i++) {
+        if (run_lengths[i]) {
+            cpu_irq_restore(flags);
+            return NULL;
+        }
+    }
+    mark_run(first, count);
+    cpu_irq_restore(flags);
+    void *result = (void *)(first * MM_PAGE_SIZE);
+    zero_pages(result, count);
+    return result;
+}
+
 void mm_set_page_access(uint32_t address, bool present, bool writable, bool uncached)
 {
-    uint32_t phys = mm_physical(address) & ~PAGE_MASK;
+    uint32_t phys = mm_lookup_physical(address) & ~PAGE_MASK;
     uint32_t bits = (present ? PTE_PRESENT : 0) | (writable ? PTE_WRITE : 0) |
                     (uncached ? PTE_PCD | PTE_PWT : 0);
     if (mm_reserve_address(address)) {
@@ -543,15 +733,6 @@ void mm_set_page_access(uint32_t address, bool present, bool writable, bool unca
     }
 }
 
-static uint32_t *pte_slot(uint32_t virt)
-{
-    uint32_t pde = directory[virt >> 22];
-    if (!(pde & PTE_PRESENT) || (pde & PDE_LARGE)) {
-        return NULL;
-    }
-    return &((uint32_t *)(pde & ~PAGE_MASK))[(virt / MM_PAGE_SIZE) % TABLE_ENTRIES];
-}
-
 bool mm_probe_set_va(uint32_t virt, bool hide, uint32_t *frame)
 {
     *frame = UINT32_MAX;
@@ -559,7 +740,7 @@ bool mm_probe_set_va(uint32_t virt, bool hide, uint32_t *frame)
         return false;
     }
     uint32_t *pte = pte_slot(virt);
-    if (!pte || !*pte) {
+    if (!pte || !*pte || (*pte & PTE_ZERO)) {
         return false;
     }
     *frame = *pte / MM_PAGE_SIZE;
@@ -684,10 +865,13 @@ bool mm_back_reserve_page(uint32_t address)
         }
         return false;
     }
+    uint32_t flags = cpu_irq_save();
     if (new_table) {
         directory[index] = (uintptr_t)table | PTE_PRESENT | PTE_WRITE;
     }
     set_pte(address, (uintptr_t)page, PTE_PRESENT | PTE_WRITE);
+    run_lengths[(uintptr_t)page / MM_PAGE_SIZE] = MOVABLE_PAGE;
+    cpu_irq_restore(flags);
     return true;
 }
 
@@ -695,12 +879,18 @@ void mm_unback_reserve_page(uint32_t address)
 {
     uint32_t index = address >> 22;
     uint32_t *table = (uint32_t *)(directory[index] & ~PAGE_MASK);
-    uint32_t phys = mm_physical(address);
-    if (!phys) {
+    uint32_t flags = cpu_irq_save();
+    uint32_t phys = mm_lookup_physical(address);
+    if (!phys && !mm_zero_protection(address)) {
+        cpu_irq_restore(flags);
         return;
     }
     set_pte(address, 0, 0);
-    mm_free_pages((void *)(uintptr_t)phys, 1);
+    if (phys) {
+        mm_pin_frame(phys);
+        mm_free_pages((void *)phys, 1);
+    }
+    cpu_irq_restore(flags);
     for (unsigned i = 0; i < TABLE_ENTRIES; i++) {
         if (table[i]) {
             return;
@@ -741,6 +931,9 @@ static bool ram_range_access(uint32_t address, uint32_t size, uint32_t mask)
             return false;
         }
         const uint32_t *table = (const uint32_t *)(pde & ~PAGE_MASK);
+        if (table[page % TABLE_ENTRIES] & PTE_ZERO) {
+            mm_resolve_zero(page * MM_PAGE_SIZE);
+        }
         if ((table[page % TABLE_ENTRIES] & mask) != mask) {
             return false;
         }

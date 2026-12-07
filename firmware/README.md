@@ -27,6 +27,14 @@ The image boots with **no MCPX boot ROM**, qualifies RAM before using it, brings
 
 The kernel runs as part of the flash image. After boot it looks for a game disc, reads `default.xbe` from it (XDVDFS) and starts it, with the hard disk available for saves (FATX, read/write).
 
+## Contiguous memory under pressure
+
+The firmware releases a title's initial stack when its launch thread exits, even when worker threads keep playing. Large anonymous virtual allocations can use separate 4 KiB frames. If no aligned physical run fits a contiguous request, the allocator finds the range with the fewest private pages to relocate. It keeps the original virtual addresses and protection flags. Looking up a physical address for DMA, a wait key or a title pins the frame until decommit.
+
+If physical memory is short, the allocator can also reclaim private, cached, writable pages whose entire contents are zero. The page table retains their permissions. A later access restores zeroed backing, including before a physical address is handed to a device. This uses the console's existing RAM and has no disk swap. An exhausted working set with no reclaimable pages can still fail.
+
+Run the host placement test from this directory with `cc -Isrc tests/memory/compact.c -o compact-test` and run the resulting executable. It covers the 45-page, 16 KiB-aligned request seen in NFL Fever 2004 and compares randomized layouts against an exhaustive search.
+
 ## Native task APIs
 
 - `mm_alloc_pages(count)` returns a zeroed, page-aligned run or NULL. Pass the original pointer and count to `mm_free_pages()`. Addresses are both virtual and physical in the current identity mapping.

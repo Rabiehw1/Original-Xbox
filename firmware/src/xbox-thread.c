@@ -822,11 +822,18 @@ static uint32_t STDCALL signal_and_wait(uint32_t signal_handle, uint32_t wait_ha
     return wait_thread(wait_handle, mode, alertable, time);
 }
 
-void xbox_threads_finish(uint32_t exit_status)
+void xbox_threads_finish(uint32_t exit_status, void *stack, uint32_t pages)
 {
     xbox_sync_thread_exit();
     uint32_t flags = cpu_irq_save();
+    /* The launcher is back on the kernel stack. Its FS descriptor still
+     * serves callbacks, so point FS:[4] at the live TLS vector before
+     * retiring the title stack, which can be several MiB. */
+    struct title_pcr *pcr = xbe_tls_pcr(launch_thread->selector);
+    pcr->stack_base = launch_thread->stack_top = launch_thread->object.tls;
+    pcr->stack_limit = NULL;
     thread_exited(launch_thread, exit_status);
+    mm_free_pages_later(stack, pages);
     sched_set_priority(launch_task, SCHED_KERNEL_PRIORITY);
     /* A title's first thread often ends right after starting its main
      * thread (PsTerminateSystemThread); the title runs on. Wait until no

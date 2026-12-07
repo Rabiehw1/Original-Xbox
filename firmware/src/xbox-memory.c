@@ -7,6 +7,7 @@
  * them with pointers from these calls. Every call here accepts either
  * address of a page. */
 #include "console.h"
+#include "kheap.h"
 #include "xbox-memory.h"
 #include "kernel-image.h"
 #include "mm.h"
@@ -119,14 +120,12 @@ static void journal(const char *what, enum memory_kind kind, uint32_t base,
             "%u ms\n", what, kind_names[kind], bytes >> 10, base, caller,
             sched_current_id(), mm_free_page_count(), timer_ticks());
 }
-/* Zero means reserved. Allocated committed pages retain their Xbox flags. */
-static uint16_t page_protect[MM_MAX_RAM_BYTES / MM_PAGE_SIZE] FW_PRIVATE_BSS;
 
 /* True if the title committed this RAM page (wait probe). */
 bool xbox_memory_title_frame(uint32_t frame)
 {
-    return frame < sizeof(page_protect) / sizeof(page_protect[0]) &&
-           page_protect[frame] != 0;
+    return frame < sizeof(mm_page_protect) / sizeof(mm_page_protect[0]) &&
+           mm_page_protect[frame] != 0;
 }
 
 static uint32_t run_address(uint32_t address)
@@ -137,13 +136,13 @@ static uint32_t run_address(uint32_t address)
 
 static uint16_t *protection_at(uint32_t address)
 {
-    return &page_protect[mm_physical(address) / MM_PAGE_SIZE];
+    return &mm_page_protect[mm_lookup_physical(address) / MM_PAGE_SIZE];
 }
 
 static uint32_t page_protection(uint32_t address)
 {
-    if (mm_reserve_address(address) && !mm_physical(address)) {
-        return 0;
+    if (mm_reserve_address(address) && !mm_lookup_physical(address)) {
+        return mm_zero_protection(address);
     }
     return *protection_at(address);
 }
@@ -212,6 +211,12 @@ static struct memory_run *free_slot(void)
 static void protect_page(uint32_t address, uint32_t protect)
 {
     uint32_t mode = protect & ~PAGE_CACHE_BITS;
+    if (mm_zero_protection(address)) {
+        mm_protect_zero(address, protect, mode != PAGE_NOACCESS,
+                        mode == PAGE_READWRITE || mode == PAGE_EXECUTE_READWRITE,
+                        (protect & PAGE_CACHE_BITS) != 0);
+        return;
+    }
     mm_set_page_access(address, mode != 0 && mode != PAGE_NOACCESS,
                         mode == PAGE_READWRITE || mode == PAGE_EXECUTE_READWRITE,
                         (protect & PAGE_CACHE_BITS) != 0);
@@ -223,10 +228,10 @@ static void set_pages(uint32_t base, uint32_t bytes, uint32_t protect, bool clea
     for (uint32_t off = 0; off < bytes; off += MM_PAGE_SIZE) {
         uint32_t address = base + off;
         if (!protect && mm_reserve_address(address)) {
-            if (mm_physical(address)) {
+            if (mm_lookup_physical(address)) {
                 *protection_at(address) = 0;
-                mm_unback_reserve_page(address);
             }
+            mm_unback_reserve_page(address);
             continue;
         }
         if (clear_new && !page_protection(address)) {
@@ -338,6 +343,16 @@ static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
     if (run) {
         if (!too_greedy(bytes)) {
             address = place_contiguous(bytes, low, high, alignment);
+            if (!address) {
+                if (mm_free_page_count() < bytes / MM_PAGE_SIZE) {
+                    kheap_trim();
+                }
+                address = mm_compact_pages(bytes / MM_PAGE_SIZE, low, high, alignment);
+                if (address) {
+                    kprintf("  [mem] compacted %u KiB at %08x\n",
+                            bytes >> 10, (uintptr_t)address);
+                }
+            }
         }
         if (!address && bytes >= (4u << 20) && reclaim_hook && reclaim_hook()) {
             kprintf("  [kernel] released the held quick-reboot frame for a "
@@ -389,7 +404,7 @@ bool xbox_memory_has_framebuffer(uint32_t base, uint32_t bytes)
         return false;
     }
     for (uint32_t off = 0; off < bytes; off += MM_PAGE_SIZE) {
-        uint32_t protect = page_protect[(base + off) / MM_PAGE_SIZE] & ~PAGE_CACHE_BITS;
+        uint32_t protect = mm_page_protect[(base + off) / MM_PAGE_SIZE] & ~PAGE_CACHE_BITS;
         if (protect != PAGE_READWRITE && protect != PAGE_EXECUTE_READWRITE) {
             return false;
         }
@@ -495,7 +510,8 @@ static bool commit_reserved_range(uint32_t base, uint32_t bytes)
 {
     for (uint32_t off = 0; off < bytes; off += MM_PAGE_SIZE) {
         uint32_t address = base + off;
-        if (!mm_physical(address) && !mm_back_reserve_page(address)) {
+        if (!mm_lookup_physical(address) && !mm_zero_protection(address) &&
+            !mm_back_reserve_page(address)) {
             /* Previously committed pages already have protection recorded.
              * Roll back the new backing while leaving the reservation intact. */
             for (uint32_t i = 0; i < off; i += MM_PAGE_SIZE) {
@@ -546,10 +562,19 @@ static uint32_t STDCALL allocate_virtual_inner(void **address, uint32_t zero_bit
     } else if (base && !(type & MEM_RESERVE)) {
         result = STATUS_CONFLICTING_ADDRESSES;
     } else if ((run = free_slot())) {
-        uint32_t reserved_base = !base && type == MEM_RESERVE ?
+        /* A large anonymous commit need not monopolize a physical run.
+         * At a page table's worth of data, use the same private backing
+         * as a separate reserve/commit and retain the identity fallback
+         * for restricted address ranges. */
+        bool commit = (type & MEM_COMMIT) != 0;
+        uint32_t reserved_base = !base && (type == MEM_RESERVE ||
+                                            (commit && bytes >= (4u << 20))) ?
                                  reserve_virtual_range(bytes, high) : 0;
-        if (reserved_base) {
+        if (reserved_base && (!commit || commit_reserved_range(reserved_base, bytes))) {
             base = reserved_base;
+            if (commit) {
+                set_pages(base, bytes, protect, false);
+            }
             *run = (struct memory_run){base, bytes, protect, VIRTUAL,
                                        xbox_trace_current_caller()};
             result = 0;
@@ -720,8 +745,8 @@ static uint32_t STDCALL query_protect(const void *address)
     if (kernel_region((uintptr_t)address, &protect)) {
         return protect;
     }
-    uint32_t page = mm_physical((uintptr_t)address) / MM_PAGE_SIZE;
-    return page < sizeof(page_protect) / sizeof(page_protect[0]) ?
+    uint32_t page = mm_lookup_physical((uintptr_t)address) / MM_PAGE_SIZE;
+    return page < sizeof(mm_page_protect) / sizeof(mm_page_protect[0]) ?
            page_protection((uintptr_t)address) : 0;
 }
 
