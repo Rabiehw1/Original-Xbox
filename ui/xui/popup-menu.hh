@@ -46,6 +46,7 @@ protected:
     ImVec2 m_ease_direction;
     bool m_focus;
     bool m_pop_focus;
+    virtual bool ShowNavigationButtons() const { return true; }
 
 public:
     PopupMenu();

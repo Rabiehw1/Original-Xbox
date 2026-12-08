@@ -91,6 +91,18 @@ void ActionScreenshot(void)
 	g_screenshot_pending = true;
 }
 
+void ActionSaveSnapshot()
+{
+    Error *err = nullptr;
+    coppermine_snapshots_save(nullptr, &err);
+    if (err) {
+        coppermine_queue_error_message(error_get_pretty(err));
+        error_free(err);
+    } else {
+        coppermine_queue_notification("Created new snapshot");
+    }
+}
+
 void ActionActivateBoundSnapshot(int slot, bool save)
 {
     assert(slot < 4 && slot >= 0);

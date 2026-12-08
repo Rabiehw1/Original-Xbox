@@ -2,6 +2,8 @@
 #include "input-manager.hh"
 #include "../coppermine-input.h"
 #include "common.hh"
+#include "scene-manager.hh"
+#include "popup-menu.hh"
 
 InputManager g_input_mgr;
 
@@ -54,9 +56,20 @@ void InputManager::Update()
     }
 
 
-    // Prevent controller events from going to the guest if they are being used
-    // to navigate the HUD
-    coppermine_input_set_test_mode(controller_focus_capture); // FIXME: Rename 'test mode'
+    // Keep the guest neutral until the player releases the overlay controls.
+    // Observe the opening gesture in the same update that reads the pad.
+    const uint32_t chord = CONTROLLER_BUTTON_BACK | CONTROLLER_BUTTON_START;
+    const bool menuGesture = (m_buttons & CONTROLLER_BUTTON_GUIDE) ||
+                             (m_buttons & chord) == chord;
+    bool neutral = m_buttons == 0;
+    for (int16_t value : axis) {
+        neutral &= value == 0;
+    }
+    const bool capture = controller_focus_capture || menuGesture ||
+                         g_scene_mgr.IsDisplayingScene();
+    static bool waitForNeutral;
+    waitForNeutral = capture || (waitForNeutral && !neutral);
+    coppermine_input_set_test_mode(waitForNeutral);
 
     // Update gamepad inputs
     #define IM_SATURATE(V)                      (V < 0.0f ? 0.0f : V > 1.0f ? 1.0f : V)
@@ -69,10 +82,18 @@ void InputManager::Update()
     MAP_BUTTON(ImGuiKey_GamepadFaceRight,       CONTROLLER_BUTTON_B);              // Xbox B, PS Circle
     MAP_BUTTON(ImGuiKey_GamepadFaceLeft,        CONTROLLER_BUTTON_X);              // Xbox X, PS Square
     MAP_BUTTON(ImGuiKey_GamepadFaceUp,          CONTROLLER_BUTTON_Y);              // Xbox Y, PS Triangle
-    MAP_BUTTON(ImGuiKey_GamepadDpadLeft,        CONTROLLER_BUTTON_DPAD_LEFT);
-    MAP_BUTTON(ImGuiKey_GamepadDpadRight,       CONTROLLER_BUTTON_DPAD_RIGHT);
-    MAP_BUTTON(ImGuiKey_GamepadDpadUp,          CONTROLLER_BUTTON_DPAD_UP);
-    MAP_BUTTON(ImGuiKey_GamepadDpadDown,        CONTROLLER_BUTTON_DPAD_DOWN);
+    // The gameplay menu is short. Use a single navigation step per press,
+    // regardless of how long the direction is held.
+    const uint32_t directions = m_buttons &
+        (CONTROLLER_BUTTON_DPAD_UP | CONTROLLER_BUTTON_DPAD_DOWN |
+         CONTROLLER_BUTTON_DPAD_LEFT | CONTROLLER_BUTTON_DPAD_RIGHT);
+    const uint32_t navigation = g_scene_mgr.IsActiveScene(g_popup_menu) ?
+        directions & ~m_previous_dpad : directions;
+    m_previous_dpad = directions;
+    io.AddKeyEvent(ImGuiKey_GamepadDpadLeft, navigation & CONTROLLER_BUTTON_DPAD_LEFT);
+    io.AddKeyEvent(ImGuiKey_GamepadDpadRight, navigation & CONTROLLER_BUTTON_DPAD_RIGHT);
+    io.AddKeyEvent(ImGuiKey_GamepadDpadUp, navigation & CONTROLLER_BUTTON_DPAD_UP);
+    io.AddKeyEvent(ImGuiKey_GamepadDpadDown, navigation & CONTROLLER_BUTTON_DPAD_DOWN);
     MAP_BUTTON(ImGuiKey_GamepadL1,              CONTROLLER_BUTTON_WHITE);
     MAP_BUTTON(ImGuiKey_GamepadR1,              CONTROLLER_BUTTON_BLACK);
     //MAP_ANALOG(ImGuiKey_GamepadL2,              SDL_CONTROLLER_AXIS_TRIGGERLEFT,  0.0f, 32767);
