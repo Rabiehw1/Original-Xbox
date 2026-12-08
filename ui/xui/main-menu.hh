@@ -228,6 +228,7 @@ public:
     void ShowSystem();
     void ShowAbout();
     void ShowSnapshots();
+    void ShowSaves();
     void ShowControllers();
     void DrawDashboardSettings(bool snapshots);
     void LeaveDashboardSettings(bool snapshots);

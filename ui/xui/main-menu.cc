@@ -1803,6 +1803,11 @@ void MainMenuScene::ShowSnapshots()
     SetNextViewIndexWithFocus(5);
 }
 
+void MainMenuScene::ShowSaves()
+{
+    SetNextViewIndexWithFocus(6);
+}
+
 void MainMenuScene::DrawDashboardSettings(bool snapshots)
 {
     if (!snapshots) {

@@ -550,6 +550,13 @@ public:
             ActionReset();
             pop = true;
         }
+        ImGui::SameLine();
+        if (tile(ICON_FA_FLOPPY_DISK "  Manage saves", tile_width)) {
+            nav.ClearMenuStack();
+            g_main_menu.ShowSaves();
+            g_scene_mgr.PushScene(g_main_menu);
+            return false;
+        }
         ImGui::Spacing();
         ImGui::Separator();
         if (tile(ICON_FA_ARROW_LEFT "  Return to library", panel_width, true)) {
