@@ -18,9 +18,9 @@
  */
 
 #include "qemu/osdep.h"
-#include "ui/xemu-settings.h"
+#include "ui/coppermine-settings.h"
 #include "renderer.h"
-#include "xemu-version.h"
+#include "coppermine-version.h"
 
 #define VkExtensionPropertiesArray GArray
 #define StringArray GArray
@@ -176,9 +176,9 @@ static bool create_instance(PGRAPHState *pg, Error **errp)
 
     VkApplicationInfo app_info = {
         .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
-        .pApplicationName = "xemu",
+        .pApplicationName = "coppermine",
         .applicationVersion = VK_MAKE_VERSION(
-            xemu_version_major, xemu_version_minor, xemu_version_patch),
+            coppermine_version_major, coppermine_version_minor, coppermine_version_patch),
         .pEngineName = "No Engine",
         .engineVersion = VK_MAKE_VERSION(1, 0, 0),
         .apiVersion = r->vk_api_version,

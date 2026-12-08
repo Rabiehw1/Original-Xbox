@@ -1,5 +1,5 @@
 //
-// xemu Reporting
+// coppermine Reporting
 //
 // Title compatibility and bug report submission.
 //
@@ -22,14 +22,24 @@
 #include <string>
 #include <stdint.h>
 
-#include "xemu-xbe.h"
+#include "coppermine-xbe.h"
+
+/* Compatibility reports were sent to xemu's server, which collects data for
+ * xemu itself. Coppermine has no report server, so reporting is off: the
+ * Help menu hides "Report Compatibility..." and Send() never connects.
+ * To turn it back on, define this as your own server's endpoint URL,
+ * e.g. -DCOPPERMINE_COMPAT_REPORT_URL='"https://example.org/compatibility"'. */
+#ifndef COPPERMINE_COMPAT_REPORT_URL
+#define COPPERMINE_COMPAT_REPORT_URL ""
+#endif
+#define COPPERMINE_COMPAT_REPORTS_ENABLED (sizeof(COPPERMINE_COMPAT_REPORT_URL) > 1)
 
 class CompatibilityReport {
 public:
 	std::string token;
-	std::string xemu_version;
-	std::string xemu_commit;
-	std::string xemu_date;
+	std::string coppermine_version;
+	std::string coppermine_commit;
+	std::string coppermine_date;
 	std::string os_platform;
 	std::string os_version;
 	std::string cpu;

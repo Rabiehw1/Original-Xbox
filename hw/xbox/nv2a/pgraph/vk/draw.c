@@ -19,6 +19,10 @@
 
 #include "qemu/osdep.h"
 #include "qemu/fast-hash.h"
+#include "qemu/crc32c.h"
+#include "qemu/error-report.h"
+#include "qemu/units.h"
+#include "ui/coppermine-settings.h"
 #include "renderer.h"
 #include <math.h>
 
@@ -121,6 +125,82 @@ static bool pipeline_cache_entry_compare(Lru *lru, LruNode *node,
     return memcmp(&snode->key, key, sizeof(PipelineKey));
 }
 
+/* Driver binaries are local to a device and driver. The checksum covers the
+ * opaque bytes as well as the Vulkan header, before passing them to the driver. */
+#define PIPELINE_CACHE_LIMIT (128 * MiB)
+
+static char *pipeline_cache_path(const PGRAPHVkState *r)
+{
+    const VkPhysicalDeviceProperties *props = &r->device_props;
+    char uuid[2 * VK_UUID_SIZE + 1];
+    for (unsigned i = 0; i < VK_UUID_SIZE; i++) {
+        snprintf(uuid + 2 * i, 3, "%02x", props->pipelineCacheUUID[i]);
+    }
+    g_autofree char *name = g_strdup_printf("vk-%08x-%08x-%08x-%s.bin",
+        props->vendorID, props->deviceID, props->driverVersion, uuid);
+    return g_build_filename(coppermine_settings_get_base_path(), name, NULL);
+}
+
+static GMappedFile *load_pipeline_cache(PGRAPHVkState *r,
+                                        VkPipelineCacheCreateInfo *info)
+{
+    if (!g_config.perf.cache_shaders) {
+        return NULL;
+    }
+    g_autofree char *path = pipeline_cache_path(r);
+    g_autoptr(GMappedFile) file = g_mapped_file_new(path, false, NULL);
+    if (!file) {
+        return NULL;
+    }
+    gsize size = g_mapped_file_get_length(file);
+    if (size < sizeof(VkPipelineCacheHeaderVersionOne) + sizeof(uint32_t) ||
+        size > PIPELINE_CACHE_LIMIT + sizeof(uint32_t)) {
+        return NULL;
+    }
+    size -= sizeof(uint32_t);
+    const uint8_t *bytes = (const uint8_t *)g_mapped_file_get_contents(file);
+    VkPipelineCacheHeaderVersionOne header;
+    memcpy(&header, bytes, sizeof(header));
+    uint32_t checksum;
+    memcpy(&checksum, bytes + size, sizeof(checksum));
+    if (header.headerSize != sizeof(header) ||
+        header.headerVersion != VK_PIPELINE_CACHE_HEADER_VERSION_ONE ||
+        header.vendorID != r->device_props.vendorID ||
+        header.deviceID != r->device_props.deviceID ||
+        memcmp(header.pipelineCacheUUID, r->device_props.pipelineCacheUUID, VK_UUID_SIZE) ||
+        checksum != crc32c(0, bytes, size)) {
+        return NULL;
+    }
+    info->pInitialData = bytes;
+    info->initialDataSize = size;
+    return g_steal_pointer(&file);
+}
+
+void pgraph_vk_save_pipeline_cache(PGRAPHVkState *r)
+{
+    if (!g_config.perf.cache_shaders || !r->pipeline_cache_dirty) {
+        return;
+    }
+    size_t size = 0;
+    if (vkGetPipelineCacheData(r->device, r->vk_pipeline_cache, &size, NULL) != VK_SUCCESS ||
+        size < sizeof(VkPipelineCacheHeaderVersionOne) || size > PIPELINE_CACHE_LIMIT) {
+        return;
+    }
+    g_autofree uint8_t *bytes = g_malloc(size + sizeof(uint32_t));
+    if (vkGetPipelineCacheData(r->device, r->vk_pipeline_cache, &size, bytes) != VK_SUCCESS) {
+        return;
+    }
+    uint32_t checksum = crc32c(0, bytes, size);
+    memcpy(bytes + size, &checksum, sizeof(checksum));
+    g_autofree char *path = pipeline_cache_path(r);
+    g_autoptr(GError) error = NULL;
+    if (g_file_set_contents(path, (const char *)bytes, size + sizeof(checksum), &error)) {
+        r->pipeline_cache_dirty = false;
+    } else {
+        warn_report("Could not save Vulkan pipeline cache: %s", error->message);
+    }
+}
+
 static void init_pipeline_cache(PGRAPHState *pg)
 {
     PGRAPHVkState *r = pg->vk_renderer_state;
@@ -132,8 +212,15 @@ static void init_pipeline_cache(PGRAPHState *pg)
         .pInitialData = NULL,
         .pNext = NULL,
     };
-    VK_CHECK(vkCreatePipelineCache(r->device, &cache_info, NULL,
-                                   &r->vk_pipeline_cache));
+    g_autoptr(GMappedFile) cache = load_pipeline_cache(r, &cache_info);
+    VkResult result = vkCreatePipelineCache(r->device, &cache_info, NULL,
+                                            &r->vk_pipeline_cache);
+    if (result != VK_SUCCESS && cache) {
+        cache_info.initialDataSize = 0;
+        cache_info.pInitialData = NULL;
+        result = vkCreatePipelineCache(r->device, &cache_info, NULL, &r->vk_pipeline_cache);
+    }
+    VK_CHECK(result);
 
     const size_t pipeline_cache_size = 2048;
     lru_init(&r->pipeline_cache);
@@ -157,6 +244,7 @@ static void finalize_pipeline_cache(PGRAPHState *pg)
     g_free(r->pipeline_cache_entries);
     r->pipeline_cache_entries = NULL;
 
+    pgraph_vk_save_pipeline_cache(r);
     vkDestroyPipelineCache(r->device, r->vk_pipeline_cache, NULL);
 }
 
@@ -600,6 +688,7 @@ static void create_clear_pipeline(PGRAPHState *pg)
     VK_CHECK(vkCreateGraphicsPipelines(r->device, r->vk_pipeline_cache, 1,
                                        &pipeline_info, NULL, &pipeline));
 
+    r->pipeline_cache_dirty = true;
     snode->pipeline = pipeline;
     snode->layout = layout;
     snode->render_pass = pipeline_info.renderPass;
@@ -1008,6 +1097,7 @@ static void create_pipeline(PGRAPHState *pg)
     VK_CHECK(vkCreateGraphicsPipelines(r->device, r->vk_pipeline_cache, 1,
                                        &pipeline_create_info, NULL, &pipeline));
 
+    r->pipeline_cache_dirty = true;
     snode->pipeline = pipeline;
     snode->layout = layout;
     snode->render_pass = pipeline_create_info.renderPass;
@@ -1527,7 +1617,7 @@ void pgraph_vk_draw_end(NV2AState *d)
         // modify the color and/or zeta buffer but the target(s) are masked
         // off. This check only seems to trigger during the fragment
         // processing, it is legal to attempt a draw that is entirely
-        // clipped regardless of 0x880. See xemu#635 for context.
+        // clipped regardless of 0x880. See coppermine#635 for context.
         NV2A_VK_DPRINTF("nop draw!\n");
         return;
     }
@@ -1697,6 +1787,9 @@ void pgraph_vk_clear_surface(NV2AState *d, uint32_t parameter)
     pgraph_apply_anti_aliasing_factor(pg, &xmin, &ymin);
     pgraph_apply_anti_aliasing_factor(pg, &scissor_width, &scissor_height);
 
+    bool entire_color_binding = r->color_binding && !xmin && !ymin &&
+        scissor_width >= r->color_binding->width &&
+        scissor_height >= r->color_binding->height;
     pgraph_apply_scaling_factor(pg, &xmin, &ymin);
     pgraph_apply_scaling_factor(pg, &scissor_width, &scissor_height);
 
@@ -1711,8 +1804,16 @@ void pgraph_vk_clear_surface(NV2AState *d, uint32_t parameter)
 
     int num_attachments = 0;
     VkClearAttachment attachments[2];
+    bool black_rgb_clear = false;
 
     if (write_color && r->color_binding) {
+        float rgba[4];
+        pgraph_get_clear_color(pg, rgba);
+        const uint32_t rgb_mask = NV097_CLEAR_SURFACE_R |
+                                  NV097_CLEAR_SURFACE_G |
+                                  NV097_CLEAR_SURFACE_B;
+        black_rgb_clear = (parameter & rgb_mask) == rgb_mask &&
+                          rgba[0] == 0 && rgba[1] == 0 && rgba[2] == 0;
         const bool clear_all_color_channels =
             (parameter & NV097_CLEAR_SURFACE_COLOR) ==
             (NV097_CLEAR_SURFACE_R | NV097_CLEAR_SURFACE_G |
@@ -1723,14 +1824,12 @@ void pgraph_vk_clear_surface(NV2AState *d, uint32_t parameter)
                 .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
                 .colorAttachment = 0,
             };
-            pgraph_get_clear_color(
-                pg, attachments[num_attachments].clearValue.color.float32);
+            memcpy(attachments[num_attachments].clearValue.color.float32, rgba,
+                   sizeof(rgba));
             num_attachments++;
         } else {
-            float blend_constants[4];
-            pgraph_get_clear_color(pg, blend_constants);
             vkCmdSetScissor(r->command_buffer, 0, 1, &clear_rect.rect);
-            vkCmdSetBlendConstants(r->command_buffer, blend_constants);
+            vkCmdSetBlendConstants(r->command_buffer, rgba);
             vkCmdDraw(r->command_buffer, 3, 1, 0, 0);
         }
     }
@@ -1766,6 +1865,11 @@ void pgraph_vk_clear_surface(NV2AState *d, uint32_t parameter)
     pg->clearing = false;
 
     pgraph_vk_set_surface_dirty(pg, write_color, write_zeta);
+
+    if (write_color && r->color_binding) {
+        r->color_binding->scanout_source = entire_color_binding && black_rgb_clear
+            ? PGRAPH_SCANOUT_BLACK_CLEAR : PGRAPH_SCANOUT_OTHER;
+    }
 
     NV2A_VK_DGROUP_END();
 }
@@ -1839,16 +1943,18 @@ void pgraph_vk_set_surface_dirty(PGRAPHState *pg, bool color, bool zeta)
     /* FIXME: Does this apply to CLEARs too? */
     color = color && pgraph_color_write_enabled(pg);
     zeta = zeta && pgraph_zeta_write_enabled(pg);
-    pg->surface_color.draw_dirty |= color;
-    pg->surface_zeta.draw_dirty |= zeta;
-
     if (r->color_binding) {
+        pg->surface_color.draw_dirty |= color;
         r->color_binding->draw_dirty |= color;
+        if (color) {
+            r->color_binding->scanout_source = PGRAPH_SCANOUT_OTHER;
+        }
         r->color_binding->frame_time = pg->frame_time;
         r->color_binding->cleared = false;
     }
 
     if (r->zeta_binding) {
+        pg->surface_zeta.draw_dirty |= zeta;
         r->zeta_binding->draw_dirty |= zeta;
         r->zeta_binding->frame_time = pg->frame_time;
         r->zeta_binding->cleared = false;

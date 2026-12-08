@@ -1,4 +1,4 @@
-xemu_ss.add(files(
+coppermine_ss.add(files(
   'actions.cc',
   'animation.cc',
   'compat.cc',
@@ -7,6 +7,7 @@ xemu_ss.add(files(
   'gl-helpers.cc',
   'input-manager.cc',
   'main-menu.cc',
+  'saves-view.cc',
   'main.cc',
   'misc.cc',
   'menubar.cc',
@@ -20,11 +21,12 @@ xemu_ss.add(files(
   'snapshot-manager.cc',
   'viewport-manager.cc',
   'welcome.cc',
+  'launcher.cc',
   'widgets.cc',
 ))
 
-xemu_ss.add([curl, files('github-issue.cc')])
+coppermine_ss.add([curl, files('github-issue.cc', 'log-upload.cc')])
 
 if host_os == 'windows'
-  xemu_ss.add(files('update.cc', 'win32-dxgi-present.cc'))
+  coppermine_ss.add(files('update.cc', 'win32-dxgi-present.cc'))
 endif

@@ -31,3 +31,7 @@ nv2a_pgraph_surface_upload(const char *binding, const char *layout, uint32_t add
 nv2a_pgraph_flip_stall(void) ""
 nv2a_pgraph_flip_increment_write(uint32_t write3d_old, uint32_t write3d_new) "0x%"PRIx32" -> 0x%"PRIx32
 
+nv2a_pcrtc_movie_decoder(bool active) "active=%d"
+nv2a_pgraph_movie_upload(uint64_t addr, unsigned int lit) "addr=%08"PRIx64" nonblack_samples=%u/256"
+nv2a_pgraph_movie_scanout(uint32_t addr, unsigned int source, unsigned int last_width, unsigned int last_height) "addr=%08"PRIx32" source=%u retained=%ux%u"
+nv2a_pgraph_hold_movie_frame(uint32_t width, uint32_t height) "%ux%u"

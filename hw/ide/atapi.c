@@ -63,12 +63,12 @@ static inline int media_present(IDEState *s)
 /* XXX: DVDs that could fit on a CD will be reported as a CD */
 static inline int media_is_dvd(IDEState *s)
 {
-    return (media_present(s) && s->nb_sectors > CD_MAX_SECTORS);
+    return (media_present(s) && (s->xbox_game_disc || s->nb_sectors > CD_MAX_SECTORS));
 }
 
 static inline int media_is_cd(IDEState *s)
 {
-    return (media_present(s) && s->nb_sectors <= CD_MAX_SECTORS);
+    return (media_present(s) && !s->xbox_game_disc && s->nb_sectors <= CD_MAX_SECTORS);
 }
 
 static void cd_data_to_raw(uint8_t *buf, int lba)
@@ -167,7 +167,7 @@ static int cd_read_sector(IDEState *s)
     block_acct_start(blk_get_stats(s->blk), &s->acct,
                      ATAPI_SECTOR_SIZE, BLOCK_ACCT_READ);
 
-    ide_buffered_readv(s, (int64_t)s->lba << 2, &s->qiov, 4,
+    ide_buffered_readv(s, (s->xbox_partition_start_lba + s->lba) << 2, &s->qiov, 4,
                        cd_read_sector_cb, s);
 
     s->status |= BUSY_STAT;
@@ -324,7 +324,7 @@ static void ide_atapi_cmd_reply(IDEState *s, int size, int max_size)
 static void ide_atapi_cmd_read_pio(IDEState *s, int lba, int nb_sectors,
                                    int sector_size)
 {
-    assert(0 <= lba && lba < (s->nb_sectors >> 2));
+    assert(0 <= lba && lba < (s->xbox_partition_blocks));
 
     s->lba = lba;
     s->packet_transfer_size = nb_sectors * sector_size;
@@ -405,7 +405,7 @@ static void ide_atapi_cmd_read_dma_cb(void *opaque, int ret)
     qemu_iovec_init_buf(&s->bus->dma->qiov, s->io_buffer + data_offset,
                         n * ATAPI_SECTOR_SIZE);
 
-    s->bus->dma->aiocb = ide_buffered_readv(s, (int64_t)s->lba << 2,
+    s->bus->dma->aiocb = ide_buffered_readv(s, (s->xbox_partition_start_lba + s->lba) << 2,
                                             &s->bus->dma->qiov, n * 4,
                                             ide_atapi_cmd_read_dma_cb, s);
     return;
@@ -424,7 +424,7 @@ eot:
 static void ide_atapi_cmd_read_dma(IDEState *s, int lba, int nb_sectors,
                                    int sector_size)
 {
-    assert(0 <= lba && lba < (s->nb_sectors >> 2));
+    assert(0 <= lba && lba < (s->xbox_partition_blocks));
 
     s->lba = lba;
     s->packet_transfer_size = nb_sectors * sector_size;
@@ -491,7 +491,7 @@ static int ide_dvd_read_structure(IDEState *s, int format,
                 if (layer != 0)
                     return -ASC_INV_FIELD_IN_CMD_PACKET;
 
-                total_sectors = s->nb_sectors >> 2;
+                total_sectors = s->xbox_partition_blocks;
                 if (total_sectors == 0) {
                     return -ASC_MEDIUM_NOT_PRESENT;
                 }
@@ -866,6 +866,20 @@ static void cmd_mode_sense(IDEState *s, uint8_t *buf)
     action = buf[2] >> 6;
     code = buf[2] & 0x3f;
 
+    /* DVDX2_AUTHENTICATION_PAGE field meanings from Cxbx-Reloaded's
+     * public DVDX2 ABI. Zapper requests this state on an accessible XGD. */
+    if (action == 0 && code == 0x3e && media_present(s) && s->xbox_game_disc) {
+        memset(buf, 0, 28);
+        stw_be_p(buf, 26);
+        buf[8] = 0x3e;
+        buf[9] = 18;
+        buf[10] = 1; /* Xbox partition */
+        buf[11] = 1; /* Control data valid */
+        buf[12] = 1; /* Authenticated */
+        buf[13] = s->xbox_security_data[0];
+        ide_atapi_cmd_reply(s, 28, max_len);
+        return;
+    }
     switch(action) {
     case 0: /* current values */
         switch(code) {
@@ -982,7 +996,7 @@ static void cmd_read(IDEState *s, uint8_t* buf)
     unsigned int nb_sectors, lba;
 
     /* Total logical sectors of ATAPI_SECTOR_SIZE(=2048) bytes */
-    uint64_t total_sectors = s->nb_sectors >> 2;
+    uint64_t total_sectors = s->xbox_partition_blocks;
 
     if (buf[0] == GPCMD_READ_10) {
         nb_sectors = lduw_be_p(buf + 7);
@@ -995,7 +1009,7 @@ static void cmd_read(IDEState *s, uint8_t* buf)
     }
 
     lba = ldl_be_p(buf + 2);
-    if (lba >= total_sectors || lba + nb_sectors - 1 >= total_sectors) {
+    if (lba >= total_sectors || nb_sectors > total_sectors - lba) {
         ide_atapi_cmd_error(s, ILLEGAL_REQUEST, ASC_LOGICAL_BLOCK_OOR);
         return;
     }
@@ -1008,7 +1022,7 @@ static void cmd_read_cd(IDEState *s, uint8_t* buf)
     unsigned int nb_sectors, lba, transfer_request;
 
     /* Total logical sectors of ATAPI_SECTOR_SIZE(=2048) bytes */
-    uint64_t total_sectors = s->nb_sectors >> 2;
+    uint64_t total_sectors = s->xbox_partition_blocks;
 
     nb_sectors = (buf[6] << 16) | (buf[7] << 8) | buf[8];
     if (nb_sectors == 0) {
@@ -1017,7 +1031,7 @@ static void cmd_read_cd(IDEState *s, uint8_t* buf)
     }
 
     lba = ldl_be_p(buf + 2);
-    if (lba >= total_sectors || lba + nb_sectors - 1 >= total_sectors) {
+    if (lba >= total_sectors || nb_sectors > total_sectors - lba) {
         ide_atapi_cmd_error(s, ILLEGAL_REQUEST, ASC_LOGICAL_BLOCK_OOR);
         return;
     }
@@ -1053,7 +1067,7 @@ static void cmd_read_cd(IDEState *s, uint8_t* buf)
 static void cmd_seek(IDEState *s, uint8_t* buf)
 {
     unsigned int lba;
-    uint64_t total_sectors = s->nb_sectors >> 2;
+    uint64_t total_sectors = s->xbox_partition_blocks;
 
     lba = ldl_be_p(buf + 2);
     if (lba >= total_sectors) {
@@ -1112,7 +1126,7 @@ static void cmd_read_toc_pma_atip(IDEState *s, uint8_t* buf)
 {
     int format, msf, start_track, len;
     int max_len;
-    uint64_t total_sectors = s->nb_sectors >> 2;
+    uint64_t total_sectors = s->xbox_partition_blocks;
 
     max_len = lduw_be_p(buf + 7);
     format = buf[9] >> 6;
@@ -1149,7 +1163,7 @@ static void cmd_read_toc_pma_atip(IDEState *s, uint8_t* buf)
 
 static void cmd_read_cdvd_capacity(IDEState *s, uint8_t* buf)
 {
-    uint64_t total_sectors = s->nb_sectors >> 2;
+    uint64_t total_sectors = s->xbox_partition_blocks;
 
     /* NOTE: it is really the number of sectors minus 1 */
     stl_be_p(buf, total_sectors - 1);
@@ -1195,6 +1209,15 @@ static void cmd_read_dvd_structure(IDEState *s, uint8_t* buf)
     int ret;
 
     max_len = lduw_be_p(buf + 8);
+
+    if (media_present(s) && s->xbox_game_disc && media == 0 && format == 0 &&
+        ldl_be_p(buf + 2) == 0xff02fdff && buf[6] == 0xfe) {
+        stw_be_p(buf, sizeof(s->xbox_security_data) + 2);
+        buf[2] = buf[3] = 0;
+        memcpy(buf + 4, s->xbox_security_data, sizeof(s->xbox_security_data));
+        ide_atapi_cmd_reply(s, 4 + sizeof(s->xbox_security_data), max_len);
+        return;
+    }
 
     if (format < 0xff) {
         if (media_is_cd(s)) {

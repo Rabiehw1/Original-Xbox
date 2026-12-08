@@ -35,6 +35,7 @@ void pgraph_gl_clear_surface(NV2AState *d, uint32_t parameter)
     GLbitfield gl_mask = 0;
 
     bool write_color = (parameter & NV097_CLEAR_SURFACE_COLOR);
+    bool black_rgb_clear = false;
     bool write_zeta =
         (parameter & (NV097_CLEAR_SURFACE_Z | NV097_CLEAR_SURFACE_STENCIL));
 
@@ -68,6 +69,11 @@ void pgraph_gl_clear_surface(NV2AState *d, uint32_t parameter)
 
         GLfloat rgba[4];
         pgraph_get_clear_color(pg, rgba);
+        const uint32_t rgb_mask = NV097_CLEAR_SURFACE_R |
+                                  NV097_CLEAR_SURFACE_G |
+                                  NV097_CLEAR_SURFACE_B;
+        black_rgb_clear = (parameter & rgb_mask) == rgb_mask &&
+                          rgba[0] == 0 && rgba[1] == 0 && rgba[2] == 0;
         glClearColor(rgba[0], rgba[1], rgba[2], rgba[3]);
     }
 
@@ -99,6 +105,9 @@ void pgraph_gl_clear_surface(NV2AState *d, uint32_t parameter)
     bool full_clear = !xmin && !ymin &&
                       scissor_width >= pg->surface_binding_dim.width &&
                       scissor_height >= pg->surface_binding_dim.height;
+    bool entire_color_binding = r->color_binding && !xmin && !ymin &&
+                                scissor_width >= r->color_binding->width &&
+                                scissor_height >= r->color_binding->height;
 
     pgraph_apply_scaling_factor(pg, &xmin, &ymin);
     pgraph_apply_scaling_factor(pg, &scissor_width, &scissor_height);
@@ -123,6 +132,11 @@ void pgraph_gl_clear_surface(NV2AState *d, uint32_t parameter)
 
     if (r->color_binding) {
         r->color_binding->cleared = full_clear && write_color;
+        if (write_color) {
+            r->color_binding->scanout_source =
+                entire_color_binding && black_rgb_clear
+                    ? PGRAPH_SCANOUT_BLACK_CLEAR : PGRAPH_SCANOUT_OTHER;
+        }
     }
     if (r->zeta_binding) {
         r->zeta_binding->cleared = full_clear && write_zeta;
@@ -353,7 +367,7 @@ void pgraph_gl_draw_end(NV2AState *d)
         // modify the color and/or zeta buffer but the target(s) are masked
         // off. This check only seems to trigger during the fragment
         // processing, it is legal to attempt a draw that is entirely
-        // clipped regardless of 0x880. See xemu#635 for context.
+        // clipped regardless of 0x880. See coppermine#635 for context.
         NV2A_GL_DGROUP_END();
         return;
     }
@@ -400,6 +414,7 @@ void pgraph_gl_flush_draw(NV2AState *d)
                                       pg->draw_arrays_max_count - 1,
                                       false, 0,
                                       pg->draw_arrays_max_count - 1);
+        pgraph_gl_record_draw_layout(r->shader_binding);
         glMultiDrawArrays(r->shader_binding->gl_primitive_mode,
                           pg->draw_arrays_start,
                           pg->draw_arrays_count,
@@ -442,6 +457,7 @@ void pgraph_gl_flush_draw(NV2AState *d)
         } else {
             nv2a_profile_inc_counter(NV2A_PROF_GEOM_BUFFER_UPDATE_4_NOTDIRTY);
         }
+        pgraph_gl_record_draw_layout(r->shader_binding);
         glDrawElements(r->shader_binding->gl_primitive_mode,
                        pg->inline_elements_length, GL_UNSIGNED_INT,
                        (void *)0);
@@ -475,6 +491,7 @@ void pgraph_gl_flush_draw(NV2AState *d)
             }
         }
 
+        pgraph_gl_record_draw_layout(r->shader_binding);
         glDrawArrays(r->shader_binding->gl_primitive_mode,
                      0, pg->inline_buffer_length);
     } else if (pg->inline_array_length) {
@@ -482,6 +499,7 @@ void pgraph_gl_flush_draw(NV2AState *d)
         nv2a_profile_inc_counter(NV2A_PROF_INLINE_ARRAYS);
 
         unsigned int index_count = pgraph_gl_bind_inline_array(d);
+        pgraph_gl_record_draw_layout(r->shader_binding);
         glDrawArrays(r->shader_binding->gl_primitive_mode,
                      0, index_count);
     } else {

@@ -22,7 +22,7 @@ GTAGS
 
 build.log
 /dist
-/xemu.ini
+/coppermine.ini
 /macos-libs/
 /macos-pkgs/
-/xemu.iconset/
+/coppermine.iconset/

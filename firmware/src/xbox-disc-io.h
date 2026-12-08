@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#ifndef FW_XBOX_DISC_IO_H
+#define FW_XBOX_DISC_IO_H
+#include <stdbool.h>
+#include <stdint.h>
+
+void xbox_disc_set_media(uint32_t blocks);
+void xbox_disc_note_packet(const uint8_t packet[12]);
+bool xbox_disc_security_retried(void);
+void xbox_disc_report_reads(void);
+uint32_t xbox_disc_export(uint32_t ordinal);
+
+bool xbox_disc_is_handle(uint32_t handle);
+
+#endif

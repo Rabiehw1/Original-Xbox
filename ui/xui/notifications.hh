@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -20,7 +20,7 @@
 #include <stdint.h>
 #include <deque>
 
-#include "../xemu-notifications.h"
+#include "../coppermine-notifications.h"
 
 class NotificationManager
 {

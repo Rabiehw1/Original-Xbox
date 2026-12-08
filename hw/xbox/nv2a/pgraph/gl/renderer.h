@@ -56,6 +56,7 @@ typedef struct SurfaceBinding {
     size_t size;
 
     bool cleared;
+    PGRAPHScanoutSource scanout_source;
     int frame_time;
     int draw_time;
     bool draw_dirty;
@@ -117,6 +118,7 @@ typedef struct ShaderBinding {
     GLenum program_format;
     ShaderState state;
     QemuThread *save_thread;
+    bool layout_recorded;
 
     GLuint gl_program;
     GLenum gl_primitive_mode;
@@ -175,6 +177,7 @@ typedef struct PGRAPHGLState {
     GLsizei gl_display_buffer_height;
     GLenum gl_display_buffer_format;
     GLenum gl_display_buffer_type;
+    bool gl_display_frame_valid;
 
     Lru element_cache;
     VertexLruNode *element_cache_entries;
@@ -199,6 +202,7 @@ typedef struct PGRAPHGLState {
     ShaderBinding *shader_binding;
     QemuMutex shader_cache_lock;
     QemuThread shader_disk_thread;
+    bool shader_loader_started;
 
     Lru shader_module_cache;
     ShaderModuleCacheEntry *shader_module_cache_entries;
@@ -242,6 +246,8 @@ typedef struct PGRAPHGLState {
 
 extern GloContext *g_nv2a_context_render;
 extern GloContext *g_nv2a_context_display;
+extern GloContext *g_nv2a_context_warmup;
+void pgraph_gl_record_draw_layout(ShaderBinding *binding);
 
 unsigned int pgraph_gl_bind_inline_array(NV2AState *d);
 void pgraph_gl_bind_shaders(PGRAPHState *pg);

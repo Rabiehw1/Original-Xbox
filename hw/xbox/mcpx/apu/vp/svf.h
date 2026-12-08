@@ -1,5 +1,5 @@
 /*
- * Adapted from SWH LADSPA Plugins package, modified for xemu
+ * Adapted from SWH LADSPA Plugins package, modified for coppermine
  *
  * Source:  https://github.com/swh/ladspa/blob/master/svf_1214.xml
  * Author:  Steve Harris, andy@vellocet

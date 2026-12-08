@@ -34,6 +34,7 @@ struct whpx_breakpoints {
 
 struct whpx_state {
     uint64_t mem_quota;
+    uint64_t partition_tsc_hz;
     WHV_PARTITION_HANDLE partition;
     uint64_t exception_exit_bitmap;
     int32_t running_cpus;
@@ -43,6 +44,8 @@ struct whpx_state {
     bool kernel_irqchip_allowed;
     bool kernel_irqchip_required;
     bool apic_in_platform;
+    bool dirty_tracking;
+    QemuMutex dirty_lock;
 };
 
 extern struct whpx_state whpx_global;
@@ -75,6 +78,7 @@ void whpx_apic_get(APICCommonState *s);
  * on all versions and are not critical for basic functionality.
  */
 #define LIST_WINHVPLATFORM_FUNCTIONS_SUPPLEMENTAL(X) \
+    X(HRESULT, WHvQueryGpaRangeDirtyBitmap, (WHV_PARTITION_HANDLE Partition, WHV_GUEST_PHYSICAL_ADDRESS GuestAddress, UINT64 RangeSizeInBytes, UINT64 *Bitmap, UINT32 BitmapSizeInBytes)) \
   X(HRESULT, WHvSuspendPartitionTime, (WHV_PARTITION_HANDLE Partition)) \
   X(HRESULT, WHvRequestInterrupt, (WHV_PARTITION_HANDLE Partition, \
         WHV_INTERRUPT_CONTROL* Interrupt, UINT32 InterruptControlSize)) \

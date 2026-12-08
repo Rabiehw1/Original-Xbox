@@ -30,12 +30,15 @@
 #include "hw/intc/i8259.h"
 #include "hw/irq.h"
 #include "system/kvm.h"
+#ifdef XBOX
+#include "hw/xbox/clock.h"
+#endif
 
 /* TSC handling */
 uint64_t cpu_get_tsc(CPUX86State *env)
 {
 #ifdef XBOX
-    return muldiv64(qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), 733333333,
+    return muldiv64(qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), XBOX_TSC_HZ,
                     NANOSECONDS_PER_SECOND);
 #else
     return cpus_get_elapsed_ticks();

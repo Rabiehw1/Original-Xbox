@@ -52,10 +52,10 @@ jobs:
 
       - name: Create PRs for updates
         env:
-          GH_TOKEN: ${{ secrets.XEMU_ROBOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.COPPERMINE_ROBOT_TOKEN }}
         run: |
           set -euo pipefail
-          git config user.name  "xemu-robot"
+          git config user.name  "coppermine-robot"
           git config user.email "robot@xemu.app"
 
           jq -c '.[]' updated.json | while read -r item; do

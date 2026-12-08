@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -25,5 +25,6 @@ void ActionTogglePause();
 void ActionReset();
 void ActionShutdown();
 void ActionScreenshot();
+void ActionSaveSnapshot();
 void ActionActivateBoundSnapshot(int slot, bool save);
 void ActionLoadSnapshotChecked(const char *name);

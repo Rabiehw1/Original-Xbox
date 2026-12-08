@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2025 Matt Borgerson
 //
@@ -22,21 +22,21 @@
 #include "viewport-manager.hh"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string>
+#include <vector>
 #include <SDL3/SDL_filesystem.h>
 #include "util/miniz/miniz.h"
-#include "xemu-version.h"
+#include "coppermine-version.h"
 #include <nlohmann/json.hpp>
 
 using json = nlohmann::json;
 
-const char *releases_url = "https://api.github.com/repos/xemu-project/xemu/releases/latest";
+const char *releases_url = "https://api.github.com/repos/Rabiehw1/Original-Xbox/releases/latest";
 
 #if defined(__x86_64__)
 #define PACKAGE_ARCH "x86_64"
-#elif defined(__aarch64__)
-#define PACKAGE_ARCH "arm64"
 #else
-#error Unhandled package arch
+#error CopperMine Windows releases require x86_64
 #endif
 
 #define DPRINTF(fmt, ...) fprintf(stderr, fmt, ##__VA_ARGS__);
@@ -73,12 +73,12 @@ void AutoUpdateWindow::Draw()
         "An error has occured. Try again.",
         "Checking for update...",
         "Downloading update...",
-        "Update successful! Restart to launch updated version of xemu."
+        "Update successful! Restart to launch updated version of coppermine."
     };
     const char *available_msg[] = {
         "Update availability unknown.",
-        "This version of xemu is up to date.",
-        "An updated version of xemu is available!",
+        "This version of coppermine is up to date.",
+        "An updated version of coppermine is available!",
     };
 
     if (updater.get_status() == UPDATER_IDLE) {
@@ -90,7 +90,7 @@ void AutoUpdateWindow::Draw()
     if (updater.is_update_available()) {
         ImGui::Dummy(ImVec2(0.0f, ImGui::GetStyle().WindowPadding.y));
 
-        ImGui::Text("Current version: %s", xemu_version);
+        ImGui::Text("Current version: %s", coppermine_version);
         ImGui::Text("Latest version: %s", updater.get_release_version().c_str());
 
         ImGui::Dummy(ImVec2(0.0f, ImGui::GetStyle().ItemSpacing.y));
@@ -178,14 +178,14 @@ void Updater::check_for_update_internal()
 
     try {
         json release = json::parse(std::string((const char *)data->data, data->len));
-        m_release_url = release.value("html_url", "https://github.com/xemu-project/xemu/releases/latest");
+        m_release_url = release.value("html_url", "https://github.com/Rabiehw1/Original-Xbox/releases/latest");
         m_release_version = release["tag_name"].get<std::string>();
         if (!m_release_version.empty() && m_release_version[0] == 'v') {
             m_release_version = m_release_version.substr(1);
         }
 
         m_release_package_url.clear();
-        std::string expected_filename = "xemu-" + m_release_version + "-windows-" PACKAGE_ARCH ".zip";
+        std::string expected_filename = "coppermine-" + m_release_version + "-windows-" PACKAGE_ARCH ".zip";
         for (const auto &asset : release["assets"]) {
             std::string name = asset["name"].get<std::string>();
             if (name == expected_filename) {
@@ -200,7 +200,7 @@ void Updater::check_for_update_internal()
             goto finished;
         }
 
-        if (m_release_version != xemu_version) {
+        if (m_release_version != coppermine_version) {
             m_update_availability = UPDATE_AVAILABLE;
         } else {
             m_update_availability = UPDATE_NOT_AVAILABLE;
@@ -282,18 +282,27 @@ void Updater::update_internal()
             goto errored;
         }
 
-        if (fstat.m_filename[strlen(fstat.m_filename)-1] == '/') {
-            /* FIXME: mkdirs */
-            DPRINTF("FIXME: subdirs not handled yet\n");
+        if (strstr(fstat.m_filename, "..") || fstat.m_filename[0] == '/' ||
+            fstat.m_filename[0] == '\\' || strchr(fstat.m_filename, ':')) {
+            DPRINTF("refusing unsafe path %s\n", fstat.m_filename);
             goto errored;
         }
 
         char *dst_path = g_strdup_printf("%s%s", SDL_GetBasePath(), fstat.m_filename);
+        if (fstat.m_filename[strlen(fstat.m_filename)-1] == '/') {
+            g_mkdir_with_parents(dst_path, 0755);
+            g_free(dst_path);
+            continue;
+        }
+        {
+            g_autofree char *parent = g_path_get_dirname(dst_path);
+            g_mkdir_with_parents(parent, 0755);
+        }
         DPRINTF("extracting %s to %s\n", fstat.m_filename, dst_path);
 
-        if (!strcmp(fstat.m_filename, "xemu.exe")) {
+        if (!strcmp(fstat.m_filename, "coppermine.exe")) {
             // We cannot overwrite current executable, but we can move it
-            char *renamed_path = g_strdup_printf("%s%s", SDL_GetBasePath(), "xemu-previous.exe");
+            char *renamed_path = g_strdup_printf("%s%s", SDL_GetBasePath(), "coppermine-previous.exe");
             MoveFileExA(dst_path, renamed_path, MOVEFILE_REPLACE_EXISTING);
             g_free(renamed_path);
         }
@@ -321,9 +330,35 @@ extern char **gArgv;
 
 void Updater::restart_to_updated()
 {
-    char *target_exec = g_strdup_printf("%s%s", SDL_GetBasePath(), "xemu.exe");
+    char *target_exec = g_strdup_printf("%s%s", SDL_GetBasePath(), "coppermine.exe");
     DPRINTF("Restarting to updated executable %s\n", target_exec);
-    _execv(target_exec, gArgv);
+    /* _execv joins the arguments with spaces without quoting them, so a
+     * path with spaces ("F:\Original Xbox Emulator\coppermine.exe") came
+     * back as several arguments and the new instance failed to start.
+     * Quote every argument (Windows command-line rules). */
+    std::vector<std::string> quoted;
+    for (char **arg = gArgv; *arg; arg++) {
+        std::string q = "\"";
+        size_t slashes = 0;
+        for (const char *c = *arg; *c; c++) {
+            if (*c == '\\') {
+                slashes++;
+                continue;
+            }
+            q.append(*c == '"' ? slashes * 2 + 1 : slashes, '\\');
+            slashes = 0;
+            q += *c;
+        }
+        q.append(slashes * 2, '\\');
+        q += "\"";
+        quoted.push_back(q);
+    }
+    std::vector<const char *> argv;
+    for (auto &q : quoted) {
+        argv.push_back(q.c_str());
+    }
+    argv.push_back(nullptr);
+    _execv(target_exec, argv.data());
     DPRINTF("Launching updated executable failed\n");
     exit(1);
 }

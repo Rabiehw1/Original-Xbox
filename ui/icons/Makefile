@@ -14,7 +14,7 @@ regenerate:
 
 	for s in 16 24 32 48 64 128 256 512; \
 	do \
-	    inkscape --without-gui --export-png=xemu_$${s}x$${s}.png \
-		--export-width=$$s --export-height=$$s xemu.svg ; \
+	    inkscape --without-gui --export-png=coppermine_$${s}x$${s}.png \
+		--export-width=$$s --export-height=$$s coppermine.svg ; \
 	done
-	convert xemu_32x32.png xemu_32x32.bmp
+	convert coppermine_32x32.png coppermine_32x32.bmp

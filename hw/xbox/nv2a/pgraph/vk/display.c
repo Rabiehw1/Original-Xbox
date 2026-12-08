@@ -566,6 +566,7 @@ static void destroy_current_display_image(PGRAPHState *pg)
     d->memory = VK_NULL_HANDLE;
 
     d->draw_time = 0;
+    d->frame_valid = false;
 }
 
 // FIXME: We may need to use two images. One for actually rendering display,
@@ -861,20 +862,16 @@ static PvideoState get_pvideo_state(PGRAPHState *pg)
     return state;
 }
 
-static void update_uniforms(PGRAPHState *pg, SurfaceBinding *surface)
+static void update_uniforms(PGRAPHState *pg, SurfaceBinding *surface,
+                            unsigned int scanout_pitch)
 {
-    NV2AState *d = container_of(pg, NV2AState, pgraph);
     PGRAPHVkState *r = pg->vk_renderer_state;
     ShaderUniformLayout *l = &r->display.display_frag->push_constants;
 
     int display_size_loc = uniform_index(l, "display_size");  // FIXME: Cache
     uniform2f(l, display_size_loc, r->display.width, r->display.height);
 
-    VGADisplayParams vga_display_params;
-    d->vga.get_params(&d->vga, &vga_display_params);
-    int line_offset = vga_display_params.line_offset ?
-                          surface->pitch / vga_display_params.line_offset :
-                          1;
+    int line_offset = scanout_pitch ? surface->pitch / scanout_pitch : 1;
     int line_offset_loc = uniform_index(l, "line_offset");
     uniform1f(l, line_offset_loc, line_offset);
 
@@ -897,7 +894,8 @@ static void update_uniforms(PGRAPHState *pg, SurfaceBinding *surface)
     }
 }
 
-static void render_display(PGRAPHState *pg, SurfaceBinding *surface)
+static void render_display(PGRAPHState *pg, SurfaceBinding *surface,
+                           hwaddr start, unsigned int scanout_pitch)
 {
     NV2AState *d = container_of(pg, NV2AState, pgraph);
     PGRAPHVkState *r = pg->vk_renderer_state;
@@ -911,11 +909,25 @@ static void render_display(PGRAPHState *pg, SurfaceBinding *surface)
     pgraph_vk_upload_surface_data(d, surface, !tcg_enabled());
 
     disp->pvideo.state = get_pvideo_state(pg);
+    bool direct_scanout = tcg_enabled() && !surface->swizzle &&
+                          surface->vram_addr == start &&
+                          surface->pitch == scanout_pitch &&
+                          !(d->pvideo.regs[NV_PVIDEO_BUFFER] &
+                            (NV_PVIDEO_BUFFER_0_USE | NV_PVIDEO_BUFFER_1_USE));
+    if (!disp->frame_valid || !direct_scanout) {
+        pgraph_reset_cpu_movie_frame(d);
+    }
+    if (direct_scanout && pgraph_hold_cpu_movie_frame(
+            d, start, surface->scanout_source, disp->width, disp->height)) {
+        /* The previous shared image is already in shader-read layout. The
+         * caller completes this presentation's normal sync handshake. */
+        return;
+    }
     if (disp->pvideo.state.enabled) {
         upload_pvideo_image(pg, disp->pvideo.state);
     }
 
-    update_uniforms(pg, surface);
+    update_uniforms(pg, surface, scanout_pitch);
     update_descriptor_set(pg, surface);
 
     VkCommandBuffer cmd = pgraph_vk_begin_single_time_commands(pg);
@@ -1001,6 +1013,7 @@ static void render_display(PGRAPHState *pg, SurfaceBinding *surface)
     nv2a_profile_inc_counter(NV2A_PROF_QUEUE_SUBMIT_5);
 
     disp->draw_time = surface->draw_time;
+    disp->frame_valid = true;
 }
 
 static void create_surface_sampler(PGRAPHState *pg)
@@ -1069,10 +1082,15 @@ void pgraph_vk_render_display(PGRAPHState *pg)
     VGADisplayParams vga_display_params;
     d->vga.get_params(&d->vga, &vga_display_params);
 
+    /* Keep the selected guest buffer stable across the host upload and
+     * presentation, even if a new flip arrives in the meantime. */
+    hwaddr start = qatomic_read(&d->pcrtc.start);
     SurfaceBinding *surface = pgraph_vk_surface_get_within(
-        d, d->pcrtc.start + vga_display_params.line_offset);
+        d, start + vga_display_params.line_offset);
     if (surface == NULL || !surface->color || !surface->width ||
         !surface->height) {
+        r->display.frame_valid = false;
+        pgraph_reset_cpu_movie_frame(d);
         return;
     }
 
@@ -1091,5 +1109,5 @@ void pgraph_vk_render_display(PGRAPHState *pg)
         create_display_image(pg, width, height);
     }
 
-    render_display(pg, surface);
+    render_display(pg, surface, start, vga_display_params.line_offset);
 }

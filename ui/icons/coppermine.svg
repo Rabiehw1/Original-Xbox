@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Coppermine application icon. Original artwork for this project, GPL-2.0-or-later.
+     A copper "C" on a dark teal tile, with a mint ore crystal in its opening.
+     Colours match the app theme (ui/xui/main.cc). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#17302F"/>
+      <stop offset="1" stop-color="#0A1517"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#FFC9A0"/>
+      <stop offset="0.45" stop-color="#F09C69"/>
+      <stop offset="1" stop-color="#B85A2E"/>
+    </linearGradient>
+    <linearGradient id="gemTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#D2F5EA"/>
+      <stop offset="1" stop-color="#8ED9C4"/>
+    </linearGradient>
+    <linearGradient id="gemBottom" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5DB8A1"/>
+      <stop offset="1" stop-color="#2F7F6E"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#tile)"/>
+  <rect x="30" y="30" width="452" height="452" rx="102" fill="none" stroke="#2F5653" stroke-width="6"/>
+  <!-- the C: a ring from 40 degrees round to 320 degrees, radius 138 -->
+  <path d="M 361.7 344.7 A 138 138 0 1 1 361.7 167.3" fill="none" stroke="#0A1517" stroke-opacity="0.55"
+        stroke-width="84" stroke-linecap="round" transform="translate(0 8)"/>
+  <path d="M 361.7 344.7 A 138 138 0 1 1 361.7 167.3" fill="none" stroke="url(#copper)"
+        stroke-width="84" stroke-linecap="round"/>
+  <path d="M 172 168 A 122 122 0 0 1 300 136" fill="none" stroke="#FFE3CC" stroke-opacity="0.55"
+        stroke-width="14" stroke-linecap="round"/>
+  <!-- the crystal -->
+  <polygon points="352,206 402,256 352,306 302,256" fill="#0A1517" fill-opacity="0.5" transform="translate(0 6)"/>
+  <polygon points="352,206 402,256 302,256" fill="url(#gemTop)"/>
+  <polygon points="302,256 402,256 352,306" fill="url(#gemBottom)"/>
+  <polygon points="352,206 368,256 336,256" fill="#FFFFFF" fill-opacity="0.35"/>
+</svg>

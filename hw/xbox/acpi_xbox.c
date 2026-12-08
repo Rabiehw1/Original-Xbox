@@ -30,7 +30,7 @@
 #include "hw/xbox/xbox_pci.h"
 #include "hw/xbox/acpi_xbox.h"
 #include "migration/vmstate.h"
-#include "ui/xemu-widescreen.h"
+#include "ui/coppermine-widescreen.h"
 
 // #define DEBUG
 #ifdef DEBUG
@@ -71,7 +71,7 @@ static void xbox_pm_gpio_write(void *opaque, hwaddr addr, uint64_t val,
     XBOX_DPRINTF("pm gpio write [0x%llx] = 0x%llx\n", addr, val);
 
     if (addr == XBOX_PM_GPIO_ASPECT_RATIO) {
-        xemu_set_widescreen(val == 5);
+        coppermine_set_widescreen(val == 5);
     }
 
     // FIXME: Add GPIO to VM state

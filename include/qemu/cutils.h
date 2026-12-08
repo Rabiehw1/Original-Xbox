@@ -269,6 +269,9 @@ void qemu_init_exec_dir(const char *argv0);
  */
 char *get_relocated_path(const char *dir);
 
+/* Directory holding the running executable (after qemu_init_exec_dir). */
+const char *qemu_exec_dir(void);
+
 static inline const char *yes_no(bool b)
 {
      return b ? "yes" : "no";

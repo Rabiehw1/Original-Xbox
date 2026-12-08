@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Produces an outbound LICENSE.txt file for xemu. Also attempts to track versions
+Produces an outbound LICENSE.txt file for coppermine. Also attempts to track versions
 used to build the binary.
 """
 
@@ -224,7 +224,7 @@ LIBS = [
         version="6.0.0",
     ),
     #
-    # Built from source with xemu
+    # Built from source with coppermine
     #
     Lib(
         "slirp",
@@ -337,7 +337,7 @@ LIBS = [
         ships_static={windows},
     ),
     #
-    # Data files included with xemu
+    # Data files included with coppermine
     #
     Lib(
         "roboto",
@@ -527,10 +527,10 @@ LIBS = [
 def gen_license():
     print(
         f"""\
-xemu is free and open source software. This binary of xemu has been made
+coppermine is free and open source software. This binary of coppermine has been made
 available to you under the terms of the GNU General Public License, version 2.
 
-The source code used to build this version of xemu is available at:
+The source code used to build this version of coppermine is available at:
 
                                 https://xemu.app
 
@@ -541,7 +541,7 @@ The source code used to build this version of xemu is available at:
 ===============================================================================
 ===============================================================================
 
-xemu depends on several great packages/libraries which are also free and open
+coppermine depends on several great packages/libraries which are also free and open
 source. The respective licenses of these packages are provided below.
 """
     )

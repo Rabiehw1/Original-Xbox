@@ -1,4 +1,4 @@
-Source: xemu
+Source: coppermine
 Section: games
 Priority: optional
 Maintainer: Matt Borgerson <contact@mborgerson.com>
@@ -30,11 +30,11 @@ XS-Debian-Vcs-Git: https://github.com/mborgerson/xemu.git
 Vcs-Browser: https://github.com/mborgerson/xemu
 Vcs-Git: https://github.com/mborgerson/xemu.git
 
-Package: xemu
+Package: coppermine
 Architecture: amd64 arm arm64 armel armhf i386 ia64 kfreebsd-amd64 kfreebsd-i386 mips mipsel mips64 mips64el powerpc powerpcspe ppc64 ppc64el riscv64 s390x sparc sparc64 x32
 Multi-Arch: foreign
 Depends: ${shlibs:Depends}, ${misc:Depends}
-Provides: xemu
+Provides: coppermine
 Description: Original Xbox emulator
  An open-source, cross-platform application that emulates the hardware of the
  original Xbox game console.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate changelog for xemu releases.
+Generate changelog for coppermine releases.
 
 This script generates a markdown file that includes:
 - Pull requests merged since the last release
@@ -21,7 +21,7 @@ from urllib.error import URLError
 
 
 REPO_NAME = "xemu-project/xemu"
-XEMU_TITLE_URL_BASE = "https://xemu.app/titles/"
+COPPERMINE_TITLE_URL_BASE = "https://xemu.app/titles/"
 XDB_RAW_URL_BASE = "https://raw.githubusercontent.com/xemu-project/xdb/main/titles"
 
 
@@ -110,7 +110,7 @@ def format_title_reference(title_id: str, title_cache: dict[str, str | None]) ->
         title_cache[title_id] = get_title_name(title_id)
     name = title_cache[title_id]
     if name:
-        return f"[{name}]({XEMU_TITLE_URL_BASE}{title_id})"
+        return f"[{name}]({COPPERMINE_TITLE_URL_BASE}{title_id})"
     return f"`{title_id}`"
 
 
@@ -302,7 +302,7 @@ def generate_changelog(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate changelog for xemu releases")
+    parser = argparse.ArgumentParser(description="Generate changelog for coppermine releases")
     parser.add_argument(
         "--ref",
         default="HEAD",

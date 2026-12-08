@@ -8,10 +8,10 @@
 #include "hw/xbox/nv2a/nv2a.h"
 #include "qemu/http.h"
 #include "qemu/units.h"
-#include "ui/xemu-os-utils.h"
-#include "ui/xemu-settings.h"
-#include "xemu-version.h"
-#include "xemu-xbe.h"
+#include "ui/coppermine-os-utils.h"
+#include "ui/coppermine-settings.h"
+#include "coppermine-version.h"
+#include "coppermine-xbe.h"
 
 extern "C" {
 #include "qapi/qapi-commands-machine.h"
@@ -20,7 +20,7 @@ extern "C" {
 
 static constexpr char base_compatibility_url[] = "https://xemu.app/titles/";
 static constexpr char base_issue_url[] =
-    "https://github.com/xemu-project/xemu/issues/new?template=";
+    "https://github.com/Rabiehw1/Original-Xbox/issues/new?template=";
 static constexpr char title_issue_template[] = "title-issue.yml";
 
 static std::string BuildTitleInformation(struct xbe *xbe)
@@ -47,14 +47,14 @@ static std::string BuildTitleInformation(struct xbe *xbe)
     return ret;
 }
 
-static std::string BuildXemuInformation()
+static std::string BuildCoppermineInformation()
 {
     std::string ret = "* Version: ";
-    ret += xemu_version;
+    ret += coppermine_version;
     ret += "\n* Commit: ";
-    ret += xemu_commit;
+    ret += coppermine_commit;
     ret += "\n* Date: ";
-    ret += xemu_date;
+    ret += coppermine_date;
     ret += "\n\n";
     return ret;
 }
@@ -69,11 +69,11 @@ static std::string BuildSystemInformation()
     std::string ret = "OS Info:\n* Platform: ";
     ret += SDL_GetPlatform();
     ret += "\n* Version: ";
-    ret += xemu_get_os_info();
+    ret += coppermine_get_os_info();
     ret += "\n";
 
     ret += "CPU: ";
-    ret += xemu_get_cpu_info();
+    ret += coppermine_get_cpu_info();
     ret += "\n";
 
     ret += "GPU Info:";
@@ -176,7 +176,7 @@ static std::string BuildGitHubTitleIssueURL(struct xbe *xbe)
     };
 
     append_param("&game-title=", BuildTitleInformation(xbe));
-    append_param("&xemu-version=", BuildXemuInformation());
+    append_param("&coppermine-version=", BuildCoppermineInformation());
     append_param("&system-information=", BuildSystemInformation());
     append_param("&additional-context=", BuildAdditionalInformation());
 
@@ -189,12 +189,12 @@ void ShowReportGitHubIssueMenuItem()
 {
     static bool title_available = false;
     if (ImGui::IsWindowAppearing()) {
-        title_available = xemu_get_xbe_info() != nullptr;
+        title_available = coppermine_get_xbe_info() != nullptr;
     }
 
     if (ImGui::MenuItem("Report GitHub Title Issue...", NULL, false,
                         title_available)) {
-        struct xbe *xbe = xemu_get_xbe_info();
+        struct xbe *xbe = coppermine_get_xbe_info();
         if (!xbe) {
             return;
         }

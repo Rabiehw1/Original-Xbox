@@ -1495,7 +1495,7 @@
 /* This is a multi-use limit. Testing on an Xbox 1.0, it is possible to send
  * arrays of at least 0x0FFFFF elements without issue, however sending
  * NV097_DRAW_ARRAYS with a start value > 0xFFFF raises an exception implying
- * that there may be a vertex limit. Since xemu uses batch length for vertex
+ * that there may be a vertex limit. Since coppermine uses batch length for vertex
  * elements in NV097_INLINE_ARRAY the size should ideally be high enough to
  * accommodate 0xFFFF vertices with maximum attributes specified.
  *

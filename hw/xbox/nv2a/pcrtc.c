@@ -20,6 +20,8 @@
  */
 
 #include "nv2a_int.h"
+#include "coppermine-xbe.h"
+#include "system/tcg.h"
 
 uint64_t pcrtc_read(void *opaque, hwaddr addr, unsigned int size)
 {
@@ -34,7 +36,7 @@ uint64_t pcrtc_read(void *opaque, hwaddr addr, unsigned int size)
             r = d->pcrtc.enabled_interrupts;
             break;
         case NV_PCRTC_START:
-            r = d->pcrtc.start;
+            r = qatomic_read(&d->pcrtc.start);
             break;
         case NV_PCRTC_RASTER:
             r = d->pcrtc.raster++;
@@ -65,7 +67,13 @@ void pcrtc_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
     case NV_PCRTC_START:
         val &= 0x07FFFFFF;
         // assert(val < memory_region_size(d->vram));
-        d->pcrtc.start = val;
+        qatomic_set(&d->pcrtc.start, val);
+        bool movie = tcg_enabled() && coppermine_broken_sword_movie_active(
+                         d->vram_ptr, memory_region_size(d->vram));
+        if (qatomic_read(&d->pcrtc.cpu_movie_active) != movie) {
+            trace_nv2a_pcrtc_movie_decoder(movie);
+            qatomic_set(&d->pcrtc.cpu_movie_active, movie);
+        }
 
         NV2A_DPRINTF("PCRTC_START - %x %x %x %x\n",
                 d->vram_ptr[val+64], d->vram_ptr[val+64+1],

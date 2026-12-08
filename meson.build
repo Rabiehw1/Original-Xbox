@@ -180,14 +180,14 @@ foreach target : edk2_targets
 endforeach
 
 ###########################################
-# xemu Version
+# coppermine Version
 ###########################################
 
-xemu_version_cmd = [find_program('scripts/xemu-version.sh'),
+coppermine_version_cmd = [find_program('scripts/coppermine-version.sh'),
                     meson.current_source_dir()]
-xemu_version = custom_target('xemu-version-macro.h',
-                             output: 'xemu-version-macro.h',
-                             command: xemu_version_cmd,
+coppermine_version = custom_target('coppermine-version-macro.h',
+                             output: 'coppermine-version-macro.h',
+                             command: coppermine_version_cmd,
                              capture: true,
                              build_by_default: true,
                              build_always_stale: true)
@@ -881,7 +881,7 @@ if host_os == 'windows'
   version_res = win.compile_resources('version.rc',
                                       depend_files: files('pc-bios/qemu-nsis.ico'),
                                       include_directories: include_directories('.'),
-                                      depends: xemu_version)
+                                      depends: coppermine_version)
   host_dsosuf = '.dll'
 elif host_os == 'darwin'
   coref = dependency('appleframeworks', modules: 'CoreFoundation')
@@ -3761,15 +3761,15 @@ qemu_version = custom_target('qemu-version.h',
                              build_by_default: true,
                              build_always_stale: true)
 
-xemu_config = custom_target('xemu-config.h',
-                            output: 'xemu-config.h',
+coppermine_config = custom_target('coppermine-config.h',
+                            output: 'coppermine-config.h',
                             input: [ files('config_spec.yml') ],
                             command : [python, genconfig_proj.get_variable('gen_config_script_path'), '@INPUT@', '@OUTPUT@'],
                             )
 
 genh += qemu_version
-genh += xemu_version
-genh += xemu_config
+genh += coppermine_version
+genh += coppermine_config
 
 hxdep = []
 hx_headers = [
@@ -4051,7 +4051,7 @@ if have_block
   endif
 endif
 
-specific_ss.add(files('xemu-xbe.c', 'xemu-version.c'))
+specific_ss.add(files('coppermine-xbe.c', 'coppermine-version.c'))
 
 common_ss.add(genconfig)
 

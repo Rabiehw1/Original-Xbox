@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Downloads required libraries for xemu builds on macOS from MacPorts repositories
+Downloads required libraries for coppermine builds on macOS from MacPorts repositories
 """
 # Based on https://github.com/tpoechtrager/osxcross/blob/master/tools/osxcross-macports
 # which is based on https://github.com/maci0/pmmacports

@@ -35,6 +35,7 @@ void pgraph_gl_init_display(NV2AState *d)
 
     glo_set_current(g_nv2a_context_display);
 
+    r->gl_display_frame_valid = false;
     glGenTextures(1, &r->gl_display_buffer);
     r->gl_display_buffer_internal_format = 0;
     r->gl_display_buffer_width = 0;
@@ -277,16 +278,15 @@ static void render_display_pvideo_overlay(NV2AState *d)
                 scale_x, scale_y, 1.0f / pg->surface_scale_factor);
 }
 
-static void render_display(NV2AState *d, SurfaceBinding *surface)
+static void render_display(NV2AState *d, SurfaceBinding *surface,
+                           hwaddr start, unsigned int scanout_pitch)
 {
     struct PGRAPHState *pg = &d->pgraph;
     PGRAPHGLState *r = pg->gl_renderer_state;
 
     unsigned int width, height;
-    VGADisplayParams vga_display_params;
     d->vga.get_resolution(&d->vga, (int*)&width, (int*)&height);
-    d->vga.get_params(&d->vga, &vga_display_params);
-    int line_offset = vga_display_params.line_offset ? surface->pitch / vga_display_params.line_offset : 1;
+    int line_offset = scanout_pitch ? surface->pitch / scanout_pitch : 1;
 
     /* Adjust viewport height for interlaced mode, used only in 1080i */
     if (d->vga.cr[NV_PRMCIO_INTERLACE_MODE] != NV_PRMCIO_INTERLACE_MODE_DISABLED) {
@@ -295,9 +295,6 @@ static void render_display(NV2AState *d, SurfaceBinding *surface)
 
     pgraph_apply_scaling_factor(pg, &width, &height);
 
-    glBindFramebuffer(GL_FRAMEBUFFER, r->disp_rndr.fbo);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, r->gl_display_buffer);
     bool recreate = (
         surface->fmt.gl_internal_format != r->gl_display_buffer_internal_format
         || width != r->gl_display_buffer_width
@@ -306,6 +303,22 @@ static void render_display(NV2AState *d, SurfaceBinding *surface)
         || surface->fmt.gl_type != r->gl_display_buffer_type
         );
 
+    bool direct_scanout = tcg_enabled() && !surface->swizzle &&
+                          surface->vram_addr == start &&
+                          surface->pitch == scanout_pitch &&
+                          !(d->pvideo.regs[NV_PVIDEO_BUFFER] &
+                            (NV_PVIDEO_BUFFER_0_USE | NV_PVIDEO_BUFFER_1_USE));
+    if (!r->gl_display_frame_valid || recreate || !direct_scanout) {
+        pgraph_reset_cpu_movie_frame(d);
+    }
+    if (direct_scanout && pgraph_hold_cpu_movie_frame(
+            d, start, surface->scanout_source, width, height)) {
+        return;
+    }
+
+    glBindFramebuffer(GL_FRAMEBUFFER, r->disp_rndr.fbo);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, r->gl_display_buffer);
     if (recreate) {
         /* XXX: There's apparently a bug in some Intel OpenGL drivers for
          * Windows that will leak this texture when its orphaned after use in
@@ -362,6 +375,7 @@ static void render_display(NV2AState *d, SurfaceBinding *surface)
 
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
         GL_TEXTURE_2D, 0, 0);
+    r->gl_display_frame_valid = true;
 }
 
 static void gl_fence(void)
@@ -378,8 +392,15 @@ void pgraph_gl_sync(NV2AState *d)
     VGADisplayParams vga_display_params;
     d->vga.get_params(&d->vga, &vga_display_params);
 
-    SurfaceBinding *surface = pgraph_gl_surface_get_within(d, d->pcrtc.start + vga_display_params.line_offset);
+    /* A guest flip can occur while the host uploads and fences the surface.
+     * Use the same scanout address for lookup and presentation. */
+    hwaddr start = qatomic_read(&d->pcrtc.start);
+    SurfaceBinding *surface = pgraph_gl_surface_get_within(
+        d, start + vga_display_params.line_offset);
     if (surface == NULL || !surface->color || !surface->width || !surface->height) {
+        d->pgraph.gl_renderer_state->gl_display_frame_valid = false;
+        pgraph_reset_cpu_movie_frame(d);
+        qatomic_set(&d->pgraph.sync_pending, false);
         qemu_event_set(&d->pgraph.sync_complete);
         return;
     }
@@ -393,7 +414,7 @@ void pgraph_gl_sync(NV2AState *d)
 
     /* Render framebuffer in display context */
     glo_set_current(g_nv2a_context_display);
-    render_display(d, surface);
+    render_display(d, surface, start, vga_display_params.line_offset);
     gl_fence();
     ASSERT_NO_GL_ERROR();
 
@@ -410,14 +431,16 @@ int pgraph_gl_get_framebuffer_surface(NV2AState *d)
     PGRAPHGLState *r = pg->gl_renderer_state;
 
     qemu_mutex_lock(&d->pfifo.lock);
-    // FIXME: Possible race condition with pgraph, consider lock
 
     VGADisplayParams vga_display_params;
     d->vga.get_params(&d->vga, &vga_display_params);
 
     SurfaceBinding *surface = pgraph_gl_surface_get_within(
-        d, d->pcrtc.start + vga_display_params.line_offset);
+        d, qatomic_read(&d->pcrtc.start) + vga_display_params.line_offset);
     if (surface == NULL || !surface->color) {
+        /* A VGA fallback frame breaks the sequence. The renderer resets
+         * the movie state on its next sync while holding the PGRAPH lock. */
+        r->gl_display_frame_valid = false;
         qemu_mutex_unlock(&d->pfifo.lock);
         return 0;
     }
@@ -437,5 +460,5 @@ int pgraph_gl_get_framebuffer_surface(NV2AState *d)
     qemu_mutex_unlock(&d->pfifo.lock);
     qemu_event_wait(&d->pgraph.sync_complete);
 
-    return r->gl_display_buffer;
+    return r->gl_display_frame_valid ? r->gl_display_buffer : 0;
 }

@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -24,7 +24,7 @@
 #include "widgets.hh"
 #include "misc.hh"
 #include "gl-helpers.hh"
-#include "xemu-version.h"
+#include "coppermine-version.h"
 #include "main-menu.hh"
 
 FirstBootWindow::FirstBootWindow()
@@ -64,9 +64,9 @@ void FirstBootWindow::Draw()
 
     ImGui::Dummy(ImVec2(0,50*g_viewport_mgr.m_scale));
 
-    msg = "Visit https://xemu.app for more information";
+    msg = "Visit https://github.com/Rabiehw1/Original-Xbox for more information";
     ImGui::SetCursorPosX((ImGui::GetWindowWidth()-ImGui::CalcTextSize(msg).x)/2);
-    Hyperlink(msg, "https://xemu.app");
+    Hyperlink(msg, "https://github.com/Rabiehw1/Original-Xbox");
 
     ImGui::Dummy(ImVec2(400*g_viewport_mgr.m_scale,20*g_viewport_mgr.m_scale));
 

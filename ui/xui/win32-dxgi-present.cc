@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2026 Matt Borgerson
 //
@@ -220,8 +220,8 @@ bool Win32DxgiPresenter::CreateSharedResources(int width, int height)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     };
 
-    auto create_fbo = [this, width, height](GLuint &fbo,
-                                            GLuint framebuffer_tex) {
+    auto create_fbo = [width, height](GLuint &fbo, GLuint framebuffer_tex,
+                                     const char *label) {
         glGenFramebuffers(1, &fbo);
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
@@ -229,10 +229,9 @@ bool Win32DxgiPresenter::CreateSharedResources(int width, int height)
         GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
         if (status != GL_FRAMEBUFFER_COMPLETE) {
             fprintf(stderr,
-                    "win32_dxgi_present: FBO incomplete (status=0x%X, "
+                    "win32_dxgi_present: %s FBO incomplete (status=0x%X, "
                     "GLError=%u, w=%d, h=%d)\n",
-                    status, glGetError(), width, height);
-            ReleaseSharedResources();
+                    label, status, glGetError(), width, height);
             return false;
         }
 
@@ -244,7 +243,8 @@ bool Win32DxgiPresenter::CreateSharedResources(int width, int height)
                  GL_UNSIGNED_BYTE, nullptr);
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    if (!create_fbo(m_render_fbo, m_render_tex)) {
+    if (!create_fbo(m_render_fbo, m_render_tex, "render")) {
+        ReleaseSharedResources();
         return false;
     }
 
@@ -285,10 +285,26 @@ bool Win32DxgiPresenter::CreateSharedResources(int width, int height)
         return false;
     }
 
-    if (!create_fbo(m_interop_fbo, m_interop_tex)) {
+    /* The shared texture is unavailable to GL outside the interop lock. */
+    if (!m_wgl_dx_lock_objects_nv(m_wgl_device, 1, &m_wgl_object)) {
+        fprintf(stderr, "win32_dxgi_present: interop setup lock failed "
+                        "(WinError=0x%X)\n",
+                static_cast<unsigned int>(GetLastError()));
+        ReleaseSharedResources();
         return false;
     }
+    bool complete = create_fbo(m_interop_fbo, m_interop_tex, "interop");
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    if (!m_wgl_dx_unlock_objects_nv(m_wgl_device, 1, &m_wgl_object)) {
+        fprintf(stderr, "win32_dxgi_present: interop setup unlock failed "
+                        "(WinError=0x%X)\n",
+                static_cast<unsigned int>(GetLastError()));
+        complete = false;
+    }
+    if (!complete) {
+        ReleaseSharedResources();
+        return false;
+    }
 
     m_width = width;
     m_height = height;
@@ -582,7 +598,6 @@ void Win32DxgiPresenter::EndFrame(bool vsync)
         Cleanup();
         return;
     }
-    m_wgl_dx_lock_objects_nv(m_wgl_device, 1, &m_wgl_object);
 
     // Blit from render FBO to interop FBO with vertical flip to convert OpenGL
     // (Y-up) to D3D11 (Y-down)
@@ -592,7 +607,14 @@ void Win32DxgiPresenter::EndFrame(bool vsync)
                       GL_COLOR_BUFFER_BIT, GL_NEAREST);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-    m_wgl_dx_unlock_objects_nv(m_wgl_device, 1, &m_wgl_object);
+    if (!m_wgl_dx_unlock_objects_nv(m_wgl_device, 1, &m_wgl_object)) {
+        fprintf(stderr,
+                "Win32DxgiPresenter::EndFrame: wglDXUnlockObjectsNV failed "
+                "(WinError=0x%X)\n",
+                static_cast<unsigned int>(GetLastError()));
+        Cleanup();
+        return;
+    }
 
     ComPtr<ID3D11Texture2D> back_buffer;
     HRESULT res = m_swap_chain->GetBuffer(0, IID_PPV_ARGS(&back_buffer));

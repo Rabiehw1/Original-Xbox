@@ -33,7 +33,7 @@
 #include "qemu/main-loop.h"
 #include "qemu/thread.h"
 #include "system/runstate.h"
-#include "ui/xemu-settings.h"
+#include "ui/coppermine-settings.h"
 
 #include "trace.h"
 #include "apu.h"

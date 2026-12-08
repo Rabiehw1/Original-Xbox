@@ -10,23 +10,22 @@ on:
 
 jobs:
   build:
-    name: Build for Windows (${{ matrix.arch }}, ${{ matrix.configuration }})
+    name: Build for Windows (x86_64, ${{ matrix.configuration }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        arch: [x86_64, arm64]
         configuration: [debug, release]
     container:
-      image: ghcr.io/xemu-project/xemu-win64-toolchain${{ matrix.arch == 'x86_64' && '-gcc:sha-2881edd' || ':sha-0d06ce8' }}
+      image: ghcr.io/xemu-project/xemu-win64-toolchain-gcc:sha-2881edd
     defaults:
       run:
         shell: bash
     env:
-      CCACHE_DIR: /tmp/xemu-ccache
+      CCACHE_DIR: /tmp/coppermine-ccache
       CCACHE_MAXSIZE: 512M
-      LTO_CACHE_DIR: /tmp/xemu-lto-ccache
-      CROSSPREFIX: ${{ matrix.arch == 'arm64' && 'aarch64' || 'x86_64' }}-w64-mingw32.static-
-      CROSSAR: ${{ matrix.arch == 'arm64' && 'aarch64' || 'x86_64' }}-w64-mingw32.static-${{ matrix.arch == 'arm64' && 'ar' || 'gcc-ar' }}
+      LTO_CACHE_DIR: /tmp/coppermine-lto-ccache
+      CROSSPREFIX: x86_64-w64-mingw32.static-
+      CROSSAR: x86_64-w64-mingw32.static-gcc-ar
     steps:
     - name: Download source package
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v4
@@ -36,11 +35,8 @@ jobs:
       run: |
         apt-get update
         apt-get install -qy curl
-    - name: Install zstd
-      if: ${{ matrix.arch == 'arm64' }}
-      run: apt-get install zstd
     - name: Extract source package
-      run: tar -xf xemu-${{ inputs.pkg_version }}.tar.zst --strip-components=2
+      run: tar -xf coppermine-${{ inputs.pkg_version }}.tar.zst --strip-components=2
     - name: Initialize compiler cache
       id: cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4
@@ -48,8 +44,8 @@ jobs:
         path: |
           ${{ env.CCACHE_DIR }}
           ${{ env.LTO_CACHE_DIR }}
-        key: cache-wincross-${{ runner.os }}-${{ matrix.arch }}-${{ matrix.configuration }}-${{ github.sha }}
-        restore-keys: cache-wincross-${{ runner.os }}-${{ matrix.arch }}-${{ matrix.configuration }}-
+        key: cache-wincross-${{ runner.os }}-x86_64-${{ matrix.configuration }}-${{ github.sha }}
+        restore-keys: cache-wincross-${{ runner.os }}-x86_64-${{ matrix.configuration }}-
     - name: Setup ccache
       run: |
         mkdir -p ${CCACHE_DIR}
@@ -60,62 +56,55 @@ jobs:
           opts=(
             --debug
           )
-        elif [[ "${{ matrix.arch }}" == "x86_64" ]]; then
+        else
           opts=(
             --extra-cflags="-flto-incremental=${LTO_CACHE_DIR} -flto-partition=cache"
             -Db_lto=true
             -Dx86_version=3
           )
           mkdir -p ${LTO_CACHE_DIR}
-        elif [[ "${{ matrix.arch }}" == "arm64" ]]; then
-          # FIXME: llvm-mingw ThinLTO has an issue with `qemu_build_not_reached_always`
-          #        being intentionaly undefined (to ensure 'unreachable' paths are
-          #        optimized out). Regular LTO doesn't pass cv2pdb. Resolve linking
-          #        failure and have llvm toolchain generate PDB directly.
-          opts=()
         fi
-        echo "XEMU_BUILD_OPTIONS=${opts[*]}" >> "$GITHUB_ENV"
+        echo "COPPERMINE_BUILD_OPTIONS=${opts[*]}" >> "$GITHUB_ENV"
     - name: Compile
-      run: ./build.sh -p win64-cross ${XEMU_BUILD_OPTIONS}
+      run: ./build.sh -p win64-cross ${COPPERMINE_BUILD_OPTIONS}
     - name: Report ccache stats
       run: ccache -s
     - name: Upload build artifact
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
       with:
-        name: xemu-windows-${{ matrix.arch }}-${{ matrix.configuration }}
+        name: coppermine-windows-x86_64-${{ matrix.configuration }}
         path: dist
 
   # Generate a symbols package for Windows. Use cv2pdb to generate PDBs from
   # DWARF and update + strip the executable. Re-package the original release
   # and create symbols package.
   generate_pdb:
-    name: Generate PDB for Windows (${{ matrix.arch }}, ${{ matrix.configuration }})
+    name: Generate PDB for Windows (x86_64, ${{ matrix.configuration }})
     runs-on: windows-latest
     needs: build
     strategy:
       matrix:
-        arch: [x86_64, arm64]
         configuration: [debug, release]
     steps:
     - name: Download artifacts
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v4
       with:
-        name: xemu-windows-${{ matrix.arch }}-${{ matrix.configuration }}
+        name: coppermine-windows-x86_64-${{ matrix.configuration }}
         path: dist
     - name: Generate PDB
       run: |
         Invoke-WebRequest -Uri "https://github.com/rainers/cv2pdb/releases/download/v0.54/cv2pdb-0.54.zip" -OutFile "cv2pdb.zip"
         7z x -ocv2pdb -y cv2pdb.zip
         cd dist
-        ../cv2pdb/cv2pdb64.exe xemu.exe
+        ../cv2pdb/cv2pdb64.exe coppermine.exe
     - name: Determine package version
       id: package_id
       shell: bash
       env:
         VERSION: ${{ inputs.pkg_version }}${{ matrix.configuration == 'debug' && '-dbg' || '' }}
       run: |
-        echo "pkg_filename=xemu-${VERSION}-windows-${{ matrix.arch }}.zip" >> $GITHUB_OUTPUT
-        echo "pdb_filename=xemu-${VERSION}-windows-${{ matrix.arch }}-pdb.zip" >> $GITHUB_OUTPUT
+        echo "pkg_filename=coppermine-${VERSION}-windows-x86_64.zip" >> $GITHUB_OUTPUT
+        echo "pdb_filename=coppermine-${VERSION}-windows-x86_64-pdb.zip" >> $GITHUB_OUTPUT
     - name: Package
       run: |
         mkdir dist-pdb
@@ -125,6 +114,6 @@ jobs:
     - name: Upload build artifact
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
       with:
-        name: xemu-windows-${{ matrix.arch }}-${{ matrix.configuration }}-pdb
+        name: coppermine-windows-x86_64-${{ matrix.configuration }}-pdb
         path: dist-pdb
         compression-level: 0

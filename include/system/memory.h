@@ -1001,6 +1001,16 @@ struct MemoryListener {
     void (*log_sync)(MemoryListener *listener, MemoryRegionSection *section);
 
     /**
+     * @log_sync_range:
+     *
+     * Optional range-aware version of @log_sync for a local dirty check.
+     * @offset and @size describe the requested bytes relative to @section.
+     * Global synchronization still calls @log_sync for each full section.
+     */
+    void (*log_sync_range)(MemoryListener *listener, MemoryRegionSection *section,
+                           hwaddr offset, hwaddr size);
+
+    /**
      * @log_sync_global:
      *
      * This is the global version of @log_sync when the listener does

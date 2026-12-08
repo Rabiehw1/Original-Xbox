@@ -19,43 +19,46 @@ system_ss.add(files(
 
 subdir('thirdparty')
 
-xemu_ss = ss.source_set()
-xemu_ss.add(files(
-  'xemu-input.c',
-  'xemu-monitor.c',
-  'xemu-net.c',
-  'xemu-settings.cc',
-  'xemu-controllers.cc',
+coppermine_ss = ss.source_set()
+coppermine_ss.add(files(
+  'coppermine-input.c',
+  'coppermine-monitor.c',
+  'coppermine-net.c',
+  'coppermine-settings.cc',
+  'coppermine-controllers.cc',
 
-  'xemu.c',
-  'xemu-data.c',
-  'xemu-snapshots.c',
-  'xemu-thumbnail.cc',
-  'xemu-widescreen.c',
+  'coppermine.c',
+  'coppermine-log.c',
+  'coppermine-data.c',
+  'coppermine-snapshots.c',
+  'coppermine-saves.c',
+  '../firmware/src/fatx.c',
+  'coppermine-thumbnail.cc',
+  'coppermine-widescreen.c',
 ))
 
 if host_os == 'windows'
   d3d11 = cc.find_library('d3d11', required: true)
   dxgi = cc.find_library('dxgi', required: true)
-  xemu_ss.add(nvapi, d3d11, dxgi)
+  coppermine_ss.add(nvapi, d3d11, dxgi)
 endif
 
 subdir('xui')
 
 if host_os == 'darwin'
-  xemu_cocoa = dependency('appleframeworks', modules: 'Cocoa')
-  xemu_ss.add(xemu_cocoa)
+  coppermine_cocoa = dependency('appleframeworks', modules: 'Cocoa')
+  coppermine_ss.add(coppermine_cocoa)
 endif
 
 if host_os == 'linux'
-  xemu_ss.add([gtk, files('xemu-os-utils-linux.c')])
+  coppermine_ss.add([gtk, files('coppermine-os-utils-linux.c')])
 elif host_os == 'windows'
-  xemu_ss.add(files('xemu-os-utils-windows.c'))
+  coppermine_ss.add(files('coppermine-os-utils-windows.c'))
 elif host_os == 'darwin'
-  xemu_ss.add(files('xemu-os-utils-macos.m'))
+  coppermine_ss.add(files('coppermine-os-utils-macos.m'))
 endif
-xemu_ss.add(imgui, implot, stb_image, sdl, opengl, fa, fpng, json, fatx, tomlplusplus, genconfig)
-system_ss.add_all(xemu_ss)
+coppermine_ss.add(imgui, implot, stb_image, sdl, opengl, fa, fpng, json, fatx, tomlplusplus, genconfig)
+system_ss.add_all(coppermine_ss)
 
 system_ss.add(when: pixman, if_true: files('console-vc.c'), if_false: files('console-vc-stubs.c'))
 if dbus_display
@@ -89,9 +92,9 @@ system_ss.add(when: vnc, if_false: files('vnc-stubs.c'))
 
 ui_modules = {}
 
-xemu_enable_extra_ui_modules = false
+coppermine_enable_extra_ui_modules = false
 
-if xemu_enable_extra_ui_modules
+if coppermine_enable_extra_ui_modules
 
 if curses.found()
   curses_ss = ss.source_set()
@@ -189,7 +192,7 @@ if spice.found()
   endif
 endif
 
-endif # xemu_enable_extra_ui_modules
+endif # coppermine_enable_extra_ui_modules
 
 keymaps = [
   ['atset1', 'qcode'],

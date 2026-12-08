@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* From firmware: cc -Isrc tests/disc-timing/model.c src/dvd-timing.c -o model-test */
+#include <assert.h>
+#include <stdio.h>
+#include "dvd-timing.h"
+
+int main(void)
+{
+    const uint32_t blocks = 1000000;
+    struct dvd_timing drive = {0};
+    uint32_t ms;
+    uint64_t done = dvd_schedule_read(&drive, blocks, 0, 32, 0, &ms);
+    assert(done == 11 && ms == 11 && drive.seeks == 0);
+
+    /* An overlapping request queues behind the transfer, even on a hit. */
+    done = dvd_schedule_read(&drive, blocks, 0, 1, 1, &ms);
+    assert(done == 12 && ms == 1 && drive.cache_hits == 1);
+    done = dvd_schedule_read(&drive, blocks, 32, 32, 1, &ms);
+    assert(done == 23 && ms == 11 && drive.head == 64);
+
+    /* Idle time fills only the allowed look-ahead. */
+    done = dvd_schedule_read(&drive, blocks, 64, 32, 70, &ms);
+    assert(done == 71 && ms == 1 && drive.head == 192 && drive.cache_hits == 2);
+    done = dvd_schedule_read(&drive, blocks, 64, 32, 150, &ms);
+    assert(done == 151 && drive.head == 224);
+    done = dvd_schedule_read(&drive, blocks, 64, 32, 250, &ms);
+    assert(done == 251 && drive.head == 224);
+
+    /* Partial hits pay only for the uncached tail. */
+    done = dvd_schedule_read(&drive, blocks, 208, 32, 251, &ms);
+    assert(done == 257 && ms == 6 && drive.head == 240);
+
+    /* A nearby gap costs transfer time. A far miss incurs a seek. */
+    done = dvd_schedule_read(&drive, blocks, 250, 1, 257, &ms);
+    assert(done == 261 && ms == 4 && drive.seeks == 0);
+    done = dvd_schedule_read(&drive, blocks, blocks - 2, 1, 261, &ms);
+    assert(ms >= 140 && drive.seeks == 1 && drive.cache_start == blocks - 2);
+    uint64_t later = done + 100;
+    done = dvd_schedule_read(&drive, blocks, blocks - 1, 1, later, &ms);
+    assert(done == later + 1 && drive.head == blocks);
+
+    /* A long backward seek replaces the old extent. */
+    done = dvd_schedule_read(&drive, blocks, 0, 512, done, &ms);
+    assert(ms >= 300 && drive.seeks == 2 && drive.cache_start == 256);
+
+    drive = (struct dvd_timing){0};
+    done = dvd_schedule_read(&drive, blocks, 0, 32, UINT32_MAX, &ms);
+    assert(done == (uint64_t)UINT32_MAX + 11 && drive.reads == 1);
+
+    puts("DVD model: cache, read-ahead, seek, media bounds and queue tests passed");
+    return 0;
+}

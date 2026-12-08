@@ -1,1 +1,131 @@
-Please visit [https://xemu.app](https://xemu.app) for more information.
+# Coppermine
+
+Coppermine is an original Xbox emulator for Windows, with its own clean-room boot firmware in progress.
+
+- **The emulator** runs Xbox software the same way its upstream does: you supply the BIOS, MCPX boot ROM and hard-drive image dumped from your own console.
+- **The firmware** (`firmware/`) is a from-scratch replacement for the console's flash BIOS, written from public hardware documentation. It boots in Coppermine without an MCPX boot ROM and brings up a small kernel. It loads retail game discs; that work is in progress. See [`firmware/README.md`](firmware/README.md).
+
+## Building
+
+GitHub Actions produces x86-64 Windows packages. To build locally, run `./build.sh` in a configured MSYS2 environment, or use `./build.sh -p win64-cross` with the MinGW cross-toolchain variables `CROSSPREFIX` and `CROSSAR`. The emulator is written to `dist/coppermine.exe`.
+
+To build the firmware, see [`firmware/README.md`](firmware/README.md).
+
+## Releases and updates
+
+Every push to `master` publishes a release on the [Releases page](https://github.com/Rabiehw1/Original-Xbox/releases), tagged `v0.1.N` (N counts up). The series number lives in `.github/release-series`; change it to start, say, `0.2.N`. Each release contains:
+
+| File | What it is |
+|------|-----------|
+| `coppermine-<version>-windows-x86_64.zip` | Emulator for most Windows PCs |
+| `coppermine-<version>-windows-<arch>-pdb.zip` | Debug symbols for crash reports |
+| `coppermine-firmware-<version>.bin` | Clean-room firmware, also inside each Windows zip as `coppermine-firmware.bin` |
+| `coppermine-windows-x86_64.zip`, `coppermine-firmware.bin` | The same files under fixed names |
+| `manifest.json` | Machine-readable summary for launchers |
+| `SHA256SUMS` | SHA-256 of every file |
+
+### For launchers
+
+- **Latest version:** `https://github.com/Rabiehw1/Original-Xbox/releases/latest/download/manifest.json` always serves the newest manifest. The fixed-name files work the same way, e.g. `.../releases/latest/download/coppermine-windows-x86_64.zip`.
+- **GitHub API:** `https://api.github.com/repos/Rabiehw1/Original-Xbox/releases/latest` (unauthenticated requests are limited to 60 an hour per IP, so prefer the manifest link).
+- **Manifest format** (`schema` 1):
+
+```json
+{
+  "schema": 1,
+  "name": "Coppermine",
+  "console": "xbox",
+  "version": "0.1.7",
+  "tag": "v0.1.7",
+  "commit": "<full git SHA>",
+  "published": "2026-11-28T05:00:00Z",
+  "release_url": "https://github.com/Rabiehw1/Original-Xbox/releases/tag/v0.1.7",
+  "assets": {
+    "windows-x86_64": { "name": "...", "url": "...", "size": 0, "sha256": "..." },
+    "firmware":       { "name": "...", "url": "...", "size": 0, "sha256": "..." }
+  }
+}
+```
+
+Compare `version` with the installed one, download the asset's `url` (a versioned link, so it never changes under you), and check its `sha256` before installing. Versions are `MAJOR.MINOR.PATCH` numbers; compare them numerically, not as text. Each zip holds `coppermine.exe` and its files at the top level. Coppermine's own updater (Help → Check for Updates..., and the "Check for updates" setting) uses the same releases. It replaces the emulator and the bundled firmware together.
+
+### Bundled firmware
+
+When the BIOS setting is empty, or names a file called `coppermine-firmware.bin`, Coppermine boots the `coppermine-firmware.bin` next to `coppermine.exe` and skips the MCPX boot ROM. To use a console dump instead, choose it in Settings → System.
+
+With the bundled firmware and an empty **Hard Disk** setting, Coppermine creates
+a sparse FATX disk named `coppermine-hdd.qcow2` in its settings folder. Games use
+this disk for saves and caches. The disk is reused across runs and updates.
+You can also select an existing Xbox disk image in **Settings → System**.
+
+## Logs
+
+Coppermine writes logs to a `logs` folder inside its settings folder. On Windows that's normally `%APPDATA%\coppermine\coppermine\logs`, or a `logs` folder next to `coppermine.exe` in portable mode. **Help → Open Logs Folder** opens it.
+
+To put the logs somewhere else, for example a launcher's own folder, use either of these (the first one set wins):
+
+1. the command-line option `-logs_path <folder>`, e.g. `coppermine.exe -logs_path "C:\Games\Coppermine\logs"`
+2. the environment variable `COPPERMINE_LOGS=<folder>`
+
+The folder is created if it doesn't exist. If it can't be created, Coppermine says so in `coppermine.log` and falls back to the default folder. The first line of `coppermine.log` says which folder is in use and why.
+
+| File | Contents |
+|------|----------|
+| `coppermine.log` | Everything the emulator prints. If a console or a parent process's pipe is attached, output still goes there too. |
+| `firmware.log` | Everything the guest firmware writes to debug port `0xE9`. The Coppermine firmware writes its whole boot log there from the first instruction, so failures before the screen is set up are recorded too. |
+| `last-session.json` | How the current or most recent run went (below). |
+| `*.prev.log`, `last-session.prev.json` | The same files from the run before. |
+
+`last-session.json` (`schema` 1):
+
+```json
+{
+  "schema": 1,
+  "version": "0.1.7",
+  "commit": "<git SHA>",
+  "pid": 1234,
+  "started": "2026-11-28T05:04:36Z",
+  "ended": "2026-11-28T05:04:51Z",
+  "state": "exited",
+  "detail": "",
+  "firmware_status": "ok: hardware and kernel started",
+  "log": "coppermine.log",
+  "firmware_log": "firmware.log"
+}
+```
+
+- `state` is `running` while Coppermine runs, `exited` after a normal exit, or `crashed` with the reason in `detail` (e.g. `segmentation fault (signal 11)`, or a Windows exception code and address). If the process has gone and `state` still says `running`, it was killed or the PC lost power.
+- `firmware_status` is the firmware's last `[fw-status]` line (filled in on exit): `ok: ...`, `warning: ...`, `failed: ...` or `crashed: ...`. It's empty when the firmware wrote none, e.g. with a Microsoft BIOS.
+
+A launcher can read `last-session.json` after Coppermine exits to show what went wrong, and offer to attach the two `.log` files to a bug report.
+
+## Settings
+
+Coppermine keeps its settings in its own folder (`coppermine.toml` under the `coppermine` app-data directory), separate from any xemu installation. Settings from xemu aren't imported automatically; copy `xemu.toml` over and rename it to `coppermine.toml` if you want to keep them. Save-state snapshots use the same format as xemu's.
+
+## Credits and licence
+
+Coppermine is a fork of [xemu](https://github.com/xemu-project/xemu) by Matt Borgerson and the xemu contributors, which is itself built on [QEMU](https://www.qemu.org). Like both, it's licensed under the GNU GPL version 2; see [`LICENSE`](LICENSE) and [`COPYING`](COPYING). Individual files keep their original copyright notices.
+
+xemu's documentation at [xemu.app](https://xemu.app) still applies to most of the emulator. Please report Coppermine problems [here](https://github.com/Rabiehw1/Original-Xbox/issues), not to the xemu project.
+
+"Xbox" is a trademark of Microsoft. Coppermine isn't affiliated with or endorsed by Microsoft or the xemu project.
+
+### Choosing a game
+
+In Arcadia, select an Xbox game and choose **Play**. Arcadia passes the image to Coppermine using `-dvd_path <image>`. Coppermine boots straight into the selected disc. **Machine → Quit to Launcher** and **Return to Library** in the controller menu end that game session and bring Arcadia back. The same direct-launch behavior is available to other frontends.
+
+Coppermine starts with an empty drive and shows the launcher: the `.iso` and `.xiso` discs in the games folder (and its immediate subfolders). Choose one, with a double-click, Enter or the controller's A button, and Coppermine inserts it and boots it. **Quit to Launcher** (Machine menu, or the controller menu: Guide, or Back + Start) ejects the disc and returns to the list. The chosen disc is not kept for the next launch. To keep the old behaviour, turn off `launcher.show_on_start` in `coppermine.toml`.
+
+Full Xbox disc images and converted XISOs both expose the game partition starting at block zero. If you have a security-sector dump from the same disc, put it beside the image with the same base name (for example, `Game.iso` and `Game.ss`). CopperMine also recognizes binary `.ss.bin` and `.dvd` files. The session's `coppermine.log` records which file the drive used or whether it synthesized a reply.
+
+For Broken Sword (USA), the converted XISO has been verified through the opening movie. The untouched full ISO returns to the dashboard after retrying the security read with synthesized data. The firmware records this in `firmware.log`. Testing the original disc check further requires a matching security-sector dump.
+
+### Uploading logs to GitHub
+
+Coppermine can send each session's logs to the `logs` branch of this repository, so they can be read on GitHub. Each session gets a folder `logs/<start time>_<commit>/` holding `coppermine.log`, `firmware.log` and `last-session.json`.
+
+1. On GitHub, create a fine-grained personal access token (Settings → Developer settings → Fine-grained tokens) for this repository only, with **Contents: Read and write**.
+2. In Coppermine, paste it into Settings → General → Log upload → GitHub token. It is stored in plain text in `coppermine.toml`.
+
+Logs of the previous session are uploaded when Coppermine starts, once each. **Help → Upload Logs Now** uploads the running session's logs as they are. Logs over 16 MB keep their first and last 8 MB. The branch is created on first use.

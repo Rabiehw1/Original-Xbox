@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -18,9 +18,10 @@
 //
 
 #include "common.hh"
+#include "launcher.hh"
 #include "notifications.hh"
 #include "snapshot-manager.hh"
-#include "xemu-hud.h"
+#include "coppermine-hud.h"
 
 SnapshotManager g_snapshot_mgr;
 
@@ -37,7 +38,7 @@ SnapshotManager::~SnapshotManager()
 {
     g_free(m_snapshots);
     g_free(m_extra_data);
-    xemu_snapshots_mark_dirty();
+    coppermine_snapshots_mark_dirty();
 }
 
 void SnapshotManager::Refresh()
@@ -45,12 +46,12 @@ void SnapshotManager::Refresh()
     Error *err = NULL;
 
     if (!m_load_failed) {
-        m_snapshots_len = xemu_snapshots_list(&m_snapshots, &m_extra_data, &err);
+        m_snapshots_len = coppermine_snapshots_list(&m_snapshots, &m_extra_data, &err);
     }
 
     if (err) {
         m_load_failed = true;
-        xemu_queue_error_message(error_get_pretty(err));
+        coppermine_queue_error_message(error_get_pretty(err));
         error_free(err);
         m_snapshots_len = 0;
     }
@@ -60,7 +61,7 @@ void SnapshotManager::LoadSnapshotChecked(const char *name)
 {
     Refresh();
 
-    XemuSnapshotData *data = NULL;
+    CoppermineSnapshotData *data = NULL;
     for (int i = 0; i < m_snapshots_len; i++) {
         if (!strcmp(m_snapshots[i].name, name)) {
             data = &m_extra_data[i];
@@ -72,7 +73,7 @@ void SnapshotManager::LoadSnapshotChecked(const char *name)
         return;
     }
 
-    char *current_disc_path = xemu_get_currently_loaded_disc_path();
+    char *current_disc_path = coppermine_get_currently_loaded_disc_path();
     if (data->disc_path && (!current_disc_path || strcmp(current_disc_path, data->disc_path))) {
         if (current_disc_path) {
             m_current_disc_path = current_disc_path;
@@ -84,7 +85,7 @@ void SnapshotManager::LoadSnapshotChecked(const char *name)
         m_open_pending = true;
     } else {
         if (!data->disc_path) {
-            xemu_eject_disc(NULL);
+            coppermine_eject_disc(NULL);
         }
         LoadSnapshot(name);
     }
@@ -98,11 +99,13 @@ void SnapshotManager::LoadSnapshot(const char *name)
 {
     Error *err = NULL;
 
-    xemu_snapshots_load(name, &err);
+    coppermine_snapshots_load(name, &err);
 
     if (err) {
-        xemu_queue_error_message(error_get_pretty(err));
+        coppermine_queue_error_message(error_get_pretty(err));
         error_free(err);
+    } else {
+        g_launcher.Close();
     }
 }
 
@@ -134,12 +137,12 @@ void SnapshotManager::DrawSnapshotDiscLoadDialog()
     ImGui::Dummy(ImVec2(0,16));
 
     if (ImGui::Button("Yes", ImVec2(120, 0))) {
-        xemu_eject_disc(NULL);
+        coppermine_eject_disc(NULL);
         
         Error *err = NULL;
-        xemu_load_disc(m_target_disc_path.c_str(), &err);
+        coppermine_load_disc(m_target_disc_path.c_str(), &err);
         if (err) {
-            xemu_queue_error_message(error_get_pretty(err));
+            coppermine_queue_error_message(error_get_pretty(err));
             error_free(err);
         } else {
             LoadSnapshot(m_pending_load_name.c_str());

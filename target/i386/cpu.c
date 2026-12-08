@@ -9321,8 +9321,11 @@ static void x86_cpu_realizefn(DeviceState *dev, Error **errp)
     unsigned requested_lbr_fmt;
 
 #if defined(CONFIG_TCG) && !defined(CONFIG_USER_ONLY)
-    /* Use pc-relative instructions in system-mode */
+    /* Xbox titles that rewrite code frequently invalidate individual blocks.
+     * Absolute PCs let TCG evict each block from its own jump-cache slot. */
+#if !defined(XBOX) || defined(TARGET_X86_64)
     tcg_cflags_set(cs, CF_PCREL);
+#endif
 #endif
 
     /*

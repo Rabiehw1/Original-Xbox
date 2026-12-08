@@ -143,11 +143,14 @@
 #include "qemu/guest-random.h"
 #include "qemu/keyval.h"
 
-#include "ui/xemu-settings.h"
-#include "ui/xemu-notifications.h"
-#include "ui/xemu-net.h"
-#include "ui/xemu-input.h"
+#include "ui/coppermine-settings.h"
+#include "ui/coppermine-log.h"
+#include "ui/coppermine-notifications.h"
+#include "ui/coppermine-net.h"
+#include "ui/coppermine-input.h"
 #include "hw/xbox/eeprom_generation.h"
+#include "hw/xbox/hdd_generation.h"
+#include "hw/xbox/xbox.h"
 
 #define MAX_VIRTIO_CONSOLES 1
 
@@ -672,7 +675,7 @@ static int drive_init_func(void *opaque, QemuOpts *opts, Error **errp)
 
     if (failed && is_cdrom_with_file) {
         char *msg = g_strdup_printf("Failed to open DVD image file '%s'. Please check machine settings.", file_path);
-        xemu_queue_error_message(msg);
+        coppermine_queue_error_message(msg);
         g_free(msg);
         qemu_opt_set(opts, "file", "", errp);
         failed = drive_new(opts, *block_default_type, errp) == NULL;
@@ -707,6 +710,34 @@ static void default_drive(int enable, int snapshot, BlockInterfaceType type,
     dinfo = drive_new(opts, type, &error_abort);
     dinfo->is_default = true;
 
+}
+
+static void coppermine_attach_save_disk(int snapshot)
+{
+    if (drive_get_by_index(IF_IDE, 0)) {
+        return;
+    }
+
+    const char *base = coppermine_settings_get_base_path();
+    g_autofree char *path = g_build_filename(base, "coppermine-hdd.qcow2",
+                                            NULL);
+    Error *err = NULL;
+    if (xbox_hdd_prepare(path, &err)) {
+        QemuOpts *opts = drive_add(IF_IDE, 0, path, "media=disk,format=qcow2");
+        if (snapshot) {
+            drive_enable_snapshot(NULL, opts, NULL);
+        }
+        if (drive_new(opts, IF_IDE, &err)) {
+            fprintf(stderr, "Coppermine save disk: %s\n", path);
+            return;
+        }
+        qemu_opts_del(opts);
+    }
+
+    g_autofree char *msg = g_strdup_printf(
+        "Could not use the Coppermine save disk.\n%s", error_get_pretty(err));
+    coppermine_queue_error_message(msg);
+    warn_report_err(err);
 }
 
 static void configure_blockdev(BlockdevOptionsQueue *bdo_queue,
@@ -2041,7 +2072,7 @@ static void qemu_apply_machine_options(QDict *qdict)
     }
 }
 
-static void qemu_create_early_backends(void)
+static void qemu_create_early_backends(bool using_bundled_firmware)
 {
     MachineClass *machine_class = MACHINE_GET_CLASS(current_machine);
 #if defined(CONFIG_SDL)
@@ -2092,6 +2123,11 @@ static void qemu_create_early_backends(void)
      * setting machine properties, so they can be referred to.
      */
     configure_blockdev(&bdo_queue, machine_class, snapshot);
+    if (using_bundled_firmware && has_defaults &&
+        !coppermine_show_welcome_at_start() && !*g_config.sys.files.hdd_path &&
+        object_dynamic_cast(OBJECT(current_machine), TYPE_XBOX_MACHINE)) {
+        coppermine_attach_save_disk(snapshot);
+    }
     audio_init_audiodevs();
     if (default_audio) {
         audio_create_default_audiodevs();
@@ -2464,7 +2500,9 @@ static void configure_accelerators(const char *progname)
             bool have_kvm = accel_find("kvm");
             bool have_hvf = accel_find("hvf");
 
-            if (have_tcg && have_kvm) {
+            if (g_config.perf.windows_hypervisor && have_tcg && accel_find("whpx")) {
+                accelerators = "whpx:tcg";
+            } else if (have_tcg && have_kvm) {
                 if (g_str_has_suffix(progname, "kvm")) {
                     /* If the program name ends with "kvm", we prefer KVM */
                     accelerators = "kvm:tcg";
@@ -2524,7 +2562,7 @@ static void configure_accelerators(const char *progname)
 }
 
 /* Return 1 if file fails to open */
-static int xemu_check_file(const char *path)
+static int coppermine_check_file(const char *path)
 {
     FILE *fd = qemu_fopen(path, "rb");
     if (fd == NULL) {
@@ -2857,28 +2895,8 @@ static bool qemu_machine_creation_done(Error **errp)
     return true;
 }
 
-void qmp_x_exit_preconfig(Error **errp)
+static void qemu_start_configured_machine(void)
 {
-    if (phase_check(PHASE_MACHINE_INITIALIZED)) {
-        error_setg(errp, "The command is permitted only before machine initialization");
-        return;
-    }
-
-    qemu_init_board();
-    qemu_create_cli_devices();
-
-#ifdef XBOX
-    if (g_config.net.enable) {
-        xemu_net_enable();
-    } else {
-        xemu_net_disable();
-    }
-#endif
-
-    if (!qemu_machine_creation_done(errp)) {
-        return;
-    }
-
     if (loadvm) {
         RunState state = autostart ? RUN_STATE_RUNNING : runstate_get();
         load_snapshot(loadvm, NULL, false, NULL, &error_fatal);
@@ -2906,13 +2924,59 @@ void qmp_x_exit_preconfig(Error **errp)
     }
 }
 
+#ifdef XBOX
+static bool startup_snapshot_pending;
+
+/* Called with the main loop locked after SDL processes device arrivals. */
+void coppermine_input_ready_for_snapshot(void)
+{
+    if (startup_snapshot_pending) {
+        startup_snapshot_pending = false;
+        qemu_start_configured_machine();
+    }
+}
+#endif
+
+void qmp_x_exit_preconfig(Error **errp)
+{
+    if (phase_check(PHASE_MACHINE_INITIALIZED)) {
+        error_setg(errp, "The command is permitted only before machine initialization");
+        return;
+    }
+
+    qemu_init_board();
+    qemu_create_cli_devices();
+
+#ifdef XBOX
+    if (g_config.net.enable) {
+        coppermine_net_enable();
+    } else {
+        coppermine_net_disable();
+    }
+#endif
+
+    if (!qemu_machine_creation_done(errp)) {
+        return;
+    }
+
+#ifdef XBOX
+    /* -loadvm and -preconfig are mutually exclusive. SDL starts below,
+     * in qemu_init_displays(), after machine creation. */
+    if (loadvm && dpy.type == DISPLAY_TYPE_COPPERMINE) {
+        startup_snapshot_pending = true;
+        return;
+    }
+#endif
+    qemu_start_configured_machine();
+}
+
 static const char *get_eeprom_path(void)
 {
     const char *path = g_config.sys.files.eeprom_path;
 
     if (strlen(path) == 0) {
-        path = xemu_settings_get_default_eeprom_path();
-        xemu_settings_set_string(&g_config.sys.files.eeprom_path, path);
+        path = coppermine_settings_get_default_eeprom_path();
+        coppermine_settings_set_string(&g_config.sys.files.eeprom_path, path);
     }
 
     if (qemu_access(path, F_OK) == -1) {
@@ -2920,7 +2984,7 @@ static const char *get_eeprom_path(void)
             char *msg = g_strdup_printf("Failed to generate EEPROM file '%s'."
                                         "\n\nPlease check machine settings.",
                                         path);
-            xemu_queue_error_message(msg);
+            coppermine_queue_error_message(msg);
             g_free(msg);
             return NULL;
         }
@@ -2931,7 +2995,7 @@ static const char *get_eeprom_path(void)
     if (size < 0) {
         char *msg = g_strdup_printf("Failed to open EEPROM file '%s'.\n\n"
                                     "Please check machine settings.", path);
-        xemu_queue_error_message(msg);
+        coppermine_queue_error_message(msg);
         g_free(msg);
         return NULL;
     }
@@ -2940,12 +3004,21 @@ static const char *get_eeprom_path(void)
         char *msg = g_strdup_printf(
             "Invalid EEPROM file '%s' size of %d; should be 256 bytes.\n\n"
             "Please check machine settings.", path, size);
-        xemu_queue_error_message(msg);
+        coppermine_queue_error_message(msg);
         g_free(msg);
         return NULL;
     }
 
     return path;
+}
+
+/* argv storage lives for the process lifetime. Keep the command-line disc
+ * separate from the drive remembered in the user's settings. */
+static const char *startup_disc;
+
+bool coppermine_has_command_line_disc(void)
+{
+    return startup_disc && startup_disc[0];
 }
 
 void qemu_init(int argc, char **argv)
@@ -2982,13 +3055,31 @@ void qemu_init(int argc, char **argv)
     char *bootrom_arg = NULL;
     const char *bootrom_path = g_config.sys.files.bootrom_path;
 
+    /* Builds ship the Coppermine firmware next to the executable. Use it
+     * when no flash ROM is set, or when the setting names a bundled copy
+     * (so updates replace the firmware along with the emulator). */
+    const char *flashrom_path = g_config.sys.files.flashrom_path;
+    qemu_init_exec_dir(argv[0]);
+    g_autofree char *bundled_firmware = g_build_filename(
+        qemu_exec_dir(), "coppermine-firmware.bin", NULL);
+    if (g_file_test(bundled_firmware, G_FILE_TEST_IS_REGULAR)) {
+        g_autofree char *base = flashrom_path && *flashrom_path ?
+                                g_path_get_basename(flashrom_path) : NULL;
+        if (!base || !strcmp(base, "coppermine-firmware.bin")) {
+            flashrom_path = bundled_firmware;
+            /* The Coppermine firmware boots without an MCPX boot ROM. */
+            bootrom_path = "";
+        }
+    }
+    bool using_bundled_firmware = flashrom_path == bundled_firmware;
+
     if (strlen(bootrom_path) > 0) {
         int bootrom_size = get_image_size(bootrom_path, NULL);
         if (bootrom_size < 0) {
             char *msg = g_strdup_printf("Failed to open BootROM file '%s'. "
                                         "Please check machine settings.",
                                         bootrom_path);
-            xemu_queue_error_message(msg);
+            coppermine_queue_error_message(msg);
             g_free(msg);
             bootrom_path = "";
         } else if (bootrom_size != 512) {
@@ -2996,7 +3087,7 @@ void qemu_init(int argc, char **argv)
                                         "Expected 512 bytes. Please check "
                                         "machine settings.",
                                         bootrom_path, bootrom_size);
-            xemu_queue_error_message(msg);
+            coppermine_queue_error_message(msg);
             g_free(msg);
             bootrom_path = "";
         } else {
@@ -3038,14 +3129,28 @@ void qemu_init(int argc, char **argv)
         autostart = 0;
     }
 
-    const char *flashrom_path = g_config.sys.files.flashrom_path;
-    if (g_config.general.show_welcome) {
+    for (int i = 1; i < argc; i++) {
+        if (argv[i] && !strcmp(argv[i], "-dvd_path")) {
+            if (i + 1 >= argc || !argv[i + 1]) {
+                error_report("-dvd_path requires a disc image path");
+                exit(1);
+            }
+            startup_disc = argv[i + 1];
+            argv[i] = argv[i + 1] = NULL;
+            break;
+        }
+    }
+    if (coppermine_has_command_line_disc()) {
+        fprintf(stderr, "Launch: booting command-line disc directly\n");
+    }
+
+    if (coppermine_show_welcome_at_start()) {
         // Don't display an error if this is the first boot. Give user a chance
         // to configure the path.
         autostart = 0;
-    } else if (xemu_check_file(flashrom_path)) {
+    } else if (coppermine_check_file(flashrom_path)) {
         char *msg = g_strdup_printf("Failed to open flash file '%s'. Please check machine settings.", flashrom_path);
-        xemu_queue_error_message(msg);
+        coppermine_queue_error_message(msg);
         g_free(msg);
         autostart = 0;
     } else {
@@ -3059,32 +3164,25 @@ void qemu_init(int argc, char **argv)
 
     const char *hdd_path = g_config.sys.files.hdd_path;
     if (strlen(hdd_path) > 0) {
-        if (xemu_check_file(hdd_path)) {
+        if (coppermine_check_file(hdd_path)) {
             char *msg = g_strdup_printf("Failed to open hard disk image file '%s'. Please check machine settings.", hdd_path);
-            xemu_queue_error_message(msg);
+            coppermine_queue_error_message(msg);
             g_free(msg);
         } else {
             fake_argv[fake_argc++] = strdup("-drive");
             char *escaped_hdd_path = strdup_double_commas(hdd_path);
+            /* The bundled firmware uses an unlocked emulated ATA disk. */
             fake_argv[fake_argc++] = g_strdup_printf("index=0,media=disk,file=%s%s",
                 escaped_hdd_path,
-                strlen(escaped_hdd_path) > 0 ? ",locked=on" : "");
+                using_bundled_firmware ? "" : ",locked=on");
             free(escaped_hdd_path);
         }
     }
 
-    const char *dvd_path = g_config.sys.files.dvd_path;
-    // Allow overriding the dvd path from command line
-    for (int i = 1; i < argc; i++) {
-        if (argv[i] && strcmp(argv[i], "-dvd_path") == 0) {
-            argv[i] = NULL;
-            if (i < argc - 1 && argv[i+1]) {
-                dvd_path = argv[i+1];
-                argv[i+1] = NULL;
-            }
-            break;
-        }
+    if (!coppermine_has_command_line_disc() && g_config.general.launcher.show_on_start) {
+        coppermine_settings_set_string(&g_config.sys.files.dvd_path, "");
     }
+    const char *dvd_path = startup_disc ? startup_disc : g_config.sys.files.dvd_path;
 
     // Always populate DVD drive. If disc path is the empty string, drive is
     // connected but no media present.
@@ -3094,8 +3192,22 @@ void qemu_init(int argc, char **argv)
         escaped_dvd_path);
     free(escaped_dvd_path);
 
+    // Capture everything the guest firmware writes to debug port 0xE9 in
+    // logs/firmware.log (see ui/coppermine-log.h).
+    const char *fw_log = coppermine_log_firmware_path();
+    if (fw_log) {
+        char *escaped_fw_log = strdup_double_commas(fw_log);
+        fake_argv[fake_argc++] = strdup("-chardev");
+        fake_argv[fake_argc++] = g_strdup_printf(
+            "file,id=coppermine-fwlog,path=%s", escaped_fw_log);
+        fake_argv[fake_argc++] = strdup("-device");
+        fake_argv[fake_argc++] = strdup(
+            "isa-debugcon,iobase=0xe9,chardev=coppermine-fwlog");
+        free(escaped_fw_log);
+    }
+
     fake_argv[fake_argc++] = strdup("-display");
-    fake_argv[fake_argc++] = strdup("xemu");
+    fake_argv[fake_argc++] = strdup("coppermine");
 
     // Create USB Daughterboard for 1.0 Xbox. This is connected to Port 1 of the Root hub.
     fake_argv[fake_argc++] = strdup("-device");
@@ -4047,7 +4159,7 @@ void qemu_init(int argc, char **argv)
     qemu_disable_default_devices();
     qemu_setup_display();
     qemu_create_default_devices();
-    qemu_create_early_backends();
+    qemu_create_early_backends(using_bundled_firmware);
 
     qemu_apply_legacy_machine_options(machine_opts_dict);
     qemu_apply_machine_options(machine_opts_dict);

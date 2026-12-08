@@ -22,7 +22,7 @@
 #ifndef HW_XBOX_NV2A_PGRAPH_H
 #define HW_XBOX_NV2A_PGRAPH_H
 
-#include "xemu-config.h"
+#include "coppermine-config.h"
 #include "qemu/osdep.h"
 #include "qemu/bitmap.h"
 #include "qemu/units.h"
@@ -37,6 +37,18 @@
 typedef struct Nv2aVshProgram_ Nv2aVshProgram;
 
 typedef struct NV2AState NV2AState;
+typedef enum {
+    PGRAPH_SCANOUT_OTHER,
+    PGRAPH_SCANOUT_CPU,
+    PGRAPH_SCANOUT_BLACK_CLEAR,
+} PGRAPHScanoutSource;
+
+bool pgraph_hold_cpu_movie_frame(NV2AState *d, hwaddr start,
+                                PGRAPHScanoutSource source,
+                                unsigned int width, unsigned int height);
+void pgraph_reset_cpu_movie_frame(NV2AState *d);
+void pgraph_trace_movie_upload(NV2AState *d, hwaddr addr, unsigned int width,
+                              unsigned int height, unsigned int pitch);
 typedef struct PGRAPHNullState PGRAPHNullState;
 typedef struct PGRAPHGLState PGRAPHGLState;
 typedef struct PGRAPHVkState PGRAPHVkState;
@@ -146,6 +158,8 @@ typedef struct PGRAPHState {
 
     int frame_time;
     int draw_time;
+
+    unsigned int movie_frame_width, movie_frame_height;
 
     /* subchannels state we're not sure the location of... */
     ContextSurfaces2DState context_surfaces_2d;

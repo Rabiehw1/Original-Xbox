@@ -67,6 +67,13 @@ typedef struct DMAObject {
     hwaddr limit;
 } DMAObject;
 
+typedef struct PFIFODmaHistory {
+    uint32_t get;
+    uint32_t put;
+    uint32_t key;
+    uint32_t value;
+} PFIFODmaHistory;
+
 typedef struct NV2AState {
     /*< private >*/
     PCIDevice parent_obj;
@@ -97,6 +104,30 @@ typedef struct NV2AState {
         uint32_t pending_interrupts;
         uint32_t enabled_interrupts;
         uint32_t regs[0x2000];
+        /* Diagnostics (pfifo.c): recent cursor writes and commands. */
+        PFIFODmaHistory dma_commands[8];
+        PFIFODmaHistory dma_writes[8];
+        PFIFODmaHistory dma_last_rewind;
+        uint64_t dma_command_count;
+        uint64_t dma_write_count;
+        int64_t dma_error_log_until;
+        uint32_t dma_logged_errors;
+        uint64_t dma_suppressed_errors;
+        FILE *trace_file;
+        char *trace_path;
+        char *trace_earlier_path;
+        size_t trace_bytes;
+        uint64_t trace_segment;
+        /* Serialises the trace; reads arrive without the FIFO lock. */
+        QemuRecMutex trace_lock;
+        int64_t trace_flushed_us;
+        /* Recently traced register reads (block, address, value) and
+         * how often each repeated, so polling loops stay short. */
+        struct {
+            uint64_t key;
+            const char *block;
+            uint32_t repeats;
+        } trace_reads[8];
         QemuMutex lock;
         QemuThread thread;
         QemuCond fifo_cond;
@@ -130,6 +161,7 @@ typedef struct NV2AState {
         uint32_t enabled_interrupts;
         hwaddr start;
         uint32_t raster;
+        bool cpu_movie_active;
     } pcrtc;
 
     struct {
@@ -164,6 +196,9 @@ extern const NV2ABlockInfo blocktable[NV_NUM_BLOCKS];
 
 void nv2a_update_irq(NV2AState *d);
 
+void nv2a_trace_reg_read(const char *block, hwaddr addr, unsigned int size,
+                         uint64_t value);
+
 static inline
 void nv2a_reg_log_read(int block, hwaddr addr, unsigned int size, uint64_t val)
 {
@@ -172,6 +207,7 @@ void nv2a_reg_log_read(int block, hwaddr addr, unsigned int size, uint64_t val)
         block_name = blocktable[block].name;
     }
     trace_nv2a_reg_read(block_name, addr, size, val);
+    nv2a_trace_reg_read(block_name, addr, size, val);
 }
 
 static inline
@@ -211,7 +247,15 @@ DEFINE_PROTO(user)
 #undef DEFINE_PROTO
 
 DMAObject nv_dma_load(NV2AState *d, hwaddr dma_obj_address);
+DMAObject nv_dma_resolve(NV2AState *d, hwaddr dma_obj_address);
 void *nv_dma_map(NV2AState *d, hwaddr dma_obj_address, hwaddr *len);
+void pfifo_write_dma_reg(NV2AState *d, uint32_t reg, uint32_t value);
+void pfifo_trace_open(NV2AState *d, const char *dir);
+void pfifo_trace_close(NV2AState *d);
+void pfifo_trace_mmio(NV2AState *d, const char *block, hwaddr addr,
+                     uint64_t value, unsigned int size);
+void pfifo_trace_read(NV2AState *d, const char *block, hwaddr addr,
+                      uint64_t value, unsigned int size);
 
 /**
  * Clips an image blit to fit into a GPU tile it overlaps.

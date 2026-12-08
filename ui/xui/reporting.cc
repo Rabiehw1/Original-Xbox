@@ -1,5 +1,5 @@
 //
-// xemu Reporting
+// coppermine Reporting
 //
 // Title compatibility and bug report submission.
 //
@@ -29,7 +29,7 @@
 #include <nlohmann/json.hpp>
 using json = nlohmann::json;
 
-static const char *compat_report_endpoint_url = "https://reports.xemu.app/compatibility";
+static const char *compat_report_endpoint_url = COPPERMINE_COMPAT_REPORT_URL;
 
 CompatibilityReport::CompatibilityReport()
 {
@@ -43,10 +43,10 @@ const std::string &CompatibilityReport::GetSerializedReport()
 {
 	json report = {
 		{"token", token},
-		{"xemu_version", xemu_version},
-		{"xemu_branch", ""},
-		{"xemu_commit", xemu_commit},
-		{"xemu_date", xemu_date},
+		{"coppermine_version", coppermine_version},
+		{"coppermine_branch", ""},
+		{"coppermine_commit", coppermine_commit},
+		{"coppermine_date", coppermine_date},
 		{"os_platform", os_platform},
 		{"os_version", os_version},
 		{"cpu", cpu},
@@ -64,6 +64,12 @@ const std::string &CompatibilityReport::GetSerializedReport()
 
 bool CompatibilityReport::Send()
 {
+	if (!COPPERMINE_COMPAT_REPORTS_ENABLED) {
+		result_code = -1;
+		result_msg = "Compatibility reporting is turned off in Coppermine";
+		return false;
+	}
+
 	const std::string &s = GetSerializedReport();
 
 	int res = http_post_json(compat_report_endpoint_url, s.c_str(), NULL);

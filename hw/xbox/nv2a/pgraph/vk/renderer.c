@@ -70,6 +70,7 @@ static void pgraph_vk_finalize(NV2AState *d)
 {
     PGRAPHState *pg = &d->pgraph;
 
+    pgraph_reset_cpu_movie_frame(d);
     pgraph_vk_finalize_display(pg);
     pgraph_vk_finalize_compute(pg);
     pgraph_vk_finalize_reports(pg);
@@ -89,6 +90,7 @@ static void pgraph_vk_flush(NV2AState *d)
 {
     PGRAPHState *pg = &d->pgraph;
 
+    pgraph_reset_cpu_movie_frame(d);
     pgraph_vk_finish(pg, VK_FINISH_REASON_FLUSH);
     pgraph_vk_surface_flush(d);
     pgraph_vk_mark_textures_possibly_dirty(d, 0, memory_region_size(d->vram));
@@ -160,13 +162,13 @@ static void pgraph_vk_pre_savevm_wait(NV2AState *d)
 
 static void pgraph_vk_pre_shutdown_trigger(NV2AState *d)
 {
-    // qatomic_set(&d->pgraph.vk_renderer_state->shader_cache_writeback_pending, true);
-    // qemu_event_reset(&d->pgraph.vk_renderer_state->shader_cache_writeback_complete);
+    /* The shutdown callback holds the FIFO and PGRAPH locks. */
+    pgraph_vk_save_pipeline_cache(d->pgraph.vk_renderer_state);
 }
 
 static void pgraph_vk_pre_shutdown_wait(NV2AState *d)
 {
-    // qemu_event_wait(&d->pgraph.vk_renderer_state->shader_cache_writeback_complete);   
+
 }
 
 static int pgraph_vk_get_framebuffer_surface(NV2AState *d)
@@ -180,8 +182,11 @@ static int pgraph_vk_get_framebuffer_surface(NV2AState *d)
     d->vga.get_params(&d->vga, &vga_display_params);
 
     SurfaceBinding *surface = pgraph_vk_surface_get_within(
-        d, d->pcrtc.start + vga_display_params.line_offset);
+        d, qatomic_read(&d->pcrtc.start) + vga_display_params.line_offset);
     if (surface == NULL || !surface->color) {
+        /* A VGA fallback invalidates the presentation sequence. Reset the
+         * shared state under the renderer's normal sync lock next frame. */
+        r->display.frame_valid = false;
         qemu_mutex_unlock(&d->pfifo.lock);
         return 0;
     }
@@ -196,7 +201,7 @@ static int pgraph_vk_get_framebuffer_surface(NV2AState *d)
     pfifo_kick(d);
     qemu_mutex_unlock(&d->pfifo.lock);
     qemu_event_wait(&d->pgraph.sync_complete);
-    return r->display.gl_texture_id;
+    return r->display.frame_valid ? r->display.gl_texture_id : 0;
 #else
     qemu_mutex_unlock(&d->pfifo.lock);
     pgraph_vk_wait_for_surface_download(surface);

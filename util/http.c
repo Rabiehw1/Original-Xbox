@@ -20,7 +20,7 @@
 #include "qemu/osdep.h"
 #include "qapi/error.h"
 #include "qemu/http.h"
-#include "xemu-version.h"
+#include "coppermine-version.h"
 
 #include <curl/curl.h>
 #include <fcntl.h>
@@ -30,12 +30,12 @@
 
 static bool libcurl_init_called = false;
 static bool libcurl_init_success = false;
-static char *xemu_user_agent = NULL;
+static char *coppermine_user_agent = NULL;
 
 static void libcurl_cleanup(void)
 {
     curl_global_cleanup();
-    g_free(xemu_user_agent);
+    g_free(coppermine_user_agent);
 }
 
 bool ensure_libcurl_initialized(Error **errp)
@@ -45,7 +45,7 @@ bool ensure_libcurl_initialized(Error **errp)
         libcurl_init_called = true;
         if (res == CURLE_OK) {
             libcurl_init_success = true;
-            xemu_user_agent = g_strdup_printf("xemu/%s", xemu_version);
+            coppermine_user_agent = g_strdup_printf("coppermine/%s", coppermine_version);
             atexit(libcurl_cleanup);
         }
     }
@@ -97,7 +97,7 @@ int http_get(const char *url, GByteArray *response_body,
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, http_get_cb);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, response_body);
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L); // Follow redirects
-    curl_easy_setopt(curl, CURLOPT_USERAGENT, xemu_user_agent);
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, coppermine_user_agent);
 #if ALLOW_INSECURE_HOSTS
     curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
     curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
@@ -146,7 +146,7 @@ int http_post_json(const char *url, const char *json_data, Error **errp)
     curl_easy_setopt(curl, CURLOPT_POST, 1L);
     curl_easy_setopt(curl, CURLOPT_POSTFIELDS, json_data);
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
-    curl_easy_setopt(curl, CURLOPT_USERAGENT, xemu_user_agent);
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, coppermine_user_agent);
 #if ALLOW_INSECURE_HOSTS
     curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
     curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
@@ -164,5 +164,52 @@ int http_post_json(const char *url, const char *json_data, Error **errp)
     curl_slist_free_all(headers);
     curl_easy_cleanup(curl);
 
+    return http_response_code;
+}
+
+int http_request(const char *method, const char *url,
+                 const char *const *headers, const char *body,
+                 GByteArray *response_body, Error **errp)
+{
+    if (!ensure_libcurl_initialized(errp)) {
+        return -1;
+    }
+
+    CURL *curl = curl_easy_init();
+    if (!curl) {
+        error_setg(errp, "curl_easy_init failed");
+        return -1;
+    }
+
+    struct curl_slist *list = NULL;
+    for (int i = 0; headers && headers[i]; i++) {
+        list = curl_slist_append(list, headers[i]);
+    }
+
+    g_autoptr(GByteArray) discard = g_byte_array_new();
+    curl_easy_setopt(curl, CURLOPT_URL, url);
+    curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, method);
+    if (body) {
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body);
+    }
+    if (list) {
+        curl_easy_setopt(curl, CURLOPT_HTTPHEADER, list);
+    }
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, http_get_cb);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA,
+                     response_body ? response_body : discard);
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, coppermine_user_agent);
+    /* Requests through here may carry credentials: always verify TLS. */
+
+    long http_response_code = -1;
+    CURLcode res = curl_easy_perform(curl);
+    if (res == CURLE_OK) {
+        curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_response_code);
+    } else {
+        error_setg(errp, "curl_easy_perform failed with code %d", res);
+    }
+
+    curl_slist_free_all(list);
+    curl_easy_cleanup(curl);
     return http_response_code;
 }

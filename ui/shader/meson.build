@@ -2,7 +2,7 @@ shaders = [
   ['texture-blit', 'frag'],
   ['texture-blit', 'vert'],
   ['texture-blit-flip', 'vert'],
-  ['xemu-logo', 'frag'],
+  ['coppermine-logo', 'frag'],
 ]
 
 foreach e : shaders

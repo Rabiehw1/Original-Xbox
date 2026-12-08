@@ -21,6 +21,8 @@
 
 #include "hw/xbox/nv2a/nv2a_int.h"
 #include "qemu/main-loop.h"
+#include "ui/coppermine-log.h"
+#include "ui/coppermine-settings.h"
 
 void nv2a_update_irq(NV2AState *d)
 {
@@ -77,7 +79,7 @@ DMAObject nv_dma_load(NV2AState *d, hwaddr dma_obj_address)
     };
 }
 
-void *nv_dma_map(NV2AState *d, hwaddr dma_obj_address, hwaddr *len)
+DMAObject nv_dma_resolve(NV2AState *d, hwaddr dma_obj_address)
 {
     DMAObject dma = nv_dma_load(d, dma_obj_address);
 
@@ -85,7 +87,12 @@ void *nv_dma_map(NV2AState *d, hwaddr dma_obj_address, hwaddr *len)
     trace_nv2a_dma_map(dma_obj_address, dma.dma_class, dma.dma_target,
                        dma.address, dma.limit);
     dma.address &= 0x07FFFFFF;
+    return dma;
+}
 
+void *nv_dma_map(NV2AState *d, hwaddr dma_obj_address, hwaddr *len)
+{
+    DMAObject dma = nv_dma_resolve(d, dma_obj_address);
     assert(dma.address < memory_region_size(d->vram));
     // assert(dma.address + dma.limit < memory_region_size(d->vram));
     *len = dma.limit;
@@ -184,7 +191,7 @@ static void nv2a_get_params(VGACommonState *s, VGADisplayParams *params)
     params->line_offset = (s->cr[0x13] | ((s->cr[0x19] & 0xe0) << 3) |
                            ((s->cr[0x25] & 0x20) << 6))
                           << 3;
-    params->start_addr = d->pcrtc.start / 4;
+    params->start_addr = qatomic_read(&d->pcrtc.start) / 4;
     params->line_compare = s->cr[VGA_CRTC_LINE_COMPARE] |
                            ((s->cr[VGA_CRTC_OVERFLOW] & 0x10) << 4) |
                            ((s->cr[VGA_CRTC_MAX_SCAN] & 0x40) << 3);
@@ -289,6 +296,7 @@ static void nv2a_unlock_fifo(NV2AState *d)
 static void nv2a_reset(NV2AState *d)
 {
     nv2a_lock_fifo(d);
+    qatomic_set(&d->pcrtc.cpu_movie_active, false);
     bool halted = qatomic_read(&d->pfifo.halt);
     if (!halted) {
         qatomic_set(&d->pfifo.halt, true);
@@ -305,10 +313,13 @@ static void nv2a_reset(NV2AState *d)
     }
 
     memset(d->pfifo.regs, 0, sizeof(d->pfifo.regs));
+    d->pfifo.dma_command_count = 0;
+    d->pfifo.dma_write_count = 0;
+    d->pfifo.dma_last_rewind = (PFIFODmaHistory){0};
     memset(d->pgraph.regs_, 0, sizeof(d->pgraph.regs_));
     memset(d->pvideo.regs, 0, sizeof(d->pvideo.regs));
 
-    d->pcrtc.start = 0;
+    qatomic_set(&d->pcrtc.start, 0);
     d->pramdac.core_clock_coeff = 0x00011C01; /* 189MHz...? */
     d->pramdac.core_clock_freq = 233333324;
     d->pramdac.memory_clock_coeff = 0;
@@ -369,6 +380,10 @@ static void nv2a_realize(PCIDevice *dev, Error **errp)
     qemu_mutex_init(&d->pfifo.lock);
     qemu_cond_init(&d->pfifo.fifo_cond);
     qemu_cond_init(&d->pfifo.fifo_idle_cond);
+    qemu_rec_mutex_init(&d->pfifo.trace_lock);
+    if (g_config.general.detailed_gpu_trace) {
+        pfifo_trace_open(d, coppermine_log_dir());
+    }
 }
 
 static void nv2a_exitfn(PCIDevice *dev)
@@ -380,6 +395,7 @@ static void nv2a_exitfn(PCIDevice *dev)
 
     qemu_cond_broadcast(&d->pfifo.fifo_cond);
     qemu_thread_join(&d->pfifo.thread);
+    pfifo_trace_close(d);
 
     pgraph_destroy(&d->pgraph);
 }

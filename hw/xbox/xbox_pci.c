@@ -87,6 +87,11 @@ static void xbox_lpc_set_irq(void *opaque, int pirq, int level)
         /* devices on the internal bus */
         uint32_t routing = pci_get_long(lpc->dev.config + XBOX_LPC_INT_IRQ_ROUT);
         pic_irq = (routing >> (pirq * 4)) & 0xF;
+        if (level && pirq < 2 && !(lpc->usb_irq_routes_logged & (1u << pirq))) {
+            lpc->usb_irq_routes_logged |= 1u << pirq;
+            fprintf(stderr, "USB: MCPX USB%d interrupt route PIC IRQ %d\n",
+                    pirq, pic_irq);
+        }
         if (pic_irq == 0) {
             return;
         }

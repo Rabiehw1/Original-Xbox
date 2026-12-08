@@ -1,3 +1,8 @@
+#if defined(XBOX) && !defined(CONFIG_USER_ONLY) && !defined(TARGET_X86_64)
+DEF_HELPER_FLAGS_1(xbox_poll_visit, TCG_CALL_NO_RWG, void, i32)
+DEF_HELPER_FLAGS_6(xbox_operand, TCG_CALL_NO_WG, void, env, i32, i32, i32, i64, i64)
+#endif
+
 DEF_HELPER_FLAGS_4(cc_compute_all, TCG_CALL_NO_RWG_SE, tl, tl, tl, tl, int)
 DEF_HELPER_FLAGS_4(cc_compute_c, TCG_CALL_NO_RWG_SE, tl, tl, tl, tl, int)
 DEF_HELPER_FLAGS_3(cc_compute_nz, TCG_CALL_NO_RWG_SE, tl, tl, tl, int)

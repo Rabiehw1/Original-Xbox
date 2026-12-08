@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //
-#include "ui/xemu-notifications.h"
+#include "ui/coppermine-notifications.h"
 #include "common.hh"
 #include "main-menu.hh"
 #include "menubar.hh"
@@ -24,11 +24,14 @@
 #include "widgets.hh"
 #include "monitor.hh"
 #include "debug.hh"
+#include "launcher.hh"
 #include "actions.hh"
 #include "compat.hh"
+#include "../coppermine-log.h"
 #include "github-issue.hh"
 #include "update.hh"
-#include "../xemu-os-utils.h"
+#include "log-upload.hh"
+#include "../coppermine-os-utils.h"
 
 extern float g_main_menu_height; // FIXME
 
@@ -73,7 +76,7 @@ void ProcessKeyboardShortcuts(void)
     }
 
     if (ImGui::IsKeyPressed(ImGuiKey_F11)) {
-        xemu_toggle_fullscreen();
+        coppermine_toggle_fullscreen();
     }
 
 #ifdef CONFIG_RENDERDOC
@@ -98,8 +101,8 @@ void ShowMainMenu()
 
             if (ImGui::BeginMenu("Snapshot")) {
                 if (ImGui::MenuItem("Create Snapshot")) {
-                    xemu_snapshots_save(NULL, NULL);
-                    xemu_queue_notification("Created new snapshot");
+                    coppermine_snapshots_save(NULL, NULL);
+                    coppermine_queue_notification("Created new snapshot");
                 }
 
                 for (int i = 0; i < 4; ++i) {
@@ -140,6 +143,7 @@ void ShowMainMenu()
 
             ImGui::Separator();
 
+            if (ImGui::MenuItem("Quit to Launcher")) ActionQuitToLauncher();
             if (ImGui::MenuItem("Eject Disc", SHORTCUT_MENU_TEXT(E))) ActionEjectDisc();
             if (ImGui::MenuItem("Load Disc...", SHORTCUT_MENU_TEXT(O))) ActionLoadDisc();
 
@@ -209,8 +213,8 @@ void ShowMainMenu()
             ImGui::Combo("Aspect Ratio", &g_config.display.ui.aspect_ratio,
                          "Native\0Auto\0""4:3\0""16:9\0");
             if (ImGui::MenuItem("Fullscreen", "F11",
-                                xemu_is_fullscreen(), true)) {
-                xemu_toggle_fullscreen();
+                                coppermine_is_fullscreen(), true)) {
+                coppermine_toggle_fullscreen();
             }
 
             ImGui::EndMenu();
@@ -221,6 +225,14 @@ void ShowMainMenu()
             ImGui::MenuItem("Monitor", "~", &monitor_window.is_open);
             ImGui::MenuItem("Audio", NULL, &apu_window.m_is_open);
             ImGui::MenuItem("Video", NULL, &video_window.m_is_open);
+            ImGui::MenuItem("Record GPU commands", NULL,
+                            &g_config.general.detailed_gpu_trace);
+            ImGui::SetItemTooltip("Close and reopen Coppermine to apply. "
+                                  "Configured log uploads include the trace.");
+            ImGui::MenuItem("Trace Obi-Wan loading loop", NULL,
+                            &g_config.general.trace_obi_wan_operands);
+            ImGui::SetItemTooltip("Restart Coppermine to trace CPU reads and their "
+                                  "writers in the session log. Slows emulation.");
 #ifdef CONFIG_RENDERDOC
             if (nv2a_dbg_renderdoc_available()) {
                 ImGui::MenuItem("RenderDoc: Capture", NULL, &g_capture_renderdoc_frame);
@@ -235,10 +247,24 @@ void ShowMainMenu()
                 SDL_OpenURL("https://xemu.app/docs/getting-started/");
             }
 
-            ImGui::MenuItem("Report Compatibility...", NULL,
-                            &compatibility_reporter_window.is_open);
+            if (COPPERMINE_COMPAT_REPORTS_ENABLED) {
+                ImGui::MenuItem("Report Compatibility...", NULL,
+                                &compatibility_reporter_window.is_open);
+            }
 
             ShowReportGitHubIssueMenuItem();
+
+            if (ImGui::MenuItem("Open Logs Folder") && coppermine_log_dir()) {
+                g_autofree char *uri = g_filename_to_uri(coppermine_log_dir(),
+                                                         NULL, NULL);
+                if (uri) {
+                    SDL_OpenURL(uri);
+                }
+            }
+            if (ImGui::MenuItem("Upload Logs Now", NULL, false,
+                                !g_log_uploader.IsBusy())) {
+                g_log_uploader.UploadCurrentSession();
+            }
 #if defined(_WIN32)
             ImGui::MenuItem("Check for Updates...", NULL, &update_window.is_open);
 #endif

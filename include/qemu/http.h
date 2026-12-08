@@ -41,6 +41,14 @@ int http_get(const char *url, GByteArray *response_body,
              http_progress_cb_info *progress_info, Error **errp);
 int http_post_json(const char *url, const char *json_data, Error **errp);
 
+/* Send a request with any method (GET, PUT, POST, PATCH...), optional
+ * extra headers (NULL-terminated array of "Name: value") and optional
+ * body. The response body goes to response_body when it is not NULL.
+ * Returns the HTTP status code, or -1 on failure. */
+int http_request(const char *method, const char *url,
+                 const char *const *headers, const char *body,
+                 GByteArray *response_body, Error **errp);
+
 #ifdef __cplusplus
 }
 #endif

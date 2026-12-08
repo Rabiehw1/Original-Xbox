@@ -448,9 +448,18 @@ void helper_flds_FT0(CPUX86State *env, uint32_t val)
     merge_exception_flags(env, old_flags);
 }
 
+/* x87 loads and integer operands widen exactly regardless of arithmetic precision. */
+static FloatX80RoundPrec tmp_maximise_precision(float_status *st)
+{
+    FloatX80RoundPrec old = get_floatx80_rounding_precision(st);
+    set_floatx80_rounding_precision(floatx80_precision_x, st);
+    return old;
+}
+
 void helper_fldl_FT0(CPUX86State *env, uint64_t val)
 {
     int old_flags = save_exception_flags(env);
+    FloatX80RoundPrec old = tmp_maximise_precision(&env->fp_status);
     union {
         float64 f;
         uint64_t i;
@@ -458,12 +467,16 @@ void helper_fldl_FT0(CPUX86State *env, uint64_t val)
 
     u.i = val;
     FT0 = float64_to_floatx80(u.f, &env->fp_status);
+    set_floatx80_rounding_precision(old, &env->fp_status);
     merge_exception_flags(env, old_flags);
 }
 
 void helper_fildl_FT0(CPUX86State *env, int32_t val)
 {
+    FloatX80RoundPrec old = tmp_maximise_precision(&env->fp_status);
+
     FT0 = int32_to_floatx80(val, &env->fp_status);
+    set_floatx80_rounding_precision(old, &env->fp_status);
 }
 
 void helper_flds_ST0(CPUX86State *env, uint32_t val)
@@ -486,6 +499,7 @@ void helper_flds_ST0(CPUX86State *env, uint32_t val)
 void helper_fldl_ST0(CPUX86State *env, uint64_t val)
 {
     int old_flags = save_exception_flags(env);
+    FloatX80RoundPrec old = tmp_maximise_precision(&env->fp_status);
     int new_fpstt;
     union {
         float64 f;
@@ -497,14 +511,8 @@ void helper_fldl_ST0(CPUX86State *env, uint64_t val)
     env->fpregs[new_fpstt].d = float64_to_floatx80(u.f, &env->fp_status);
     env->fpstt = new_fpstt;
     env->fptags[new_fpstt] = 0; /* validate stack entry */
+    set_floatx80_rounding_precision(old, &env->fp_status);
     merge_exception_flags(env, old_flags);
-}
-
-static FloatX80RoundPrec tmp_maximise_precision(float_status *st)
-{
-    FloatX80RoundPrec old = get_floatx80_rounding_precision(st);
-    set_floatx80_rounding_precision(floatx80_precision_x, st);
-    return old;
 }
 
 void helper_fildl_ST0(CPUX86State *env, int32_t val)

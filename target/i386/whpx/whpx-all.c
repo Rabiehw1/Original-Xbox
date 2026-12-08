@@ -10,6 +10,7 @@
 
 #include "qemu/osdep.h"
 #include "cpu.h"
+#include "system/physmem.h"
 #include "system/address-spaces.h"
 #include "system/ioport.h"
 #include "gdbstub/helpers.h"
@@ -20,6 +21,9 @@
 #include "system/runstate.h"
 #include "qemu/main-loop.h"
 #include "hw/boards.h"
+#ifdef XBOX
+#include "hw/xbox/clock.h"
+#endif
 #include "hw/intc/ioapic.h"
 #include "hw/i386/apic_internal.h"
 #include "qemu/error-report.h"
@@ -2185,7 +2189,9 @@ int whpx_init_vcpu(CPUState *cpu)
      * query it from Hyper-V and record in env->tsc_khz, so that vcpu's TSC
      * frequency can be migrated later via this field.
      */
-    if (!env->tsc_khz) {
+    if (whpx->partition_tsc_hz) {
+        env->tsc_khz = whpx->partition_tsc_hz / 1000;
+    } else if (!env->tsc_khz) {
         hr = whp_dispatch.WHvGetCapability(
             WHvCapabilityCodeProcessorClockFrequency, &freq, sizeof(freq),
                 NULL);
@@ -2306,14 +2312,20 @@ static void whpx_update_mapping(hwaddr start_pa, ram_addr_t size,
     }
     */
 
+    QEMU_LOCK_GUARD(&whpx->dirty_lock);
     if (add) {
-        hr = whp_dispatch.WHvMapGpaRange(whpx->partition,
-                                         host_va,
-                                         start_pa,
-                                         size,
-                                         (WHvMapGpaRangeFlagRead |
-                                          WHvMapGpaRangeFlagExecute |
-                                          (rom ? 0 : WHvMapGpaRangeFlagWrite)));
+        WHV_MAP_GPA_RANGE_FLAGS flags = WHvMapGpaRangeFlagRead | WHvMapGpaRangeFlagExecute;
+        if (!rom) {
+            flags |= WHvMapGpaRangeFlagWrite;
+            if (whpx->dirty_tracking) {
+                flags |= WHvMapGpaRangeFlagTrackDirtyPages;
+            }
+        }
+        hr = whp_dispatch.WHvMapGpaRange(whpx->partition, host_va, start_pa, size, flags);
+        if (FAILED(hr) && (flags & WHvMapGpaRangeFlagTrackDirtyPages)) {
+            hr = whp_dispatch.WHvMapGpaRange(whpx->partition, host_va, start_pa,
+                                            size, flags & ~WHvMapGpaRangeFlagTrackDirtyPages);
+        }
     } else {
         hr = whp_dispatch.WHvUnmapGpaRange(whpx->partition,
                                            start_pa,
@@ -2381,16 +2393,67 @@ static void whpx_transaction_commit(MemoryListener *listener)
 {
 }
 
-static void whpx_log_sync(MemoryListener *listener,
-                         MemoryRegionSection *section)
+static void whpx_log_sync_range(MemoryListener *listener, MemoryRegionSection *section,
+                                hwaddr offset, hwaddr size)
 {
     MemoryRegion *mr = section->mr;
-
-    if (!memory_region_is_ram(mr)) {
+    if (!memory_region_is_ram(mr) || !size) {
         return;
     }
 
-    memory_region_set_dirty(mr, 0, int128_get64(section->size));
+    struct whpx_state *whpx = &whpx_global;
+    hwaddr region_offset = section->offset_within_region;
+    if (!whpx->dirty_tracking || memory_region_is_rom(mr)) {
+        memory_region_set_dirty(mr, region_offset + offset, size);
+        return;
+    }
+
+    /* whpx_process_section maps only complete GPA pages of this section. */
+    hwaddr gpa = section->offset_within_address_space;
+    hwaddr section_size = int128_get64(section->size);
+    hwaddr page = qemu_real_host_page_size();
+    hwaddr head = MIN(section_size, (-gpa) & (page - 1));
+    hwaddr tail = head + QEMU_ALIGN_DOWN(section_size - head, page);
+    hwaddr end = offset + size;
+    if (offset < head) {
+        memory_region_set_dirty(mr, region_offset + offset, MIN(end, head) - offset);
+    }
+    if (end > tail) {
+        hwaddr untracked = MAX(offset, tail);
+        memory_region_set_dirty(mr, region_offset + untracked, end - untracked);
+    }
+    if (offset >= tail || end <= head || head == tail) {
+        return;
+    }
+
+    hwaddr first = head + QEMU_ALIGN_DOWN(MAX(offset, head) - head, page);
+    hwaddr last = head + QEMU_ALIGN_UP(MIN(end, tail) - head, page);
+    /* A successful hardware query clears its bits. Publish to the shared RAM
+     * block before a renderer or migration thread queries the same GPA again. */
+    QEMU_LOCK_GUARD(&whpx->dirty_lock);
+    union {
+        UINT64 whp[256];
+        unsigned long qemu[256 * sizeof(UINT64) / sizeof(unsigned long)];
+    } bitmap;
+    while (first < last) {
+        size_t pages = MIN((last - first) / page, ARRAY_SIZE(bitmap.whp) * 64);
+        hwaddr span = pages * page;
+        HRESULT hr = whp_dispatch.WHvQueryGpaRangeDirtyBitmap(
+            whpx->partition, gpa + first, span, bitmap.whp,
+            DIV_ROUND_UP(pages, 64) * sizeof(UINT64));
+        if (FAILED(hr)) {
+            memory_region_set_dirty(mr, region_offset + first, last - first);
+            return;
+        }
+        physical_memory_set_dirty_lebitmap(bitmap.qemu,
+            memory_region_get_ram_addr(mr) + region_offset + first, pages);
+        first += span;
+    }
+}
+
+static void whpx_log_sync(MemoryListener *listener, MemoryRegionSection *section)
+{
+    whpx_log_sync_range(listener, section, 0, int128_get64(section->size));
 }
 
 static MemoryListener whpx_memory_listener = {
@@ -2400,11 +2463,13 @@ static MemoryListener whpx_memory_listener = {
     .region_add = whpx_region_add,
     .region_del = whpx_region_del,
     .log_sync = whpx_log_sync,
+    .log_sync_range = whpx_log_sync_range,
     .priority = MEMORY_LISTENER_PRIORITY_ACCEL,
 };
 
 static void whpx_memory_init(void)
 {
+    qemu_mutex_init(&whpx_global.dirty_lock);
     memory_listener_register(&whpx_memory_listener, &address_space_memory);
 }
 
@@ -2569,12 +2634,33 @@ static int whpx_accel_init(AccelState *as, MachineState *ms)
         goto error;
     }
 
+    whpx->dirty_tracking = features.DirtyPageTracking && whp_dispatch.WHvQueryGpaRangeDirtyBitmap;
     hr = whp_dispatch.WHvCreatePartition(&whpx->partition);
     if (FAILED(hr)) {
         error_report("WHPX: Failed to create partition, hr=%08lx", hr);
         ret = -EINVAL;
         goto error;
     }
+
+#ifdef XBOX
+    if (object_dynamic_cast(OBJECT(ms), MACHINE_TYPE_NAME("xbox"))) {
+        /* Titles convert RDTSC to elapsed time at the retail clock rate.
+         * Set the partition clock before setup so native RDTSC, MSR reads
+         * and restored TSC values all share the same hardware timebase. */
+        UINT64 frequency = XBOX_TSC_HZ;
+
+        hr = whp_dispatch.WHvSetPartitionProperty(
+            whpx->partition, WHvPartitionPropertyCodeProcessorClockFrequency,
+            &frequency, sizeof(frequency));
+        if (FAILED(hr)) {
+            error_report("WHPX: Cannot set the Xbox TSC to %u Hz, hr=%08lx",
+                         XBOX_TSC_HZ, hr);
+            ret = -ENOTSUP;
+            goto error;
+        }
+        whpx->partition_tsc_hz = frequency;
+    }
+#endif
 
     /*
      * Query the XSAVE capability of the partition. Any error here is not

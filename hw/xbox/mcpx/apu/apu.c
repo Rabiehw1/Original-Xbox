@@ -335,9 +335,12 @@ static void mcpx_apu_reset_hold(Object *obj, ResetType type)
 
     bql_unlock();
     qemu_mutex_lock(&d->lock);
+    bool was_paused = d->pause_requested;
     mcpx_apu_wait_for_idle(d);
     mcpx_apu_reset_locked(d);
-    mcpx_apu_resume(d);
+    if (!was_paused) {
+        mcpx_apu_resume(d);
+    }
     qemu_mutex_unlock(&d->lock);
     bql_lock();
 }
@@ -377,9 +380,13 @@ static void mcpx_apu_vm_state_change(void *opaque, bool running, RunState state)
 static int mcpx_apu_pre_load(void *opaque)
 {
     MCPXAPUState *d = opaque;
+    /* The device state is restored field by field after this callback. */
+    bql_unlock();
     qemu_mutex_lock(&d->lock);
+    mcpx_apu_wait_for_idle(d);
     mcpx_apu_reset_locked(d);
     qemu_mutex_unlock(&d->lock);
+    bql_lock();
     return 0;
 }
 

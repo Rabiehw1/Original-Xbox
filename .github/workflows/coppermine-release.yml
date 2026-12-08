@@ -1,0 +1,172 @@
+name: Coppermine release
+
+# Every push to master becomes a release, tagged v<series>.<run number>
+# (series in .github/release-series). Assets and the manifest format are
+# described in README.md, "Releases and updates".
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: coppermine-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    name: Tag version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+    - name: Clone tree
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      with:
+        sparse-checkout: .github
+    - name: Create tag
+      id: version
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        series=$(tr -d ' \n' < .github/release-series)
+        version="${series}.${{ github.run_number }}"
+        tag="v${version}"
+        # A re-run of the same workflow run finds its tag already in place.
+        # (gh prints the error body on a 404, so trust only its exit status.)
+        if ! existing=$(gh api "repos/${{ github.repository }}/git/ref/tags/${tag}" \
+                          --jq .object.sha 2>/dev/null); then
+          existing=""
+        fi
+        if [ -z "$existing" ]; then
+          gh api "repos/${{ github.repository }}/git/refs" \
+            -f ref="refs/tags/${tag}" -f sha="${{ github.sha }}" > /dev/null
+        elif [ "$existing" != "${{ github.sha }}" ]; then
+          echo "::error::tag ${tag} already points at ${existing}"
+          exit 1
+        fi
+        echo "version=${version}" >> "$GITHUB_OUTPUT"
+        echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+        echo "Coppermine ${version} (${tag})" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build
+    needs: tag
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ needs.tag.outputs.tag }}
+
+  firmware:
+    name: Build firmware
+    needs: tag
+    runs-on: ubuntu-latest
+    steps:
+    - name: Clone tree
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      with:
+        ref: ${{ needs.tag.outputs.tag }}
+        sparse-checkout: firmware
+    - name: Install toolchain
+      run: |
+        sudo apt-get update
+        sudo apt-get install -qy clang lld llvm nasm qemu-system-x86
+    - name: Build
+      env:
+        FW_VERSION: ${{ needs.tag.outputs.version }}
+      run: |
+        make -C firmware
+        cp firmware/build/bios.bin "coppermine-firmware-${{ needs.tag.outputs.version }}.bin"
+    - name: Smoke test firmware boot
+      env:
+        FW_VERSION: ${{ needs.tag.outputs.version }}
+      run: |
+        make -C firmware MEMPROFILE=qemu-pc BUILD=build-qemu
+        result=0
+        timeout 12s qemu-system-i386 -bios firmware/build-qemu/bios.bin \
+          -m 64 -display none -vga none -nic none -debugcon stdio -no-reboot > firmware-boot.log 2>&1 || result=$?
+        cat firmware-boot.log
+        test "$result" -eq 0 || test "$result" -eq 124
+        grep -F '[fw-status] ok: hardware and kernel started' firmware-boot.log
+        grep -F " $FW_VERSION" firmware-boot.log
+    - name: Upload firmware
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
+      with:
+        name: coppermine-firmware
+        path: |
+          coppermine-firmware-${{ needs.tag.outputs.version }}.bin
+
+  publish:
+    name: Publish release
+    needs: [tag, build, firmware]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.tag.outputs.version }}
+      TAG: ${{ needs.tag.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+    - name: Clone tree
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      with:
+        ref: ${{ needs.tag.outputs.tag }}
+        fetch-depth: 0
+    - name: Download Windows packages
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v4
+      with:
+        name: coppermine-windows-x86_64-release-pdb
+        path: dist
+    - name: Download firmware
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v4
+      with:
+        name: coppermine-firmware
+        path: dist
+    - name: Assemble release files
+      run: |
+        mkdir release
+        # Put the firmware inside each Windows package, so the in-app
+        # updater installs it next to coppermine.exe, where Coppermine
+        # picks it up as coppermine-firmware.bin.
+        cp "dist/coppermine-firmware-${VERSION}.bin" coppermine-firmware.bin
+        zip -j "dist/coppermine-${VERSION}-windows-x86_64.zip" coppermine-firmware.bin
+        cp "dist/coppermine-${VERSION}-windows-x86_64.zip" release/
+        cp "dist/coppermine-${VERSION}-windows-x86_64-pdb.zip" release/
+        # Fixed name for .../releases/latest/download/<name> links.
+        cp "dist/coppermine-${VERSION}-windows-x86_64.zip" \
+           "release/coppermine-windows-x86_64.zip"
+        cp "dist/coppermine-firmware-${VERSION}.bin" release/
+        cp "dist/coppermine-firmware-${VERSION}.bin" release/coppermine-firmware.bin
+        python3 .github/scripts/coppermine-manifest.py release \
+          "${{ github.repository }}" "$TAG" "$VERSION" "${{ github.sha }}"
+        ls -l release
+    - name: Write release notes
+      run: |
+        prev=$(git tag --list 'v[0-9]*' --sort=-v:refname --merged "$TAG" \
+                 | grep -v "^${TAG}$" | grep "^v$(tr -d ' \n' < .github/release-series)\." \
+                 | head -n1 || true)
+        {
+          echo "Automated build of ${GITHUB_SHA::7} on \`master\`."
+          echo
+          echo "- **Windows:** \`coppermine-${VERSION}-windows-x86_64.zip\`"
+          echo "- **Clean-room firmware:** included in the Windows package as \`coppermine-firmware.bin\` and used automatically; also attached as \`coppermine-firmware-${VERSION}.bin\`"
+          echo "- **Launchers:** \`manifest.json\` lists the files with hashes; \`SHA256SUMS\` covers everything"
+          echo
+          echo "### Changes"
+          if [ -n "$prev" ]; then
+            git log --no-merges --format='- %s (%h)' "${prev}..${TAG}"
+          else
+            git log --no-merges --format='- %s (%h)' -n 15 "$TAG"
+          fi
+        } > notes.md
+        cat notes.md
+    - name: Create release
+      run: |
+        if gh release view "$TAG" > /dev/null 2>&1; then
+          gh release upload "$TAG" release/* --clobber
+        else
+          gh release create "$TAG" release/* --verify-tag --latest \
+            --title "Coppermine ${VERSION}" --notes-file notes.md
+        fi

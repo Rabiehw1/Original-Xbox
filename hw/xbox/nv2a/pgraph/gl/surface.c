@@ -20,7 +20,7 @@
  */
 
 #include "hw/xbox/nv2a/pgraph/pgraph.h"
-#include "ui/xemu-settings.h"
+#include "ui/coppermine-settings.h"
 #include "hw/xbox/nv2a/debug_gl.h"
 #include "hw/xbox/nv2a/nv2a_int.h"
 #include "hw/xbox/nv2a/pgraph/swizzle.h"
@@ -101,17 +101,18 @@ void pgraph_gl_set_surface_dirty(PGRAPHState *pg, bool color, bool zeta)
     /* FIXME: Does this apply to CLEARs too? */
     color = color && pgraph_color_write_enabled(pg);
     zeta = zeta && pgraph_zeta_write_enabled(pg);
-    pg->surface_color.draw_dirty |= color;
-    pg->surface_zeta.draw_dirty |= zeta;
-
     if (r->color_binding) {
+        pg->surface_color.draw_dirty |= color;
         r->color_binding->draw_dirty |= color;
         r->color_binding->frame_time = pg->frame_time;
         r->color_binding->cleared = false;
-
+        if (color) {
+            r->color_binding->scanout_source = PGRAPH_SCANOUT_OTHER;
+        }
     }
 
     if (r->zeta_binding) {
+        pg->surface_zeta.draw_dirty |= zeta;
         r->zeta_binding->draw_dirty |= zeta;
         r->zeta_binding->frame_time = pg->frame_time;
         r->zeta_binding->cleared = false;
@@ -261,6 +262,11 @@ static void render_surface_to(NV2AState *d, SurfaceBinding *surface,
     glDisable(GL_DEPTH_TEST);
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     glClearColor(0.0f, 0.0f, 1.0f, 1.0f);
+
+    /* Submit pending rendering to the source surface before sampling it.
+     * On NVIDIA Windows drivers, the texture copy can otherwise miss draws
+     * from the render pass that just wrote the source surface. */
+    glFlush();
     glClear(GL_COLOR_BUFFER_BIT);
     glDrawArrays(GL_TRIANGLES, 0, 3);
 
@@ -325,6 +331,49 @@ void pgraph_gl_render_surface_to_texture(NV2AState *d, SurfaceBinding *surface,
 
     nv2a_profile_inc_counter(NV2A_PROF_SURF_TO_TEX);
 
+    if (!surface->color) {
+        /* A linear depth texture may cover only the first pixels of each
+         * pitched row. Copy the matching rectangle in GPU storage. */
+        unsigned width = texture_shape->width * pg->surface_scale_factor;
+        unsigned height = texture_shape->height * pg->surface_scale_factor;
+        glActiveTexture(GL_TEXTURE0 + texture_unit);
+        glBindTexture(GL_TEXTURE_2D, texture->gl_texture);
+        if (texture_shape->color_format == NV097_SET_TEXTURE_FORMAT_COLOR_LU_IMAGE_B8G8R8A8) {
+            /* Preserve the packed depth and stencil bits while changing only
+             * the interpretation of the four bytes. Keep the transfer on GL. */
+            GLuint buffer;
+            glGenBuffers(1, &buffer);
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, buffer);
+            glBufferData(GL_PIXEL_PACK_BUFFER, (GLsizeiptr)width * height * 4,
+                         NULL, GL_STREAM_COPY);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, r->s2t_rndr.fbo);
+            glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+                                   GL_TEXTURE_2D, surface->gl_buffer, 0);
+            glReadBuffer(GL_NONE);
+            glReadPixels(0, 0, width, height, GL_DEPTH_STENCIL,
+                         GL_UNSIGNED_INT_24_8, NULL);
+            glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+                                   GL_TEXTURE_2D, 0, 0);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, r->gl_framebuffer);
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, buffer);
+            glTexImage2D(GL_TEXTURE_2D, 0, f->gl_internal_format, width, height,
+                         0, f->gl_format, f->gl_type, NULL);
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+            glDeleteBuffers(1, &buffer);
+            return;
+        }
+        if (!texture->draw_time || texture->scale != pg->surface_scale_factor) {
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH24_STENCIL8, width, height, 0,
+                         GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8, NULL);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+        }
+        glCopyImageSubData(surface->gl_buffer, GL_TEXTURE_2D, 0, 0, 0, 0,
+                           texture->gl_texture, GL_TEXTURE_2D, 0, 0, 0, 0,
+                           width, height, 1);
+        return;
+    }
+
     if (!surface_to_texture_can_fastpath(surface, texture_shape)) {
         render_surface_to_texture_slow(d, surface, texture,
                                               texture_shape, texture_unit);
@@ -355,6 +404,15 @@ bool pgraph_gl_check_surface_to_texture_compatibility(
 {
     // FIXME: Better checks/handling on formats and surface-texture compat
 
+    if (!surface->color) {
+        return !surface->swizzle && !shape->cubemap && shape->dimensionality == 2 &&
+               shape->levels == 1 && surface->pitch == shape->pitch &&
+               surface->width >= shape->width && surface->height >= shape->height &&
+               surface->fmt.gl_internal_format == GL_DEPTH24_STENCIL8 &&
+               (shape->color_format == NV097_SET_TEXTURE_FORMAT_COLOR_LU_IMAGE_DEPTH_X8_Y24_FIXED ||
+                shape->color_format == NV097_SET_TEXTURE_FORMAT_COLOR_LU_IMAGE_B8G8R8A8) &&
+               epoxy_has_gl_extension("GL_ARB_copy_image");
+    }
     if ((!surface->swizzle && surface->pitch != shape->pitch) ||
         surface->width != shape->width ||
         surface->height != shape->height) {
@@ -452,6 +510,7 @@ static void surface_access_callback(void *opaque, MemoryRegion *mr, hwaddr addr,
 
         if (write) {
             surface->upload_pending = true;
+            surface->scanout_source = PGRAPH_SCANOUT_CPU;
         }
     }
 
@@ -646,6 +705,7 @@ unsigned int pgraph_gl_mark_surfaces_in_range_for_upload(NV2AState *d,
     QTAILQ_FOREACH (surface, &r->surfaces, entry) {
         if (check_surface_overlaps_range(surface, start, size)) {
             surface->upload_pending = true;
+            surface->scanout_source = PGRAPH_SCANOUT_OTHER;
             ++num_marked;
         }
     }
@@ -914,6 +974,10 @@ void pgraph_gl_upload_surface_data(NV2AState *d, SurfaceBinding *surface,
 
     nv2a_profile_inc_counter(NV2A_PROF_SURF_UPLOAD);
 
+    if (surface->color && !surface->swizzle && surface->fmt.bytes_per_pixel == 4) {
+        pgraph_trace_movie_upload(d, surface->vram_addr, surface->width,
+                                 surface->height, surface->pitch);
+    }
     trace_nv2a_pgraph_surface_upload(
                  surface->color ? "COLOR" : "ZETA",
                  surface->swizzle ? "sz" : "lin", surface->vram_addr,
@@ -1109,6 +1173,7 @@ static void populate_surface_binding_entry_sized(NV2AState *d, bool color,
     entry->frame_time = pg->frame_time;
     entry->draw_time = pg->draw_time;
     entry->cleared = false;
+    entry->scanout_source = PGRAPH_SCANOUT_OTHER;
 }
 
 static void populate_surface_binding_entry(NV2AState *d, bool color,
@@ -1143,16 +1208,27 @@ static void update_surface_part(NV2AState *d, bool upload, bool color)
     PGRAPHState *pg = &d->pgraph;
     PGRAPHGLState *r = pg->gl_renderer_state;
 
+    Surface *surface = color ? &pg->surface_color : &pg->surface_zeta;
+    if (!upload) {
+        /* A target can be detached or rebound since the write. Only an
+         * existing dirty binding owns pixels to copy back to guest RAM. */
+        SurfaceBinding *bound = color ? r->color_binding : r->zeta_binding;
+        if (!tcg_enabled() && bound) {
+            pgraph_gl_surface_download_if_dirty(d, bound);
+        }
+        surface->write_enabled_cache = false;
+        surface->draw_dirty = false;
+        return;
+    }
+
     SurfaceBinding entry;
     populate_surface_binding_entry(d, color, &entry);
-
-    Surface *surface = color ? &pg->surface_color : &pg->surface_zeta;
 
     bool mem_dirty = !tcg_enabled() && memory_region_test_and_clear_dirty(
                                            d->vram, entry.vram_addr, entry.size,
                                            DIRTY_MEMORY_NV2A);
 
-    if (upload && (surface->buffer_dirty || mem_dirty)) {
+    if (surface->buffer_dirty || mem_dirty) {
         pgraph_gl_unbind_surface(d, color);
 
         SurfaceBinding *found = pgraph_gl_surface_get(d, entry.vram_addr);
@@ -1310,19 +1386,6 @@ static void update_surface_part(NV2AState *d, bool upload, bool color)
         ASSERT_FRAMEBUFFER_COMPLETE();
 
         surface->buffer_dirty = false;
-    }
-
-    if (!upload && surface->draw_dirty) {
-        if (!tcg_enabled()) {
-            /* FIXME: Cannot monitor for reads/writes; flush now */
-            surface_download(d,
-                             color ? r->color_binding :
-                                     r->zeta_binding,
-                             true);
-        }
-
-        surface->write_enabled_cache = false;
-        surface->draw_dirty = false;
     }
 }
 

@@ -22,8 +22,8 @@
 #include <math.h>
 
 #include "hw/xbox/nv2a/nv2a_int.h"
-#include "ui/xemu-notifications.h"
-#include "ui/xemu-settings.h"
+#include "ui/coppermine-notifications.h"
+#include "ui/coppermine-settings.h"
 #include "util.h"
 #include "swizzle.h"
 #include "nv2a_vsh_emulator.h"
@@ -38,6 +38,63 @@
 
 
 NV2AState *g_nv2a;
+
+/* A small sample of a linear, four-byte color upload for correlating GPU
+ * events with captured output. VRAM can change while the guest decodes. */
+void pgraph_trace_movie_upload(NV2AState *d, hwaddr addr, unsigned int width,
+                              unsigned int height, unsigned int pitch)
+{
+    if (!trace_event_get_state_backends(TRACE_NV2A_PGRAPH_MOVIE_UPLOAD) ||
+        !qatomic_read(&d->pcrtc.cpu_movie_active) || !width || !height ||
+        width > pitch / 4 || addr >= memory_region_size(d->vram) ||
+        (uint64_t)height * pitch > memory_region_size(d->vram) - addr) {
+        return;
+    }
+    unsigned int lit = 0;
+    for (unsigned int j = 0; j < 16; j++) {
+        size_t y = (uint64_t)(2 * j + 1) * height / 32;
+        for (unsigned int i = 0; i < 16; i++) {
+            size_t x = (uint64_t)(2 * i + 1) * width / 32;
+            lit += (ldl_le_p(d->vram_ptr + addr + y * pitch + x * 4) & 0xffffff) != 0;
+        }
+    }
+    trace_nv2a_pgraph_movie_upload(addr, lit);
+}
+
+void pgraph_reset_cpu_movie_frame(NV2AState *d)
+{
+    d->pgraph.movie_frame_width = 0;
+    d->pgraph.movie_frame_height = 0;
+}
+
+/* Broken Sword clears and flips both render targets between CPU movie blits.
+ * Keep the last decoded image on the display across those empty flips. Guest
+ * surfaces are still cleared. A still can span many empty flips. End the hold
+ * on a decoded frame, a GPU draw, a mode change, or decoder unload. */
+bool pgraph_hold_cpu_movie_frame(NV2AState *d, hwaddr start,
+                                PGRAPHScanoutSource source,
+                                unsigned int width, unsigned int height)
+{
+    PGRAPHState *pg = &d->pgraph;
+    if (!qatomic_read(&d->pcrtc.cpu_movie_active)) {
+        pgraph_reset_cpu_movie_frame(d);
+        return false;
+    }
+    trace_nv2a_pgraph_movie_scanout(start, source,
+                                    pg->movie_frame_width, pg->movie_frame_height);
+    if (source == PGRAPH_SCANOUT_CPU) {
+        pg->movie_frame_width = width;
+        pg->movie_frame_height = height;
+        return false;
+    }
+    if (source != PGRAPH_SCANOUT_BLACK_CLEAR || !pg->movie_frame_width ||
+        pg->movie_frame_width != width || pg->movie_frame_height != height) {
+        pgraph_reset_cpu_movie_frame(d);
+        return false;
+    }
+    trace_nv2a_pgraph_hold_movie_frame(width, height);
+    return true;
+}
 
 uint64_t pgraph_read(void *opaque, hwaddr addr, unsigned int size)
 {
@@ -88,6 +145,7 @@ void pgraph_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
     nv2a_reg_log_write(NV_PGRAPH, addr, size, val);
 
     qemu_mutex_lock(&d->pfifo.lock); // FIXME: Factor out fifo lock here
+    pfifo_trace_mmio(d, "PGRAPH write", addr, val, size);
     qemu_mutex_lock(&pg->lock);
 
     switch (addr) {
@@ -174,6 +232,9 @@ void pgraph_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
     }
 
     qemu_mutex_unlock(&pg->lock);
+    if (addr == NV_PGRAPH_INTR || addr == NV_PGRAPH_INTR_EN) {
+        nv2a_update_irq(d);
+    }
     qemu_mutex_unlock(&d->pfifo.lock);
 }
 
@@ -314,7 +375,7 @@ static bool attempt_renderer_init(PGRAPHState *pg)
 
     pg->renderer = renderers[g_config.display.renderer];
     if (!pg->renderer) {
-        xemu_queue_error_message("Configured renderer not available");
+        coppermine_queue_error_message("Configured renderer not available");
         return false;
     }
 
@@ -324,7 +385,7 @@ static bool attempt_renderer_init(PGRAPHState *pg)
     }
     if (local_err) {
         const char *msg = error_get_pretty(local_err);
-        xemu_queue_error_message(msg);
+        coppermine_queue_error_message(msg);
         error_free(local_err);
         local_err = NULL;
         return false;
@@ -345,7 +406,7 @@ static void init_renderer(PGRAPHState *pg)
         if (attempt_renderer_init(pg)) {
             g_autofree gchar *msg = g_strdup_printf(
                 "Switched to default renderer: %s", pg->renderer->name);
-            xemu_queue_notification(msg);
+            coppermine_queue_notification(msg);
             return;
         }
     }
@@ -638,6 +699,79 @@ static void pgraph_method_non_inc(MethodFunc handler, METHOD_HANDLER_ARG_DECL)
     }                                                             \
     DEF_METHOD_INT(gclass, name)
 
+/* Independent filled triangle strips can share an indexed draw. Commit only
+ * complete strips so a state change, branch or partial DMA packet resumes at
+ * its original boundary. Duplicate indices preserve strip winding and add
+ * only zero-area triangles between strips. */
+static size_t batch_indexed_strips(PGRAPHState *pg, unsigned subchannel,
+                                   const uint32_t *words, size_t available)
+{
+    const uint32_t begin = (1u << 18) | (subchannel << 13) | NV097_SET_BEGIN_END;
+    size_t pos = 1, consumed = 1;
+    unsigned committed = 0, strips = 0;
+    if (PG_GET_MASK(NV_PGRAPH_SETUPRASTER, NV_PGRAPH_SETUPRASTER_FRONTFACEMODE) !=
+            NV_PGRAPH_SETUPRASTER_FRONTFACEMODE_FILL ||
+        PG_GET_MASK(NV_PGRAPH_SETUPRASTER, NV_PGRAPH_SETUPRASTER_BACKFACEMODE) !=
+            NV_PGRAPH_SETUPRASTER_FRONTFACEMODE_FILL) {
+        return 1;
+    }
+    while (pos + 1 < available) {
+        unsigned used = committed;
+        bool first = true;
+        while (pos + 1 < available) {
+            uint32_t header = ldl_le_p(words + pos);
+            unsigned count = (header >> 18) & 0x7ff;
+            unsigned method = header & 0x1fff;
+            if ((header & 0xa0030003u) || ((header >> 13) & 7) != subchannel ||
+                (method != NV097_ARRAY_ELEMENT16 && method != NV097_ARRAY_ELEMENT32) ||
+                !count || (!(header & (1u << 30)) && count != 1) ||
+                count > available - pos - 1) {
+                break;
+            }
+            bool packed = method == NV097_ARRAY_ELEMENT16;
+            if (used + count * (packed ? 2 : 1) + 3 > NV2A_MAX_BATCH_LENGTH) {
+                goto done;
+            }
+            pos++;
+            for (unsigned i = 0; i < count; i++) {
+                uint32_t v = ldl_le_p(words + pos++);
+                unsigned index = packed ? v & 0xffff : v;
+                if (first && committed) {
+                    unsigned last = pg->inline_elements[committed - 1];
+                    pg->inline_elements[used++] = last;
+                    if (committed & 1) {
+                        pg->inline_elements[used++] = last;
+                    }
+                    pg->inline_elements[used++] = index;
+                }
+                first = false;
+                pg->inline_elements[used++] = index;
+                if (packed) {
+                    pg->inline_elements[used++] = v >> 16;
+                }
+            }
+        }
+        if (first || pos + 1 >= available || ldl_le_p(words + pos) != begin ||
+            ldl_le_p(words + pos + 1) != NV097_SET_BEGIN_END_OP_END) {
+            break;
+        }
+        strips++;
+        committed = used;
+        consumed = pos; /* Let PFIFO execute the final END normally. */
+        if (available - pos < 6 || ldl_le_p(words + pos + 2) != begin ||
+            ldl_le_p(words + pos + 3) != NV097_SET_BEGIN_END_OP_TRIANGLE_STRIP) {
+            break;
+        }
+        pos += 4;
+    }
+done:
+    if (strips < 2) {
+        return 1;
+    }
+    pg->inline_elements_length = committed;
+    return consumed;
+}
+
 int pgraph_method(NV2AState *d, unsigned int subchannel,
                    unsigned int method, uint32_t parameter,
                    uint32_t *parameters, size_t num_words_available,
@@ -799,6 +933,13 @@ int pgraph_method(NV2AState *d, unsigned int subchannel,
         size_t num_words_consumed = 1;
         handler(d, pg, subchannel, method, parameter, parameters,
                 num_words_available, &num_words_consumed, inc);
+
+        if (method == NV097_SET_BEGIN_END &&
+            parameter == NV097_SET_BEGIN_END_OP_TRIANGLE_STRIP &&
+            num_words_available == 1 && !pg->inline_elements_length) {
+            num_words_consumed = batch_indexed_strips(pg, subchannel, parameters,
+                                                      max_lookahead_words);
+        }
 
         /* Squash repeated BEGIN,DRAW_ARRAYS,END */
         #define LAM(i, mthd) ((parameters[i*2+1] & 0x31fff) == (mthd))
@@ -1921,9 +2062,12 @@ DEF_METHOD_INC(NV097, SET_TRANSFORM_PROGRAM)
                                 NV_PGRAPH_CHEOPS_OFFSET_PROG_LD_PTR);
 
     assert(program_load < NV2A_MAX_TRANSFORM_PROGRAM_LENGTH);
-    pg->program_data[program_load][slot%4] = parameter;
-    pg->program_data_dirty = true;
-    pg->vsh_carry_cache_dirty = true;
+    uint32_t *word = &pg->program_data[program_load][slot % 4];
+    if (*word != parameter) {
+        *word = parameter;
+        pg->program_data_dirty = true;
+        pg->vsh_carry_cache_dirty = true;
+    }
 
     if (slot % 4 == 3) {
         PG_SET_MASK(NV_PGRAPH_CHEOPS_OFFSET,

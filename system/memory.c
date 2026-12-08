@@ -2294,7 +2294,7 @@ void memory_region_set_dirty(MemoryRegion *mr, hwaddr addr,
                              hwaddr size)
 {
     if (mr->alias) {
-        return memory_region_set_dirty(mr->alias, addr - mr->alias_offset,
+        return memory_region_set_dirty(mr->alias, addr + mr->alias_offset,
                                        size);
     }
     assert(mr->ram_block);
@@ -2308,7 +2308,7 @@ void memory_region_set_client_dirty(MemoryRegion *mr, hwaddr addr,
 {
     if (mr->alias) {
         return memory_region_set_client_dirty(mr->alias,
-                                              addr - mr->alias_offset,
+                                              addr + mr->alias_offset,
                                               size, client);
     }
     assert(mr->terminates);
@@ -2320,7 +2320,8 @@ void memory_region_set_client_dirty(MemoryRegion *mr, hwaddr addr,
  * If memory region `mr' is NULL, do global sync.  Otherwise, sync
  * dirty bitmap for the specified memory region.
  */
-static void memory_region_sync_dirty_bitmap(MemoryRegion *mr, bool last_stage)
+static void memory_region_sync_dirty_bitmap(MemoryRegion *mr, hwaddr addr,
+                                            hwaddr size, bool last_stage)
 {
     MemoryListener *listener;
     AddressSpace *as;
@@ -2339,7 +2340,20 @@ static void memory_region_sync_dirty_bitmap(MemoryRegion *mr, bool last_stage)
             FOR_EACH_FLAT_RANGE(fr, view) {
                 if (fr->dirty_log_mask && (!mr || fr->mr == mr)) {
                     MemoryRegionSection mrs = section_from_flat_range(fr, view);
-                    listener->log_sync(listener, &mrs);
+                    if (mr && listener->log_sync_range) {
+                        Int128 start = int128_make64(mrs.offset_within_region);
+                        Int128 request = int128_make64(addr);
+                        Int128 lo = int128_max(start, request);
+                        Int128 hi = int128_min(int128_add(start, mrs.size),
+                                              int128_add(request, int128_make64(size)));
+                        if (int128_lt(lo, hi)) {
+                            listener->log_sync_range(listener, &mrs,
+                                int128_get64(int128_sub(lo, start)),
+                                int128_get64(int128_sub(hi, lo)));
+                        }
+                    } else {
+                        listener->log_sync(listener, &mrs);
+                    }
                 }
             }
             flatview_unref(view);
@@ -2361,11 +2375,11 @@ bool memory_region_test_and_clear_dirty(MemoryRegion *mr, hwaddr addr,
 {
     if (mr->alias) {
         return memory_region_test_and_clear_dirty(mr->alias,
-                                                  addr - mr->alias_offset,
+                                                  addr + mr->alias_offset,
                                                   size, client);
     }
     assert(mr->terminates);
-    memory_region_sync_dirty_bitmap(mr, false);
+    memory_region_sync_dirty_bitmap(mr, addr, size, false);
     return physical_memory_test_and_clear_dirty(
             memory_region_get_ram_addr(mr) + addr, size, client);
 }
@@ -2427,12 +2441,12 @@ DirtyBitmapSnapshot *memory_region_snapshot_and_clear_dirty(MemoryRegion *mr,
                                                             unsigned client)
 {
     if (mr->alias) {
-        return memory_region_snapshot_and_clear_dirty(mr->alias, addr - mr->alias_offset, size, client);
+        return memory_region_snapshot_and_clear_dirty(mr->alias, addr + mr->alias_offset, size, client);
     }
 
     DirtyBitmapSnapshot *snapshot;
     assert(mr->ram_block);
-    memory_region_sync_dirty_bitmap(mr, false);
+    memory_region_sync_dirty_bitmap(mr, addr, size, false);
     snapshot = physical_memory_snapshot_and_clear_dirty(mr, addr, size, client);
     memory_global_after_dirty_log_sync();
     return snapshot;
@@ -2442,7 +2456,7 @@ bool memory_region_snapshot_get_dirty(MemoryRegion *mr, DirtyBitmapSnapshot *sna
                                       hwaddr addr, hwaddr size)
 {
     if (mr->alias) {
-        return memory_region_snapshot_get_dirty(mr->alias, snap, addr - mr->alias_offset, size);
+        return memory_region_snapshot_get_dirty(mr->alias, snap, addr + mr->alias_offset, size);
     }
     assert(mr->ram_block);
     return physical_memory_snapshot_get_dirty(snap,
@@ -2483,7 +2497,7 @@ void memory_region_reset_dirty(MemoryRegion *mr, hwaddr addr,
                                hwaddr size, unsigned client)
 {
     if (mr->alias) {
-        memory_region_reset_dirty(mr->alias, addr - mr->alias_offset,
+        memory_region_reset_dirty(mr->alias, addr + mr->alias_offset,
                                   size, client);
         return;
     }
@@ -2995,7 +3009,7 @@ bool memory_region_present(MemoryRegion *container, hwaddr addr)
 
 void memory_global_dirty_log_sync(bool last_stage)
 {
-    memory_region_sync_dirty_bitmap(NULL, last_stage);
+    memory_region_sync_dirty_bitmap(NULL, 0, 0, last_stage);
 }
 
 void memory_global_after_dirty_log_sync(void)

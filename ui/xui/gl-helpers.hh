@@ -1,5 +1,5 @@
 //
-// xemu User Interface
+// coppermine User Interface
 //
 // Copyright (C) 2020-2022 Matt Borgerson
 //
@@ -19,7 +19,7 @@
 #pragma once
 #include <vector>
 #include "common.hh"
-#include "../xemu-input.h"
+#include "../coppermine-input.h"
 
 class Fbo
 {
@@ -40,6 +40,7 @@ public:
 
 extern Fbo *controller_fbo, *xmu_fbo, *logo_fbo;
 extern GLuint g_icon_tex;
+extern GLuint g_brand_tex;
 
 void InitCustomRendering(void);
 void RenderLogo(uint32_t time);

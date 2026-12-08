@@ -2,10 +2,35 @@ general:
   show_welcome:
     type: bool
     default: true
+  launcher:
+    # Start with no disc and show the game list; the chosen disc is not
+    # kept for the next launch.
+    show_on_start:
+      type: bool
+      default: true
   updates:
     check:
       type: bool
       default: true
+  log_upload:
+    # Upload each session's logs to the project's "logs" branch on GitHub.
+    enabled:
+      type: bool
+      default: true
+    # Fine-grained GitHub token with Contents: read and write on the repo.
+    token: string
+    repo:
+      type: string
+      default: Rabiehw1/Original-Xbox
+    branch:
+      type: string
+      default: logs
+  trace_obi_wan_operands:
+    type: bool
+    default: false
+  detailed_gpu_trace:
+    type: bool
+    default: false
   screenshot_dir: string
   games_dir: string
   skip_boot_anim: bool
@@ -367,6 +392,9 @@ sys:
     dvd_path: string
 
 perf:
+  windows_hypervisor:
+    type: bool
+    default: false
   hard_fpu:
     type: bool
     default: true

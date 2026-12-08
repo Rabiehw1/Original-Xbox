@@ -24,6 +24,7 @@
 #include "debug.h"
 #include "renderer.h"
 
+GloContext *g_nv2a_context_warmup;
 GloContext *g_nv2a_context_render;
 GloContext *g_nv2a_context_display;
 
@@ -31,6 +32,7 @@ static void early_context_init(void)
 {
     g_nv2a_context_render = glo_context_create();
     g_nv2a_context_display = glo_context_create();
+    g_nv2a_context_warmup = glo_context_create();
 
     // Note: Due to use of shared contexts, this must happen after some other
     // context is created so the temporary context will not become the thread
@@ -108,6 +110,7 @@ static void pgraph_gl_flip_stall(NV2AState *d)
 static void pgraph_gl_flush(NV2AState *d)
 {
     pgraph_gl_surface_flush(d);
+    pgraph_reset_cpu_movie_frame(d);
     pgraph_gl_mark_textures_possibly_dirty(d, 0, memory_region_size(d->vram));
     pgraph_gl_update_entire_memory_buffer(d);
     /* FIXME: Flush more? */

@@ -1637,7 +1637,8 @@ static void audio_be_finalize(Object *obj)
     QLIST_FOREACH_SAFE(hwo, &s->hw_head_out, entries, hwon) {
         SWVoiceCap *sc;
 
-        if (hwo->enabled && hwo->pcm_ops->enable_out) {
+        /* Pausing or shutting down the VM already stops enabled voices. */
+        if (s->vm_running && hwo->enabled && hwo->pcm_ops->enable_out) {
             hwo->pcm_ops->enable_out(hwo, false);
         }
         hwo->pcm_ops->fini_out (hwo);
@@ -1654,7 +1655,7 @@ static void audio_be_finalize(Object *obj)
     }
 
     QLIST_FOREACH_SAFE(hwi, &s->hw_head_in, entries, hwin) {
-        if (hwi->enabled && hwi->pcm_ops->enable_in) {
+        if (s->vm_running && hwi->enabled && hwi->pcm_ops->enable_in) {
             hwi->pcm_ops->enable_in(hwi, false);
         }
         hwi->pcm_ops->fini_in (hwi);

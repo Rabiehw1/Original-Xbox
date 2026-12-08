@@ -54,8 +54,7 @@ jobs:
       if: ${{ !inputs.pre-release }}
       run: |
         pushd dist
-        cp xemu-${{ needs.build.outputs.pkg_version }}-windows-x86_64.zip xemu-win-x86_64-release.zip
-        cp xemu-${{ needs.build.outputs.pkg_version }}-windows-arm64.zip xemu-win-aarch64-release.zip
+        cp coppermine-${{ needs.build.outputs.pkg_version }}-windows-x86_64.zip coppermine-win-x86_64-release.zip
     - name: Create release
       uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
       with:
@@ -66,7 +65,5 @@ jobs:
         draft: ${{ !inputs.pre-release }}
         prerelease: ${{ inputs.pre-release }}
         files: |
-          dist/xemu*.tar.zst
-          dist/xemu*-win*.zip
-          dist/xemu*-macos-universal*.zip
-          dist/xemu*.AppImage
+          dist/coppermine*.tar.zst
+          dist/coppermine*-win*.zip
