@@ -43,7 +43,7 @@
 #define MEM_TOP_DOWN 0x100000u
 #define MEM_NOZERO 0x800000u   /* Xbox: contents need not be zeroed */
 
-enum memory_kind { VIRTUAL, CONTIGUOUS, SYSTEM };
+enum memory_kind { VIRTUAL, CONTIGUOUS, SYSTEM, KERNEL_STACK };
 
 struct memory_run {
     uint32_t base, bytes, initial_protect;
@@ -95,7 +95,7 @@ static struct memory_run *next_run(struct memory_run_cursor *cursor)
     return cursor->block ? &cursor->block->slots[cursor->index++] : NULL;
 }
 static uint32_t contiguous_failures[2];
-static const char *const kind_names[] = {"virtual", "contiguous", "system"};
+static const char *const kind_names[] = {"virtual", "contiguous", "system", "kernel stack"};
 
 /* Large title allocations and frees, as they happen, so a crash report can
  * show which blocks a title kept. Kernel bookkeeping only. */
@@ -256,7 +256,7 @@ static void release_pages(uint32_t base, uint32_t bytes, enum memory_kind kind)
         mm_set_page_access(address, true, true, false);
         *protection_at(address) = 0;
     }
-    if (kind == SYSTEM) {
+    if (kind == SYSTEM || kind == KERNEL_STACK) {
         mm_free_system_pages(base, bytes / MM_PAGE_SIZE);
     } else {
         mm_free_pages((void *)(uintptr_t)base, bytes / MM_PAGE_SIZE);
@@ -426,7 +426,7 @@ void xbox_memory_free_contiguous(void *address)
     journal("-free", CONTIGUOUS, (uintptr_t)address, bytes, xbox_trace_current_caller());
 }
 
-static void *STDCALL allocate_system(uint32_t bytes, uint32_t protect)
+static void *allocate_system_run(uint32_t bytes, uint32_t protect, enum memory_kind kind)
 {
     bytes = round_bytes(bytes);
     if (!bytes || !valid_protect(protect)) {
@@ -436,12 +436,36 @@ static void *STDCALL allocate_system(uint32_t bytes, uint32_t protect)
     struct memory_run *run = free_slot();
     void *address = run ? mm_alloc_system_pages(bytes / MM_PAGE_SIZE) : NULL;
     if (address) {
-        *run = (struct memory_run){(uintptr_t)address, bytes, protect, SYSTEM,
+        *run = (struct memory_run){(uintptr_t)address, bytes, protect, kind,
                                    xbox_trace_current_caller()};
         set_pages(run->base, bytes, protect, false);
     }
     sched_preempt_enable();
     return address;
+}
+
+static void *STDCALL allocate_system(uint32_t bytes, uint32_t protect)
+{
+    return allocate_system_run(bytes, protect, SYSTEM);
+}
+
+static void *STDCALL create_kernel_stack(uint32_t bytes, uint8_t debugger)
+{
+    (void)debugger;
+    uint32_t size = round_bytes(bytes);
+    uint8_t *limit = allocate_system_run(size, PAGE_READWRITE, KERNEL_STACK);
+    return limit ? limit + size : NULL;
+}
+
+static void STDCALL delete_kernel_stack(void *stack_base, void *stack_limit)
+{
+    sched_preempt_disable();
+    struct memory_run *run = find_run((uintptr_t)stack_limit);
+    if (run && run->kind == KERNEL_STACK && run->base == (uintptr_t)stack_limit &&
+        run->base + run->bytes == (uintptr_t)stack_base) {
+        release_run(run);
+    }
+    sched_preempt_enable();
 }
 
 static uint32_t STDCALL free_system(void *address, uint32_t bytes)
@@ -932,7 +956,7 @@ void xbox_memory_report(void)
     static struct memory_run large[32] FW_PRIVATE_BSS;
     unsigned group_count = 0, large_count = 0, runs_used = 0;
     uint32_t other_count = 0, other_bytes = 0;
-    uint32_t count[3] = {0}, bytes[3] = {0}, committed = 0;
+    uint32_t count[KERNEL_STACK + 1] = {0}, bytes[KERNEL_STACK + 1] = {0}, committed = 0;
 
     sched_preempt_disable();
     struct memory_run_cursor cursor = { .block = &run_table };
@@ -973,7 +997,7 @@ void xbox_memory_report(void)
             "contiguous %u (%u KiB), system %u (%u KiB); %u pages free, longest "
             "free run %u pages\n", runs_used, count[VIRTUAL], bytes[VIRTUAL] >> 10,
             committed >> 10, count[CONTIGUOUS], bytes[CONTIGUOUS] >> 10,
-            count[SYSTEM], bytes[SYSTEM] >> 10, mm_free_page_count(),
+            count[SYSTEM] + count[KERNEL_STACK], (bytes[SYSTEM] + bytes[KERNEL_STACK]) >> 10, mm_free_page_count(),
             mm_largest_free_run());
     /* Largest holders first. */
     for (unsigned i = 0; i < group_count; i++) {
@@ -1079,6 +1103,8 @@ uint32_t xbox_memory_export(uint32_t ordinal)
     switch (ordinal) {
     case 166: return (uintptr_t)allocate_contiguous_ex;
     case 167: return (uintptr_t)allocate_system;
+    case 169: return (uintptr_t)create_kernel_stack;
+    case 170: return (uintptr_t)delete_kernel_stack;
     case 172: return (uintptr_t)free_system;
     case 179: return (uintptr_t)query_protect;
     case 180: return (uintptr_t)query_size;
