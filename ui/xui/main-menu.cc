@@ -1793,6 +1793,11 @@ void MainMenuScene::ShowSettings()
     SetNextViewIndexWithFocus(g_config.general.last_viewed_menu_index);
 }
 
+void MainMenuScene::ShowControllers()
+{
+    SetNextViewIndexWithFocus(1);
+}
+
 void MainMenuScene::ShowSnapshots()
 {
     SetNextViewIndexWithFocus(5);

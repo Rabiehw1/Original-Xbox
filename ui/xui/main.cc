@@ -258,22 +258,16 @@ void coppermine_hud_update(void)
         ImGui::SetMouseCursor(ImGuiMouseCursor_None);
     }
 
+    const uint32_t buttons = g_input_mgr.CombinedButtons();
+    const uint32_t menu_chord = CONTROLLER_BUTTON_BACK | CONTROLLER_BUTTON_START;
+    const bool menu_gesture = (buttons & CONTROLLER_BUTTON_GUIDE) ||
+                              (buttons & menu_chord) == menu_chord;
+    static bool previous_menu_gesture;
+    const bool menu_button = menu_gesture && !previous_menu_gesture;
+    previous_menu_gesture = menu_gesture;
+
     if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_AnyWindow) &&
         !g_scene_mgr.IsDisplayingScene()) {
-
-        // If the guide button is pressed, wake the ui
-        bool menu_button = false;
-        uint32_t buttons = g_input_mgr.CombinedButtons();
-        if (buttons & CONTROLLER_BUTTON_GUIDE) {
-            menu_button = true;
-        }
-
-        // Allow controllers without a guide button to also work
-        if ((buttons & CONTROLLER_BUTTON_BACK) &&
-            (buttons & CONTROLLER_BUTTON_START)) {
-            menu_button = true;
-        }
-
         // Test automation: COPPERMINE_UI_TEST=menu:<page> opens the menu
         static bool ui_test_done;
         const char *ui_test = ui_test_done ? nullptr : getenv("COPPERMINE_UI_TEST");

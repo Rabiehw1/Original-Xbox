@@ -2,6 +2,7 @@
 #include "input-manager.hh"
 #include "../coppermine-input.h"
 #include "common.hh"
+#include "scene-manager.hh"
 
 InputManager g_input_mgr;
 
@@ -54,9 +55,20 @@ void InputManager::Update()
     }
 
 
-    // Prevent controller events from going to the guest if they are being used
-    // to navigate the HUD
-    coppermine_input_set_test_mode(controller_focus_capture); // FIXME: Rename 'test mode'
+    // Keep the guest neutral until the player releases the overlay controls.
+    // Observe the opening gesture in the same update that reads the pad.
+    const uint32_t chord = CONTROLLER_BUTTON_BACK | CONTROLLER_BUTTON_START;
+    const bool menuGesture = (m_buttons & CONTROLLER_BUTTON_GUIDE) ||
+                             (m_buttons & chord) == chord;
+    bool neutral = m_buttons == 0;
+    for (int16_t value : axis) {
+        neutral &= value == 0;
+    }
+    const bool capture = controller_focus_capture || menuGesture ||
+                         g_scene_mgr.IsDisplayingScene();
+    static bool waitForNeutral;
+    waitForNeutral = capture || (waitForNeutral && !neutral);
+    coppermine_input_set_test_mode(waitForNeutral);
 
     // Update gamepad inputs
     #define IM_SATURATE(V)                      (V < 0.0f ? 0.0f : V > 1.0f ? 1.0f : V)

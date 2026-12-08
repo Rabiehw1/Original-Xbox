@@ -228,6 +228,7 @@ public:
     void ShowSystem();
     void ShowAbout();
     void ShowSnapshots();
+    void ShowControllers();
     void DrawDashboardSettings(bool snapshots);
     void LeaveDashboardSettings(bool snapshots);
     void SetNextViewIndexWithFocus(int i);

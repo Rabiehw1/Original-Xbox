@@ -209,7 +209,11 @@ void PopupMenu::Draw(PopupMenuItemDelegate &nav)
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
     ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0, 0.5));
-    ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetColorU32(ImGuiCol_WindowBg));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(251, 248, 243, 255));
+    ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(24, 24, 25, 255));
+    ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(238, 233, 226, 255));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(210, 217, 250, 255));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, IM_COL32(181, 193, 249, 255));
     ImGui::PushStyleColor(ImGuiCol_NavHighlight, IM_COL32_BLACK_TRANS);
 
     if (m_focus) ImGui::SetNextWindowFocus();
@@ -246,7 +250,7 @@ void PopupMenu::Draw(PopupMenuItemDelegate &nav)
         ImGui::PopFont();
     }
 
-    ImGui::PopStyleColor(2);
+    ImGui::PopStyleColor(6);
     ImGui::PopStyleVar(7);
     m_pop_focus = false;
     m_focus = false;
@@ -423,7 +427,7 @@ public:
         bool pop = false;
 
         ImGui::PushFont(g_font_mgr.m_menu_font_medium);
-        ImGui::TextUnformatted("CopperMine");
+        ImGui::TextUnformatted("Coppermine");
         ImGui::PopFont();
         ImGui::Separator();
         if (refocus_first_item || (m_focus && !m_pop_focus)) {
@@ -432,37 +436,39 @@ public:
             refocus_first_item = false;
         }
 
-        bool running = runstate_is_running();
-        if (running) {
-            if (PopupMenuButton("Resume game", ICON_FA_CIRCLE_PLAY)) {
-                pop = true;
-            }
-            if (PopupMenuButton("Pause", ICON_FA_CIRCLE_PAUSE)) {
+        if (PopupMenuButton("Resume Game", ICON_FA_CIRCLE_PLAY)) {
+            if (!runstate_is_running()) {
                 ActionTogglePause();
-                refocus_first_item = true;
             }
-        } else {
-            if (PopupMenuButton("Resume", ICON_FA_CIRCLE_PLAY)) {
-                ActionTogglePause();
-                refocus_first_item = true;
-            }
+            pop = true;
+        }
+        if (PopupMenuButton("Save State", ICON_FA_DOWNLOAD)) {
+            ActionSaveSnapshot();
+            pop = true;
+        }
+        if (PopupMenuButton("Load State", ICON_FA_CLOCK_ROTATE_LEFT)) {
+            nav.ClearMenuStack();
+            g_main_menu.ShowSnapshots();
+            g_scene_mgr.PushScene(g_main_menu);
+            return false;
+        }
+        if (PopupMenuButton("Controllers", ICON_FA_GAMEPAD)) {
+            nav.ClearMenuStack();
+            g_main_menu.ShowControllers();
+            g_scene_mgr.PushScene(g_main_menu);
+            return false;
+        }
+        if (PopupMenuSubmenuButton("Settings", ICON_FA_GEARS)) {
+            nav.PushFocus();
+            nav.PushMenu(settings);
         }
         if (PopupMenuButton("Screenshot", ICON_FA_CAMERA)) {
             ActionScreenshot();
             pop = true;
         }
-        if (PopupMenuButton("Save Snapshot", ICON_FA_DOWNLOAD)) {
-            coppermine_snapshots_save(NULL, NULL);
-            coppermine_queue_notification("Created new snapshot");
-            pop = true;
-        }
-        if (PopupMenuSubmenuButton("Games", ICON_FA_GAMEPAD)) {
+        if (PopupMenuSubmenuButton("Games", ICON_FA_COMPACT_DISC)) {
             nav.PushFocus();
             nav.PushMenu(games);
-        }
-        if (PopupMenuButton("Return to Library", ICON_FA_HOUSE)) {
-            ActionQuitToLauncher();
-            pop = true;
         }
         if (PopupMenuButton("Eject Disc", ICON_FA_EJECT)) {
             ActionEjectDisc();
@@ -472,12 +478,13 @@ public:
             ActionLoadDisc();
             pop = true;
         }
-        if (PopupMenuSubmenuButton("Settings", ICON_FA_GEARS)) {
-            nav.PushFocus();
-            nav.PushMenu(settings);
-        }
-        if (PopupMenuButton("Restart", ICON_FA_ARROWS_ROTATE)) {
+        ImGui::Separator();
+        if (PopupMenuButton("Restart Game", ICON_FA_ARROWS_ROTATE)) {
             ActionReset();
+            pop = true;
+        }
+        if (PopupMenuButton("Return to Library", ICON_FA_HOUSE)) {
+            ActionQuitToLauncher();
             pop = true;
         }
         if (PopupMenuButton("Exit", ICON_FA_POWER_OFF)) {
