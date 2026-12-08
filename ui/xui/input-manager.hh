@@ -7,7 +7,7 @@ protected:
 	ImVec2 m_last_mouse_pos;
 	bool m_navigating_with_controller;
 	uint32_t m_buttons;
-    uint32_t m_previous_dpad_vertical = 0;
+    uint32_t m_previous_dpad = 0;
 	bool m_mouse_moved;
 
 public:

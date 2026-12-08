@@ -82,15 +82,16 @@ void InputManager::Update()
     MAP_BUTTON(ImGuiKey_GamepadFaceRight,       CONTROLLER_BUTTON_B);              // Xbox B, PS Circle
     MAP_BUTTON(ImGuiKey_GamepadFaceLeft,        CONTROLLER_BUTTON_X);              // Xbox X, PS Square
     MAP_BUTTON(ImGuiKey_GamepadFaceUp,          CONTROLLER_BUTTON_Y);              // Xbox Y, PS Triangle
-    MAP_BUTTON(ImGuiKey_GamepadDpadLeft,        CONTROLLER_BUTTON_DPAD_LEFT);
-    MAP_BUTTON(ImGuiKey_GamepadDpadRight,       CONTROLLER_BUTTON_DPAD_RIGHT);
     // The gameplay menu is short. Use a single navigation step per press,
     // regardless of how long the direction is held.
     const uint32_t directions = m_buttons &
-        (CONTROLLER_BUTTON_DPAD_UP | CONTROLLER_BUTTON_DPAD_DOWN);
+        (CONTROLLER_BUTTON_DPAD_UP | CONTROLLER_BUTTON_DPAD_DOWN |
+         CONTROLLER_BUTTON_DPAD_LEFT | CONTROLLER_BUTTON_DPAD_RIGHT);
     const uint32_t navigation = g_scene_mgr.IsActiveScene(g_popup_menu) ?
-        directions & ~m_previous_dpad_vertical : directions;
-    m_previous_dpad_vertical = directions;
+        directions & ~m_previous_dpad : directions;
+    m_previous_dpad = directions;
+    io.AddKeyEvent(ImGuiKey_GamepadDpadLeft, navigation & CONTROLLER_BUTTON_DPAD_LEFT);
+    io.AddKeyEvent(ImGuiKey_GamepadDpadRight, navigation & CONTROLLER_BUTTON_DPAD_RIGHT);
     io.AddKeyEvent(ImGuiKey_GamepadDpadUp, navigation & CONTROLLER_BUTTON_DPAD_UP);
     io.AddKeyEvent(ImGuiKey_GamepadDpadDown, navigation & CONTROLLER_BUTTON_DPAD_DOWN);
     MAP_BUTTON(ImGuiKey_GamepadL1,              CONTROLLER_BUTTON_WHITE);

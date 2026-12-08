@@ -17,6 +17,7 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //
 #include "ui/coppermine-notifications.h"
+#include <algorithm>
 #include <string>
 #include <vector>
 #include <filesystem>
@@ -205,11 +206,11 @@ void PopupMenu::Draw(PopupMenuItemDelegate &nav)
                         g_viewport_mgr.Scale(ImVec2(12, 12)));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
                         g_viewport_mgr.Scale(ImVec2(10, 5)));
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, g_viewport_mgr.Scale(ImVec2(6, 0)).x);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, g_viewport_mgr.Scale(ImVec2(8, 8)));
     ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0, 0.5));
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(251, 248, 243, 255));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(249, 246, 241, 255));
     ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(24, 24, 25, 255));
     ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(238, 233, 226, 255));
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(210, 217, 250, 255));
@@ -218,7 +219,7 @@ void PopupMenu::Draw(PopupMenuItemDelegate &nav)
 
     if (m_focus) ImGui::SetNextWindowFocus();
     ImGui::SetNextWindowPos(window_pos, ImGuiCond_Always, ImVec2(0.5, 0.5));
-    ImGui::SetNextWindowSize(ImVec2(400*g_viewport_mgr.m_scale, 0), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(std::max(1.0f, std::min(720.0f * g_viewport_mgr.m_scale, io.DisplaySize.x - 16.0f)), 0), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.98f);
 
     ImGui::Begin("###PopupMenu", NULL, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
@@ -344,6 +345,10 @@ public:
             nav.ClearMenuStack();
             g_scene_mgr.PushScene(g_main_menu);
         }
+        if (PopupMenuButton("Exit Coppermine", ICON_FA_POWER_OFF)) {
+            ActionShutdown();
+            pop = true;
+        }
         if (m_pop_focus) {
             nav.PopFocus();
         }
@@ -411,10 +416,41 @@ public:
     }
 };
 
+class DiscPopupMenu : public virtual PopupMenu {
+    GamesPopupMenu games;
+
+public:
+    bool DrawItems(PopupMenuItemDelegate &nav) override
+    {
+        ImGui::TextUnformatted("Change disc");
+        if (m_focus && !m_pop_focus) {
+            ImGui::SetKeyboardFocusHere();
+        }
+        if (PopupMenuButton("Load disc image...", ICON_FA_COMPACT_DISC)) {
+            ActionLoadDisc();
+            nav.ClearMenuStack();
+            return false;
+        }
+        if (PopupMenuButton("Eject disc", ICON_FA_EJECT)) {
+            ActionEjectDisc();
+            nav.ClearMenuStack();
+            return false;
+        }
+        if (PopupMenuSubmenuButton("Games", ICON_FA_GAMEPAD)) {
+            nav.PushFocus();
+            nav.PushMenu(games);
+        }
+        if (m_pop_focus) {
+            nav.PopFocus();
+        }
+        return false;
+    }
+};
+
 class RootPopupMenu : public virtual PopupMenu {
 protected:
     SettingsPopupMenu settings;
-    GamesPopupMenu games;
+    DiscPopupMenu disc;
     bool refocus_first_item;
 
 public:
@@ -425,70 +461,97 @@ public:
     bool DrawItems(PopupMenuItemDelegate &nav) override
     {
         bool pop = false;
+        const float panel_width = ImGui::GetContentRegionAvail().x;
+        const float gap = ImGui::GetStyle().ItemSpacing.x;
+        const float tile_width = (panel_width - gap) / 2.0f;
 
         ImGui::PushFont(g_font_mgr.m_menu_font_medium);
-        ImGui::TextUnformatted("Coppermine");
+        ImGui::TextUnformatted("Game menu");
         ImGui::PopFont();
-        ImGui::Separator();
+        ImGui::SameLine();
+        const float close_width = ImGui::CalcTextSize("x").x + 2.0f * ImGui::GetStyle().FramePadding.x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() +
+                            std::max(0.0f, ImGui::GetContentRegionAvail().x - close_width));
+        ImGui::PushItemFlag(ImGuiItemFlags_NoNav, true);
+        const bool close_pressed = ImGui::Button("x##CloseGameMenu");
+        ImGui::PopItemFlag();
+        if (close_pressed) {
+            return true;
+        }
+        ImGui::TextColored(ImVec4(0.4f, 0.4f, 0.4f, 1.0f), "ARCADIA / COPPERMINE");
+        ImGui::PushFont(g_font_mgr.m_menu_font);
+        const float tile_height = ImGui::GetTextLineHeightWithSpacing() * 1.85f;
+        ImGui::PopFont();
+
+        auto tile = [&](const char *label, float width, bool footer = false) {
+            ImGui::PushFont(g_font_mgr.m_menu_font);
+            ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, footer ? 0.0f : 1.0f);
+            ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(179, 174, 165, 255));
+            const bool focused = ImGui::GetCurrentContext()->NavId == ImGui::GetID(label);
+            ImGui::PushStyleColor(ImGuiCol_Button, focused ? IM_COL32(15, 35, 173, 255)
+                                                         : IM_COL32(249, 246, 241, 255));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, focused ? IM_COL32(15, 35, 173, 255)
+                                                                : IM_COL32(226, 231, 252, 255));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, IM_COL32(15, 35, 173, 255));
+            ImGui::PushStyleColor(ImGuiCol_Text, focused ? IM_COL32_WHITE :
+                                  footer ? IM_COL32(15, 35, 173, 255) : IM_COL32(24, 24, 25, 255));
+            const bool pressed = ImGui::Button(label, ImVec2(width, tile_height));
+            ImGui::PopStyleColor(5);
+            ImGui::PopStyleVar();
+            ImGui::PopFont();
+            return pressed;
+        };
+
         if (refocus_first_item || (m_focus && !m_pop_focus)) {
             ImGui::SetKeyboardFocusHere();
             ImGui::SetNavCursorVisibleAfterMove();
             refocus_first_item = false;
         }
-
-        if (PopupMenuButton("Resume Game", ICON_FA_CIRCLE_PLAY)) {
+        if (tile(ICON_FA_CIRCLE_PLAY "  Resume game", panel_width)) {
             if (!runstate_is_running()) {
                 ActionTogglePause();
             }
             pop = true;
         }
-        if (PopupMenuButton("Save State", ICON_FA_DOWNLOAD)) {
+        if (tile(ICON_FA_DOWNLOAD "  Save state", tile_width)) {
             ActionSaveSnapshot();
             pop = true;
         }
-        if (PopupMenuButton("Load State", ICON_FA_CLOCK_ROTATE_LEFT)) {
+        ImGui::SameLine();
+        if (tile(ICON_FA_CLOCK_ROTATE_LEFT "  Load state", tile_width)) {
             nav.ClearMenuStack();
             g_main_menu.ShowSnapshots();
             g_scene_mgr.PushScene(g_main_menu);
             return false;
         }
-        if (PopupMenuButton("Controllers", ICON_FA_GAMEPAD)) {
+        if (tile(ICON_FA_GAMEPAD "  Controllers", tile_width)) {
             nav.ClearMenuStack();
             g_main_menu.ShowControllers();
             g_scene_mgr.PushScene(g_main_menu);
             return false;
         }
-        if (PopupMenuSubmenuButton("Settings", ICON_FA_GEARS)) {
+        ImGui::SameLine();
+        if (tile(ICON_FA_GEARS "  Settings", tile_width)) {
             nav.PushFocus();
             nav.PushMenu(settings);
         }
-        if (PopupMenuButton("Screenshot", ICON_FA_CAMERA)) {
+        if (tile(ICON_FA_COMPACT_DISC "  Change disc", tile_width)) {
+            nav.PushFocus();
+            nav.PushMenu(disc);
+        }
+        ImGui::SameLine();
+        if (tile(ICON_FA_CAMERA "  Screenshot", tile_width)) {
             ActionScreenshot();
             pop = true;
         }
-        if (PopupMenuSubmenuButton("Games", ICON_FA_COMPACT_DISC)) {
-            nav.PushFocus();
-            nav.PushMenu(games);
-        }
-        if (PopupMenuButton("Eject Disc", ICON_FA_EJECT)) {
-            ActionEjectDisc();
-            pop = true;
-        }
-        if (PopupMenuButton("Load Disc...", ICON_FA_COMPACT_DISC)) {
-            ActionLoadDisc();
-            pop = true;
-        }
-        ImGui::Separator();
-        if (PopupMenuButton("Restart Game", ICON_FA_ARROWS_ROTATE)) {
+        if (tile(ICON_FA_ARROWS_ROTATE "  Restart game", tile_width)) {
             ActionReset();
             pop = true;
         }
-        if (PopupMenuButton("Return to Library", ICON_FA_HOUSE)) {
+        ImGui::Spacing();
+        ImGui::Separator();
+        if (tile(ICON_FA_ARROW_LEFT "  Return to library", panel_width, true)) {
             ActionQuitToLauncher();
-            pop = true;
-        }
-        if (PopupMenuButton("Exit", ICON_FA_POWER_OFF)) {
-            ActionShutdown();
             pop = true;
         }
 
