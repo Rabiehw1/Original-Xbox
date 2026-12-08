@@ -30,6 +30,7 @@ public:
     SceneManager();
     void PushScene(Scene &scene);
     bool IsDisplayingScene();
+    bool IsActiveScene(const Scene &scene) const { return m_active_scene == &scene; }
     bool Draw();
 };
 

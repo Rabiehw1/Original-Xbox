@@ -3,6 +3,7 @@
 #include "../coppermine-input.h"
 #include "common.hh"
 #include "scene-manager.hh"
+#include "popup-menu.hh"
 
 InputManager g_input_mgr;
 
@@ -83,8 +84,15 @@ void InputManager::Update()
     MAP_BUTTON(ImGuiKey_GamepadFaceUp,          CONTROLLER_BUTTON_Y);              // Xbox Y, PS Triangle
     MAP_BUTTON(ImGuiKey_GamepadDpadLeft,        CONTROLLER_BUTTON_DPAD_LEFT);
     MAP_BUTTON(ImGuiKey_GamepadDpadRight,       CONTROLLER_BUTTON_DPAD_RIGHT);
-    MAP_BUTTON(ImGuiKey_GamepadDpadUp,          CONTROLLER_BUTTON_DPAD_UP);
-    MAP_BUTTON(ImGuiKey_GamepadDpadDown,        CONTROLLER_BUTTON_DPAD_DOWN);
+    // The gameplay menu is short. Use a single navigation step per press,
+    // regardless of how long the direction is held.
+    const uint32_t directions = m_buttons &
+        (CONTROLLER_BUTTON_DPAD_UP | CONTROLLER_BUTTON_DPAD_DOWN);
+    const uint32_t navigation = g_scene_mgr.IsActiveScene(g_popup_menu) ?
+        directions & ~m_previous_dpad_vertical : directions;
+    m_previous_dpad_vertical = directions;
+    io.AddKeyEvent(ImGuiKey_GamepadDpadUp, navigation & CONTROLLER_BUTTON_DPAD_UP);
+    io.AddKeyEvent(ImGuiKey_GamepadDpadDown, navigation & CONTROLLER_BUTTON_DPAD_DOWN);
     MAP_BUTTON(ImGuiKey_GamepadL1,              CONTROLLER_BUTTON_WHITE);
     MAP_BUTTON(ImGuiKey_GamepadR1,              CONTROLLER_BUTTON_BLACK);
     //MAP_ANALOG(ImGuiKey_GamepadL2,              SDL_CONTROLLER_AXIS_TRIGGERLEFT,  0.0f, 32767);
