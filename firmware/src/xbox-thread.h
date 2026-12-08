@@ -14,6 +14,9 @@ struct isr_frame;
 bool xbox_threads_reboot_checkpoint(unsigned task, struct isr_frame *frame,
                                     bool waiting);
 void xbox_threads_check_reboot(void);
+/* Call with interrupts disabled. */
+bool xbox_thread_suspended(unsigned task);
+void xbox_threads_check_suspend(void);
 bool xbox_thread_close(uint32_t handle, uint32_t *status);
 uint32_t xbox_thread_reference(uint32_t handle, void *type, void **object);
 void xbox_thread_dereference(void *object);

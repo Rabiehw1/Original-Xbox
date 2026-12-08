@@ -618,6 +618,10 @@ uint32_t xbox_directory_pattern(struct ansi_string **saved, const struct ansi_st
         (first->length && !mm_ram_range_present((uintptr_t)first->buffer, first->length)))) {
         return STATUS_INVALID_PARAMETER;
     }
+    /* Xbox FindFirstFile passes a zero-length mask for an unfiltered scan. */
+    if (first && !first->length) {
+        first = NULL;
+    }
     unsigned length = first ? first->length : 1;
     struct ansi_string *copy = kmalloc(sizeof(*copy) + length);
     if (!copy) {

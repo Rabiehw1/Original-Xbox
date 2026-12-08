@@ -13,6 +13,7 @@
 #include "timer.h"
 #include "wait-trace.h"
 #include "xbox-thread.h"
+#include "xbox-kernel.h"
 
 #define STACK_PAGES 2
 #define SLICE_MS 10
@@ -437,7 +438,8 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
         return frame;
     }
 
-    bool keep_slice = !force && !resched_pending && current &&
+    bool parked = xbox_thread_suspended(current) && xbox_in_title_image(frame->eip);
+    bool keep_slice = !parked && !force && !resched_pending && current &&
                       (int32_t)(now - slice_end) < 0;
     resched_pending = false;
 
@@ -472,6 +474,10 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
             set_state(task, TASK_READY);
         }
         if (task->state != TASK_READY || (keep_slice && i == current)) {
+            continue;
+        }
+        if (i == current ? parked : xbox_thread_suspended(i) &&
+                                           xbox_in_title_image(task->frame->eip)) {
             continue;
         }
         if (task->behind) {

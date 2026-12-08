@@ -20,6 +20,8 @@
 #define STATUS_INVALID_PARAMETER 0xc000000du
 #define STATUS_INVALID_HANDLE 0xc0000008u
 #define STATUS_OBJECT_TYPE_MISMATCH 0xc0000024u
+#define STATUS_SUSPEND_COUNT_EXCEEDED 0xc000004au
+#define STATUS_THREAD_IS_TERMINATING 0xc000004bu
 #define STATUS_ACCESS_VIOLATION 0xc0000005u
 #define STATUS_INSUFFICIENT_RESOURCES 0xc000009au
 #define STATUS_TIMEOUT 0x102u
@@ -30,6 +32,7 @@
 #define INITIAL_THREAD_BIT WORKER_SLOTS
 #define WORKER_HANDLE_MASK (0xff000000u | INITIAL_THREAD_BIT)
 #define WORKER_GENERATION_SHIFT 5
+#define MAX_SUSPEND_COUNT 127u
 #define MAX_TLS_REQUEST (1u << 20)
 
 typedef void (STDCALL *start_routine)(void *);
@@ -53,6 +56,8 @@ static struct worker {
 static uint32_t image_base, image_size, tls_directory, generation, launch_task;
 static void *launch_stack;
 static bool active, closing;
+static uint32_t suspended_tasks;
+_Static_assert(SCHED_TASK_COUNT <= 32, "suspended task mask must fit");
 static uint32_t apc_count[SCHED_TASK_COUNT];
 
 /* Public OBJECT_TYPE. A thread's dispatcher header starts at offset zero,
@@ -96,6 +101,7 @@ static void thread_exited(struct xbe_tls *tls, uint32_t status)
     struct title_thread *obj = &tls->object;
     obj->exit_status = status;
     obj->exit_time = xbox_system_time();
+    suspended_tasks &= ~(1u << sched_current_id());
     obj->terminated = 1;
     obj->state = 4; /* Terminated */
     obj->tls = obj->stack_base = obj->stack_limit = obj->kernel_stack = NULL;
@@ -120,6 +126,7 @@ void xbox_threads_begin(uint32_t base, uint32_t size, uint32_t tls,
     initial->object.state = 2; /* Running */
     sched_set_priority(launch_task, SCHED_TITLE_PRIORITY);
     closing = false;
+    suspended_tasks = 0;
     active = true;
 }
 
@@ -305,6 +312,9 @@ void xbox_threads_request_reboot(void)
 {
     uint32_t flags = cpu_irq_save();
     closing = true;
+    if (launch_thread) {
+        sched_wake(&launch_thread->object.suspend_count, UINT32_MAX);
+    }
     for (unsigned i = 0; i < WORKER_SLOTS; i++) {
         if (workers[i].running) {
             sched_wake(&workers[i].tls.object.suspend_count, UINT32_MAX);
@@ -432,6 +442,75 @@ void xbox_thread_dereference(void *object)
     cpu_irq_restore(flags);
 }
 
+/* The scheduler task of a thread handle (or the current thread). */
+static bool handle_task(uint32_t handle, unsigned *task)
+{
+    if (handle == CURRENT_THREAD) {
+        *task = sched_current_id();
+        return *task < SCHED_TASK_COUNT;
+    }
+    if ((handle & WORKER_HANDLE_MASK) == THREAD_HANDLE) {
+        struct worker *worker = &workers[handle & (WORKER_SLOTS - 1)];
+        if (worker->handle == handle && worker->running) {
+            *task = worker->task;
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Guest code can stop at a timer interrupt or at the outer kernel return.
+ * Let an in-flight firmware call finish so a suspended task cannot hold
+ * a firmware lock that another thread needs. */
+bool xbox_thread_suspended(unsigned task)
+{
+    return !closing && (suspended_tasks & (1u << task));
+}
+
+void xbox_threads_check_suspend(void)
+{
+    if (!xbox_thread_suspended(sched_current_id())) {
+        return;
+    }
+    struct xbe_tls *tls = thread_by_handle(CURRENT_THREAD);
+    if (tls) {
+        tls->object.state = 5; /* Waiting */
+        while (!closing && tls->object.suspend_count) {
+            sched_block(&tls->object.suspend_count, SCHED_FOREVER);
+        }
+        tls->object.state = 2; /* Running */
+        xbox_threads_check_reboot();
+    }
+}
+
+static uint32_t STDCALL suspend_thread(uint32_t handle, uint32_t *previous)
+{
+    if (previous && !mm_ram_range_writable((uintptr_t)previous, sizeof(*previous))) {
+        return STATUS_ACCESS_VIOLATION;
+    }
+    uint32_t flags = cpu_irq_save();
+    struct xbe_tls *tls = thread_by_handle(handle);
+    unsigned task;
+    uint32_t status = STATUS_INVALID_HANDLE;
+    if (tls) {
+        uint8_t *count = &tls->object.suspend_count;
+        if (tls->object.terminated) {
+            status = STATUS_THREAD_IS_TERMINATING;
+        } else if (*count == MAX_SUSPEND_COUNT) {
+            status = STATUS_SUSPEND_COUNT_EXCEEDED;
+        } else if (handle_task(handle, &task)) {
+            if (previous) {
+                *previous = *count;
+            }
+            ++*count;
+            suspended_tasks |= 1u << task;
+            status = 0;
+        }
+    }
+    cpu_irq_restore(flags);
+    return status;
+}
+
 static uint32_t STDCALL resume_thread(uint32_t handle, uint32_t *previous)
 {
     if (previous && !mm_ram_range_writable((uintptr_t)previous, sizeof(*previous))) {
@@ -445,8 +524,13 @@ static uint32_t STDCALL resume_thread(uint32_t handle, uint32_t *previous)
             *previous = *count;
         }
         if (*count && !--*count) {
-            tls->object.state = 1;
-            sched_wake(count, 1);
+            unsigned task;
+            if (handle_task(handle, &task)) {
+                suspended_tasks &= ~(1u << task);
+            }
+            if (sched_wake(count, 1)) {
+                tls->object.state = 1;
+            }
         }
     }
     cpu_irq_restore(flags);
@@ -484,23 +568,6 @@ static struct {
     uint32_t routine, args[3];
 } apc_queue[SCHED_TASK_COUNT][MAX_APCS];
 static uint8_t apc_signal[SCHED_TASK_COUNT];  /* wake address for alertable waits */
-
-/* The scheduler task of a thread handle (or the current thread). */
-static bool handle_task(uint32_t handle, unsigned *task)
-{
-    if (handle == CURRENT_THREAD) {
-        *task = sched_current_id();
-        return *task < SCHED_TASK_COUNT;
-    }
-    if ((handle & WORKER_HANDLE_MASK) == THREAD_HANDLE) {
-        struct worker *worker = &workers[handle & (WORKER_SLOTS - 1)];
-        if (worker->handle == handle && worker->running) {
-            *task = worker->task;
-            return true;
-        }
-    }
-    return false;
-}
 
 uint32_t xbox_thread_queue_apc(uint32_t handle, uint32_t routine, uint32_t a1,
                                uint32_t a2, uint32_t a3)
@@ -870,6 +937,7 @@ uint32_t xbox_thread_export(uint32_t ordinal)
     case 233: return (uintptr_t)wait_thread_default;
     case 197: return (uintptr_t)duplicate_object;
     case 230: return (uintptr_t)signal_and_wait;
+    case 231: return (uintptr_t)suspend_thread;
     case 234: return (uintptr_t)wait_single_ex;
     case 235: return (uintptr_t)wait_multiple;
     case 255: return (uintptr_t)create_thread;

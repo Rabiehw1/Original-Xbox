@@ -219,6 +219,9 @@ uint32_t xbox_trace_leave(uint32_t result, uint32_t esp)
         depth[t] = k;
         if (!k && !xbox_title_isr_depth) {
             xbox_threads_check_reboot();
+            if (xbox_in_title_image(caller)) {
+                xbox_threads_check_suspend();
+            }
         }
     }
     cpu_irq_restore(flags);
