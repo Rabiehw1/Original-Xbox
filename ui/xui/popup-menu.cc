@@ -229,7 +229,7 @@ void PopupMenu::Draw(PopupMenuItemDelegate &nav)
     ImVec2 sz = ImGui::GetWindowSize();
     ImGui::End();
 
-    if (!g_input_mgr.IsNavigatingWithController()) {
+    if (ShowNavigationButtons() && !g_input_mgr.IsNavigatingWithController()) {
         ImGui::PushFont(g_font_mgr.m_menu_font);
         pos.y -= ImGui::GetFrameHeight();
         ImGui::SetNextWindowPos(pos);
@@ -449,6 +449,8 @@ public:
 
 class RootPopupMenu : public virtual PopupMenu {
 protected:
+    bool ShowNavigationButtons() const override { return false; }
+
     SettingsPopupMenu settings;
     DiscPopupMenu disc;
     bool refocus_first_item;
