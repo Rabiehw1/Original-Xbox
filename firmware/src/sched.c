@@ -159,7 +159,7 @@ static int create_task(void (*entry)(void *), void *arg, unsigned *id,
         return -1;
     }
 
-    void *stack = mm_alloc_pages(STACK_PAGES);
+    void *stack = mm_alloc_kernel_pages(STACK_PAGES);
     if (!stack) {
         cpu_irq_restore(flags);
         return -1;

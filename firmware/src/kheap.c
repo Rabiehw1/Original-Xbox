@@ -58,7 +58,7 @@ static unsigned size_class(size_t size)
 /* Carve a new slab page into blocks of one class. IRQs disabled. */
 static int grow_class(unsigned cls)
 {
-    struct page_header *page = mm_alloc_pages(1);
+    struct page_header *page = mm_alloc_kernel_pages(1);
     if (!page) {
         return -1;
     }
@@ -91,7 +91,7 @@ void *kmalloc(size_t size)
         }
         uint32_t pages = (uint32_t)((size + HEADER_SIZE + MM_PAGE_SIZE - 1) /
                                     MM_PAGE_SIZE);
-        struct page_header *run = mm_alloc_pages(pages);
+        struct page_header *run = mm_alloc_kernel_pages(pages);
         if (!run) {
             return NULL;
         }

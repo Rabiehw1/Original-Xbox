@@ -229,7 +229,7 @@ static uint32_t create_thread_inner(uint32_t *handle, uint32_t extension,
     if (slot < sizeof(workers) / sizeof(workers[0])) {
         struct worker *worker = &workers[slot];
         uint32_t pages = 2 + ((uint64_t)stack_size + MM_PAGE_SIZE - 1) / MM_PAGE_SIZE;
-        uint8_t *stack = mm_alloc_pages(pages);
+        uint8_t *stack = mm_alloc_kernel_pages(pages);
         if (stack) {
             *worker = (struct worker){
                 .stack = stack, .pages = pages, .start = start, .system = system,
@@ -537,6 +537,21 @@ static uint32_t STDCALL resume_thread(uint32_t handle, uint32_t *previous)
     return tls ? 0 : STATUS_INVALID_HANDLE;
 }
 
+static int32_t base_priority_increment(const struct title_thread *obj)
+{
+    return obj->saturation ? 16 * obj->saturation :
+                             obj->base_priority - title_process.base_priority;
+}
+
+static int32_t STDCALL query_base_priority(struct title_thread *obj)
+{
+    uint32_t flags = cpu_irq_save();
+    unsigned task;
+    int32_t priority = thread_by_object(obj, &task) ? base_priority_increment(obj) : 0;
+    cpu_irq_restore(flags);
+    return priority;
+}
+
 static int32_t STDCALL set_base_priority(struct title_thread *obj, int32_t increment)
 {
     uint32_t flags = cpu_irq_save();
@@ -544,7 +559,7 @@ static int32_t STDCALL set_base_priority(struct title_thread *obj, int32_t incre
     int32_t previous = 0;
     if (thread_by_object(obj, &task)) {
         int base = title_process.base_priority;
-        previous = obj->saturation ? 16 * obj->saturation : obj->base_priority - base;
+        previous = base_priority_increment(obj);
         obj->saturation = increment >= 16 ? 1 : increment <= -16 ? -1 : 0;
         /* A variable-priority process has thread priorities 1 through 15. */
         int priority = increment >= 15 - base ? 15 :
@@ -932,6 +947,7 @@ void xbox_threads_finish(uint32_t exit_status, void *stack, uint32_t pages)
 uint32_t xbox_thread_export(uint32_t ordinal)
 {
     switch (ordinal) {
+    case 124: return (uintptr_t)query_base_priority;
     case 143: return (uintptr_t)set_base_priority;
     case 224: return (uintptr_t)resume_thread;
     case 233: return (uintptr_t)wait_thread_default;

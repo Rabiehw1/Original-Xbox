@@ -336,18 +336,28 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
     }
     uint32_t thunk = encoded_thunk ? encoded_thunk ^ thunk_key : 0;
 
-    uint32_t image_pages = 0;
-    uint32_t image_end = base + image_size;
-    /* Low standard-title pages are reserved at boot. Claim the rest of
-     * this image only. Reserving the alternate base for every disc splits
-     * the large physical run that retail titles use for contiguous memory. */
+    uint32_t image_end = (base + image_size + MM_PAGE_SIZE - 1) & ~(MM_PAGE_SIZE - 1);
     uint32_t reserve_start = standard ? XBE_LOW_RESERVED_END : base;
-    if (image_end > reserve_start) {
-        image_pages = (image_end - reserve_start + MM_PAGE_SIZE - 1) / MM_PAGE_SIZE;
-        if (!mm_alloc_pages_at(reserve_start, image_pages)) {
-            kprintf("  XBE: fixed image pages unavailable at %08x\n", reserve_start);
-            return XBE_NO_MEMORY;
+    const uint32_t dma_limit = 16u << 20;
+    /* Large retail images can cover the entire DMA window. Preserve the
+     * XBE addresses while backing that part of the image above the window. */
+    bool mapped_low = standard && image_end >= dma_limit &&
+                      mm_map_low_image(reserve_start,
+                                       (dma_limit - reserve_start) / MM_PAGE_SIZE,
+                                       image_end);
+    if (mapped_low) {
+        kprintf("  XBE: preserved low physical RAM from %08x to %08x\n",
+                reserve_start, dma_limit - 1);
+        reserve_start = dma_limit;
+    }
+    uint32_t image_pages = image_end > reserve_start ?
+                           (image_end - reserve_start) / MM_PAGE_SIZE : 0;
+    if (image_pages && !mm_alloc_pages_at(reserve_start, image_pages)) {
+        if (mapped_low) {
+            mm_unmap_low_image();
         }
+        kprintf("  XBE: fixed image pages unavailable at %08x\n", reserve_start);
+        return XBE_NO_MEMORY;
     }
 
     uint8_t *image = (uint8_t *)(uintptr_t)base;
@@ -391,6 +401,9 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
 
     if (image_pages) {
         mm_free_pages((void *)(uintptr_t)reserve_start, image_pages);
+    }
+    if (mapped_low) {
+        mm_unmap_low_image();
     }
 
     return result;

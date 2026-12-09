@@ -134,6 +134,11 @@ static uint32_t run_address(uint32_t address)
            address : mm_physical(address);
 }
 
+static uint32_t run_mapping(const struct memory_run *run, uint32_t address)
+{
+    return run->kind == CONTIGUOUS ? MM_RAM_ALIAS + address : address;
+}
+
 static uint16_t *protection_at(uint32_t address)
 {
     return &mm_page_protect[mm_lookup_physical(address) / MM_PAGE_SIZE];
@@ -252,7 +257,7 @@ static void release_pages(uint32_t base, uint32_t bytes, enum memory_kind kind)
         return;
     }
     for (uint32_t i = 0; i < bytes; i += MM_PAGE_SIZE) {
-        uint32_t address = base + i;
+        uint32_t address = kind == CONTIGUOUS ? MM_RAM_ALIAS + base + i : base + i;
         mm_set_page_access(address, true, true, false);
         *protection_at(address) = 0;
     }
@@ -294,17 +299,17 @@ static void *place_contiguous(uint32_t bytes, uint32_t low, uint32_t high,
 {
     uint32_t pages = bytes / MM_PAGE_SIZE;
     if (bytes < (16u << 20)) {
-        return mm_alloc_pages_between(pages, low, high, alignment);
+        return mm_alloc_physical_pages(pages, low, high, alignment, false);
     }
     /* Leave the low physical window available for later bounded allocations. */
     const uint32_t low_window_end = 16u << 20;
     if (low < low_window_end && high >= low_window_end) {
-        void *address = mm_alloc_pages_lowest(pages, low_window_end, high, alignment);
+        void *address = mm_alloc_physical_pages(pages, low_window_end, high, alignment, true);
         if (address) {
             return address;
         }
     }
-    return mm_alloc_pages_lowest(pages, low, high, alignment);
+    return mm_alloc_physical_pages(pages, low, high, alignment, true);
 }
 
 static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
@@ -367,8 +372,8 @@ static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
         if (address) {
             *run = (struct memory_run){(uintptr_t)address, bytes, protect, CONTIGUOUS,
                                        xbox_trace_current_caller()};
-            set_pages(run->base, bytes, protect, false);
-            address = (void *)(uintptr_t)(MM_RAM_ALIAS + run->base);
+            address = (void *)(uintptr_t)run_mapping(run, run->base);
+            set_pages((uintptr_t)address, bytes, protect, false);
         }
     }
     uint32_t failures = address ? 0 : ++contiguous_failures[run == NULL];
@@ -606,6 +611,14 @@ static uint32_t STDCALL allocate_virtual_inner(void **address, uint32_t zero_bit
             void *allocated = base ? mm_alloc_pages_at(base, bytes / MM_PAGE_SIZE) :
                                mm_alloc_pages_between(bytes / MM_PAGE_SIZE, 0, high,
                                                       MM_PAGE_SIZE);
+            if (!allocated && !base && !reserved_base && commit) {
+                /* A fragmented physical heap can still back an anonymous
+                 * virtual commit one page at a time. */
+                reserved_base = reserve_virtual_range(bytes, high);
+                if (reserved_base && commit_reserved_range(reserved_base, bytes)) {
+                    allocated = (void *)(uintptr_t)reserved_base;
+                }
+            }
             if (allocated) {
                 base = (uintptr_t)allocated;
                 *run = (struct memory_run){base, bytes, protect, VIRTUAL,
@@ -731,12 +744,12 @@ static uint32_t STDCALL query_virtual(const void *address, struct memory_informa
     }
     sched_preempt_disable();
     const struct memory_run *run = find_run(base);
-    protect = run ? page_protection(base) : 0;
+    protect = run ? page_protection(run_mapping(run, base)) : 0;
     if (run) {
         do {
             bytes += MM_PAGE_SIZE;
         } while (base + bytes < run->base + run->bytes &&
-                 page_protection(base + bytes) == protect);
+                 page_protection(run_mapping(run, base + bytes)) == protect);
     } else if (mm_reserve_address(base)) {
         uint32_t next = MM_RESERVE_LIMIT;
         struct memory_run_cursor cursor = { .block = &run_table };
@@ -808,13 +821,14 @@ static uint32_t STDCALL protect_virtual(void **address, uint32_t *size,
     const struct memory_run *run = find_run(base);
     if (run && bytes && bytes <= run->bytes - (base - run->base)) {
         uint32_t offset = 0;
-        while (offset < bytes && page_protection(base + offset)) {
+        while (offset < bytes && page_protection(run_mapping(run, base + offset))) {
             offset += MM_PAGE_SIZE;
         }
         result = STATUS_NOT_COMMITTED;
         if (offset == bytes) {
-            *old = page_protection(base);
-            set_pages(base, bytes, protect, false);
+            uint32_t mapping = run_mapping(run, base);
+            *old = page_protection(mapping);
+            set_pages(mapping, bytes, protect, false);
             *address = (void *)(uintptr_t)(base + alias);
             *size = bytes;
             result = 0;
@@ -839,7 +853,7 @@ void xbox_memory_describe(uint32_t address)
         kprintf("  [kernel] %08x is in a %s run %08x+%08x (initial protect "
                 "%08x), page protect %08x\n", address, kinds[run->kind],
                 run->base, run->bytes, run->initial_protect,
-                page_protection(base));
+                page_protection(run_mapping(run, base)));
     } else {
         kprintf("  [kernel] %08x is not in any title allocation (%u free "
                 "bytes from there)\n", address, mm_free_bytes_at(base & ~PAGE_MASK));

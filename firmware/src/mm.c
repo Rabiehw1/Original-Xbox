@@ -41,6 +41,12 @@ uint16_t mm_page_protect[MM_MAX_RAM_BYTES / MM_PAGE_SIZE] FW_PRIVATE_BSS;
 static uint32_t *directory;
 static uint32_t *system_ptes;
 static int initialized;
+static uint32_t image_start, image_pages, image_backing;
+
+static bool remapped_image_address(uint32_t address)
+{
+    return address - image_start < image_pages * MM_PAGE_SIZE;
+}
 
 /* A complete failed search gives an upper bound for later requests in the
  * same range. Allocating pages can only reduce it. Freeing pages clears it. */
@@ -131,7 +137,7 @@ static uint32_t best_gap(uint32_t count, uint32_t floor)
     uint32_t bottom = floor > first_page ? floor : first_page;
     for (uint32_t i = end_page; i > bottom;) {
         i--;
-        bool free = !run_lengths[i];
+        bool free = !run_lengths[i] && !remapped_image_address(i * MM_PAGE_SIZE);
         if (free) {
             length++;
             if (i != bottom) {
@@ -388,6 +394,9 @@ void *mm_alloc_pages_at(uint32_t address, uint32_t count)
         goto out;
     }
     for (uint32_t i = first; i < first + count; i++) {
+        if (remapped_image_address(i * MM_PAGE_SIZE)) {
+            goto out;
+        }
         if (run_lengths[i]) {
             if (release_held()) {
                 i = first - 1;  /* look again */
@@ -438,7 +447,7 @@ find_lowest_run(uint32_t count, uint32_t low, uint32_t high, uint32_t stride)
 }
 
 static void *alloc_between(uint32_t count, uint32_t lowest, uint32_t highest,
-                           uint32_t alignment, bool bottom_up)
+                           uint32_t alignment, bool bottom_up, bool physical)
 {
     if (!count || lowest > highest || alignment < MM_PAGE_SIZE ||
         (alignment & (alignment - 1))) {
@@ -469,7 +478,8 @@ again:
             uint32_t length = 0;
             for (uint32_t page = high; page > low;) {
                 page--;
-                if (run_lengths[page]) {
+                if (run_lengths[page] ||
+                    (!physical && remapped_image_address(page * MM_PAGE_SIZE))) {
                     length = 0;
                     continue;
                 }
@@ -488,7 +498,7 @@ again:
     }
     cpu_irq_restore(flags);
     if (result) {
-        zero_pages(result, count);
+        zero_pages(physical ? (void *)(PHYSICAL_ALIAS + (uint32_t)result) : result, count);
     }
     return result;
 }
@@ -496,13 +506,60 @@ again:
 void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
                              uint32_t alignment)
 {
-    return alloc_between(count, lowest, highest, alignment, false);
+    return alloc_between(count, lowest, highest, alignment, false, false);
 }
 
-void *mm_alloc_pages_lowest(uint32_t count, uint32_t lowest, uint32_t highest,
-                            uint32_t alignment)
+void *mm_alloc_physical_pages(uint32_t count, uint32_t lowest, uint32_t highest,
+                              uint32_t alignment, bool bottom_up)
 {
-    return alloc_between(count, lowest, highest, alignment, true);
+    return alloc_between(count, lowest, highest, alignment, bottom_up, true);
+}
+
+void *mm_alloc_kernel_pages(uint32_t count)
+{
+    void *pages = mm_alloc_pages(count);
+    if (!pages && image_pages) {
+        pages = mm_alloc_physical_pages(count, image_start,
+                    image_start + image_pages * MM_PAGE_SIZE - 1, MM_PAGE_SIZE, true);
+        if (pages) {
+            return (void *)(PHYSICAL_ALIAS + (uint32_t)pages);
+        }
+    }
+    return pages;
+}
+
+static void set_pte(uint32_t virt, uint32_t phys, uint32_t bits);
+static uint32_t *pte_slot(uint32_t virt);
+
+/* The loader owns the image VA while the title runs. Keep identity users
+ * away from displaced VAs; DMA callers reach their frames through the alias. */
+bool mm_map_low_image(uint32_t start, uint32_t count, uint32_t image_end)
+{
+    if (image_pages || !count) {
+        return false;
+    }
+    void *backing = mm_alloc_pages_between(count, image_end, UINT32_MAX, MM_PAGE_SIZE);
+    if (!backing) {
+        return false;
+    }
+    image_start = start;
+    image_pages = count;
+    image_backing = (uint32_t)backing;
+    for (uint32_t off = 0; off < count * MM_PAGE_SIZE; off += MM_PAGE_SIZE) {
+        set_pte(start + off, image_backing + off, PTE_PRESENT | PTE_WRITE);
+    }
+    return true;
+}
+
+void mm_unmap_low_image(void)
+{
+    for (uint32_t off = 0; off < image_pages * MM_PAGE_SIZE; off += MM_PAGE_SIZE) {
+        uint32_t phys = image_start + off;
+        uint32_t flags = *pte_slot(PHYSICAL_ALIAS + phys) & PAGE_MASK;
+        set_pte(phys, phys, flags);
+    }
+    mm_free_pages((void *)image_backing, image_pages);
+    image_pages = 0;
 }
 
 uint32_t mm_lookup_physical(uint32_t address)
@@ -595,7 +652,7 @@ static uint32_t reclaim_zero_pages(uint32_t need)
                 !mm_page_protect[frame]) {
                 continue;
             }
-            const uint32_t *words = (const uint32_t *)(frame * MM_PAGE_SIZE);
+            const uint32_t *words = (const uint32_t *)(PHYSICAL_ALIAS + frame * MM_PAGE_SIZE);
             unsigned w = 0;
             while (w < MM_PAGE_SIZE / sizeof(*words) && !words[w]) {
                 w++;
@@ -615,6 +672,21 @@ static uint32_t reclaim_zero_pages(uint32_t need)
     return freed;
 }
 
+static void *alloc_reserve_frame(void)
+{
+    if (image_pages) {
+        /* Use displaced frames from the bottom, leaving identity addresses
+         * available for paging structures and the top of the DMA window for
+         * bounded device allocations. */
+        void *page = mm_alloc_physical_pages(1, image_start,
+                            image_start + image_pages * MM_PAGE_SIZE - 1, MM_PAGE_SIZE, true);
+        if (page) {
+            return page;
+        }
+    }
+    return mm_alloc_pages(1);
+}
+
 bool mm_resolve_zero(uint32_t address)
 {
     uint32_t flags = cpu_irq_save();
@@ -624,12 +696,11 @@ bool mm_resolve_zero(uint32_t address)
         return false;
     }
     uint32_t pte = *pte_slot(address);
-    uint32_t page = take_run(1);
+    uint32_t page = (uint32_t)alloc_reserve_frame() / MM_PAGE_SIZE;
     if (!page && reclaim_zero_pages(1)) {
-        page = take_run(1);
+        page = (uint32_t)alloc_reserve_frame() / MM_PAGE_SIZE;
     }
     if (page) {
-        zero_pages((void *)(page * MM_PAGE_SIZE), 1);
         run_lengths[page] = MOVABLE_PAGE;
         mm_page_protect[page] = protect;
         set_pte(address & ~PAGE_MASK, page * MM_PAGE_SIZE,
@@ -690,8 +761,8 @@ void *mm_compact_pages(uint32_t count, uint32_t lowest, uint32_t highest,
                 dest--;
             } while (dest - first < count || run_lengths[dest]);
             run_lengths[dest] = MOVABLE_PAGE;
-            uint32_t *to = (uint32_t *)(dest * MM_PAGE_SIZE);
-            const uint32_t *from = (const uint32_t *)(src * MM_PAGE_SIZE);
+            uint32_t *to = (uint32_t *)(PHYSICAL_ALIAS + dest * MM_PAGE_SIZE);
+            const uint32_t *from = (const uint32_t *)(PHYSICAL_ALIAS + src * MM_PAGE_SIZE);
             for (unsigned w = 0; w < MM_PAGE_SIZE / sizeof(*to); w++) {
                 to[w] = from[w];
             }
@@ -711,7 +782,7 @@ void *mm_compact_pages(uint32_t count, uint32_t lowest, uint32_t highest,
     mark_run(first, count);
     cpu_irq_restore(flags);
     void *result = (void *)(first * MM_PAGE_SIZE);
-    zero_pages(result, count);
+    zero_pages((void *)(PHYSICAL_ALIAS + (uint32_t)result), count);
     return result;
 }
 
@@ -724,7 +795,12 @@ void mm_set_page_access(uint32_t address, bool present, bool writable, bool unca
         set_pte(address & ~PAGE_MASK, phys, bits);
         return;
     }
-    set_pte(phys, phys, bits);
+    if (!remapped_image_address(phys)) {
+        set_pte(phys, phys, bits);
+    }
+    if (remapped_image_address(address)) {
+        set_pte(address & ~PAGE_MASK, phys, bits);
+    }
     if (phys < total_ram) {
         set_pte(PHYSICAL_ALIAS + phys, phys, bits);
     }
@@ -825,6 +901,9 @@ void mm_free_system_pages(uint32_t address, uint32_t count)
 int mm_free_pages(void *ptr, uint32_t count)
 {
     uint32_t address = (uint32_t)ptr;
+    if (address - PHYSICAL_ALIAS < total_ram) {
+        address -= PHYSICAL_ALIAS;
+    }
     uint32_t first = address / MM_PAGE_SIZE;
     uint32_t flags = cpu_irq_save();
     int result = -1;
@@ -858,7 +937,7 @@ bool mm_back_reserve_page(uint32_t address)
         }
     }
 
-    void *page = mm_alloc_pages(1);
+    void *page = alloc_reserve_frame();
     if (!page) {
         if (new_table) {
             mm_free_pages(table, 1);
@@ -954,6 +1033,9 @@ bool mm_ram_range_writable(uint32_t address, uint32_t size)
 int mm_free_pages_later(void *ptr, uint32_t count)
 {
     uint32_t address = (uint32_t)ptr;
+    if (address - PHYSICAL_ALIAS < total_ram) {
+        address -= PHYSICAL_ALIAS;
+    }
     uint32_t first = address / MM_PAGE_SIZE;
     uint32_t flags = cpu_irq_save();
     int result = -1;

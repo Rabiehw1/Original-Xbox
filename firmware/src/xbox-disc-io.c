@@ -29,7 +29,6 @@
 #define STATUS_UNRECOGNIZED_VOLUME 0xc000014fu
 #define STATUS_INSUFFICIENT_RESOURCES 0xc000009au
 #define STATUS_END_OF_FILE 0xc0000011u
-#define STATUS_TOO_MANY_OPENED_FILES 0xc000011fu
 #define STATUS_NO_MORE_FILES 0x80000006u
 #define STATUS_BUFFER_TOO_SMALL 0xc0000023u
 #define STATUS_FILE_IS_A_DIRECTORY 0xc00000bau
@@ -46,8 +45,9 @@
 #define DISC_OPEN_OPTIONS 0x80407Fu
 #define LINK_HANDLE_BASE 0x44440000u
 #define HANDLE_BASE 0x43000000u
-#define DISC_HANDLE_SLOT_BITS 8
-#define DISC_HANDLE_SLOTS (1u << DISC_HANDLE_SLOT_BITS)
+#define STATUS_TOO_MANY_OPENED_FILES 0xC000011Fu
+#define DISC_HANDLE_MASK 0x00ffffffu
+#define DISC_HANDLE_BUCKETS 256u
 
 struct object_attributes {
     uint32_t root;
@@ -62,19 +62,25 @@ struct io_status {
 static uint32_t disc_blocks;
 static struct dvd_timing drive;
 static struct kapi_mutex disc_handles_lock;
-struct disc_handle {
-    uint32_t handle, access, share, options;
-    uint64_t position;
-    bool directory;
+struct disc_directory_cursor {
     uint32_t entries_seen;
     unsigned pending;
     struct ansi_string *pattern;
     uint16_t nodes[64];
+};
+
+struct disc_handle {
+    struct disc_handle *next;
+    uint32_t handle, access, share, options;
+    uint64_t position;
+    bool directory;
+    struct disc_directory_cursor *cursor;
     struct xdvdfs_file file;
     uint8_t ops_logged;   /* first operations on each file (io trace) */
 };
-static struct disc_handle *files;
-static uint16_t next_handle;
+static struct disc_handle *files[DISC_HANDLE_BUCKETS];
+static uint32_t next_file_handle;
+static uint16_t next_link_handle;
 static bool drive_link;
 static uint32_t link_handles[8];
 static const char disc_target[] = "\\Device\\CdRom0";
@@ -127,11 +133,17 @@ void xbox_disc_set_media(uint32_t blocks)
     for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
         link_handles[i] = 0;
     }
-    for (unsigned i = 0; files && i < DISC_HANDLE_SLOTS; i++) {
-        kfree(files[i].pattern);
+    for (unsigned i = 0; i < DISC_HANDLE_BUCKETS; i++) {
+        while (files[i]) {
+            struct disc_handle *file = files[i];
+            files[i] = file->next;
+            if (file->cursor) {
+                kfree(file->cursor->pattern);
+                kfree(file->cursor);
+            }
+            kfree(file);
+        }
     }
-    kfree(files);
-    files = NULL;
 }
 
 static unsigned prefix(const struct ansi_string *name, const char *start)
@@ -181,16 +193,24 @@ static struct disc_handle *get_file(uint32_t handle);
 
 bool xbox_disc_is_handle(uint32_t handle)
 {
-    return get_file(handle) != NULL;
+    kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
+    bool found = get_file(handle) != NULL;
+    kapi_mutex_unlock(&disc_handles_lock);
+    return found;
+}
+
+static struct disc_handle **file_link(uint32_t handle)
+{
+    struct disc_handle **link = &files[handle & (DISC_HANDLE_BUCKETS - 1)];
+    while (*link && (*link)->handle != handle) {
+        link = &(*link)->next;
+    }
+    return link;
 }
 
 static struct disc_handle *get_file(uint32_t handle)
 {
-    if (!files || !handle) {
-        return NULL;
-    }
-    struct disc_handle *file = &files[handle & (DISC_HANDLE_SLOTS - 1)];
-    return file->handle == handle ? file : NULL;
+    return (handle & ~DISC_HANDLE_MASK) == HANDLE_BASE ? *file_link(handle) : NULL;
 }
 
 /* The first few reads, seeks and queries on each disc file, so a title's
@@ -318,20 +338,8 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
         }
     }
 
-    if (!files) {
-        files = kzalloc(DISC_HANDLE_SLOTS * sizeof(*files));
-        if (!files) {
-            return finish_io(io, STATUS_INSUFFICIENT_RESOURCES, 0);
-        }
-    }
-    unsigned i = 0;
-    while (i < DISC_HANDLE_SLOTS && files[i].handle) {
-        i++;
-    }
-    if (i == DISC_HANDLE_SLOTS) {
-        return finish_io(io, STATUS_TOO_MANY_OPENED_FILES, 0);
-    }
-    struct disc_handle *file = &files[i];
+    struct disc_handle candidate = {0};
+    struct disc_handle *file = &candidate;
     enum xdvdfs_result result =
         root ? xdvdfs_lookup_at(disc_blocks, &root->file, name->buffer, name->length,
                                 &file->file, &file->directory) :
@@ -349,27 +357,41 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
     if ((options & 0x40) && file->directory) {
         return finish_io(io, STATUS_FILE_IS_A_DIRECTORY, 0);
     }
-    file->pending = file->directory && file->file.size ? 1 : 0;
-    file->entries_seen = 0;
-    file->nodes[0] = 0;
     /* Extent identity is sufficient for nonempty read-only files. Empty
      * files can share an extent, so avoid conflating their share modes. */
-    for (unsigned j = 0; file->file.size && j < DISC_HANDLE_SLOTS; j++) {
-        const struct disc_handle *other = &files[j];
-        if (other->handle && other->directory == file->directory &&
-            file->file.lba == other->file.lba && file->file.size == other->file.size &&
-            (((access & 0x80000021u) && !(other->share & 1)) ||
-             ((other->access & 0x80000021u) && !(share & 1)))) {
-            return finish_io(io, STATUS_SHARING_VIOLATION, 0);
+    for (unsigned j = 0; file->file.size && j < DISC_HANDLE_BUCKETS; j++) {
+        for (const struct disc_handle *other = files[j]; other; other = other->next) {
+            if (other->directory == file->directory &&
+                file->file.lba == other->file.lba && file->file.size == other->file.size &&
+                (((access & 0x80000021u) && !(other->share & 1)) ||
+                 ((other->access & 0x80000021u) && !(share & 1)))) {
+                return finish_io(io, STATUS_SHARING_VIOLATION, 0);
+            }
         }
     }
-    file->position = 0;
+    file = kmalloc(sizeof(*file));
+    if (!file) {
+        return finish_io(io, STATUS_INSUFFICIENT_RESOURCES, 0);
+    }
+    *file = candidate;
+    if (file->directory) {
+        file->cursor = kzalloc(sizeof(*file->cursor));
+        if (!file->cursor) {
+            kfree(file);
+            return finish_io(io, STATUS_INSUFFICIENT_RESOURCES, 0);
+        }
+        file->cursor->pending = file->file.size ? 1 : 0;
+    }
     file->access = access;
     file->share = share;
     file->options = options;
-    file->ops_logged = 0;
-    files[i].handle = HANDLE_BASE | ((uint32_t)++next_handle << DISC_HANDLE_SLOT_BITS) | i;
-    *handle = files[i].handle;
+    do {
+        file->handle = HANDLE_BASE | (++next_file_handle & DISC_HANDLE_MASK);
+    } while (get_file(file->handle));
+    unsigned bucket = file->handle & (DISC_HANDLE_BUCKETS - 1);
+    file->next = files[bucket];
+    files[bucket] = file;
+    *handle = file->handle;
     return finish_io(io, 0, 1); /* FILE_OPENED */
 }
 
@@ -387,7 +409,8 @@ static uint32_t close_file_locked(uint32_t handle)
         *link = 0;
         return 0;
     }
-    struct disc_handle *file = get_file(handle);
+    struct disc_handle **link = file_link(handle);
+    struct disc_handle *file = *link;
     if (!file) {
         return STATUS_INVALID_HANDLE;
     }
@@ -396,9 +419,12 @@ static uint32_t close_file_locked(uint32_t handle)
         kprintf("  [io] %08x: closed at %u ms, task %u\n", handle, timer_ticks(),
                 sched_current_id());
     }
-    kfree(file->pattern);
-    file->pattern = NULL;
-    file->handle = 0;
+    if (file->cursor) {
+        kfree(file->cursor->pattern);
+        kfree(file->cursor);
+    }
+    *link = file->next;
+    kfree(file);
     return 0;
 }
 
@@ -657,19 +683,20 @@ static uint32_t query_directory_locked(uint32_t handle, uint32_t event, void *ap
     if (!io || !out) {
         return finish_io(io, STATUS_INVALID_PARAMETER, 0);
     }
-    uint32_t status = xbox_directory_pattern(&file->pattern, pattern);
+    struct disc_directory_cursor *cursor = file->cursor;
+    uint32_t status = xbox_directory_pattern(&cursor->pattern, pattern);
     if (status) {
         return finish_io(io, status, 0);
     }
     if (restart) {
-        file->entries_seen = 0;
-        file->pending = file->file.size ? 1 : 0;
-        file->nodes[0] = 0;
+        cursor->entries_seen = 0;
+        cursor->pending = file->file.size ? 1 : 0;
+        cursor->nodes[0] = 0;
     }
-    while (file->pending) {
+    while (cursor->pending) {
         struct xdvdfs_entry entry;
-        uint16_t index = file->nodes[file->pending - 1];
-        if (file->entries_seen >= 65536) {
+        uint16_t index = cursor->nodes[cursor->pending - 1];
+        if (cursor->entries_seen >= 65536) {
             return finish_io(io, STATUS_FILE_CORRUPT_ERROR, 0);
         }
         enum xdvdfs_result result = xdvdfs_read_entry(disc_blocks, &file->file,
@@ -677,20 +704,20 @@ static uint32_t query_directory_locked(uint32_t handle, uint32_t event, void *ap
         if (result != XDVDFS_OK) {
             return finish_io(io, xdvdfs_status(result), 0);
         }
-        bool match = match_name(file->pattern, &entry);
+        bool match = match_name(cursor->pattern, &entry);
         uint32_t bytes = offsetof(struct directory_information, name) + entry.length;
         if (match && size < bytes) {
             return finish_io(io, STATUS_BUFFER_TOO_SMALL, 0);
         }
         unsigned children = (entry.children[0] != 0) + (entry.children[1] != 0);
-        if (file->pending - 1 + children > sizeof(file->nodes) / sizeof(file->nodes[0])) {
+        if (cursor->pending - 1 + children > sizeof(cursor->nodes) / sizeof(cursor->nodes[0])) {
             return finish_io(io, STATUS_INSUFFICIENT_RESOURCES, 0);
         }
-        file->pending--;
-        file->entries_seen++;
+        cursor->pending--;
+        cursor->entries_seen++;
         for (int child = 1; child >= 0; child--) {
             if (entry.children[child]) {
-                file->nodes[file->pending++] = entry.children[child];
+                cursor->nodes[cursor->pending++] = entry.children[child];
             }
         }
         if (match) {
@@ -1129,7 +1156,7 @@ static uint32_t STDCALL open_link(uint32_t *handle, const struct object_attribut
         for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
             if (!link_handles[i]) {
                 *handle = link_handles[i] =
-                    LINK_HANDLE_BASE | ((uint32_t)++next_handle << 6 & 0xffffu) | i;
+                    LINK_HANDLE_BASE | ((uint32_t)++next_link_handle << 6 & 0xffffu) | i;
                 status = 0;
                 break;
             }

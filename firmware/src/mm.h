@@ -22,6 +22,9 @@ bool mm_resize_top_reserve(uint32_t bytes);
  * addresses are page-aligned and are also the physical addresses. */
 void *mm_alloc_pages(uint32_t count);
 
+/* Allocate a kernel buffer or stack, using the RAM alias if necessary. */
+void *mm_alloc_kernel_pages(uint32_t count);
+
 /* Allocate a zeroed run at a specific identity-mapped physical address.
  * Fails if any of the requested pages are reserved or already in use. */
 void *mm_alloc_pages_at(uint32_t address, uint32_t count);
@@ -29,10 +32,12 @@ void *mm_alloc_pages_at(uint32_t address, uint32_t count);
 /* Allocate an aligned run wholly inside the inclusive physical bounds. */
 void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
                              uint32_t alignment);
-/* The same, at the lowest address that fits (the others search from the
- * top down). */
-void *mm_alloc_pages_lowest(uint32_t count, uint32_t lowest, uint32_t highest,
-                            uint32_t alignment);
+/* Allocate a physical run. Use the RAM alias to access its contents. */
+void *mm_alloc_physical_pages(uint32_t count, uint32_t lowest, uint32_t highest,
+                              uint32_t alignment, bool bottom_up);
+
+bool mm_map_low_image(uint32_t start, uint32_t count, uint32_t image_end);
+void mm_unmap_low_image(void);
 
 /* Last resort for contiguous allocations. Move only private, unpinned
  * reservation backing and carry its per-frame protection information. */
