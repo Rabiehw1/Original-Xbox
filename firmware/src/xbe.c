@@ -339,16 +339,26 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
     uint32_t image_end = (base + image_size + MM_PAGE_SIZE - 1) & ~(MM_PAGE_SIZE - 1);
     uint32_t reserve_start = standard ? XBE_LOW_RESERVED_END : base;
     const uint32_t dma_limit = 16u << 20;
-    /* Large retail images can cover the entire DMA window. Preserve the
-     * XBE addresses while backing that part of the image above the window. */
-    bool mapped_low = standard && image_end >= dma_limit &&
-                      mm_map_low_image(reserve_start,
-                                       (dma_limit - reserve_start) / MM_PAGE_SIZE,
-                                       image_end);
-    if (mapped_low) {
-        kprintf("  XBE: preserved low physical RAM from %08x to %08x\n",
-                reserve_start, dma_limit - 1);
-        reserve_start = dma_limit;
+    /* Keeping a large image split at 16 MiB can leave enough free memory
+     * overall but no large contiguous run. Prefer packing the whole image
+     * high while retaining its original virtual addresses. */
+    bool mapped_low = false;
+    if (standard && image_end >= dma_limit) {
+        uint32_t mapped_end = image_end;
+        mapped_low = mm_map_low_image(reserve_start,
+                                      (mapped_end - reserve_start) / MM_PAGE_SIZE,
+                                      image_end);
+        if (!mapped_low && image_end > dma_limit) {
+            mapped_end = dma_limit;
+            mapped_low = mm_map_low_image(reserve_start,
+                                          (mapped_end - reserve_start) / MM_PAGE_SIZE,
+                                          image_end);
+        }
+        if (mapped_low) {
+            kprintf("  XBE: preserved low physical RAM from %08x to %08x\n",
+                    reserve_start, mapped_end - 1);
+            reserve_start = mapped_end;
+        }
     }
     uint32_t image_pages = image_end > reserve_start ?
                            (image_end - reserve_start) / MM_PAGE_SIZE : 0;

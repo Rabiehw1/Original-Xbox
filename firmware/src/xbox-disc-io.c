@@ -39,10 +39,10 @@
 #define STATUS_OBJECT_NAME_COLLISION 0xc0000035u
 #define STATUS_SHARING_VIOLATION 0xc0000043u
 #define READ_ACCESS 0x801200a9u
-/* Directory or non-directory, synchronous I/O, sequential, no intermediate
+/* Directory or non-directory, synchronous I/O, sequential or random access, no intermediate
  * buffering and open-for-backup: all fine for read-only disc files. */
 /* FILE_OPEN_FOR_FREE_SPACE_QUERY permits opening the optical root for volume queries. */
-#define DISC_OPEN_OPTIONS 0x80407Fu
+#define DISC_OPEN_OPTIONS 0x80487Fu
 #define LINK_HANDLE_BASE 0x44440000u
 #define HANDLE_BASE 0x43000000u
 #define STATUS_TOO_MANY_OPENED_FILES 0xC000011Fu
@@ -354,7 +354,15 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
     if ((options & 1) && !file->directory) {
         return finish_io(io, STATUS_NOT_A_DIRECTORY, 0);
     }
-    if ((options & 0x40) && file->directory) {
+    /* A non-directory open of the optical volume itself opens the
+     * device root. Keep rejecting the non-directory option on subfolders. */
+    unsigned after_root = skip;
+    while (after_root < name->length &&
+           (name->buffer[after_root] == '\\' || name->buffer[after_root] == '/')) {
+        after_root++;
+    }
+    if ((options & 0x40) && file->directory &&
+        (root || after_root != name->length)) {
         return finish_io(io, STATUS_FILE_IS_A_DIRECTORY, 0);
     }
     /* Extent identity is sufficient for nonempty read-only files. Empty
