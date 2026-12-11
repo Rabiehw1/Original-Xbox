@@ -90,6 +90,11 @@ void xbox_trace_reset(void)
 
 uint32_t xbox_trace_wrap(uint32_t ordinal, uint32_t address)
 {
+    /* RtlRaiseException captures the actual return address as the guest PC
+     * and restores it directly if a handler continues execution. */
+    if (ordinal == 302) {
+        return address;
+    }
     /* Only functions: exports in flash. Data exports live in RAM. */
     if (address < FLASH_START || ordinal >= xbox_trace_stub_count) {
         return address;
