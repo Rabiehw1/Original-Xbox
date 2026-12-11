@@ -795,14 +795,7 @@ static uint32_t STDCALL query_size(const void *address)
     sched_preempt_disable();
     const struct memory_run *run = find_run(run_address((uintptr_t)address));
     uint32_t size = run ? run->bytes : 0;
-    uint32_t base = run ? run->base : 0;
     sched_preempt_enable();
-    static unsigned logged;
-    if (logged++ < 48) {
-        kprintf("  [mem] MmQueryAllocationSize %08x -> %u (run %08x), caller %08x "
-                "task %u\n", (uint32_t)(uintptr_t)address, size, base,
-                xbox_trace_current_caller(), sched_current_id());
-    }
     return size;
 }
 
@@ -1057,18 +1050,6 @@ void xbox_memory_report(void)
                     ranges, top);
         }
         kprintf("\n");
-        /* The first words of a title heap region: its own header (data,
-         * never code), to read how much free space the heap believes it
-         * has and whether it may grow. */
-        if (large[i].kind == VIRTUAL && page_protection(large[i].base) &&
-            mm_ram_range_present(large[i].base, 64)) {
-            const uint32_t *w = (const uint32_t *)(uintptr_t)large[i].base;
-            for (unsigned row = 0; row < 16; row += 8) {
-                kprintf("  [mem]     +%02x: %08x %08x %08x %08x %08x %08x %08x %08x\n",
-                        row * 4, w[row], w[row + 1], w[row + 2], w[row + 3],
-                        w[row + 4], w[row + 5], w[row + 6], w[row + 7]);
-            }
-        }
     }
 }
 

@@ -485,47 +485,6 @@ static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *ou
     }
     struct disc_read read = { .handle = handle, .requested = size };
     read.status = read_disc(file, &read, io, out, offset);
-    /* Check large reads against a second, sector-by-sector read (the
-     * slow PIO path): a wrong directory read would stay invisible until a
-     * lookup misses. Diagnostics, first 24 large reads only. */
-    static unsigned verified;
-    if (read.transferred >= 32768 && verified < 24) {
-        verified++;
-        static uint8_t *sector;
-        if (!sector) {
-            sector = kmalloc(ATAPI_BLOCK_SIZE);
-        }
-        uint32_t base = file->file.volume_start + file->file.lba;
-        uint32_t bad_at = UINT32_MAX, sum = 0;
-        for (uint32_t done = 0; sector && done < read.transferred && bad_at == UINT32_MAX;) {
-            uint64_t pos = read.offset + done;
-            uint32_t skip = (uint32_t)(pos % ATAPI_BLOCK_SIZE);
-            uint32_t n = ATAPI_BLOCK_SIZE - skip;
-            if (n > read.transferred - done) {
-                n = read.transferred - done;
-            }
-            if (atapi_read_block(base + (uint32_t)(pos / ATAPI_BLOCK_SIZE), sector) != ATA_OK) {
-                bad_at = done;
-                break;
-            }
-            for (uint32_t k = 0; k < n; k++) {
-                uint8_t v = ((const uint8_t *)out)[done + k];
-                sum = sum * 31 + v;
-                if (v != sector[skip + k]) {
-                    bad_at = done + k;
-                    break;
-                }
-            }
-            done += n;
-        }
-        if (bad_at == UINT32_MAX) {
-            kprintf("  [io] %08x: verify %u bytes at %u: ok (hash %08x)\n", handle,
-                    read.transferred, (uint32_t)read.offset, sum);
-        } else {
-            kprintf("  [io] %08x: verify %u bytes at %u: MISMATCH at +%u\n", handle,
-                    read.transferred, (uint32_t)read.offset, bad_at);
-        }
-    }
     uint32_t drive_ms = 0;
     if (read.transferred) {
         uint32_t base = file->file.volume_start + file->file.lba;
@@ -541,27 +500,6 @@ static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *ou
                 read.transferred, read.status, (uint32_t)(uintptr_t)out,
                 timer_ticks(), sched_current_id(), drive_ms,
                 overlapped ? " (overlapped)" : "");
-        /* Small records (a level's descriptor, a table) name the files a
-         * loader goes on to open: print their readable runs. Data files
-         * only; an executable is never read through here. */
-        if (read.transferred && read.transferred <= 4096 && read.offset >= 16) {
-            const uint8_t *d = out;
-            char run[72];
-            unsigned n = 0, printed = 0;
-            for (uint32_t i = 0; i <= read.transferred && printed < 24; i++) {
-                uint8_t ch = i < read.transferred ? d[i] : 0;
-                if (ch >= 0x20 && ch < 0x7f && n < sizeof(run) - 1) {
-                    run[n++] = (char)ch;
-                    continue;
-                }
-                if (n >= 4) {
-                    run[n] = 0;
-                    kprintf("  [io]   +%04x \"%s\"\n", i - n, run);
-                    printed++;
-                }
-                n = 0;
-            }
-        }
     }
     uint32_t flags = cpu_irq_save();
     reads.calls++;
