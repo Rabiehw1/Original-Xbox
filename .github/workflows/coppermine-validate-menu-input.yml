@@ -1,9 +1,9 @@
-name: Validate Windows menu input
+name: Trace Def Jam NV2A timer on Windows
 
 on:
   push:
     branches:
-      - test/nv2a-dma-progress-20261210
+      - test/nv2a-ptimer-trace-20261210
 
 permissions:
   contents: read

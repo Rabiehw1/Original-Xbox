@@ -53,6 +53,31 @@
 #define PTIMER_REG_TIME_GET_TIME_1(reg_time) \
     ((uint32_t)(((reg_time) >> 32) & CLOCK_HIGH_MASK))
 
+static struct {
+    bool enabled;
+    uint64_t writes, alarms, acknowledgements, past_writes;
+    int64_t due_ns, last_report_ns, worst_late_ns;
+} ptimer_probe;
+
+static void report_ptimer(NV2AState *d, int64_t now)
+{
+    if (!ptimer_probe.enabled ||
+        now - ptimer_probe.last_report_ns < NANOSECONDS_PER_SECOND) {
+        return;
+    }
+    ptimer_probe.last_report_ns = now;
+    fprintf(stderr, "[ptimer-probe] virtual_ms=%" PRId64
+            " writes=%" PRIu64 " fired=%" PRIu64 " ack=%" PRIu64
+            " writes_behind_counter=%" PRIu64 " worst_late_us=%" PRId64
+            " enabled=%08x pending=%08x
+",
+            now / 1000000, ptimer_probe.writes, ptimer_probe.alarms,
+            ptimer_probe.acknowledgements, ptimer_probe.past_writes,
+            ptimer_probe.worst_late_ns / 1000, d->ptimer.enabled_interrupts,
+            d->ptimer.pending_interrupts);
+    ptimer_probe.worst_late_ns = 0;
+}
+
 static void ptimer_alarm_fired(void *opaque);
 
 void ptimer_reset(NV2AState *d)
@@ -66,6 +91,7 @@ void ptimer_reset(NV2AState *d)
 
 void ptimer_init(NV2AState *d)
 {
+    ptimer_probe.enabled = g_getenv("COPPERMINE_PTIMER_TEST") != NULL;
     timer_init_ns(&d->ptimer.timer, QEMU_CLOCK_VIRTUAL, ptimer_alarm_fired, d);
     ptimer_reset(d);
 }
@@ -148,8 +174,11 @@ static void schedule_qemu_timer(NV2AState *d)
         ROUND_UP(diff_reg_time, PTIMER_REG_TIME_PER_TICK));
     uint64_t diff_ns = MAX(ptimer_ticks_to_ns(d, internal_diff_ticks), 1);
 
-    timer_mod(&d->ptimer.timer,
-              qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + diff_ns);
+    int64_t due_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + diff_ns;
+    if (ptimer_probe.enabled) {
+        ptimer_probe.due_ns = due_ns;
+    }
+    timer_mod(&d->ptimer.timer, due_ns);
 }
 
 static void ptimer_alarm_fired(void *opaque)
@@ -158,6 +187,13 @@ static void ptimer_alarm_fired(void *opaque)
     uint64_t reg_now = get_reg_time(d);
 
     if (is_alarm_reached(reg_now, d->ptimer.alarm_time)) {
+        if (ptimer_probe.enabled) {
+            int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+            ptimer_probe.alarms++;
+            ptimer_probe.worst_late_ns = MAX(ptimer_probe.worst_late_ns,
+                                             now - ptimer_probe.due_ns);
+            report_ptimer(d, now);
+        }
         d->ptimer.pending_interrupts |= NV_PTIMER_INTR_0_ALARM;
         d->ptimer.alarm_time =
             get_next_alarm_time(reg_now, d->ptimer.alarm_time);
@@ -220,6 +256,9 @@ void ptimer_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
 
     switch (addr) {
     case NV_PTIMER_INTR_0:
+        if (ptimer_probe.enabled && val & NV_PTIMER_INTR_0_ALARM) {
+            ptimer_probe.acknowledgements++;
+        }
         d->ptimer.pending_interrupts &= ~val;
         nv2a_update_irq(d);
         break;
@@ -252,6 +291,12 @@ void ptimer_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
         break;
     case NV_PTIMER_ALARM_0: {
         uint64_t reg_now = get_reg_time(d);
+        if (ptimer_probe.enabled) {
+            uint32_t low = PTIMER_REG_TIME_GET_TIME_0(reg_now);
+            ptimer_probe.writes++;
+            ptimer_probe.past_writes += (int32_t)((val & ALARM_MASK) - low) <= 0;
+            report_ptimer(d, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
+        }
         d->ptimer.alarm_time = get_next_alarm_time(reg_now, val);
         schedule_qemu_timer(d);
     } break;
