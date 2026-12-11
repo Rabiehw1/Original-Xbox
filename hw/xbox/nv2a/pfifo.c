@@ -33,7 +33,7 @@ typedef struct RAMHTEntry {
     bool valid;
 } RAMHTEntry;
 
-static void pfifo_run_pusher(NV2AState *d);
+static bool pfifo_run_pusher(NV2AState *d);
 static uint32_t ramht_hash(NV2AState *d, uint32_t handle);
 static RAMHTEntry ramht_lookup(NV2AState *d, uint32_t handle);
 
@@ -565,8 +565,11 @@ static size_t pfifo_available_words(uint32_t get, uint32_t put, hwaddr dma_size)
     return MIN((uint32_t)(put - get), dma_size - get) / sizeof(uint32_t);
 }
 
-static void pfifo_run_pusher(NV2AState *d)
+static bool pfifo_run_pusher(NV2AState *d)
 {
+    /* Windows validation only: model limited command fetch throughput and
+     * let the guest observe intermediate progress between GPU batches. */
+    size_t words_left = 3000;
     uint32_t *push0 = &d->pfifo.regs[NV_PFIFO_CACHE1_PUSH0];
     uint32_t *push1 = &d->pfifo.regs[NV_PFIFO_CACHE1_PUSH1];
     uint32_t *dma_subroutine = &d->pfifo.regs[NV_PFIFO_CACHE1_DMA_SUBROUTINE];
@@ -580,7 +583,7 @@ static void pfifo_run_pusher(NV2AState *d)
     if (!GET_MASK(*push0, NV_PFIFO_CACHE1_PUSH0_ACCESS) ||
         !GET_MASK(*dma_push, NV_PFIFO_CACHE1_DMA_PUSH_ACCESS) ||
         GET_MASK(*dma_push, NV_PFIFO_CACHE1_DMA_PUSH_STATUS)) {
-        return;
+        return false;
     }
 
     // TODO: should we become busy here??
@@ -610,7 +613,7 @@ static void pfifo_run_pusher(NV2AState *d)
     hwaddr dma_size = dma.address < vram_size ?
         MIN(dma.limit + 1, vram_size - dma.address) : 0;
 
-    while (!pfifo_pusher_should_stall(d)) {
+    while (words_left && !pfifo_pusher_should_stall(d)) {
         uint32_t dma_get_v = *dma_get;
         uint32_t dma_put_v = *dma_put;
         if (dma_get_v == dma_put_v) break;
@@ -625,6 +628,7 @@ static void pfifo_run_pusher(NV2AState *d)
         uint32_t *word_ptr = (uint32_t *)(d->vram_ptr + dma.address + dma_get_v);
         uint32_t word = ldl_le_p(word_ptr);
         dma_get_v += 4;
+        size_t consumed = 1;
 
         uint32_t method_type =
             GET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_METHOD_TYPE);
@@ -655,8 +659,8 @@ static void pfifo_run_pusher(NV2AState *d)
                         *dma_get, dma_put_v, *dma_state, word);
             ssize_t num_words_processed =
                 pfifo_run_puller(d, method_entry, word, word_ptr,
-                                 MIN(method_count, num_words_available),
-                                 num_words_available);
+                                 MIN(method_count, MIN(num_words_available, words_left)),
+                                 MIN(num_words_available, words_left));
             if (num_words_processed < 0) {
                 pfifo_trace(d, "pull stalled get=%08x put=%08x method=%04x "
                             "word=%08x\n", *dma_get, dma_put_v, method, word);
@@ -673,6 +677,7 @@ static void pfifo_run_pusher(NV2AState *d)
             }
 
             dma_get_v += (num_words_processed-1)*4;
+            consumed = num_words_processed;
 
             if (method_type == NV_PFIFO_CACHE1_DMA_STATE_METHOD_TYPE_INC) {
                 SET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_METHOD,
@@ -774,6 +779,7 @@ static void pfifo_run_pusher(NV2AState *d)
 
         /* The guest may poll progress while the pusher holds the FIFO lock. */
         qatomic_set(dma_get, dma_get_v);
+        words_left -= MIN(words_left, consumed);
 
         if (GET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR)) {
             break;
@@ -793,6 +799,7 @@ static void pfifo_run_pusher(NV2AState *d)
         nv2a_update_irq(d);
         bql_unlock();
     }
+    return !error && !words_left && *dma_get != *dma_put;
 }
 
 void *pfifo_thread(void *arg)
@@ -809,13 +816,14 @@ void *pfifo_thread(void *arg)
 
         pgraph_process_pending(d);
 
-        if (!d->pfifo.halt) {
-            pfifo_run_pusher(d);
-        }
-
+        bool batch_exhausted = !d->pfifo.halt && pfifo_run_pusher(d);
         pgraph_process_pending_reports(d);
 
-        if (!d->pfifo.fifo_kick) {
+        if (batch_exhausted && !d->exiting) {
+            qemu_mutex_unlock(&d->pfifo.lock);
+            g_usleep(1000);
+            qemu_mutex_lock(&d->pfifo.lock);
+        } else if (!d->pfifo.fifo_kick && !d->exiting) {
             qemu_cond_broadcast(&d->pfifo.fifo_idle_cond);
 
             // Both the pusher and puller are waiting for some action
