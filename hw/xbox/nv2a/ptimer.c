@@ -79,11 +79,39 @@ static void report_ptimer(NV2AState *d, int64_t now)
     ptimer_probe.worst_late_ns = 0;
 }
 
+static void report_gpu_progress(NV2AState *d, int64_t now)
+{
+    if (qemu_mutex_trylock(&d->pfifo.lock) != 0) {
+        return;
+    }
+    if (qemu_mutex_trylock(&d->pgraph.lock) != 0) {
+        qemu_mutex_unlock(&d->pfifo.lock);
+        return;
+    }
+    fprintf(stderr, "[gpu-progress] virtual_ms=%" PRId64
+            " get=%08x put=%08x dma_state=%08x dma_push=%08x pull=%08x"
+            " pfifo_irq=%08x pg_irq=%08x surface=%08x scanout=%08" HWADDR_PRIx
+            " frame=%d draw=%d wait_flip=%d wait_nop=%d wait_context=%d\n",
+            now / 1000000,
+            qatomic_read(&d->pfifo.regs[NV_PFIFO_CACHE1_DMA_GET]),
+            d->pfifo.regs[NV_PFIFO_CACHE1_DMA_PUT],
+            d->pfifo.regs[NV_PFIFO_CACHE1_DMA_STATE],
+            d->pfifo.regs[NV_PFIFO_CACHE1_DMA_PUSH],
+            d->pfifo.regs[NV_PFIFO_CACHE1_PULL0],
+            d->pfifo.pending_interrupts, d->pgraph.pending_interrupts,
+            pgraph_reg_r(&d->pgraph, NV_PGRAPH_SURFACE), d->pcrtc.start,
+            d->pgraph.frame_time, d->pgraph.draw_time, d->pgraph.waiting_for_flip,
+            d->pgraph.waiting_for_nop, d->pgraph.waiting_for_context_switch);
+    qemu_mutex_unlock(&d->pgraph.lock);
+    qemu_mutex_unlock(&d->pfifo.lock);
+}
+
 static void ptimer_heartbeat(void *opaque)
 {
     NV2AState *d = opaque;
     int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     report_ptimer(d, now);
+    report_gpu_progress(d, now);
     timer_mod(&ptimer_probe.heartbeat, now + NANOSECONDS_PER_SECOND);
 }
 
