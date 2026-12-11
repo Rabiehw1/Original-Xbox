@@ -76,6 +76,7 @@ static uint16_t command_port;
 static uint16_t control_port;
 static uint16_t dma_port;
 static bool disk_supports_dma;
+static bool atapi_identified;
 static uint32_t sectors;
 /* One transfer at a time: other callers wait their turn (any task). */
 static struct kapi_mutex channel_lock;
@@ -273,10 +274,12 @@ static enum ata_result wait_status_internal(uint8_t set, uint8_t clear,
             return ATA_ABSENT;
         }
         if (!status) {
-            /* ATAPI leaves the status register clear after reset. The
-             * packet signature distinguishes that state from an empty bus. */
-            if (packet_idle && inb(command_port + ATA_LBA_MID) == 0x14 &&
-                inb(command_port + ATA_LBA_HIGH) == 0xEB) {
+            /* ATAPI leaves status clear after reset. Use the signature for
+             * discovery. Later HDD task-file writes can overwrite it before
+             * a previously identified packet device receives a command. */
+            if (packet_idle &&
+                (atapi_identified || (inb(command_port + ATA_LBA_MID) == 0x14 &&
+                                      inb(command_port + ATA_LBA_HIGH) == 0xEB))) {
                 return ATA_OK;
             }
             return ATA_ABSENT;
@@ -431,12 +434,33 @@ static enum ata_result read_chunk(uint32_t lba, uint32_t count, uint8_t *buffer)
     return wait_status(0, ATA_SR_DRQ, true);
 }
 
+/* The channel lock is held by the caller. A timed-out DMA command may
+ * still own the task file. Clear the command before retrying the read. */
+static enum ata_result read_disk_dma(uint32_t lba, uint32_t count, uint8_t *out)
+{
+    enum ata_result result = disk_dma(lba, count, false);
+    if (result != ATA_TIMEOUT) {
+        return result;
+    }
+    uint8_t status = inb(control_port);
+    if (status & (ATA_SR_BSY | ATA_SR_DRQ)) {
+        outb(control_port, ATA_CTL_NIEN | ATA_CTL_SRST);
+        sleep_ms(2);
+        outb(control_port, ATA_CTL_NIEN);
+        sleep_ms(2);
+    }
+    result = read_chunk(lba, count, out);
+    kprintf("  ATA: hard disk DMA read at LBA %u timed out (status %02x);"
+            " PIO retry: %s\n", lba, status, ata_result_string(result));
+    return result;
+}
+
 static enum ata_result read_disk(uint32_t lba, uint32_t count, uint8_t *out)
 {
     uint32_t bytes = count * ATA_SECTOR_SIZE;
     if (dma_port && disk_supports_dma && dma_table) {
         if (dma_describe_ram(dma_table, out, bytes)) {
-            return disk_dma(lba, count, false);
+            return read_disk_dma(lba, count, out);
         }
         if (((uintptr_t)out & 1) && mm_ram_range_writable((uintptr_t)out, bytes)) {
             uint8_t *bounce = (uint8_t *)dma_table + DMA_BOUNCE_OFFSET;
@@ -446,7 +470,7 @@ static enum ata_result read_disk(uint32_t lba, uint32_t count, uint8_t *out)
                 uint32_t size = chunk * ATA_SECTOR_SIZE;
                 dma_table[0] = mm_physical((uintptr_t)bounce);
                 dma_table[1] = 0x80000000u | size;
-                enum ata_result result = disk_dma(lba, chunk, false);
+                enum ata_result result = read_disk_dma(lba, chunk, bounce);
                 if (result != ATA_OK) {
                     return result;
                 }
@@ -480,7 +504,7 @@ static enum ata_result read_cached_disk(uint32_t lba, uint32_t count,
         if (dma_port && disk_supports_dma && dma_table &&
             dma_describe_ram(dma_table, slot->data, fill * ATA_SECTOR_SIZE)) {
             slot->valid = 0;
-            result = disk_dma(first, fill, false);
+            result = read_disk_dma(first, fill, slot->data);
         }
         if (result != ATA_OK) {
             result = read_disk(lba, count, out);
@@ -856,8 +880,12 @@ enum ata_result atapi_capacity(uint32_t *blocks)
             uint8_t identify[ATA_SECTOR_SIZE];
             read_words(identify, sizeof(identify));
             result = wait_status(0, ATA_SR_DRQ, true);
-            if (result == ATA_OK && ((identify[0] & 3) || !(identify[1] & 0x80))) {
-                result = ATA_UNSUPPORTED;
+            if (result == ATA_OK) {
+                if ((identify[0] & 3) || !(identify[1] & 0x80)) {
+                    result = ATA_UNSUPPORTED;
+                } else {
+                    atapi_identified = true;
+                }
             }
         }
     }
