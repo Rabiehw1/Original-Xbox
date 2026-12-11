@@ -1159,7 +1159,7 @@ int fatx_set_size_lazy(struct fatx_volume *volume, struct fatx_entry *entry,
 }
 
 int fatx_zero_range(struct fatx_volume *volume, const struct fatx_entry *entry,
-                    uint32_t offset, uint32_t length)
+                    uint32_t offset, uint32_t length, void *scratch, uint32_t scratch_size)
 {
     if (!volume || !entry || !volume->write_sectors) {
         return FATX_INVALID;
@@ -1167,8 +1167,27 @@ int fatx_zero_range(struct fatx_volume *volume, const struct fatx_entry *entry,
     if (offset > entry->size || length > entry->size - offset) {
         return FATX_INVALID;
     }
-    return length ? write_range(volume, entry->cluster, offset, NULL, length, NULL)
-                  : FATX_OK;
+    if (!length) {
+        return FATX_OK;
+    }
+    if (!scratch || scratch_size < FATX_SECTOR_SIZE) {
+        return write_range(volume, entry->cluster, offset, NULL, length, NULL);
+    }
+    struct fatx_chain cursor = {0};
+    if (scratch_size > length) {
+        scratch_size = length;
+    }
+    __builtin_memset(scratch, 0, scratch_size);
+    while (length) {
+        uint32_t chunk = length < scratch_size ? length : scratch_size;
+        int status = write_range(volume, entry->cluster, offset, scratch, chunk, &cursor);
+        if (status != FATX_OK) {
+            return status;
+        }
+        offset += chunk;
+        length -= chunk;
+    }
+    return FATX_OK;
 }
 
 static int set_size(struct fatx_volume *volume, struct fatx_entry *entry,

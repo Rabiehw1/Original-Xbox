@@ -28,6 +28,8 @@
 #define STATUS_FILE_CORRUPT_ERROR 0xc0000102u
 #define STATUS_UNRECOGNIZED_VOLUME 0xc000014fu
 #define STATUS_INSUFFICIENT_RESOURCES 0xc000009au
+#define STATUS_TIMEOUT 0x00000102u
+#define STATUS_PENDING 0x00000103u
 #define STATUS_END_OF_FILE 0xc0000011u
 #define STATUS_NO_MORE_FILES 0x80000006u
 #define STATUS_BUFFER_TOO_SMALL 0xc0000023u
@@ -42,6 +44,9 @@
 /* Directory or non-directory, synchronous I/O, sequential or random access, no intermediate
  * buffering and open-for-backup: all fine for read-only disc files. */
 /* FILE_OPEN_FOR_FREE_SPACE_QUERY permits opening the optical root for volume queries. */
+#define FILE_NO_INTERMEDIATE_BUFFERING 0x08u
+#define FILE_SYNCHRONOUS_IO_ALERT 0x10u
+#define FILE_SYNCHRONOUS_IO_NONALERT 0x20u
 #define DISC_OPEN_OPTIONS 0x80487Fu
 #define LINK_HANDLE_BASE 0x44440000u
 #define HANDLE_BASE 0x43000000u
@@ -73,7 +78,7 @@ struct disc_handle {
     struct disc_handle *next;
     uint32_t handle, access, share, options;
     uint64_t position;
-    bool directory;
+    bool directory, read_completed;
     struct disc_directory_cursor *cursor;
     struct xdvdfs_file file;
     uint8_t ops_logged;   /* first operations on each file (io trace) */
@@ -217,6 +222,40 @@ static struct disc_handle **file_link(uint32_t handle)
 static struct disc_handle *get_file(uint32_t handle)
 {
     return (handle & ~DISC_HANDLE_MASK) == HANDLE_BASE ? *file_link(handle) : NULL;
+}
+
+/* The Xbox has one CPU. With interrupts disabled the handle table cannot
+ * change and a wait need not take the disc lock held during the transfer. */
+bool xbox_disc_wait_ready(uint32_t handle, bool *ready)
+{
+    struct disc_handle *file = get_file(handle);
+    if (!file) {
+        return false;
+    }
+    *ready = file->read_completed;
+    return true;
+}
+
+bool xbox_disc_wait(uint32_t handle, uint32_t timeout, uint32_t *status)
+{
+    if ((handle & ~DISC_HANDLE_MASK) != HANDLE_BASE) {
+        return false;
+    }
+    uint32_t flags = cpu_irq_save();
+    struct disc_handle *file = get_file(handle);
+    *status = STATUS_INVALID_HANDLE;
+    if (file) {
+        *status = 0;
+        if (!file->read_completed) {
+            if (!timeout || sched_block(&file->read_completed, timeout) == SCHED_TIMED_OUT) {
+                *status = STATUS_TIMEOUT;
+            } else if (!get_file(handle)) {
+                *status = STATUS_INVALID_HANDLE;
+            }
+        }
+    }
+    cpu_irq_restore(flags);
+    return true;
 }
 
 /* The first few reads, seeks and queries on each disc file, so a title's
@@ -440,6 +479,7 @@ static uint32_t close_file_locked(uint32_t handle)
         kfree(file->cursor);
     }
     *link = file->next;
+    sched_wake(&file->read_completed, UINT32_MAX);
     kfree(file);
     return 0;
 }
@@ -477,12 +517,15 @@ static uint32_t read_disc(struct disc_handle *file, struct disc_read *read,
 
 static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *out,
                                  uint32_t size, const int64_t *offset,
-                                 bool overlapped, uint64_t *done_at)
+                                 bool *asynchronous, uint64_t *done_at)
 {
     struct disc_handle *file = get_file(handle);
     if (!file) {
         return finish_io(io, STATUS_INVALID_HANDLE, 0);
     }
+    *asynchronous = !(file->options & (FILE_SYNCHRONOUS_IO_ALERT |
+                                       FILE_SYNCHRONOUS_IO_NONALERT));
+    file->read_completed = false;
     struct disc_read read = { .handle = handle, .requested = size };
     read.status = read_disc(file, &read, io, out, offset);
     /* Check large reads against a second, sector-by-sector read (the
@@ -540,7 +583,7 @@ static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *ou
                 "%u ms, task %u, drive %u ms%s\n", handle, size, (uint32_t)read.offset,
                 read.transferred, read.status, (uint32_t)(uintptr_t)out,
                 timer_ticks(), sched_current_id(), drive_ms,
-                overlapped ? " (overlapped)" : "");
+                *asynchronous ? " (overlapped)" : "");
         /* Small records (a level's descriptor, a table) name the files a
          * loader goes on to open: print their readable runs. Data files
          * only; an executable is never read through here. */
@@ -574,7 +617,17 @@ static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *ou
         reads.incomplete = read;
     }
     cpu_irq_restore(flags);
-    return finish_io(io, read.status, read.transferred);
+    finish_io(io, read.status, read.transferred);
+    file->read_completed = true;
+    sched_wake(&file->read_completed, UINT32_MAX);
+    /* Unbuffered reads on an asynchronous handle go through the drive. The
+     * transfer can finish before the caller sees the submission result. Keep
+     * the final status and byte count in the IOSB in that case too. */
+    if (*asynchronous && (file->options & FILE_NO_INTERMEDIATE_BUFFERING) &&
+        read.transferred && !read.status) {
+        return STATUS_PENDING;
+    }
+    return read.status;
 }
 
 static void print_read(const char *label, const struct disc_read *read)
@@ -821,12 +874,13 @@ static uint32_t STDCALL read_file(uint32_t handle, uint32_t event, void *apc,
     if (xbox_hdd_is_handle(handle)) {
         result = xbox_hdd_read(handle, io, out, size, offset);
     } else {
+        bool asynchronous = false;
         uint64_t done_at = 0;
         kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
-        result = read_file_locked(handle, io, out, size, offset, event || apc,
+        result = read_file_locked(handle, io, out, size, offset, &asynchronous,
                                   &done_at);
         kapi_mutex_unlock(&disc_handles_lock);
-        if (done_at && !event && !apc) {
+        if (done_at && !asynchronous) {
             /* A synchronous read waits for the drive, as on the console.
              * An overlapped read returns at once (the title goes on while
              * the drive works) but still keeps the drive busy for the

@@ -33,6 +33,7 @@
 #include "xbox-kernel.h"
 #include "xbox-thread.h"
 #include "xbox-sync.h"
+#include "xbox-timer.h"
 #include "wait-trace.h"
 
 #define STDCALL  __attribute__((stdcall))
@@ -54,27 +55,11 @@
 #define TYPE_TIMER_NOTIFICATION 8
 #define TYPE_TIMER_SYNC         9
 
-struct list_entry { uint32_t flink, blink; };
-
-struct dispatcher_header {
-    uint8_t type, absolute, size, inserted;
-    int32_t signal_state;
-    struct list_entry wait_list;
-};
-
 struct kdpc {
     int16_t type;
     uint8_t inserted, padding;
     struct list_entry list;
     uint32_t routine, context, argument1, argument2;
-};
-
-struct ktimer {
-    struct dispatcher_header header;
-    uint32_t due_low, due_high;
-    struct list_entry list;
-    struct kdpc *dpc;
-    int32_t period;
 };
 
 struct kinterrupt {
@@ -671,7 +656,7 @@ static int32_t STDCALL ke_release_mutant(struct kmutant *mutant, int32_t increme
 
 /* ---- timers ----------------------------------------------------------------- */
 
-static void STDCALL ke_initialize_timer_ex(struct ktimer *timer, uint32_t type)
+void STDCALL ke_initialize_timer_ex(struct ktimer *timer, uint32_t type)
 {
     timer->header.type = (uint8_t)(TYPE_TIMER_NOTIFICATION + (type ? 1 : 0));
     timer->header.absolute = 0;
@@ -698,7 +683,7 @@ static bool remove_timer(struct ktimer *timer)
     return false;
 }
 
-static uint8_t STDCALL ke_set_timer_ex(struct ktimer *timer, uint32_t due_low,
+uint8_t STDCALL ke_set_timer_ex(struct ktimer *timer, uint32_t due_low,
                                        int32_t due_high, int32_t period,
                                        struct kdpc *dpc)
 {
@@ -731,12 +716,24 @@ static uint8_t STDCALL ke_set_timer(struct ktimer *timer, uint32_t due_low,
     return ke_set_timer_ex(timer, due_low, due_high, 0, dpc);
 }
 
-static uint8_t STDCALL ke_cancel_timer(struct ktimer *timer)
+uint8_t STDCALL ke_cancel_timer(struct ktimer *timer)
 {
     uint32_t flags = cpu_irq_save();
     bool was_inserted = remove_timer(timer);
     cpu_irq_restore(flags);
     return was_inserted;
+}
+
+/* Called with interrupts off, like other reads of the timer list. */
+int64_t xbox_timer_remaining(const struct ktimer *timer)
+{
+    for (uint32_t i = 0; i < timer_count; i++) {
+        if (timers[i].timer == timer) {
+            int32_t ms = (int32_t)(timers[i].expiry - timer_ticks());
+            return ms > 0 ? (int64_t)ms * 10000 : 0;
+        }
+    }
+    return 0;
 }
 
 void xbox_ke_tick(void)

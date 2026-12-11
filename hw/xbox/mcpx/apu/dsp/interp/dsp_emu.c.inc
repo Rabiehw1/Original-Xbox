@@ -290,7 +290,8 @@ static void emu_ccr_update_e_u_n_z(dsp_core_t* dsp, uint32_t reg0, uint32_t reg1
     uint32_t scaling, value_e, value_u;
 
     /* Initialize SR register */
-    dsp->registers[DSP_REG_SR] &= BITMASK(16)-((1<<DSP_SR_E) | (1<<DSP_SR_U) | (1<<DSP_SR_N) | (1<<DSP_SR_Z));
+    dsp->registers[DSP_REG_SR] &= ~((1u << DSP_SR_E) | (1u << DSP_SR_U) |
+                                    (1u << DSP_SR_N) | (1u << DSP_SR_Z));
 
     scaling = (dsp->registers[DSP_REG_SR]>>DSP_SR_S0) & BITMASK(2);
     switch(scaling) {
@@ -5895,6 +5896,33 @@ static void emu_andi(dsp_core_t* dsp)
             dsp->registers[DSP_REG_OMR] &= value;
             break;
     }
+}
+
+/* DSP56300FM, EXTRACTU #CO,S2,D. Read the entire source before
+ * writing the destination because both operands may be the same accumulator. */
+static void emu_extractu_imm(dsp_core_t *dsp)
+{
+    uint32_t control = read_memory_p(dsp, dsp->pc + 1);
+    dsp->cur_inst_len++;
+    unsigned src = (dsp->cur_inst >> 4) & 1;
+    unsigned dst = dsp->cur_inst & 1;
+    bool short_mode = (dsp->registers[DSP_REG_SR] & (1u << DSP_SR_SA)) != 0;
+    unsigned bits = short_mode ? 16 : 24;
+    unsigned width = (control >> (short_mode ? 16 : 12)) & 63;
+    unsigned offset = (control >> (short_mode ? 8 : 0)) & 63;
+    uint32_t word_mask = (1u << bits) - 1;
+    uint64_t source = ((uint64_t)(dsp->registers[DSP_REG_A2 + src] & 0xff) << (2 * bits)) |
+                      ((uint64_t)(dsp->registers[DSP_REG_A1 + src] & word_mask) << bits) |
+                      (dsp->registers[DSP_REG_A0 + src] & word_mask);
+    uint64_t result = (source >> offset) & ((UINT64_C(1) << width) - 1);
+    uint32_t high = (result >> (2 * bits)) & 0xff;
+    uint32_t middle = (result >> bits) & word_mask;
+    uint32_t low = result & word_mask;
+    dsp->registers[DSP_REG_A2 + dst] = high;
+    dsp->registers[DSP_REG_A1 + dst] = middle;
+    dsp->registers[DSP_REG_A0 + dst] = low;
+    dsp->registers[DSP_REG_SR] &= ~((1u << DSP_SR_C) | (1u << DSP_SR_V));
+    emu_ccr_update_e_u_n_z(dsp, high, middle << (24 - bits), low);
 }
 
 static void emu_asl_imm(dsp_core_t* dsp)

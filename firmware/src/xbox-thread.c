@@ -3,6 +3,7 @@
 #include "xbox-thread.h"
 #include "xbox-exports.h"
 #include "xbox-sync.h"
+#include "xbox-disc-io.h"
 #include "xbe-tls.h"
 #include "cpu.h"
 #include "mm.h"
@@ -694,7 +695,7 @@ static uint32_t STDCALL wait_thread(uint32_t handle, int8_t mode,
     }
     uint32_t ms = xbox_timeout_ms(time);
     uint32_t status;
-    if (xbox_sync_wait(handle, ms, &status)) {
+    if (xbox_sync_wait(handle, ms, &status) || xbox_disc_wait(handle, ms, &status)) {
         return status;
     }
     if ((handle & WORKER_HANDLE_MASK) != THREAD_HANDLE) {
@@ -751,7 +752,8 @@ static uint32_t wait_multiple_handles(uint32_t count, const uint32_t *handles,
                     return STATUS_INVALID_HANDLE;
                 }
                 available = !worker->running;
-            } else if (!xbox_sync_wait_ready(handle, &available)) {
+            } else if (!xbox_sync_wait_ready(handle, &available) &&
+                       !xbox_disc_wait_ready(handle, &available)) {
                 cpu_irq_restore(flags);
                 return STATUS_INVALID_HANDLE;
             }

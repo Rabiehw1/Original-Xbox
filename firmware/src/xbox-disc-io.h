@@ -10,6 +10,8 @@ bool xbox_disc_security_retried(void);
 void xbox_disc_report_reads(void);
 uint32_t xbox_disc_export(uint32_t ordinal);
 
+bool xbox_disc_wait_ready(uint32_t handle, bool *ready);
+bool xbox_disc_wait(uint32_t handle, uint32_t timeout, uint32_t *status);
 bool xbox_disc_is_handle(uint32_t handle);
 
 #endif

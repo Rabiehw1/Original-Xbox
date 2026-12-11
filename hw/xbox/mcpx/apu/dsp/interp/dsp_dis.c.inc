@@ -310,6 +310,16 @@ static void dis_lsl_imm(dsp_core_t* dsp)
         registers_name[D ? DSP_REG_B : DSP_REG_A]);
 }
 
+static void dis_extractu_imm(dsp_core_t *dsp)
+{
+    uint32_t control = read_memory_p(dsp, dsp->pc + 1);
+    unsigned src = (dsp->disasm_cur_inst >> 4) & 1;
+    unsigned dst = dsp->disasm_cur_inst & 1;
+    dsp->disasm_cur_inst_len++;
+    sprintf(dsp->disasm_str_instr, "extractu #$%06x,%c,%c", control,
+            src ? 'b' : 'a', dst ? 'b' : 'a');
+}
+
 static void dis_asr_imm(dsp_core_t* dsp)
 {
     uint32_t S = (dsp->disasm_cur_inst >> 7) & 1;

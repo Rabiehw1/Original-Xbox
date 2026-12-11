@@ -414,8 +414,17 @@ static int fill_to(struct hdd_file *f, uint32_t end)
     if (f->valid >= end) {
         return FATX_OK;
     }
-    int result = fatx_zero_range(&f->part->volume, &f->entry, f->valid,
-                                 end - f->valid);
+    /* A title can close a newly extended cache file hundreds of MiB long.
+     * Supply a DMA-capable buffer for contiguous sectors. Under memory
+     * pressure FATX still zeroes the same range in smaller writes. */
+    const unsigned pages = 32;
+    uint32_t length = end - f->valid;
+    void *scratch = length >= pages * MM_PAGE_SIZE ? mm_alloc_pages(pages) : NULL;
+    int result = fatx_zero_range(&f->part->volume, &f->entry, f->valid, length,
+                                 scratch, pages * MM_PAGE_SIZE);
+    if (scratch) {
+        mm_free_pages(scratch, pages);
+    }
     if (result == FATX_OK) {
         set_valid(f->part, &f->entry, end);
     }
@@ -874,6 +883,7 @@ uint32_t xbox_hdd_close(uint32_t handle)
             if (!still_open) {
                 int result = fill_to(f, f->entry.size);
                 if (result != FATX_OK) {
+                    status = fatx_status(result);
                     kprintf("  [kernel] filling a resized file on close "
                             "failed: %d\n", result);
                 }

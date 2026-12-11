@@ -163,8 +163,8 @@ int fatx_free_clusters_buffered(struct fatx_volume *volume, uint32_t *count,
  * either returns zeros for them or fills them with fatx_zero_range. */
 int fatx_set_size_lazy(struct fatx_volume *volume, struct fatx_entry *entry,
                        uint32_t size, uint32_t timestamp);
-/* Write zeros over [offset, offset + length) of an existing file. */
+/* Zero an existing range. Optional RAM scratch batches adjacent sectors. */
 int fatx_zero_range(struct fatx_volume *volume, const struct fatx_entry *entry,
-                    uint32_t offset, uint32_t length);
+                    uint32_t offset, uint32_t length, void *scratch, uint32_t scratch_size);
 
 #endif

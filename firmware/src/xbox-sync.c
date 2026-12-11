@@ -8,6 +8,7 @@
 #include "timer.h"
 #include "wait-trace.h"
 #include "xbox-thread.h"
+#include "xbox-timer.h"
 #include "xbox-kernel.h"
 #include <stddef.h>
 
@@ -32,7 +33,7 @@ struct object_attributes {
     uint32_t flags;
 };
 
-enum sync_type { SYNC_EVENT, SYNC_MUTANT, SYNC_SEMAPHORE };
+enum sync_type { SYNC_EVENT, SYNC_MUTANT, SYNC_SEMAPHORE, SYNC_TIMER };
 
 struct sync_object {
     struct sync_object *next;
@@ -40,6 +41,7 @@ struct sync_object {
     enum sync_type type;
     bool abandoned, closed;
     union {
+        struct ktimer timer;
         struct kapi_event event;
         struct kapi_mutex mutant;
         struct kapi_semaphore semaphore;
@@ -69,6 +71,9 @@ static struct sync_object *find_object(uint32_t handle)
 static void drop_reference(struct sync_object *object)
 {
     if (--object->references == 0) {
+        if (object->type == SYNC_TIMER) {
+            ke_cancel_timer(&object->timer);
+        }
         *object_link(object->handle) = object->next;
         kapi_free(object);
     }
@@ -102,6 +107,8 @@ static uint32_t create_object(uint32_t *handle, const struct object_attributes *
     if (type == SYNC_EVENT) {
         kapi_event_init(&object->event, automatic);
         object->event.signaled = initial != 0;
+    } else if (type == SYNC_TIMER) {
+        ke_initialize_timer_ex(&object->timer, automatic);
     } else if (type == SYNC_SEMAPHORE) {
         kapi_semaphore_init(&object->semaphore, initial, maximum);
     } else if (initial) {
@@ -119,6 +126,89 @@ static uint32_t STDCALL create_event(uint32_t *handle,
 {
     return type > 1 ? STATUS_INVALID_PARAMETER :
            create_object(handle, attr, SYNC_EVENT, type == 1, initial != 0, 0);
+}
+
+static uint32_t STDCALL create_timer(uint32_t *handle, const struct object_attributes *attr,
+                                     uint32_t type)
+{
+    if (!mm_ram_range_writable((uintptr_t)handle, sizeof(*handle))) {
+        return STATUS_ACCESS_VIOLATION;
+    }
+    return type > 1 ? STATUS_INVALID_PARAMETER :
+           create_object(handle, attr, SYNC_TIMER, type == 1, 0, 0);
+}
+
+static uint32_t STDCALL set_timer(uint32_t handle, const int64_t *due, uint32_t apc,
+                                  int8_t mode, uint32_t context, uint8_t resume,
+                                  int32_t period, uint8_t *previous)
+{
+    (void)context;
+    (void)resume;
+    if (period < 0 || mode < 0 || mode > 1) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    if (!mm_ram_range_present((uintptr_t)due, sizeof(*due)) ||
+        (previous && !mm_ram_range_writable((uintptr_t)previous, sizeof(*previous)))) {
+        return STATUS_ACCESS_VIOLATION;
+    }
+    if (apc) {
+        return STATUS_NOT_SUPPORTED;
+    }
+    uint32_t flags = cpu_irq_save(), status = STATUS_INVALID_HANDLE;
+    struct sync_object *object = find_object(handle);
+    if (object && object->type == SYNC_TIMER) {
+        uint64_t when = (uint64_t)*due;
+        uint8_t state = object->timer.header.signal_state != 0;
+        ke_set_timer_ex(&object->timer, (uint32_t)when, (int32_t)(when >> 32), period, NULL);
+        status = object->timer.header.inserted ? 0 : STATUS_INSUFFICIENT_RESOURCES;
+        if (!status && previous) {
+            *previous = state;
+        }
+    } else if (object) {
+        status = STATUS_OBJECT_TYPE_MISMATCH;
+    }
+    cpu_irq_restore(flags);
+    return status;
+}
+
+static uint32_t STDCALL cancel_timer(uint32_t handle, uint8_t *current)
+{
+    if (current && !mm_ram_range_writable((uintptr_t)current, sizeof(*current))) {
+        return STATUS_ACCESS_VIOLATION;
+    }
+    uint32_t flags = cpu_irq_save(), status = STATUS_INVALID_HANDLE;
+    struct sync_object *object = find_object(handle);
+    if (object && object->type == SYNC_TIMER) {
+        ke_cancel_timer(&object->timer);
+        if (current) {
+            *current = object->timer.header.signal_state != 0;
+        }
+        status = 0;
+    } else if (object) {
+        status = STATUS_OBJECT_TYPE_MISMATCH;
+    }
+    cpu_irq_restore(flags);
+    return status;
+}
+
+struct timer_information { int64_t remaining; uint8_t signaled; };
+
+static uint32_t STDCALL query_timer(uint32_t handle, struct timer_information *out)
+{
+    if (!mm_ram_range_writable((uintptr_t)out, sizeof(*out))) {
+        return STATUS_ACCESS_VIOLATION;
+    }
+    uint32_t flags = cpu_irq_save(), status = STATUS_INVALID_HANDLE;
+    struct sync_object *object = find_object(handle);
+    if (object && object->type == SYNC_TIMER) {
+        out->remaining = xbox_timer_remaining(&object->timer);
+        out->signaled = object->timer.header.signal_state != 0;
+        status = 0;
+    } else if (object) {
+        status = STATUS_OBJECT_TYPE_MISMATCH;
+    }
+    cpu_irq_restore(flags);
+    return status;
 }
 
 static uint32_t STDCALL create_mutant(uint32_t *handle,
@@ -301,7 +391,8 @@ const void *xbox_sync_wait_key(uint32_t handle)
     if (!object) {
         return (const void *)(uintptr_t)handle;
     }
-    return object->type == SYNC_EVENT ? (const void *)&object->event :
+    return object->type == SYNC_TIMER ? (const void *)&object->timer :
+           object->type == SYNC_EVENT ? (const void *)&object->event :
            object->type == SYNC_SEMAPHORE ? (const void *)&object->semaphore :
            (const void *)&object->mutant;
 }
@@ -315,6 +406,8 @@ uint32_t xbox_sync_signal(uint32_t handle)
     }
     int32_t previous;
     switch (object->type) {
+    case SYNC_TIMER:
+        return STATUS_OBJECT_TYPE_MISMATCH;
     case SYNC_EVENT:
         return set_event(handle, &previous);
     case SYNC_SEMAPHORE:
@@ -331,7 +424,8 @@ bool xbox_sync_wait_ready(uint32_t handle, bool *ready)
     if (!object) {
         return false;
     }
-    *ready = object->type == SYNC_EVENT ? object->event.signaled :
+    *ready = object->type == SYNC_TIMER ? object->timer.header.signal_state > 0 :
+             object->type == SYNC_EVENT ? object->event.signaled :
              object->type == SYNC_SEMAPHORE ? object->semaphore.count > 0 :
              !object->mutant.owner ||
              object->mutant.owner == sched_current_id() + 1;
@@ -348,7 +442,10 @@ bool xbox_sync_wait(uint32_t handle, uint32_t timeout, uint32_t *status)
     *status = STATUS_INVALID_HANDLE;
     if (object) {
         object->references++;
-        if (object->type == SYNC_EVENT) {
+        if (object->type == SYNC_TIMER) {
+            int64_t relative = -(int64_t)timeout * 10000;
+            *status = xbox_ke_wait(&object->timer, timeout == KAPI_WAIT_FOREVER ? NULL : &relative);
+        } else if (object->type == SYNC_EVENT) {
             struct kapi_event *event = &object->event;
             if (event->signaled) {
                 if (event->auto_reset) {
@@ -577,6 +674,9 @@ void xbox_sync_finish(void)
         while (objects[i]) {
             struct sync_object *object = objects[i];
             objects[i] = object->next;
+            if (object->type == SYNC_TIMER) {
+                ke_cancel_timer(&object->timer);
+            }
             kapi_free(object);
         }
     }
@@ -692,15 +792,19 @@ uint32_t xbox_sync_export(uint32_t ordinal)
     case 138: return (uintptr_t)reset_dispatcher_event;
     case 145: return (uintptr_t)signal_event;
     case 159: return (uintptr_t)wait_dispatcher_event;
+    case 185: return (uintptr_t)cancel_timer;
     case 186: return (uintptr_t)clear_event;
     case 189: return (uintptr_t)create_event;
     case 192: return (uintptr_t)create_mutant;
     case 193: return (uintptr_t)create_semaphore;
+    case 194: return (uintptr_t)create_timer;
     case 205: return (uintptr_t)pulse_event;
     case 214: return (uintptr_t)query_semaphore;
+    case 216: return (uintptr_t)query_timer;
     case 221: return (uintptr_t)release_mutant;
     case 222: return (uintptr_t)release_semaphore;
     case 225: return (uintptr_t)set_event;
+    case 229: return (uintptr_t)set_timer;
     case 277: return (uintptr_t)enter_critical;
     case 291: return (uintptr_t)initialize_critical;
     case 294: return (uintptr_t)leave_critical;
