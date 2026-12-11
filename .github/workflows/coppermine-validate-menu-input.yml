@@ -1,0 +1,15 @@
+name: Validate Def Jam field timing on Windows
+
+on:
+  push:
+    branches:
+      - test/defjam-field-validation-20261210
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ github.sha }}

@@ -554,13 +554,21 @@ void coppermine_input_process_sdl_events(const SDL_Event *event)
 
 /* Test automation: with COPPERMINE_INPUT_FILE set, each line appended to
  * that file (a, b, x, y, up, down, left, right, start, back, white,
- * black) presses the button on the keyboard controller for 250 ms. */
-static uint16_t scripted_buttons(void)
+ * black) presses the button on the keyboard controller for 250 ms.
+ * Use stick-left/right/up/down for the left analog stick. */
+enum {
+    SCRIPT_STICK_LEFT = 1u << 16,
+    SCRIPT_STICK_RIGHT = 1u << 17,
+    SCRIPT_STICK_UP = 1u << 18,
+    SCRIPT_STICK_DOWN = 1u << 19,
+};
+
+static uint32_t scripted_input(void)
 {
     static const char *path;
     static bool checked;
     static long offset;
-    static uint16_t held;
+    static uint32_t held;
     static int64_t release_at;
     if (!checked) {
         checked = true;
@@ -581,7 +589,7 @@ static uint16_t scripted_buttons(void)
     char line[32];
     if (fseek(f, offset, SEEK_SET) == 0 && fgets(line, sizeof(line), f)) {
         offset = ftell(f);
-        static const struct { const char *name; uint16_t bit; } names[] = {
+        static const struct { const char *name; uint32_t bit; } names[] = {
             {"a", CONTROLLER_BUTTON_A}, {"b", CONTROLLER_BUTTON_B},
             {"x", CONTROLLER_BUTTON_X}, {"y", CONTROLLER_BUTTON_Y},
             {"left", CONTROLLER_BUTTON_DPAD_LEFT}, {"up", CONTROLLER_BUTTON_DPAD_UP},
@@ -589,6 +597,8 @@ static uint16_t scripted_buttons(void)
             {"down", CONTROLLER_BUTTON_DPAD_DOWN},
             {"back", CONTROLLER_BUTTON_BACK}, {"start", CONTROLLER_BUTTON_START},
             {"white", CONTROLLER_BUTTON_WHITE}, {"black", CONTROLLER_BUTTON_BLACK},
+            {"stick-left", SCRIPT_STICK_LEFT}, {"stick-right", SCRIPT_STICK_RIGHT},
+            {"stick-up", SCRIPT_STICK_UP}, {"stick-down", SCRIPT_STICK_DOWN},
         };
         line[strcspn(line, "\r\n ")] = 0;
         for (size_t i = 0; i < ARRAY_SIZE(names); i++) {
@@ -612,7 +622,16 @@ void coppermine_input_update_controller(ControllerState *state)
 
     if (state->type == INPUT_DEVICE_SDL_KEYBOARD) {
         coppermine_input_update_sdl_kbd_controller_state(state);
-        state->buttons |= scripted_buttons();
+        uint32_t input = scripted_input();
+        state->buttons |= (uint16_t)input;
+        if (input & (SCRIPT_STICK_LEFT | SCRIPT_STICK_RIGHT)) {
+            state->axis[CONTROLLER_AXIS_LSTICK_X] =
+                input & SCRIPT_STICK_LEFT ? INT16_MIN : INT16_MAX;
+        }
+        if (input & (SCRIPT_STICK_DOWN | SCRIPT_STICK_UP)) {
+            state->axis[CONTROLLER_AXIS_LSTICK_Y] =
+                input & SCRIPT_STICK_DOWN ? INT16_MIN : INT16_MAX;
+        }
     } else if (state->type == INPUT_DEVICE_SDL_GAMEPAD) {
         coppermine_input_update_sdl_controller_state(state);
     }
