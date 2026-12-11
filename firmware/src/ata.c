@@ -999,10 +999,13 @@ static bool dma_describe_ram(uint32_t *table, const void *buffer, uint32_t bytes
 }
 
 static bool dvd_dma_failed;
+static unsigned dvd_dma_timeouts;
+static uint32_t dvd_dma_retry_at;
 
 static bool dvd_dma_ready(void)
 {
-    if (dvd_dma_failed || !dma_port) {
+    if (dvd_dma_failed || !dma_port ||
+        (dvd_dma_timeouts && (int32_t)(timer_ticks() - dvd_dma_retry_at) < 0)) {
         return false;
     }
     if (!dma_table) {
@@ -1086,12 +1089,22 @@ static bool try_dvd_dma(uint32_t lba, uint32_t count, void *buffer)
     enum ata_result result = packet_read_dma(lba, count);
     release_dma_pins();
     if (result == ATA_OK) {
+        if (dvd_dma_timeouts) {
+            kprintf("  ATA: DVD DMA recovered at LBA %u after %u timeouts\n",
+                    lba, dvd_dma_timeouts);
+            dvd_dma_timeouts = 0;
+        }
         return true;
     }
-    dvd_dma_failed = true;
-    kprintf("  ATA: DVD bus-master read failed (%s); using PIO\n",
-            ata_result_string(result));
-    if (inb(control_port) & (ATA_SR_BSY | ATA_SR_DRQ)) {
+    /* A timeout can be transient. Recover the current request with PIO,
+     * then probe DMA again after a pause. Bound retries on a broken path. */
+    dvd_dma_failed = result != ATA_TIMEOUT || ++dvd_dma_timeouts >= 3;
+    dvd_dma_retry_at = timer_ticks() + 250;
+    uint8_t status = inb(control_port);
+    kprintf("  ATA: DVD DMA at LBA %u count %u failed (%s, status %02x); %s\n",
+            lba, count, ata_result_string(result), status,
+            dvd_dma_failed ? "using PIO" : "retrying DMA after PIO");
+    if (status & (ATA_SR_BSY | ATA_SR_DRQ)) {
         outb(control_port, ATA_CTL_NIEN | ATA_CTL_SRST);
         sleep_ms(2);
         outb(control_port, ATA_CTL_NIEN);
