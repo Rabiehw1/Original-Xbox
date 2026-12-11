@@ -88,6 +88,15 @@ enum {
 
 /* The ATA channel lock owns this page-aligned descriptor table. */
 static uint32_t *dma_table;
+static uint32_t dma_pinned[ATA_READ_MAX_SECTORS * ATA_SECTOR_SIZE / MM_PAGE_SIZE + 1];
+static unsigned dma_pin_count;
+
+static void release_dma_pins(void)
+{
+    while (dma_pin_count) {
+        mm_unpin_dma_address(dma_pinned[--dma_pin_count]);
+    }
+}
 static bool dma_describe_ram(uint32_t *table, const void *buffer, uint32_t bytes);
 static enum ata_result disk_dma(uint32_t lba, uint32_t count, bool write);
 
@@ -460,7 +469,9 @@ static enum ata_result read_disk(uint32_t lba, uint32_t count, uint8_t *out)
     uint32_t bytes = count * ATA_SECTOR_SIZE;
     if (dma_port && disk_supports_dma && dma_table) {
         if (dma_describe_ram(dma_table, out, bytes)) {
-            return read_disk_dma(lba, count, out);
+            enum ata_result result = read_disk_dma(lba, count, out);
+            release_dma_pins();
+            return result;
         }
         if (((uintptr_t)out & 1) && mm_ram_range_writable((uintptr_t)out, bytes)) {
             uint8_t *bounce = (uint8_t *)dma_table + DMA_BOUNCE_OFFSET;
@@ -505,6 +516,7 @@ static enum ata_result read_cached_disk(uint32_t lba, uint32_t count,
             dma_describe_ram(dma_table, slot->data, fill * ATA_SECTOR_SIZE)) {
             slot->valid = 0;
             result = read_disk_dma(first, fill, slot->data);
+            release_dma_pins();
         }
         if (result != ATA_OK) {
             result = read_disk(lba, count, out);
@@ -731,6 +743,7 @@ enum ata_result ata_write_sectors(uint32_t lba, uint32_t count,
             }
             if (dma) {
                 result = disk_dma(lba, chunk, true);
+                release_dma_pins();
                 static bool reported_dma;
                 if (!reported_dma) {
                     reported_dma = true;
@@ -957,10 +970,15 @@ static bool dma_describe_ram(uint32_t *table, const void *buffer, uint32_t bytes
         if (span > bytes) {
             span = bytes;
         }
-        uint32_t phys = mm_physical(va);
+        bool pinned;
+        uint32_t phys = mm_pin_dma_address(va, &pinned);
+        if (pinned) {
+            dma_pinned[dma_pin_count++] = phys;
+        }
         /* Zero is also the translation failure result. Never DMA into
          * frame zero if a virtual page could not be made resident. */
         if (!phys || phys >= mm_ram_bytes() || span > mm_ram_bytes() - phys) {
+            release_dma_pins();
             return false;
         }
         /* One PRD can describe consecutive physical pages up to the next
@@ -1066,6 +1084,7 @@ static bool try_dvd_dma(uint32_t lba, uint32_t count, void *buffer)
         return false;
     }
     enum ata_result result = packet_read_dma(lba, count);
+    release_dma_pins();
     if (result == ATA_OK) {
         return true;
     }

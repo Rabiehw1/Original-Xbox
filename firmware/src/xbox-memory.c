@@ -292,19 +292,22 @@ void xbox_memory_set_reclaim(bool (*reclaim)(void))
     reclaim_hook = reclaim;
 }
 
-/* Put a title's large pool near the bottom of RAM to limit fragmentation,
+/* Pack a title's large pool against high allocations to limit fragmentation,
  * while leaving space for devices that must allocate below 16 MiB. */
 static void *place_contiguous(uint32_t bytes, uint32_t low, uint32_t high,
                               uint32_t alignment)
 {
     uint32_t pages = bytes / MM_PAGE_SIZE;
     if (bytes < (16u << 20)) {
+        if (bytes >= (64u << 10) && !low && high == UINT32_MAX) {
+            return mm_alloc_physical_pages_packed(pages, low, high, alignment);
+        }
         return mm_alloc_physical_pages(pages, low, high, alignment, false);
     }
     /* Leave the low physical window available for later bounded allocations. */
     const uint32_t low_window_end = 16u << 20;
     if (low < low_window_end && high >= low_window_end) {
-        void *address = mm_alloc_physical_pages(pages, low_window_end, high, alignment, true);
+        void *address = mm_alloc_physical_pages(pages, low_window_end, high, alignment, false);
         if (address) {
             return address;
         }

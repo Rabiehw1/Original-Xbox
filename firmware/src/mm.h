@@ -37,6 +37,10 @@ void *mm_alloc_pages_between(uint32_t count, uint32_t lowest, uint32_t highest,
 void *mm_alloc_physical_pages(uint32_t count, uint32_t lowest, uint32_t highest,
                               uint32_t alignment, bool bottom_up);
 
+/* Keep large free runs available by using a smaller fitting physical range. */
+void *mm_alloc_physical_pages_packed(uint32_t count, uint32_t lowest,
+                                     uint32_t highest, uint32_t alignment);
+
 bool mm_map_low_image(uint32_t start, uint32_t count, uint32_t image_end);
 void mm_unmap_low_image(void);
 uint32_t mm_defer_zero_image_pages(void);
@@ -83,6 +87,9 @@ uint32_t mm_lookup_physical(uint32_t address);
 void mm_pin_frame(uint32_t physical);
 /* Translate and pin reservation backing until decommit. */
 uint32_t mm_physical(uint32_t address);
+/* A synchronous DMA operation releases temporary pins on completion. */
+uint32_t mm_pin_dma_address(uint32_t address, bool *pinned);
+void mm_unpin_dma_address(uint32_t physical);
 
 /* Change permissions for a page inside an owned RAM run, given by its
  * physical or alias address. Both mappings of the page change. */

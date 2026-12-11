@@ -74,8 +74,8 @@ static bool same_object(const void *x, const void *y)
     if (x == y) {
         return true;
     }
-    uint32_t px = mm_physical((uint32_t)(uintptr_t)x);
-    return px && px == mm_physical((uint32_t)(uintptr_t)y);
+    uint32_t px = mm_lookup_physical((uint32_t)(uintptr_t)x);
+    return px && px == mm_lookup_physical((uint32_t)(uintptr_t)y);
 }
 
 static const char *const op_names[] = {

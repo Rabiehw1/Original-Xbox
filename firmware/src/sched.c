@@ -47,7 +47,6 @@ struct task {
     void (*entry)(void *);
     void *arg;
     uint32_t wake_at;
-    const void *wait_object;    /* TASK_BLOCKED: wait key (physical address) */
     const void *wait_va;        /* TASK_BLOCKED: the address it was given */
     bool has_deadline;          /* TASK_BLOCKED: wake_at is valid */
     int wake_result;            /* SCHED_WOKEN or SCHED_TIMED_OUT */
@@ -91,7 +90,7 @@ static void set_state(struct task *task, enum task_state state)
  * contiguous-memory alias and through its identity address is one object. */
 static const void *wait_key(const void *object)
 {
-    uint32_t physical = mm_physical((uint32_t)(uintptr_t)object);
+    uint32_t physical = mm_lookup_physical((uint32_t)(uintptr_t)object);
     return physical ? (const void *)(uintptr_t)physical : object;
 }
 
@@ -368,7 +367,6 @@ int sched_block(const void *object, uint32_t timeout_ms)
     if (timeout_ms > INT32_MAX) {
         timeout_ms = INT32_MAX; /* keep deadlines within half a wrap */
     }
-    task->wait_object = wait_key(object);
     task->wait_va = object;
     task->wake_at = timer_ticks() + timeout_ms;
     task->wake_result = SCHED_TIMED_OUT;
@@ -387,11 +385,10 @@ static unsigned wake_tasks(const void *object, unsigned max, uint32_t *woken_mas
 
     for (unsigned i = 1; i < SCHED_TASK_COUNT && woken < max; i++) {
         struct task *task = &tasks[i];
-        if (task->state == TASK_BLOCKED && task->wait_object == key) {
+        if (task->state == TASK_BLOCKED && wait_key(task->wait_va) == key) {
             if (task->wait_va != object) {
                 alias_wakes++;
             }
-            task->wait_object = 0;
             task->wake_result = SCHED_WOKEN;
             set_state(task, TASK_READY);
             wait_trace(WT_READY, object, i, 0);
@@ -475,7 +472,6 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
         if (!preempt_off && i != current &&
             xbox_threads_reboot_checkpoint(i, task->frame,
                 task->state == TASK_SLEEPING || task->state == TASK_BLOCKED)) {
-            task->wait_object = NULL;
             set_state(task, TASK_READY);
         }
         if (task->state == TASK_SLEEPING && (int32_t)(now - task->wake_at) >= 0) {
@@ -484,7 +480,6 @@ struct isr_frame *sched_switch(struct isr_frame *frame, bool force)
         if (task->state == TASK_BLOCKED && task->has_deadline &&
             (int32_t)(now - task->wake_at) >= 0) {
             wait_trace(WT_TIMEOUT, task->wait_va, i, 0);
-            task->wait_object = 0;
             task->wake_result = SCHED_TIMED_OUT;
             set_state(task, TASK_READY);
         }
