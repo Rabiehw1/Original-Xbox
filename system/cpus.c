@@ -570,19 +570,48 @@ void rust_bql_mock_lock(void)
  * The BQL is taken from so many places that it is worth profiling the
  * callers directly, instead of funneling them all through a single function.
  */
+static __thread int bql_probe_enabled = -1;
+static __thread int64_t bql_probe_acquired;
+static __thread int64_t bql_probe_wait;
+static __thread const char *bql_probe_file;
+static __thread int bql_probe_line;
+static unsigned bql_probe_events;
+
 void bql_lock_impl(const char *file, int line)
 {
     QemuMutexLockFunc bql_lock_fn = qatomic_read(&bql_mutex_lock_func);
 
     g_assert(!bql_locked());
+    if (bql_probe_enabled < 0) {
+        bql_probe_enabled = g_getenv("COPPERMINE_PTIMER_TEST") != NULL;
+    }
+    int64_t start = bql_probe_enabled ? g_get_monotonic_time() : 0;
     bql_lock_fn(&bql, file, line);
+    if (start) {
+        bql_probe_acquired = g_get_monotonic_time();
+        bql_probe_wait = bql_probe_acquired - start;
+        bql_probe_file = file;
+        bql_probe_line = line;
+    }
 }
 
 void bql_unlock(void)
 {
     g_assert(bql_locked());
     g_assert(!bql_unlock_blocked);
+    int64_t completed = bql_probe_acquired ? g_get_monotonic_time() : 0;
     qemu_mutex_unlock(&bql);
+    if (completed) {
+        int64_t held = completed - bql_probe_acquired;
+        if ((held >= 25000 || bql_probe_wait >= 25000) &&
+            qatomic_fetch_inc(&bql_probe_events) < 160) {
+            fprintf(stderr, "[bql-probe] host_us=%" PRId64
+                    " held_us=%" PRId64 " wait_us=%" PRId64 " at %s:%d\n",
+                    completed, held, bql_probe_wait,
+                    bql_probe_file, bql_probe_line);
+        }
+        bql_probe_acquired = 0;
+    }
 }
 
 void qemu_cond_wait_bql(QemuCond *cond)

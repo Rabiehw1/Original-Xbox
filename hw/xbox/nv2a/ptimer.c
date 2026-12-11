@@ -68,11 +68,11 @@ static void report_ptimer(NV2AState *d, int64_t now)
         return;
     }
     ptimer_probe.last_report_ns = now;
-    fprintf(stderr, "[ptimer-probe] virtual_ms=%" PRId64
+    fprintf(stderr, "[ptimer-probe] host_us=%" PRId64 " virtual_ms=%" PRId64
             " writes=%" PRIu64 " fired=%" PRIu64 " ack=%" PRIu64
             " writes_behind_counter=%" PRIu64 " worst_late_us=%" PRId64
             " enabled=%08x pending=%08x fifo_waits=%" PRIu64 "\n",
-            now / 1000000, ptimer_probe.writes, ptimer_probe.alarms,
+            g_get_monotonic_time(), now / 1000000, ptimer_probe.writes, ptimer_probe.alarms,
             ptimer_probe.acknowledgements, ptimer_probe.past_writes,
             ptimer_probe.worst_late_ns / 1000, d->ptimer.enabled_interrupts,
             d->ptimer.pending_interrupts, ptimer_probe.long_fifo_waits);
