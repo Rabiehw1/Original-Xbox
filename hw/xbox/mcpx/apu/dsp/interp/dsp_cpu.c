@@ -918,12 +918,8 @@ uint32_t dsp56k_read_memory(dsp_core_t* dsp, int space, uint32_t address)
         } else if (address >= 0xc00 && address < 0xc00+DSP_MIXBUFFER_SIZE) {
             return dsp->mixbuffer[address-0xc00];
         } else {
-            if (address < DSP_XRAM_SIZE) {
-                return dsp->xram[address];
-            } else {
-                fprintf(stderr, "Out of bounds read at %x!\n", address);
-                return 0x00FFFFFF; // FIXME: What does the DSP actually do in this case?
-            }
+            /* The gaps between X RAM, the mixer alias and peripherals are unmapped. */
+            return address < DSP_XRAM_SIZE ? dsp->xram[address] : 0;
         }
     } else if (space == DSP_SPACE_Y) {
         /* Only internal Y RAM is mapped on MCPX. Match the DSP JIT's
@@ -959,8 +955,7 @@ static void write_memory_raw(dsp_core_t* dsp, int space, uint32_t address, uint3
             dsp->mixbuffer[address-DSP_MIXBUFFER_BASE] = value;
         } else if (address >= 0xc00 && address < 0xc00+DSP_MIXBUFFER_SIZE) {
             dsp->mixbuffer[address-0xc00] = value;
-        } else {
-            assert(address < DSP_XRAM_SIZE);
+        } else if (address < DSP_XRAM_SIZE) {
             dsp->xram[address] = value;
         }
     } else if (space == DSP_SPACE_Y) {

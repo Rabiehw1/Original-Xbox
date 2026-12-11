@@ -71,6 +71,13 @@ static void test_control_and_memory(void)
     g_assert_cmphex(dsp.registers[DSP_REG_Y0], ==, 0x123456);
     dsp56k_write_memory(&dsp, DSP_SPACE_Y, DSP_YRAM_SIZE, 1);
     g_assert_cmphex(dsp56k_read_memory(&dsp, DSP_SPACE_Y, DSP_YRAM_SIZE), ==, 0);
+    dsp56k_write_memory(&dsp, DSP_SPACE_X, DSP_MIXBUFFER_BASE, 0xabcdef);
+    g_assert_cmphex(dsp56k_read_memory(&dsp, DSP_SPACE_X, 0xc00), ==, 0xabcdef);
+    dsp56k_write_memory(&dsp, DSP_SPACE_X, DSP_XRAM_SIZE, 0x11);
+    dsp56k_write_memory(&dsp, DSP_SPACE_X, DSP_MIXBUFFER_BASE + DSP_MIXBUFFER_SIZE, 0x22);
+    g_assert_cmphex(dsp56k_read_memory(&dsp, DSP_SPACE_X, DSP_XRAM_SIZE), ==, 0);
+    g_assert_cmphex(dsp56k_read_memory(&dsp, DSP_SPACE_X, DSP_MIXBUFFER_BASE + DSP_MIXBUFFER_SIZE), ==, 0);
+    g_assert_cmphex(dsp56k_read_memory(&dsp, DSP_SPACE_X, 0xc00), ==, 0xabcdef);
     dsp56k_write_memory(&dsp, DSP_SPACE_X, 9, 5);
     step(0x066210, 3);  /* DOR X:(R2),PC+3 */
     g_assert_cmpuint(dsp.registers[DSP_REG_LA], ==, 11);
