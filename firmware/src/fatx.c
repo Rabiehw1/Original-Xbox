@@ -1209,16 +1209,14 @@ static int set_size(struct fatx_volume *volume, struct fatx_entry *entry,
     } else if (size < entry->size) {
         uint32_t cb = cluster_bytes(volume);
         uint32_t keep = size / cb + (size % cb != 0);
-        tail = entry->cluster;
-        for (uint32_t i = 1; i < keep && tail; i++) {
-            status = chain_next(volume, tail, &tail);
-            if (status != FATX_OK) {
-                return status;
-            }
+        /* Cache each FAT sector while walking the retained chain. */
+        struct fatx_chain chain = {0};
+        uint8_t sector[FATX_SECTOR_SIZE];
+        status = seek_chain(volume, entry->cluster, keep - 1, &chain, sector);
+        if (status != FATX_OK) {
+            return status;
         }
-        if (!tail) {
-            return FATX_CORRUPT;
-        }
+        tail = chain.cluster;
         status = chain_next(volume, tail, &detached);
         if (status == FATX_OK && detached) {
             status = fat_set(volume, tail, end_of_chain(volume));
