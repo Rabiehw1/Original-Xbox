@@ -257,8 +257,25 @@ static void se_frame(MCPXAPUState *d)
 static void *mcpx_apu_frame_thread(void *arg)
 {
     MCPXAPUState *d = MCPX_APU_DEVICE(arg);
+    bool probe = g_getenv("COPPERMINE_PTIMER_TEST") != NULL;
+    int64_t last_report = 0;
     qemu_mutex_lock(&d->lock);
     while (!qatomic_read(&d->exiting)) {
+        if (probe) {
+            int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+            if (now - last_report >= NANOSECONDS_PER_SECOND) {
+                last_report = now;
+                fprintf(stderr, "[apu-progress] virtual_ms=%" PRId64
+                        " samples=%" PRIu64 " se=%08x fe=%08x irq=%08x enabled=%08x"
+                        " paused=%d\n",
+                        now / 1000000,
+                        (uint64_t)d->ep_frame_div * NUM_SAMPLES_PER_FRAME,
+                        qatomic_read(&d->regs[NV_PAPU_SECTL]),
+                        qatomic_read(&d->regs[NV_PAPU_FECTL]),
+                        qatomic_read(&d->regs[NV_PAPU_ISTS]),
+                        qatomic_read(&d->regs[NV_PAPU_IEN]), d->pause_requested);
+            }
+        }
         if (d->pause_requested) {
             d->is_idle = true;
             qemu_cond_signal(&d->idle_cond);
