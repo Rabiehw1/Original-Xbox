@@ -41,7 +41,7 @@ uint16_t mm_page_protect[MM_MAX_RAM_BYTES / MM_PAGE_SIZE] FW_PRIVATE_BSS;
 static uint32_t *directory;
 static uint32_t *system_ptes;
 static int initialized;
-static uint32_t image_start, image_pages, image_backing;
+static uint32_t image_start, image_pages;
 
 static bool remapped_image_address(uint32_t address)
 {
@@ -334,11 +334,25 @@ int mm_init(uint32_t ram_bytes, uint32_t reserved_top_bytes)
     write_cr0(read_cr0() | CR0_PG | CR0_WP);
     initialized = 1;
     total_ram = ram_bytes;
+#if MEMPROFILE_EMULATOR
+    /* The boot reservation is provisional until the size of the synthetic
+     * kernel image is known. Its last page is the actual low RAM boundary. */
+    uint32_t kernel_end_page = (KERNEL_IMAGE_BASE - PHYSICAL_ALIAS + kernel_image.size) / MM_PAGE_SIZE;
+    if (kernel_end_page < first_page) {
+        available_pages += first_page - kernel_end_page;
+        first_page = kernel_end_page;
+    }
+#endif
     result = 0;
 
 out:
     cpu_irq_restore(flags);
     return result;
+}
+
+uint32_t mm_low_ram_limit(void)
+{
+    return first_page * MM_PAGE_SIZE;
 }
 
 void *mm_alloc_pages(uint32_t count)
@@ -544,9 +558,10 @@ bool mm_map_low_image(uint32_t start, uint32_t count, uint32_t image_end)
     }
     image_start = start;
     image_pages = count;
-    image_backing = (uint32_t)backing;
     for (uint32_t off = 0; off < count * MM_PAGE_SIZE; off += MM_PAGE_SIZE) {
-        set_pte(start + off, image_backing + off, PTE_PRESENT | PTE_WRITE);
+        uint32_t frame = (uint32_t)backing + off;
+        run_lengths[frame / MM_PAGE_SIZE] = 1;
+        set_pte(start + off, frame, PTE_PRESENT | PTE_WRITE);
     }
     return true;
 }
@@ -555,10 +570,13 @@ void mm_unmap_low_image(void)
 {
     for (uint32_t off = 0; off < image_pages * MM_PAGE_SIZE; off += MM_PAGE_SIZE) {
         uint32_t phys = image_start + off;
+        uint32_t backing = mm_lookup_physical(phys);
         uint32_t flags = *pte_slot(PHYSICAL_ALIAS + phys) & PAGE_MASK;
         set_pte(phys, phys, flags);
+        if (backing) {
+            mm_free_pages((void *)backing, 1);
+        }
     }
-    mm_free_pages((void *)image_backing, image_pages);
     image_pages = 0;
 }
 
@@ -591,7 +609,7 @@ void mm_pin_frame(uint32_t physical)
 
 uint32_t mm_physical(uint32_t address)
 {
-    if (!mm_reserve_address(address)) {
+    if (!mm_reserve_address(address) && !remapped_image_address(address)) {
         return mm_lookup_physical(address);
     }
     uint32_t flags = cpu_irq_save();
@@ -622,7 +640,8 @@ static uint32_t *pte_slot(uint32_t virt)
  * frame number. No shared writable zero page or physical alias escapes. */
 uint16_t mm_zero_protection(uint32_t address)
 {
-    uint32_t *slot = initialized && mm_reserve_address(address) ? pte_slot(address) : NULL;
+    bool demand_paged = mm_reserve_address(address) || remapped_image_address(address);
+    uint32_t *slot = initialized && demand_paged ? pte_slot(address) : NULL;
     return slot && (*slot & PTE_ZERO) ? *slot >> 12 : 0;
 }
 
@@ -632,6 +651,30 @@ void mm_protect_zero(uint32_t address, uint16_t protect, bool present,
     set_pte(address & ~PAGE_MASK, (uint32_t)protect << 12,
             PTE_ZERO | (present ? PTE_READABLE : 0) | (writable ? PTE_WRITE : 0) |
             (uncached ? PTE_PCD | PTE_PWT : 0));
+}
+
+/* Before entering the title, discard private image pages initialized to
+ * zero. Their first CPU access or physical-address query supplies a frame. */
+uint32_t mm_defer_zero_image_pages(void)
+{
+    uint32_t freed = 0;
+    uint32_t flags = cpu_irq_save();
+    for (uint32_t i = 0; i < image_pages; i++) {
+        uint32_t va = image_start + i * MM_PAGE_SIZE;
+        const uint32_t *words = (const uint32_t *)va;
+        unsigned word = 0;
+        while (word < MM_PAGE_SIZE / sizeof(*words) && !words[word]) {
+            word++;
+        }
+        if (word == MM_PAGE_SIZE / sizeof(*words)) {
+            uint32_t backing = mm_lookup_physical(va);
+            mm_protect_zero(va, 4, true, true, false);
+            mm_free_pages((void *)backing, 1);
+            freed++;
+        }
+    }
+    cpu_irq_restore(flags);
+    return freed;
 }
 
 /* Only private, cached pages with no exposed frame number are eligible.
@@ -696,13 +739,16 @@ bool mm_resolve_zero(uint32_t address)
         return false;
     }
     uint32_t pte = *pte_slot(address);
-    uint32_t page = (uint32_t)alloc_reserve_frame() / MM_PAGE_SIZE;
+    bool image = remapped_image_address(address);
+    uint32_t page = (uint32_t)(image ? mm_alloc_pages(1) : alloc_reserve_frame()) / MM_PAGE_SIZE;
     if (!page && reclaim_zero_pages(1)) {
-        page = (uint32_t)alloc_reserve_frame() / MM_PAGE_SIZE;
+        page = (uint32_t)(image ? mm_alloc_pages(1) : alloc_reserve_frame()) / MM_PAGE_SIZE;
     }
     if (page) {
-        run_lengths[page] = MOVABLE_PAGE;
-        mm_page_protect[page] = protect;
+        if (!image) {
+            run_lengths[page] = MOVABLE_PAGE;
+            mm_page_protect[page] = protect;
+        }
         set_pte(address & ~PAGE_MASK, page * MM_PAGE_SIZE,
                 (pte & (PTE_WRITE | PTE_PWT | PTE_PCD)) |
                 ((pte & PTE_READABLE) ? PTE_PRESENT : 0));
@@ -933,11 +979,24 @@ bool mm_back_reserve_page(uint32_t address)
     if (new_table) {
         table = mm_alloc_pages(1);
         if (!table) {
-            return false;
+            uint32_t flags = cpu_irq_save();
+            uint32_t reclaimed = reclaim_zero_pages(32);
+            cpu_irq_restore(flags);
+            if (!reclaimed || !(table = mm_alloc_pages(1))) {
+                return false;
+            }
         }
     }
 
     void *page = alloc_reserve_frame();
+    if (!page) {
+        uint32_t flags = cpu_irq_save();
+        uint32_t reclaimed = reclaim_zero_pages(32);
+        cpu_irq_restore(flags);
+        if (reclaimed) {
+            page = alloc_reserve_frame();
+        }
+    }
     if (!page) {
         if (new_table) {
             mm_free_pages(table, 1);

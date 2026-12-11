@@ -362,11 +362,21 @@ static void STDCALL free_contiguous(void *base)
     sched_preempt_disable();
     if (fb_title_active() && xbox_memory_scanout_allocation(video_get_scanout()) ==
                        mm_physical((uintptr_t)base)) {
-        restore_scanout(xbox_system_pending_launch_page() ? HOLD_TITLE : SHOW_BOOT);
-        if (fb_title_active()) {
-            held_scanout_base = mm_physical((uintptr_t)base);
-            sched_preempt_enable();
-            return;
+        if (xbox_system_pending_launch_page()) {
+            restore_scanout(HOLD_TITLE);
+            if (fb_title_active()) {
+                held_scanout_base = mm_physical((uintptr_t)base);
+                sched_preempt_enable();
+                return;
+            }
+        } else {
+            /* Graphics reinitialization can free the old frame before
+             * allocating the next one. Blank it until a new scanout
+             * arrives instead of reserving a second boot framebuffer. */
+            video_blank_freed_scanout();
+            if (held_scanout_base == mm_physical((uintptr_t)base)) {
+                held_scanout_base = 0;
+            }
         }
     }
     xbox_memory_free_contiguous(base);
