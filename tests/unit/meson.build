@@ -122,6 +122,10 @@ if have_block
   tests += {'test-crypto-pbkdf': [io]}
 endif
 
+if is_variable('libdsp_cpu_interp')
+  tests += {'test-xbox-dsp-interp': [declare_dependency(link_with: libdsp_cpu_interp)]}
+endif
+
 if have_system
   tests += {
     'ptimer-test': ['ptimer-test-stubs.c', meson.project_source_root() / 'hw/core/ptimer.c'],
