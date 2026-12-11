@@ -18,6 +18,8 @@
  */
 
 #include "qemu/osdep.h"
+#include "qemu/bswap.h"
+#include "qemu/timer.h"
 #include "qemu/log.h"
 #include "cpu.h"
 #include "exec/helper-proto.h"
@@ -71,6 +73,30 @@ void helper_rdtsc(CPUX86State *env)
     cpu_svm_check_intercept_param(env, SVM_EXIT_RDTSC, 0, GETPC());
 
     val = cpu_get_tsc(env) + env->tsc_offset;
+#ifdef XBOX
+    if (env->eip == 0x00216428 && g_getenv("COPPERMINE_PTIMER_TEST")) {
+        /* Def Jam NTSC calls this RDTSC before comparing its deadline.
+         * Read the two arguments without modifying CPU state. */
+        uint8_t deadline_args[8];
+        vaddr addr = (uint32_t)env->regs[R_ESP] + env->segs[R_SS].base + 0x14;
+        if (!cpu_memory_rw_debug(env_cpu(env), addr, deadline_args,
+                                 sizeof(deadline_args), false)) {
+            uint64_t deadline = ldq_le_p(deadline_args);
+            int64_t lead = (int64_t)(deadline - (val + 40));
+            int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+            static uint64_t events;
+            static int64_t next_report;
+            events++;
+            if (lead < 0 || now >= next_report) {
+                fprintf(stderr, "[defjam-deadline] virtual-ns=%" PRId64
+                        " host-us=%" PRId64 " calls=%" PRIu64
+                        " lead-cycles=%" PRId64 "\n",
+                        now, g_get_monotonic_time(), events, lead);
+                next_report = now + NANOSECONDS_PER_SECOND;
+            }
+        }
+    }
+#endif
     env->regs[R_EAX] = (uint32_t)(val);
     env->regs[R_EDX] = (uint32_t)(val >> 32);
 }
