@@ -251,7 +251,11 @@ void pfifo_write_dma_reg(NV2AState *d, uint32_t reg, uint32_t value)
             d->pfifo.dma_last_rewind = d->pfifo.dma_writes[i];
         }
     }
-    d->pfifo.regs[reg] = value;
+    if (reg == NV_PFIFO_CACHE1_DMA_GET) {
+        qatomic_set(&d->pfifo.regs[reg], value);
+    } else {
+        d->pfifo.regs[reg] = value;
+    }
 }
 
 static void pfifo_log_dma_history(NV2AState *d)
@@ -327,6 +331,11 @@ uint64_t pfifo_read(void *opaque, hwaddr addr, unsigned int size)
 {
     NV2AState *d = (NV2AState *)opaque;
 
+    if (addr == NV_PFIFO_CACHE1_DMA_GET) {
+        uint32_t get = qatomic_read(&d->pfifo.regs[NV_PFIFO_CACHE1_DMA_GET]);
+        nv2a_reg_log_read(NV_PFIFO, addr, size, get);
+        return get;
+    }
     qemu_mutex_lock(&d->pfifo.lock);
 
     uint64_t r = 0;
@@ -763,7 +772,8 @@ static void pfifo_run_pusher(NV2AState *d)
             }
         }
 
-        *dma_get = dma_get_v;
+        /* The guest may poll progress while the pusher holds the FIFO lock. */
+        qatomic_set(dma_get, dma_get_v);
 
         if (GET_MASK(*dma_state, NV_PFIFO_CACHE1_DMA_STATE_ERROR)) {
             break;

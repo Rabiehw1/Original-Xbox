@@ -29,6 +29,18 @@ uint64_t user_read(void *opaque, hwaddr addr, unsigned int size)
     unsigned int channel_id = addr >> 16;
     assert(channel_id < NV2A_NUM_CHANNELS);
 
+    /* Channel selection is programmed by the guest under the BQL. DMA GET
+     * changes on the worker; polling it must not wait for a host draw. */
+    if ((addr & 0xFFFF) == NV_USER_DMA_GET &&
+        (d->pfifo.regs[NV_PFIFO_MODE] & (1u << channel_id)) &&
+        channel_id == GET_MASK(d->pfifo.regs[NV_PFIFO_CACHE1_PUSH1],
+                               NV_PFIFO_CACHE1_PUSH1_CHID)) {
+        uint32_t get = qatomic_read(&d->pfifo.regs[NV_PFIFO_CACHE1_DMA_GET]);
+        pfifo_trace_read(d, "USER", addr, get, size);
+        nv2a_reg_log_read(NV_USER, addr, size, get);
+        return get;
+    }
+
     qemu_mutex_lock(&d->pfifo.lock);
 
     uint32_t channel_modes = d->pfifo.regs[NV_PFIFO_MODE];

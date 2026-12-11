@@ -3,7 +3,7 @@ name: Validate Windows menu input
 on:
   push:
     branches:
-      - test/coppermine-menu-axis-20261210
+      - test/nv2a-dma-progress-20261210
 
 permissions:
   contents: read
