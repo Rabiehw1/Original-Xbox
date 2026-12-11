@@ -20,7 +20,7 @@
  */
 
 #include "hw/xbox/nv2a/nv2a_int.h"
-#include "sysemu/runstate.h"
+#include "system/runstate.h"
 #include "hw/xbox/smbus.h"
 #include "qemu/main-loop.h"
 #include "ui/coppermine-log.h"
