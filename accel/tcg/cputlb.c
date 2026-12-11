@@ -1984,6 +1984,31 @@ static uint64_t int_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
     return ret_be;
 }
 
+static int64_t coppermine_mmio_probe_begin(void)
+{
+    static __thread int enabled = -1;
+    if (enabled < 0) {
+        enabled = g_getenv("COPPERMINE_PTIMER_TEST") != NULL;
+    }
+    return enabled ? g_get_monotonic_time() : 0;
+}
+
+static void coppermine_mmio_probe_end(int64_t begin, const char *op,
+                                     MemoryRegion *mr, vaddr addr,
+                                     hwaddr offset, int size)
+{
+    if (!begin) {
+        return;
+    }
+    int64_t end = g_get_monotonic_time();
+    if (end - begin >= 25000) {
+        fprintf(stderr, "[mmio-probe] host_us=%" PRId64
+                " dur_us=%" PRId64 " %s %s va=%08" VADDR_PRIx
+                " offset=%08" HWADDR_PRIx " size=%d\n",
+                end, end - begin, op, memory_region_name(mr), addr, offset, size);
+    }
+}
+
 static uint64_t do_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
                                uint64_t ret_be, vaddr addr, int size,
                                int mmu_idx, MMUAccessType type, uintptr_t ra)
@@ -1999,9 +2024,15 @@ static uint64_t do_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
     section = io_prepare(&mr_offset, cpu, full->xlat_section, attrs, addr, ra);
     mr = section->mr;
 
-    BQL_LOCK_GUARD();
-    return int_ld_mmio_beN(cpu, full, ret_be, addr, size, mmu_idx,
-                           type, ra, mr, mr_offset);
+    int64_t begin = coppermine_mmio_probe_begin();
+    uint64_t result;
+    {
+        BQL_LOCK_GUARD();
+        result = int_ld_mmio_beN(cpu, full, ret_be, addr, size, mmu_idx,
+                                type, ra, mr, mr_offset);
+    }
+    coppermine_mmio_probe_end(begin, "read", mr, addr, mr_offset, size);
+    return result;
 }
 
 static Int128 do_ld16_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
@@ -2540,9 +2571,15 @@ static uint64_t do_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
     section = io_prepare(&mr_offset, cpu, full->xlat_section, attrs, addr, ra);
     mr = section->mr;
 
-    BQL_LOCK_GUARD();
-    return int_st_mmio_leN(cpu, full, val_le, addr, size, mmu_idx,
-                           ra, mr, mr_offset);
+    int64_t begin = coppermine_mmio_probe_begin();
+    uint64_t result;
+    {
+        BQL_LOCK_GUARD();
+        result = int_st_mmio_leN(cpu, full, val_le, addr, size, mmu_idx,
+                                ra, mr, mr_offset);
+    }
+    coppermine_mmio_probe_end(begin, "write", mr, addr, mr_offset, size);
+    return result;
 }
 
 static uint64_t do_st16_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
