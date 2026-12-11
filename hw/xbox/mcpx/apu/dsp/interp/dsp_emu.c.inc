@@ -5900,21 +5900,42 @@ static void emu_andi(dsp_core_t* dsp)
 
 /* DSP56300FM, EXTRACTU #CO,S2,D. Read the entire source before
  * writing the destination because both operands may be the same accumulator. */
-static void emu_extractu_imm(dsp_core_t *dsp)
+static const uint8_t insert_sources[8] = {
+    DSP_REG_NULL, DSP_REG_NULL, DSP_REG_A0, DSP_REG_B0,
+    DSP_REG_X0, DSP_REG_Y0, DSP_REG_X1, DSP_REG_Y1,
+};
+
+static uint64_t bitfield_accumulator(dsp_core_t *dsp, unsigned acc, unsigned bits)
+{
+    uint32_t mask = (1u << bits) - 1;
+    return ((uint64_t)(dsp->registers[DSP_REG_A2 + acc] & 0xff) << (2 * bits)) |
+           ((uint64_t)(dsp->registers[DSP_REG_A1 + acc] & mask) << bits) |
+           (dsp->registers[DSP_REG_A0 + acc] & mask);
+}
+
+static void emu_bitfield_imm(dsp_core_t *dsp, bool insert)
 {
     uint32_t control = read_memory_p(dsp, dsp->pc + 1);
     dsp->cur_inst_len++;
-    unsigned src = (dsp->cur_inst >> 4) & 1;
     unsigned dst = dsp->cur_inst & 1;
     bool short_mode = (dsp->registers[DSP_REG_SR] & (1u << DSP_SR_SA)) != 0;
     unsigned bits = short_mode ? 16 : 24;
     unsigned width = (control >> (short_mode ? 16 : 12)) & 63;
     unsigned offset = (control >> (short_mode ? 8 : 0)) & 63;
     uint32_t word_mask = (1u << bits) - 1;
-    uint64_t source = ((uint64_t)(dsp->registers[DSP_REG_A2 + src] & 0xff) << (2 * bits)) |
-                      ((uint64_t)(dsp->registers[DSP_REG_A1 + src] & word_mask) << bits) |
-                      (dsp->registers[DSP_REG_A0 + src] & word_mask);
-    uint64_t result = (source >> offset) & ((UINT64_C(1) << width) - 1);
+    uint64_t field_mask = (UINT64_C(1) << width) - 1;
+    uint64_t result;
+
+    if (insert) {
+        unsigned src = insert_sources[(dsp->cur_inst >> 4) & 7];
+        uint64_t word = dsp->registers[src] & word_mask;
+        uint64_t acc = bitfield_accumulator(dsp, dst, bits);
+        result = (acc & ~(field_mask << offset)) | ((word & field_mask) << offset);
+    } else {
+        unsigned src = (dsp->cur_inst >> 4) & 1;
+        result = (bitfield_accumulator(dsp, src, bits) >> offset) & field_mask;
+    }
+
     uint32_t high = (result >> (2 * bits)) & 0xff;
     uint32_t middle = (result >> bits) & word_mask;
     uint32_t low = result & word_mask;
@@ -5923,6 +5944,16 @@ static void emu_extractu_imm(dsp_core_t *dsp)
     dsp->registers[DSP_REG_A0 + dst] = low;
     dsp->registers[DSP_REG_SR] &= ~((1u << DSP_SR_C) | (1u << DSP_SR_V));
     emu_ccr_update_e_u_n_z(dsp, high, middle << (24 - bits), low);
+}
+
+static void emu_extractu_imm(dsp_core_t *dsp)
+{
+    emu_bitfield_imm(dsp, false);
+}
+
+static void emu_insert_imm(dsp_core_t *dsp)
+{
+    emu_bitfield_imm(dsp, true);
 }
 
 static void emu_asl_imm(dsp_core_t* dsp)
