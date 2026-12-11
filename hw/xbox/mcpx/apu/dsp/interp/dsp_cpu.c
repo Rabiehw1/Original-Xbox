@@ -915,8 +915,9 @@ uint32_t dsp56k_read_memory(dsp_core_t* dsp, int space, uint32_t address)
             }
         }
     } else if (space == DSP_SPACE_Y) {
-        assert(address < DSP_YRAM_SIZE);
-        return dsp->yram[address];
+        /* Only internal Y RAM is mapped on MCPX. Match the DSP JIT's
+         * zero-read, discarded-write behavior outside that window. */
+        return address < DSP_YRAM_SIZE ? dsp->yram[address] : 0;
     } else if (space == DSP_SPACE_P) {
         return read_memory_p(dsp, address);
     } else {
@@ -952,8 +953,9 @@ static void write_memory_raw(dsp_core_t* dsp, int space, uint32_t address, uint3
             dsp->xram[address] = value;
         }
     } else if (space == DSP_SPACE_Y) {
-        assert(address < DSP_YRAM_SIZE);
-        dsp->yram[address] = value;
+        if (address < DSP_YRAM_SIZE) {
+            dsp->yram[address] = value;
+        }
     } else if (space == DSP_SPACE_P) {
         assert(address < DSP_PRAM_SIZE);
         stl_le_p(&dsp->pram[address], value);
