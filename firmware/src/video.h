@@ -25,6 +25,7 @@ int video_init(uint32_t fb_phys);
 
 /* Switch the NV2A display to a completed frame in shared RAM. */
 void video_set_scanout(uint32_t fb_phys);
+void video_blank_freed_scanout(void);
 uint32_t video_get_scanout(void);
 
 /* Read board details over SMBus: system controller version, connected AV

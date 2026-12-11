@@ -262,13 +262,23 @@ static void settle(void)
     }
 }
 
-static enum ata_result wait_status(uint8_t set, uint8_t clear, bool check_error)
+static enum ata_result wait_status_internal(uint8_t set, uint8_t clear,
+                                            bool check_error, bool packet_idle)
 {
     uint32_t start = timer_ticks();
     /* The iteration limit also bounds the wait if the timer stops. */
     for (uint32_t i = 0; i < ATA_POLL_LIMIT; i++) {
         uint8_t status = inb(control_port);
-        if (status == 0xFF || status == 0) {
+        if (status == 0xFF) {
+            return ATA_ABSENT;
+        }
+        if (!status) {
+            /* ATAPI leaves the status register clear after reset. The
+             * packet signature distinguishes that state from an empty bus. */
+            if (packet_idle && inb(command_port + ATA_LBA_MID) == 0x14 &&
+                inb(command_port + ATA_LBA_HIGH) == 0xEB) {
+                return ATA_OK;
+            }
             return ATA_ABSENT;
         }
         if (!(status & ATA_SR_BSY)) {
@@ -284,6 +294,16 @@ static enum ata_result wait_status(uint8_t set, uint8_t clear, bool check_error)
         }
     }
     return ATA_TIMEOUT;
+}
+
+static enum ata_result wait_status(uint8_t set, uint8_t clear, bool check_error)
+{
+    return wait_status_internal(set, clear, check_error, false);
+}
+
+static enum ata_result wait_packet_idle(void)
+{
+    return wait_status_internal(0, ATA_SR_DRQ, false, true);
 }
 
 static void read_words(uint8_t *buffer, unsigned bytes)
@@ -739,7 +759,7 @@ static enum ata_result packet_read_once(const uint8_t packet[12], uint8_t *buffe
     outb(control_port, ATA_CTL_NIEN);
     outb(command_port + ATA_DEVICE, ATA_DEVICE_SLAVE);
     settle();
-    enum ata_result result = wait_status(0, ATA_SR_DRQ, false);
+    enum ata_result result = wait_packet_idle();
     if (result != ATA_OK) {
         return result;
     }
@@ -826,7 +846,7 @@ enum ata_result atapi_capacity(uint32_t *blocks)
         outb(control_port, ATA_CTL_NIEN);
         outb(command_port + ATA_DEVICE, ATA_DEVICE_SLAVE);
         settle();
-        result = wait_status(0, ATA_SR_DRQ, false);
+        result = wait_packet_idle();
     }
     if (result == ATA_OK) {
         outb(command_port + ATA_COMMAND, ATA_CMD_IDENTIFY_PACKET);
@@ -955,7 +975,7 @@ static enum ata_result packet_read_dma(uint32_t lba, uint32_t count)
     outb(control_port, ATA_CTL_NIEN);
     outb(command_port + ATA_DEVICE, ATA_DEVICE_SLAVE);
     settle();
-    enum ata_result result = wait_status(0, ATA_SR_DRQ, false);
+    enum ata_result result = wait_packet_idle();
     if (result != ATA_OK) {
         return result;
     }

@@ -27,10 +27,9 @@
 #define XBE_RETAIL_THUNK        0x5B6D40B6u
 #define XBE_DEBUG_ENTRY         0x94859D4Bu
 #define XBE_DEBUG_THUNK         0xEFB1F152u
-#define XBE_MAX_SECTIONS        96u
+#define XBE_MAX_SECTIONS        256u
 #define XBE_MAX_IMPORTS         366u
 #define XBE_STANDARD_BASE       0x00010000u
-#define XBE_LOW_RESERVED_END    (1u << 20)
 #define XBE_STACK_OVERHEAD     (2u * MM_PAGE_SIZE)
 #define XBE_HOME_BASE           0x01000000u
 #define XBE_HOME_CAPACITY       (4u << 20)
@@ -337,13 +336,13 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
     uint32_t thunk = encoded_thunk ? encoded_thunk ^ thunk_key : 0;
 
     uint32_t image_end = (base + image_size + MM_PAGE_SIZE - 1) & ~(MM_PAGE_SIZE - 1);
-    uint32_t reserve_start = standard ? XBE_LOW_RESERVED_END : base;
+    uint32_t reserve_start = standard ? mm_low_ram_limit() : base;
     const uint32_t dma_limit = 16u << 20;
     /* Keeping a large image split at 16 MiB can leave enough free memory
      * overall but no large contiguous run. Prefer packing the whole image
      * high while retaining its original virtual addresses. */
     bool mapped_low = false;
-    if (standard && image_end >= dma_limit) {
+    if (standard && image_end > reserve_start) {
         uint32_t mapped_end = image_end;
         mapped_low = mm_map_low_image(reserve_start,
                                       (mapped_end - reserve_start) / MM_PAGE_SIZE,
@@ -382,6 +381,10 @@ enum xbe_result xbe_launch(const struct xbe_source *file, uint32_t *exit_code)
             result = XBE_UNSUPPORTED;
         }
         if (result == XBE_OK) {
+            if (mapped_low) {
+                kprintf("  XBE: deferred %u zero-filled image pages\n",
+                        mm_defer_zero_image_pages());
+            }
             uint32_t stack_pages = ((uint64_t)stack_reserve + XBE_STACK_OVERHEAD +
                                     MM_PAGE_SIZE - 1) / MM_PAGE_SIZE;
             uint8_t *stack = mm_alloc_pages(stack_pages);

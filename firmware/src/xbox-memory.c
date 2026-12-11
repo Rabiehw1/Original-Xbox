@@ -349,7 +349,10 @@ static void *STDCALL allocate_contiguous_ex(uint32_t bytes, uint32_t low,
         if (!too_greedy(bytes)) {
             address = place_contiguous(bytes, low, high, alignment);
             if (!address) {
-                if (mm_free_page_count() < bytes / MM_PAGE_SIZE) {
+                /* Empty slabs can split a physical run even when the
+                 * total free-page count would cover the allocation. */
+                if (bytes >= (4u << 20) ||
+                    mm_free_page_count() < bytes / MM_PAGE_SIZE) {
                     kheap_trim();
                 }
                 address = mm_compact_pages(bytes / MM_PAGE_SIZE, low, high, alignment);
@@ -514,9 +517,8 @@ out:
     return released;
 }
 
-static uint32_t reserve_virtual_range(uint32_t bytes, uint32_t high)
+static uint32_t reserve_virtual_range(uint32_t bytes, uint32_t high, uint32_t base)
 {
-    uint32_t base = MM_RESERVE_BASE;
     uint32_t last = high < MM_RESERVE_LIMIT ? high : MM_RESERVE_LIMIT - 1;
     while (base <= last && bytes - 1 <= last - base) {
         struct memory_run_cursor cursor = { .block = &run_table };
@@ -537,6 +539,9 @@ static uint32_t reserve_virtual_range(uint32_t bytes, uint32_t high)
 
 static bool commit_reserved_range(uint32_t base, uint32_t bytes)
 {
+    if (bytes / MM_PAGE_SIZE > mm_free_page_count()) {
+        kheap_trim();
+    }
     for (uint32_t off = 0; off < bytes; off += MM_PAGE_SIZE) {
         uint32_t address = base + off;
         if (!mm_lookup_physical(address) && !mm_zero_protection(address) &&
@@ -570,7 +575,12 @@ static uint32_t STDCALL allocate_virtual_inner(void **address, uint32_t zero_bit
     if (*size > UINT32_MAX - offset) {
         return STATUS_INVALID_PARAMETER;
     }
-    uint32_t bytes = round_bytes(*size + offset);
+    uint32_t length = *size + offset;
+    uint32_t bytes = length <= UINT32_MAX - PAGE_MASK ?
+                     (length + PAGE_MASK) & ~PAGE_MASK : 0;
+    if ((type & MEM_COMMIT) && bytes > MM_MAX_RAM_BYTES) {
+        return STATUS_NO_MEMORY;
+    }
     uint32_t base = start & ~PAGE_MASK;
     uint32_t high = UINT32_MAX >> zero_bits;
     if (!*size || !bytes || base > high || bytes - 1 > high - base) {
@@ -591,14 +601,15 @@ static uint32_t STDCALL allocate_virtual_inner(void **address, uint32_t zero_bit
     } else if (base && !(type & MEM_RESERVE)) {
         result = STATUS_CONFLICTING_ADDRESSES;
     } else if ((run = free_slot())) {
-        /* A large anonymous commit need not monopolize a physical run.
-         * At a page table's worth of data, use the same private backing
-         * as a separate reserve/commit and retain the identity fallback
-         * for restricted address ranges. */
+        /* Anonymous virtual memory can use movable frames at any size.
+         * Keep physically contiguous memory for callers that request it. */
         bool commit = (type & MEM_COMMIT) != 0;
-        uint32_t reserved_base = !base && (type == MEM_RESERVE ||
-                                            (commit && bytes >= (4u << 20))) ?
-                                 reserve_virtual_range(bytes, high) : 0;
+        uint32_t reserved_base = !base ?
+                                 reserve_virtual_range(bytes, high, MM_RESERVE_BASE) : 0;
+        if (base && mm_reserve_address(base) &&
+            bytes <= MM_RESERVE_LIMIT - base) {
+            reserved_base = reserve_virtual_range(bytes, base + bytes - 1, base);
+        }
         if (reserved_base && (!commit || commit_reserved_range(reserved_base, bytes))) {
             base = reserved_base;
             if (commit) {
@@ -611,14 +622,6 @@ static uint32_t STDCALL allocate_virtual_inner(void **address, uint32_t zero_bit
             void *allocated = base ? mm_alloc_pages_at(base, bytes / MM_PAGE_SIZE) :
                                mm_alloc_pages_between(bytes / MM_PAGE_SIZE, 0, high,
                                                       MM_PAGE_SIZE);
-            if (!allocated && !base && !reserved_base && commit) {
-                /* A fragmented physical heap can still back an anonymous
-                 * virtual commit one page at a time. */
-                reserved_base = reserve_virtual_range(bytes, high);
-                if (reserved_base && commit_reserved_range(reserved_base, bytes)) {
-                    allocated = (void *)(uintptr_t)reserved_base;
-                }
-            }
             if (allocated) {
                 base = (uintptr_t)allocated;
                 *run = (struct memory_run){base, bytes, protect, VIRTUAL,

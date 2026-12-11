@@ -157,9 +157,34 @@ void *video_acquire_boot_surface(void)
     return allocated_boot_surface;
 }
 
+/* Bit 5 of the sequencer clocking-mode register blanks VGA scanout. */
+static bool firmware_blanked_scanout;
+
+void video_blank_freed_scanout(void)
+{
+    volatile uint8_t *index = regs + NV_PRMVIO + VGA_SEQ_I;
+    volatile uint8_t *data = regs + NV_PRMVIO + VGA_SEQ_D;
+    uint8_t saved = *index;
+    *index = 1;
+    if (!(*data & 0x20)) {
+        *data |= 0x20;
+        firmware_blanked_scanout = true;
+    }
+    *index = saved;
+}
+
 void video_set_scanout(uint32_t fb_phys)
 {
     *(volatile uint32_t *)(g_gpu.mmio + NV_PCRTC_START) = fb_phys;
+    if (firmware_blanked_scanout) {
+        volatile uint8_t *index = regs + NV_PRMVIO + VGA_SEQ_I;
+        volatile uint8_t *data = regs + NV_PRMVIO + VGA_SEQ_D;
+        uint8_t saved = *index;
+        *index = 1;
+        *data &= (uint8_t)~0x20;
+        *index = saved;
+        firmware_blanked_scanout = false;
+    }
 }
 
 uint32_t video_get_scanout(void)

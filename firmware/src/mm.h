@@ -20,6 +20,7 @@ bool mm_resize_top_reserve(uint32_t bytes);
 
 /* Allocate zeroed, physically contiguous pages, or return NULL. Returned
  * addresses are page-aligned and are also the physical addresses. */
+uint32_t mm_low_ram_limit(void);
 void *mm_alloc_pages(uint32_t count);
 
 /* Allocate a kernel buffer or stack, using the RAM alias if necessary. */
@@ -38,6 +39,7 @@ void *mm_alloc_physical_pages(uint32_t count, uint32_t lowest, uint32_t highest,
 
 bool mm_map_low_image(uint32_t start, uint32_t count, uint32_t image_end);
 void mm_unmap_low_image(void);
+uint32_t mm_defer_zero_image_pages(void);
 
 /* Last resort for contiguous allocations. Move only private, unpinned
  * reservation backing and carry its per-frame protection information. */
@@ -56,7 +58,7 @@ static inline bool mm_system_address(uint32_t address)
 
 /* User VA reservations have no backing until the title commits pages. */
 #define MM_RESERVE_BASE  0x10000000u
-#define MM_RESERVE_LIMIT 0x20000000u
+#define MM_RESERVE_LIMIT 0x80000000u
 static inline bool mm_reserve_address(uint32_t address)
 {
     return address - MM_RESERVE_BASE < MM_RESERVE_LIMIT - MM_RESERVE_BASE;

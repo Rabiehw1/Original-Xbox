@@ -899,7 +899,8 @@ static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t ro
             char path[sizeof(header->path) + 1];
             __builtin_memcpy(path, header->path, sizeof(header->path));
             path[sizeof(header->path)] = 0;
-            if (header->type == 0 &&
+            /* A title may select a disc executable without launch data. */
+            if ((header->type == 0 || header->type == UINT32_MAX) &&
                 disc_launch_path(path, pending_launch_path, sizeof(pending_launch_path))) {
                 pending_launch_page = address;
                 kprintf("  [kernel] launching %s from this disc\n", pending_launch_path);
