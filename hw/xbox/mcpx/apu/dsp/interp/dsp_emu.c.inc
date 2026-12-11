@@ -5905,12 +5905,37 @@ static const uint8_t insert_sources[8] = {
     DSP_REG_X0, DSP_REG_Y0, DSP_REG_X1, DSP_REG_Y1,
 };
 
-static uint64_t bitfield_accumulator(dsp_core_t *dsp, unsigned acc, unsigned bits)
+static const uint8_t shift_sources[8] = {
+    DSP_REG_NULL, DSP_REG_NULL, DSP_REG_A1, DSP_REG_B1,
+    DSP_REG_X0, DSP_REG_Y0, DSP_REG_X1, DSP_REG_Y1,
+};
+
+static unsigned dsp_word_bits(const dsp_core_t *dsp)
+{
+    return (dsp->registers[DSP_REG_SR] & (1u << DSP_SR_SA)) ? 16 : 24;
+}
+
+/* In 16-bit arithmetic the low eight bits of each 24-bit word are unused. */
+static uint64_t read_accumulator(const dsp_core_t *dsp, unsigned acc, unsigned bits)
+{
+    unsigned pad = 24 - bits;
+    return ((uint64_t)(dsp->registers[DSP_REG_A2 + acc] & 0xff) << (2 * bits)) |
+           ((uint64_t)((dsp->registers[DSP_REG_A1 + acc] & 0xffffff) >> pad) << bits) |
+           ((dsp->registers[DSP_REG_A0 + acc] & 0xffffff) >> pad);
+}
+
+static void write_accumulator(dsp_core_t *dsp, unsigned acc, unsigned bits, uint64_t value)
 {
     uint32_t mask = (1u << bits) - 1;
-    return ((uint64_t)(dsp->registers[DSP_REG_A2 + acc] & 0xff) << (2 * bits)) |
-           ((uint64_t)(dsp->registers[DSP_REG_A1 + acc] & mask) << bits) |
-           (dsp->registers[DSP_REG_A0 + acc] & mask);
+    dsp->registers[DSP_REG_A2 + acc] = (value >> (2 * bits)) & 0xff;
+    dsp->registers[DSP_REG_A1 + acc] = ((value >> bits) & mask) << (24 - bits);
+    dsp->registers[DSP_REG_A0 + acc] = (value & mask) << (24 - bits);
+}
+
+static void update_accumulator_flags(dsp_core_t *dsp, unsigned acc)
+{
+    emu_ccr_update_e_u_n_z(dsp, dsp->registers[DSP_REG_A2 + acc],
+                           dsp->registers[DSP_REG_A1 + acc], dsp->registers[DSP_REG_A0 + acc]);
 }
 
 static void emu_bitfield_imm(dsp_core_t *dsp, bool insert)
@@ -5922,28 +5947,26 @@ static void emu_bitfield_imm(dsp_core_t *dsp, bool insert)
     unsigned bits = short_mode ? 16 : 24;
     unsigned width = (control >> (short_mode ? 16 : 12)) & 63;
     unsigned offset = (control >> (short_mode ? 8 : 0)) & 63;
-    uint32_t word_mask = (1u << bits) - 1;
     uint64_t field_mask = (UINT64_C(1) << width) - 1;
     uint64_t result;
 
     if (insert) {
         unsigned src = insert_sources[(dsp->cur_inst >> 4) & 7];
-        uint64_t word = dsp->registers[src] & word_mask;
-        uint64_t acc = bitfield_accumulator(dsp, dst, bits);
+        uint64_t word = (dsp->registers[src] & 0xffffff) >> (24 - bits);
+        if (short_mode) {
+            /* The encoded INSERT offset includes a 16-bit bias (DSP56300FM 13-78). */
+            offset = (offset - 16) & 63;
+        }
+        uint64_t acc = read_accumulator(dsp, dst, bits);
         result = (acc & ~(field_mask << offset)) | ((word & field_mask) << offset);
     } else {
         unsigned src = (dsp->cur_inst >> 4) & 1;
-        result = (bitfield_accumulator(dsp, src, bits) >> offset) & field_mask;
+        result = (read_accumulator(dsp, src, bits) >> offset) & field_mask;
     }
 
-    uint32_t high = (result >> (2 * bits)) & 0xff;
-    uint32_t middle = (result >> bits) & word_mask;
-    uint32_t low = result & word_mask;
-    dsp->registers[DSP_REG_A2 + dst] = high;
-    dsp->registers[DSP_REG_A1 + dst] = middle;
-    dsp->registers[DSP_REG_A0 + dst] = low;
+    write_accumulator(dsp, dst, bits, result);
     dsp->registers[DSP_REG_SR] &= ~((1u << DSP_SR_C) | (1u << DSP_SR_V));
-    emu_ccr_update_e_u_n_z(dsp, high, middle << (24 - bits), low);
+    update_accumulator_flags(dsp, dst);
 }
 
 static void emu_extractu_imm(dsp_core_t *dsp)
@@ -5956,75 +5979,96 @@ static void emu_insert_imm(dsp_core_t *dsp)
     emu_bitfield_imm(dsp, true);
 }
 
-static void emu_asl_imm(dsp_core_t* dsp)
+static void emu_as_shift(dsp_core_t *dsp, unsigned src, unsigned dst,
+                         unsigned count, bool left)
 {
-    uint32_t S = ((dsp->cur_inst >> 7) & 1);
-    uint32_t D = dsp->cur_inst & 1;
-    uint32_t ii = (dsp->cur_inst >> 1) & BITMASK(6);
+    unsigned bits = dsp_word_bits(dsp);
+    unsigned width = 2 * bits + 8;
+    uint64_t mask = (UINT64_C(1) << width) - 1;
+    uint64_t value = read_accumulator(dsp, src, bits);
+    bool negative = (value >> (width - 1)) != 0;
+    bool carry = false, overflow = false;
 
-    uint32_t dest[3];
-
-    if (S) {
-        dest[0] = dsp->registers[DSP_REG_B2];
-        dest[1] = dsp->registers[DSP_REG_B1];
-        dest[2] = dsp->registers[DSP_REG_B0];
-    } else {
-        dest[0] = dsp->registers[DSP_REG_A2];
-        dest[1] = dsp->registers[DSP_REG_A1];
-        dest[2] = dsp->registers[DSP_REG_A0];
+    if (count != 0 && left) {
+        carry = count <= width && ((value >> (width - count)) & 1);
+        /* V is sticky within a single shift if the sign changes at any step. */
+        unsigned first = count < width ? width - 1 - count : 0;
+        uint64_t different = negative ? value ^ mask : value;
+        overflow = (different >> first) != 0 || (negative && count >= width);
+        value <<= count;
+    } else if (count != 0) {
+        if (negative) {
+            value |= ~mask;
+        }
+        carry = ((value >> (count - 1)) & 1) != 0;
+        value >>= count;
+        if (negative) {
+            value |= UINT64_MAX << (64 - count);
+        }
     }
 
-    uint16_t newsr = dsp_asl56(dest, ii);
-
-    if (D) {
-        dsp->registers[DSP_REG_B2] = dest[0];
-        dsp->registers[DSP_REG_B1] = dest[1];
-        dsp->registers[DSP_REG_B0] = dest[2];
-    } else {
-        dsp->registers[DSP_REG_A2] = dest[0];
-        dsp->registers[DSP_REG_A1] = dest[1];
-        dsp->registers[DSP_REG_A0] = dest[2];
+    write_accumulator(dsp, dst, bits, value);
+    dsp->registers[DSP_REG_SR] &= ~((1u << DSP_SR_C) | (1u << DSP_SR_V));
+    dsp->registers[DSP_REG_SR] |= (uint32_t)carry << DSP_SR_C;
+    if (overflow) {
+        dsp->registers[DSP_REG_SR] |= (1u << DSP_SR_V) | (1u << DSP_SR_L);
     }
-
-    dsp->registers[DSP_REG_SR] &= BITMASK(16)-((1<<DSP_SR_C)|(1<<DSP_SR_V));
-    dsp->registers[DSP_REG_SR] |= newsr;
-
-    emu_ccr_update_e_u_n_z(dsp, dest[0], dest[1], dest[2]);
+    update_accumulator_flags(dsp, dst);
 }
 
-static void emu_asr_imm(dsp_core_t* dsp)
+static void emu_asl_imm(dsp_core_t *dsp)
 {
-    uint32_t S = ((dsp->cur_inst >> 7) & 1);
-    uint32_t D = dsp->cur_inst & 1;
-    uint32_t ii = (dsp->cur_inst >> 1) & BITMASK(6);
+    emu_as_shift(dsp, (dsp->cur_inst >> 7) & 1, dsp->cur_inst & 1,
+                 (dsp->cur_inst >> 1) & 63, true);
+}
 
-    uint32_t dest[3];
-    if (S) {
-        dest[0] = dsp->registers[DSP_REG_B2];
-        dest[1] = dsp->registers[DSP_REG_B1];
-        dest[2] = dsp->registers[DSP_REG_B0];
-    } else {
-        dest[0] = dsp->registers[DSP_REG_A2];
-        dest[1] = dsp->registers[DSP_REG_A1];
-        dest[2] = dsp->registers[DSP_REG_A0];
+static void emu_asr_imm(dsp_core_t *dsp)
+{
+    emu_as_shift(dsp, (dsp->cur_inst >> 7) & 1, dsp->cur_inst & 1,
+                 (dsp->cur_inst >> 1) & 63, false);
+}
+
+static void emu_as_reg(dsp_core_t *dsp)
+{
+    unsigned reg = shift_sources[(dsp->cur_inst >> 1) & 7];
+    emu_as_shift(dsp, (dsp->cur_inst >> 4) & 1, dsp->cur_inst & 1,
+                 dsp->registers[reg] & 63, !(dsp->cur_inst & (1u << 5)));
+}
+
+static void emu_lsr_imm(dsp_core_t *dsp)
+{
+    unsigned reg = DSP_REG_A1 + (dsp->cur_inst & 1);
+    unsigned count = (dsp->cur_inst >> 1) & 31;
+    unsigned pad = 24 - dsp_word_bits(dsp);
+    uint32_t word = (dsp->registers[reg] & 0xffffff) >> pad;
+    uint32_t carry = count ? (word >> (count - 1)) & 1 : 0;
+    uint32_t result = (word >> count) << pad;
+    dsp->registers[reg] = result;
+    dsp->registers[DSP_REG_SR] &= ~((1u << DSP_SR_C) | (1u << DSP_SR_N) |
+                                    (1u << DSP_SR_Z) | (1u << DSP_SR_V));
+    dsp->registers[DSP_REG_SR] |= (carry << DSP_SR_C) | ((result >> 23) << DSP_SR_N) |
+                                 ((uint32_t)(result == 0) << DSP_SR_Z);
+}
+
+static void emu_clb(dsp_core_t *dsp)
+{
+    unsigned bits = dsp_word_bits(dsp);
+    unsigned width = 2 * bits + 8;
+    unsigned dst = dsp->cur_inst & 1;
+    uint64_t value = read_accumulator(dsp, (dsp->cur_inst >> 1) & 1, bits);
+    int count = 0;
+    if (value) {
+        uint64_t different = value;
+        if (value >> (width - 1)) {
+            different ^= (UINT64_C(1) << width) - 1;
+        }
+        unsigned leading = different ? (unsigned)__builtin_clzll(different) - (64 - width) : width;
+        count = 9 - (int)leading;
     }
-
-    uint16_t newsr = dsp_asr56(dest, ii);
-
-    if (D) {
-        dsp->registers[DSP_REG_B2] = dest[0];
-        dsp->registers[DSP_REG_B1] = dest[1];
-        dsp->registers[DSP_REG_B0] = dest[2];
-    } else {
-        dsp->registers[DSP_REG_A2] = dest[0];
-        dsp->registers[DSP_REG_A1] = dest[1];
-        dsp->registers[DSP_REG_A0] = dest[2];
-    }
-
-    dsp->registers[DSP_REG_SR] &= BITMASK(16)-((1<<DSP_SR_C)|(1<<DSP_SR_V));
-    dsp->registers[DSP_REG_SR] |= newsr;
-
-    emu_ccr_update_e_u_n_z(dsp, dest[0], dest[1], dest[2]);
+    write_accumulator(dsp, dst, bits, (uint64_t)(int64_t)count << bits);
+    dsp->registers[DSP_REG_SR] &= ~((1u << DSP_SR_N) | (1u << DSP_SR_Z) | (1u << DSP_SR_V));
+    dsp->registers[DSP_REG_SR] |= ((uint32_t)(count < 0) << DSP_SR_N) |
+                                 ((uint32_t)(count == 0) << DSP_SR_Z);
 }
 
 static void emu_bcc_long(dsp_core_t* dsp)
@@ -6824,7 +6868,9 @@ static void emu_do_ea(dsp_core_t* dsp)
     /* y:ea */
 
     dsp_stack_push(dsp, dsp->registers[DSP_REG_LA], dsp->registers[DSP_REG_LC], 0);
-    dsp->registers[DSP_REG_LA] = read_memory_p(dsp, dsp->pc+1) & BITMASK(16);
+    uint32_t end = read_memory_p(dsp, dsp->pc + 1);
+    bool relative = (dsp->cur_inst & (1u << 4)) != 0;
+    dsp->registers[DSP_REG_LA] = (relative ? dsp->pc + end : end) & BITMASK(16);
     dsp->cur_inst_len++;
     dsp_stack_push(dsp, dsp->pc+dsp->cur_inst_len, dsp->registers[DSP_REG_SR], 0);
     dsp->registers[DSP_REG_SR] |= (1<<DSP_SR_LF);
@@ -7797,7 +7843,7 @@ static void emu_movep_x_qq(dsp_core_t* dsp)
     dsp->instr_cycle += 2;
 }
 
-static void emu_move_x_long(dsp_core_t* dsp)
+static void emu_move_xy_long(dsp_core_t* dsp)
 {
     uint32_t xxxx = read_memory_p(dsp, dsp->pc+1);
     dsp->cur_inst_len++;
@@ -7805,7 +7851,8 @@ static void emu_move_x_long(dsp_core_t* dsp)
     int W = (dsp->cur_inst >> 6) & 1;
     uint32_t offreg = DSP_REG_R0 + ((dsp->cur_inst >> 8) & BITMASK(3));
     uint32_t numreg = dsp->cur_inst & BITMASK(6);
-    uint32_t x_addr = (dsp->registers[offreg] + xxxx) & BITMASK(24);
+    int space = (dsp->cur_inst & (1u << 16)) ? DSP_SPACE_Y : DSP_SPACE_X;
+    uint32_t addr = (dsp->registers[offreg] + xxxx) & BITMASK(24);
 
     if (!W) {
         uint32_t value;
@@ -7814,9 +7861,9 @@ static void emu_move_x_long(dsp_core_t* dsp)
         } else {
             value = dsp->registers[numreg];
         }
-        dsp56k_write_memory(dsp, DSP_SPACE_X, x_addr, value);
+        dsp56k_write_memory(dsp, space, addr, value);
     } else {
-        dsp_write_reg(dsp, numreg, dsp56k_read_memory(dsp, DSP_SPACE_X, x_addr));
+        dsp_write_reg(dsp, numreg, dsp56k_read_memory(dsp, space, addr));
     }
 
     // TODO: cycles

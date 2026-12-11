@@ -301,13 +301,28 @@ static void dis_asl_imm(dsp_core_t* dsp)
         registers_name[D ? DSP_REG_B : DSP_REG_A]);
 }
 
-static void dis_lsl_imm(dsp_core_t* dsp)
+static void dis_ls_imm(dsp_core_t* dsp)
 {
     uint32_t D = dsp->disasm_cur_inst & 1;
     uint32_t ii = (dsp->disasm_cur_inst >> 1) & BITMASK(5);
-    sprintf(dsp->disasm_str_instr, "lsl #$%02x, %s",
+    sprintf(dsp->disasm_str_instr, "%s #$%02x, %s",
+        (dsp->disasm_cur_inst & (1u << 6)) ? "lsr" : "lsl",
         ii,
         registers_name[D ? DSP_REG_B : DSP_REG_A]);
+}
+
+static void dis_as_reg(dsp_core_t *dsp)
+{
+    uint32_t op = dsp->disasm_cur_inst;
+    sprintf(dsp->disasm_str_instr, "%s %s,%c,%c", (op & (1u << 5)) ? "asr" : "asl",
+            registers_name[shift_sources[(op >> 1) & 7]], (op & 16) ? 'b' : 'a',
+            (op & 1) ? 'b' : 'a');
+}
+
+static void dis_clb(dsp_core_t *dsp)
+{
+    sprintf(dsp->disasm_str_instr, "clb %c,%c", (dsp->disasm_cur_inst & 2) ? 'b' : 'a',
+            (dsp->disasm_cur_inst & 1) ? 'b' : 'a');
 }
 
 static void dis_extractu_imm(dsp_core_t *dsp)
@@ -845,10 +860,10 @@ static void dis_do_ea(dsp_core_t* dsp)
         sprintf(name, "x:%s", addr_name);
     }
 
-    sprintf(dsp->disasm_str_instr,"do %s,p:$%04x",
-        name,
-        read_memory_p(dsp, dsp->pc+1)
-    );
+    bool relative = (dsp->disasm_cur_inst & (1u << 4)) != 0;
+    uint32_t end = read_memory_p(dsp, dsp->pc + 1);
+    sprintf(dsp->disasm_str_instr, "%s %s,p:$%04x", relative ? "dor" : "do", name,
+            (relative ? dsp->pc + end : end) & BITMASK(16));
 }
 
 static void dis_do_reg(dsp_core_t* dsp)
@@ -1701,9 +1716,10 @@ static void dis_movep_x_qq(dsp_core_t* dsp) {
 }
 
 
-static void dis_move_x_long(dsp_core_t* dsp) {
+static void dis_move_xy_long(dsp_core_t* dsp) {
     dsp->disasm_cur_inst_len++;
 
+    char space = (dsp->disasm_cur_inst & (1u << 16)) ? 'y' : 'x';
     int W = (dsp->disasm_cur_inst >> 6) & 1;
     uint32_t xxxx = read_memory_p(dsp, dsp->pc+1);
     uint32_t offreg = DSP_REG_R0 + ((dsp->disasm_cur_inst >> 8) & BITMASK(3));
@@ -1711,11 +1727,11 @@ static void dis_move_x_long(dsp_core_t* dsp) {
 
     int32_t xxxx_s = dsp_signextend(24, xxxx);
     if (W) {
-        sprintf(dsp->disasm_str_instr, "move x:(%s + %d), %s",
+        sprintf(dsp->disasm_str_instr, "move %c:(%s + %d), %s", space,
             registers_name[offreg], xxxx_s, registers_name[numreg]);
     } else {
-        sprintf(dsp->disasm_str_instr, "move %s, x:(%s + %d)",
-            registers_name[numreg], registers_name[offreg], xxxx_s);
+        sprintf(dsp->disasm_str_instr, "move %s, %c:(%s + %d)",
+            registers_name[numreg], space, registers_name[offreg], xxxx_s);
     }
 }
 
