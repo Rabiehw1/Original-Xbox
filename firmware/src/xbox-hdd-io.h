@@ -47,6 +47,10 @@ bool xbox_hdd_create_link(const void *name, const void *target,
                           uint32_t *status);
 bool xbox_hdd_delete_link(const void *name, uint32_t *status);
 
+enum { XBOX_HDD_LINK_TARGET_MAX = 156 };
+/* Copy the target by value so opened handles survive link deletion. */
+uint16_t xbox_hdd_link_target(const void *name, char *target);
+
 /* Forget all handles and links (title start). */
 void xbox_hdd_reset(void);
 

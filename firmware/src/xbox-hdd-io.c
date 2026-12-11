@@ -1659,6 +1659,32 @@ bool xbox_hdd_delete_link(const void *name_string, uint32_t *status)
     return i >= 0;
 }
 
+uint16_t xbox_hdd_link_target(const void *name_string, char *target)
+{
+    static const char prefix[] = "\\Device\\Harddisk0\\Partition";
+    const struct ansi_string *name = name_string;
+    uint32_t rest;
+    char letter;
+    if (!name || !name->buffer ||
+        !drive_path(name->buffer, name->length, &letter, &rest) ||
+        rest != name->length) {
+        return 0;
+    }
+    _Static_assert(sizeof prefix + sizeof links[0].path <= XBOX_HDD_LINK_TARGET_MAX,
+                   "drive link target buffer is too small");
+    uint16_t length = 0;
+    take_lock();
+    int i = find_link(letter);
+    if (i >= 0) {
+        __builtin_memcpy(target, prefix, sizeof prefix - 1);
+        target[sizeof prefix - 1] = '0' + links[i].partition;
+        __builtin_memcpy(target + sizeof prefix, links[i].path, links[i].length);
+        length = sizeof prefix + links[i].length;
+    }
+    drop_lock();
+    return length;
+}
+
 void xbox_hdd_reset(void)
 {
     take_lock();

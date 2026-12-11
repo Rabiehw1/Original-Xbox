@@ -82,7 +82,11 @@ static struct disc_handle *files[DISC_HANDLE_BUCKETS];
 static uint32_t next_file_handle;
 static uint16_t next_link_handle;
 static bool drive_link;
-static uint32_t link_handles[8];
+static struct {
+    uint32_t handle;
+    uint16_t length;
+    char *target;
+} link_handles[8];
 static const char disc_target[] = "\\Device\\CdRom0";
 
 struct disc_read {
@@ -131,7 +135,9 @@ void xbox_disc_set_media(uint32_t blocks)
     drive = (struct dvd_timing){0};
     drive_link = blocks != 0;
     for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
-        link_handles[i] = 0;
+        kfree(link_handles[i].target);
+        link_handles[i].target = NULL;
+        link_handles[i].handle = 0;
     }
     for (unsigned i = 0; i < DISC_HANDLE_BUCKETS; i++) {
         while (files[i]) {
@@ -410,10 +416,12 @@ static uint32_t close_file_locked(uint32_t handle)
         return status;
     }
     if ((handle & 0xffff0000u) == LINK_HANDLE_BASE) {
-        uint32_t *link = &link_handles[handle & 7];
+        uint32_t *link = &link_handles[handle & 7].handle;
         if (*link != handle) {
             return STATUS_INVALID_HANDLE;
         }
+        kfree(link_handles[handle & 7].target);
+        link_handles[handle & 7].target = NULL;
         *link = 0;
         return 0;
     }
@@ -1153,18 +1161,33 @@ static uint32_t STDCALL open_link(uint32_t *handle, const struct object_attribut
     if (!handle || !object || !valid_name(object->name)) {
         return STATUS_INVALID_PARAMETER;
     }
-    if (object->root || !object->name->length ||
-        drive_prefix(object->name) != object->name->length) {
+    if (object->root || !object->name->length) {
         return STATUS_OBJECT_NAME_NOT_FOUND;
     }
+    char target[XBOX_HDD_LINK_TARGET_MAX];
+    uint16_t length = xbox_hdd_link_target(object->name, target);
+    const bool hard_disk = length != 0;
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
+    if (!length && drive_link &&
+        drive_prefix(object->name) == object->name->length) {
+        length = sizeof disc_target - 1;
+    }
     uint32_t status = STATUS_OBJECT_NAME_NOT_FOUND;
-    if (drive_link) {
+    if (length) {
         status = STATUS_TOO_MANY_OPENED_FILES;
         for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
-            if (!link_handles[i]) {
-                *handle = link_handles[i] =
+            if (!link_handles[i].handle) {
+                if (hard_disk) {
+                    link_handles[i].target = kmalloc(length);
+                    if (!link_handles[i].target) {
+                        status = STATUS_INSUFFICIENT_RESOURCES;
+                        break;
+                    }
+                    __builtin_memcpy(link_handles[i].target, target, length);
+                }
+                *handle = link_handles[i].handle =
                     LINK_HANDLE_BASE | ((uint32_t)++next_link_handle << 6 & 0xffffu) | i;
+                link_handles[i].length = length;
                 status = 0;
                 break;
             }
@@ -1184,18 +1207,24 @@ static uint32_t STDCALL query_link(uint32_t handle, struct string_output *target
 {
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
     uint32_t status = STATUS_INVALID_HANDLE;
-    if (handle && link_handles[handle & 7] == handle) {
+    unsigned index = handle & 7;
+    if (handle && link_handles[index].handle == handle) {
+        uint16_t target_length = link_handles[index].length;
+        const char *value = link_handles[index].target;
+        if (!value) {
+            value = disc_target;
+        }
         if (length) {
-            *length = sizeof(disc_target) - 1;
+            *length = target_length;
         }
         if (!target || !target->buffer) {
             status = STATUS_INVALID_PARAMETER;
-        } else if (target->capacity < sizeof(disc_target) - 1) {
+        } else if (target->capacity < target_length) {
             status = STATUS_BUFFER_TOO_SMALL;
         } else {
-            target->length = sizeof(disc_target) - 1;
+            target->length = target_length;
             for (unsigned i = 0; i < target->length; i++) {
-                target->buffer[i] = disc_target[i];
+                target->buffer[i] = value[i];
             }
             if (target->capacity > target->length) {
                 target->buffer[target->length] = 0;
