@@ -192,7 +192,7 @@ static const OpcodeEntry nonparallel_opcodes[] = {
     { "0000110011pppppp0S1bbbbb", "brset #n, [X or Y]:pp, xxxx", dis_brset_pp, emu_brset_pp },
     { "0000010010qqqqqq0S1bbbbb", "brset #n, [X or Y]:qq, xxxx", NULL, NULL },
     { "0000110011DDDDDD101bbbbb", "brset #n, S, xxxx", dis_brset_reg, emu_brset_reg },
-    { "00001101000100000000CCCC", "bscc xxxx", NULL, NULL },
+    { "00001101000100000000CCCC", "bscc xxxx", dis_bcc_long, emu_bscc_long },
     { "00000101CCCC00aaaa0aaaaa", "bscc xxx", NULL, NULL },
     { "0000110100011RRR0000CCCC", "bscc Rn", NULL, NULL },
     { "0000110110MMMRRR0S0bbbbb", "bsclr #n, [X or Y]:ea, xxxx", NULL, NULL, match_MMMRRR },

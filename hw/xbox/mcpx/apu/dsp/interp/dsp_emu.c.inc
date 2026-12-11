@@ -6396,6 +6396,16 @@ static void emu_bsr_long(dsp_core_t* dsp)
     dsp->instr_cycle += 4;
 }
 
+static void emu_bscc_long(dsp_core_t *dsp)
+{
+    if (emu_calc_cc(dsp, dsp->cur_inst & BITMASK(4))) {
+        emu_bsr_long(dsp);
+    } else {
+        /* Consume the displacement without pushing a return address. */
+        dsp->cur_inst_len++;
+    }
+}
+
 static void emu_bsr_imm(dsp_core_t* dsp)
 {
     uint32_t xxx = (dsp->cur_inst & BITMASK(5))

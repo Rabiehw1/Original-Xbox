@@ -350,8 +350,9 @@ static void dis_bcc_long(dsp_core_t* dsp) {
     char cond_name[16];
     dis_calc_cc(dsp, cc_code, cond_name);
 
-    sprintf(dsp->disasm_str_instr, "b%s p:$%06x",
-        cond_name, (dsp->pc + xxxx) & BITMASK(24));
+    const char *prefix = (dsp->disasm_cur_inst & (1u << 6)) ? "b" : "bs";
+    sprintf(dsp->disasm_str_instr, "%s%s p:$%06x",
+        prefix, cond_name, (dsp->pc + xxxx) & BITMASK(24));
 }
 
 static void dis_bcc_imm(dsp_core_t* dsp) {
