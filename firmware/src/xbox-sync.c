@@ -246,12 +246,18 @@ static uint32_t STDCALL release_mutant(uint32_t handle, int32_t *previous)
     if (object && object->type == SYNC_MUTANT) {
         int32_t before = 1 - (int32_t)object->mutant.depth;
         result = STATUS_MUTANT_NOT_OWNED;
-        if (kapi_mutex_unlock(&object->mutant)) {
+        if (object->mutant.owner == sched_current_id() + 1 &&
+            object->mutant.depth) {
+            if (--object->mutant.depth == 0) {
+                /* Reserve ownership for the woken waiter before this thread
+                 * can take the mutex again. Its acquire raises depth to one. */
+                object->mutant.owner = sched_wake_one_owner(&object->mutant);
+            }
             if (previous) {
                 *previous = before;
             }
             result = 0;
-            wait_trace(WT_SIGNAL, &object->mutant, !object->mutant.owner, 221);
+            wait_trace(WT_SIGNAL, &object->mutant, !object->mutant.depth, 221);
         }
     }
     cpu_irq_restore(flags);
@@ -554,9 +560,9 @@ void xbox_sync_thread_exit(void)
     for (unsigned i = 0; i < SYNC_BUCKETS; i++) {
         for (struct sync_object *object = objects[i]; object; object = object->next) {
             if (object->type == SYNC_MUTANT && object->mutant.owner == owner) {
-                object->mutant = (struct kapi_mutex){0};
                 object->abandoned = true;
-                sched_wake(&object->mutant, 1);
+                object->mutant.depth = 0;
+                object->mutant.owner = sched_wake_one_owner(&object->mutant);
             }
         }
     }

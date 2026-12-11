@@ -77,6 +77,8 @@ unsigned sched_alias_wakes(void);
 #define SCHED_TIMED_OUT 1
 int sched_block(const void *object, uint32_t timeout_ms);
 unsigned sched_wake(const void *object, unsigned max);
+/* With IRQs off, wake one waiter and return its task ID plus one, or zero. */
+unsigned sched_wake_one_owner(const void *object);
 
 /* Start scheduling with the calling context as idle. Requires the page
  * allocator, IDT, and IRQ0 timer to be initialized. */

@@ -379,7 +379,7 @@ int sched_block(const void *object, uint32_t timeout_ms)
     return task->wake_result;
 }
 
-unsigned sched_wake(const void *object, unsigned max)
+static unsigned wake_tasks(const void *object, unsigned max, uint32_t *woken_mask)
 {
     unsigned woken = 0;
     uint32_t mask = 0;
@@ -403,7 +403,22 @@ unsigned sched_wake(const void *object, unsigned max)
     if (woken) {
         resched_pending = true;
     }
+    if (woken_mask) {
+        *woken_mask = mask;
+    }
     return woken;
+}
+
+unsigned sched_wake(const void *object, unsigned max)
+{
+    return wake_tasks(object, max, NULL);
+}
+
+unsigned sched_wake_one_owner(const void *object)
+{
+    uint32_t mask;
+    wake_tasks(object, 1, &mask);
+    return mask ? (unsigned)__builtin_ctz(mask) + 1 : 0;
 }
 
 static void switch_fp(struct task *from, struct task *to)
