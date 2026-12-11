@@ -109,6 +109,24 @@ bool update_input(USBXIDGamepadState *s)
 void usb_xid_trace_keyboard_report(USBXIDGamepadState *s, bool refreshed,
                                    XIDInputRequest request, int length)
 {
+    if (s->device_index == 0 && length > 0 &&
+        g_getenv("COPPERMINE_PTIMER_TEST")) {
+        int64_t now = g_get_monotonic_time();
+        const XIDGamepadReport *report = &s->in_state;
+        s->poll_trace_count++;
+        bool changed = memcmp(report, &s->poll_trace_last, sizeof(*report));
+        if (changed || now - s->poll_trace_at >= G_USEC_PER_SEC) {
+            fprintf(stderr, "[xid-progress] host-us=%" PRId64
+                    " polls=%u kind=%u bytes=%d refreshed=%u digital=%04x"
+                    " a=%02x b=%02x lx=%d ly=%d\n",
+                    now, s->poll_trace_count, request, length, refreshed,
+                    report->wButtons, report->bAnalogButtons[GAMEPAD_A],
+                    report->bAnalogButtons[GAMEPAD_B],
+                    report->sThumbLX, report->sThumbLY);
+            s->poll_trace_at = now;
+            s->poll_trace_last = *report;
+        }
+    }
     if (length <= 0 || s->keyboard_trace_reports >= KEYBOARD_TRACE_REPORT_LIMIT) {
         return;
     }

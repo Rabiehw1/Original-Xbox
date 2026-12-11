@@ -133,6 +133,9 @@ typedef struct USBXIDGamepadState {
     unsigned int keyboard_trace_requests;
     bool keyboard_trace_refreshed;
     bool keyboard_trace_descriptor;
+    int64_t poll_trace_at;
+    uint32_t poll_trace_count;
+    XIDGamepadReport poll_trace_last;
 } USBXIDGamepadState;
 
 bool update_input(USBXIDGamepadState *s);
