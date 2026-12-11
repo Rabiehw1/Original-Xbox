@@ -336,7 +336,7 @@ uint64_t pfifo_read(void *opaque, hwaddr addr, unsigned int size)
         nv2a_reg_log_read(NV_PFIFO, addr, size, get);
         return get;
     }
-    qemu_mutex_lock(&d->pfifo.lock);
+    ptimer_probe_fifo_lock(d, "pfifo_read", addr);
 
     uint64_t r = 0;
     switch (addr) {
@@ -370,7 +370,7 @@ void pfifo_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
 
     nv2a_reg_log_write(NV_PFIFO, addr, size, val);
 
-    qemu_mutex_lock(&d->pfifo.lock);
+    ptimer_probe_fifo_lock(d, "pfifo_write", addr);
     pfifo_trace_mmio(d, "PFIFO write", addr, val, size);
 
     switch (addr) {

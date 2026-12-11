@@ -266,6 +266,7 @@ void pfifo_trace_read(NV2AState *d, const char *block, hwaddr addr,
 hwaddr nv_clip_gpu_tile_blit(NV2AState *d, hwaddr blit_base_address,
                              hwaddr len);
 
+void ptimer_probe_fifo_lock(NV2AState *d, const char *operation, hwaddr addr);
 void ptimer_init(NV2AState *d);
 void ptimer_reset(NV2AState *d);
 

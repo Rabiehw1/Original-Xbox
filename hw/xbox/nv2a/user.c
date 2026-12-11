@@ -41,7 +41,7 @@ uint64_t user_read(void *opaque, hwaddr addr, unsigned int size)
         return get;
     }
 
-    qemu_mutex_lock(&d->pfifo.lock);
+    ptimer_probe_fifo_lock(d, "user_read", addr);
 
     uint32_t channel_modes = d->pfifo.regs[NV_PFIFO_MODE];
 
@@ -95,7 +95,7 @@ void user_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
     unsigned int channel_id = addr >> 16;
     assert(channel_id < NV2A_NUM_CHANNELS);
 
-    qemu_mutex_lock(&d->pfifo.lock);
+    ptimer_probe_fifo_lock(d, "user_write", addr);
     pfifo_trace_mmio(d, "USER write", addr, val, size);
 
     uint32_t channel_modes = d->pfifo.regs[NV_PFIFO_MODE];
