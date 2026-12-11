@@ -802,8 +802,14 @@ static uint32_t reclaim_zero_pages(uint32_t need)
     return freed;
 }
 
-static void *alloc_reserve_frame(void)
+static void *alloc_reserve_frame(bool prefer_identity)
 {
+    if (prefer_identity) {
+        void *page = mm_alloc_pages(1);
+        if (page) {
+            return page;
+        }
+    }
     if (image_pages) {
         /* Use displaced frames from the bottom, leaving identity addresses
          * available for paging structures and the top of the DMA window for
@@ -814,7 +820,7 @@ static void *alloc_reserve_frame(void)
             return page;
         }
     }
-    return mm_alloc_pages(1);
+    return prefer_identity ? NULL : mm_alloc_pages(1);
 }
 
 bool mm_resolve_zero(uint32_t address)
@@ -827,9 +833,11 @@ bool mm_resolve_zero(uint32_t address)
     }
     uint32_t pte = *pte_slot(address);
     bool image = remapped_image_address(address);
-    uint32_t page = (uint32_t)(image ? mm_alloc_pages(1) : alloc_reserve_frame()) / MM_PAGE_SIZE;
+    /* A remapped image page can use displaced frames through the RAM alias,
+     * even when no identity-mapped frames remain free. */
+    uint32_t page = (uint32_t)alloc_reserve_frame(image) / MM_PAGE_SIZE;
     if (!page && reclaim_zero_pages(1)) {
-        page = (uint32_t)(image ? mm_alloc_pages(1) : alloc_reserve_frame()) / MM_PAGE_SIZE;
+        page = (uint32_t)alloc_reserve_frame(image) / MM_PAGE_SIZE;
     }
     if (page) {
         run_lengths[page] = MOVABLE_PAGE;
@@ -1091,13 +1099,13 @@ bool mm_back_reserve_page(uint32_t address)
         }
     }
 
-    void *page = alloc_reserve_frame();
+    void *page = alloc_reserve_frame(false);
     if (!page) {
         uint32_t flags = cpu_irq_save();
         uint32_t reclaimed = reclaim_zero_pages(32);
         cpu_irq_restore(flags);
         if (reclaimed) {
-            page = alloc_reserve_frame();
+            page = alloc_reserve_frame(false);
         }
     }
     if (!page) {

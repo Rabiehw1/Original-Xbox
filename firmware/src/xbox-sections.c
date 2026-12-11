@@ -19,11 +19,13 @@
 
 #include "console.h"
 #include "kapi.h"
+#include "mm.h"
 #include "xbox-kernel.h"
 
 #define STDCALL __attribute__((stdcall))
 #define STATUS_SUCCESS            0x00000000u
 #define STATUS_INVALID_PARAMETER  0xC000000Du
+#define STATUS_NO_MEMORY          0xC0000017u
 #define STATUS_UNEXPECTED_IO_ERROR 0xC00000E9u
 #define SECTION_HEADER_SIZE 0x38u
 
@@ -125,7 +127,9 @@ static uint32_t STDCALL xe_load_section(void *header)
 
     if (s) {
         status = STATUS_SUCCESS;
-        if (s->references == 0) {
+        if (s->references == 0 && !mm_ram_range_writable(s->address, s->size)) {
+            status = STATUS_NO_MEMORY;
+        } else if (s->references == 0) {
             uint32_t bytes = s->raw_size < s->size ? s->raw_size : s->size;
             memset((void *)s->address, 0, s->size);
             if (bytes && file->read(file->context, s->raw_address,
