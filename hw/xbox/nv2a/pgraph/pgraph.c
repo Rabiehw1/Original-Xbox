@@ -101,7 +101,15 @@ uint64_t pgraph_read(void *opaque, hwaddr addr, unsigned int size)
     NV2AState *d = (NV2AState *)opaque;
     PGRAPHState *pg = &d->pgraph;
 
-    qemu_mutex_lock(&pg->lock);
+    /* The renderer can hold this lock through a shader compile or readback.
+     * Let device timers run while waiting. Drop the renderer lock before
+     * reacquiring the BQL so register accesses retain the normal lock order. */
+    while (qemu_mutex_trylock(&pg->lock) != 0) {
+        bql_unlock();
+        qemu_mutex_lock(&pg->lock);
+        qemu_mutex_unlock(&pg->lock);
+        bql_lock();
+    }
 
     uint64_t r = 0;
     switch (addr) {
