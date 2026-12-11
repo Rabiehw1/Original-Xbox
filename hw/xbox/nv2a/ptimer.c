@@ -69,8 +69,7 @@ static void report_ptimer(NV2AState *d, int64_t now)
     fprintf(stderr, "[ptimer-probe] virtual_ms=%" PRId64
             " writes=%" PRIu64 " fired=%" PRIu64 " ack=%" PRIu64
             " writes_behind_counter=%" PRIu64 " worst_late_us=%" PRId64
-            " enabled=%08x pending=%08x
-",
+            " enabled=%08x pending=%08x\n",
             now / 1000000, ptimer_probe.writes, ptimer_probe.alarms,
             ptimer_probe.acknowledgements, ptimer_probe.past_writes,
             ptimer_probe.worst_late_ns / 1000, d->ptimer.enabled_interrupts,
