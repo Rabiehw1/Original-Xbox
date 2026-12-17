@@ -356,6 +356,41 @@ static unsigned task_rank(const struct task *task)
     return 2 * priority;
 }
 
+/* A kernel call that readies a thread of higher priority than its caller
+ * (a resumed thread, a set event, a released semaphore) switches to it
+ * before the call returns, as on the console; the caller keeps its place
+ * among threads of its own priority. Interrupts already preempt at the
+ * next return from an interrupt; a title that wakes a thread and then
+ * suspends or re-blocks it without any interrupt in between must not
+ * keep that thread from ever running. Nothing switches while the caller
+ * has preemption off (raised IRQL). */
+void sched_preempt_point(void)
+{
+    uint32_t flags = cpu_irq_save();
+    bool higher = false;
+    if (active && current && resched_pending && !preempt_off &&
+        tasks[current].state == TASK_READY) {
+        unsigned mine = task_rank(&tasks[current]);
+        uint32_t now = timer_ticks();
+        for (unsigned i = 1; i < SCHED_TASK_COUNT && !higher; i++) {
+            const struct task *task = &tasks[i];
+            if (i == current || task->state != TASK_READY ||
+                (xbox_thread_suspended(i) && xbox_in_title_image(task->frame->eip))) {
+                continue;
+            }
+            if (task->behind && tasks[task->behind].state == TASK_READY &&
+                (int32_t)(now - task->behind_until) < 0) {
+                continue;
+            }
+            higher = task_rank(task) > mine;
+        }
+    }
+    if (higher) {
+        reschedule();
+    }
+    cpu_irq_restore(flags);
+}
+
 int sched_block(const void *object, uint32_t timeout_ms)
 {
     struct task *task = &tasks[current];

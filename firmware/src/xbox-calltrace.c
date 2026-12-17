@@ -208,6 +208,7 @@ uint32_t xbox_trace_leave(uint32_t result, uint32_t esp)
         k++;
     }
     uint32_t caller = 0;
+    bool outer_title_return = false;
     if (k < depth[t]) {
         caller = shadow[t][k].caller;
         /* Leave the stack as a plain call would: the return address in
@@ -226,10 +227,14 @@ uint32_t xbox_trace_leave(uint32_t result, uint32_t esp)
             xbox_threads_check_reboot();
             if (xbox_in_title_image(caller)) {
                 xbox_threads_check_suspend();
+                outer_title_return = true;
             }
         }
     }
     cpu_irq_restore(flags);
+    if (outer_title_return) {
+        sched_preempt_point();
+    }
     if (!caller) {
         /* No record: this can't return anywhere. Say so and stop. */
         kprintf("\n*** call trace lost its return address (esp %08x)\n", esp);

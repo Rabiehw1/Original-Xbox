@@ -23,6 +23,8 @@ int sched_create(void (*entry)(void *), void *arg);
 
 /* Task-context calls. A zero delay yields to another runnable task. */
 void sched_yield(void);
+/* Switch now if a kernel call readied a higher-priority task. */
+void sched_preempt_point(void);
 void sched_sleep(uint32_t ms);
 
 /* Nesting pair that stops timer-driven task switches without disabling
