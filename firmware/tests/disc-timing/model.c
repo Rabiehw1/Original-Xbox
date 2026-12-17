@@ -47,6 +47,18 @@ int main(void)
     done = dvd_schedule_read(&drive, blocks, 0, 32, UINT32_MAX, &ms);
     assert(done == (uint64_t)UINT32_MAX + 11 && drive.reads == 1);
 
-    puts("DVD model: cache, read-ahead, seek, media bounds and queue tests passed");
+    /* Fast loading: a far seek and a long transfer cost 1 ms each, and the
+     * head, cache and counters still follow the reads. */
+    drive = (struct dvd_timing){0};
+    drive.fast = 1;
+    done = dvd_schedule_read(&drive, blocks, blocks - 4096, 4096, 10, &ms);
+    assert(done == 11 && ms == 1 && drive.seeks == 1 && drive.head == blocks);
+    done = dvd_schedule_read(&drive, blocks, blocks - 8, 8, 10, &ms);
+    assert(done == 12 && ms == 1 && drive.cache_hits == 1);
+    drive.fast = 0;
+    done = dvd_schedule_read(&drive, blocks, 0, 32, 12, &ms);
+    assert(ms >= 140 && drive.seeks == 2);
+
+    puts("DVD model: cache, read-ahead, seek, media bounds, queue and fast-loading tests passed");
     return 0;
 }

@@ -96,6 +96,9 @@ uint64_t dvd_schedule_read(struct dvd_timing *drive, uint32_t blocks,
     if (end + ahead > drive->prefetch_end || end == drive->head) {
         drive->prefetch_end = end + ahead;
     }
+    if (drive->fast) {
+        ms = 1;
+    }
     drive->reads++;
     drive->service_ms += ms;
     drive->ready_at = start + ms;

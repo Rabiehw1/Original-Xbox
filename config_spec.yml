@@ -384,6 +384,10 @@ sys:
     type: enum
     values: [scart, hdtv, vga, rfu, svideo, composite, none]
     default: hdtv
+  # Disc reads finish without the modelled DVD seek and transfer time.
+  fast_disc_loading:
+    type: bool
+    default: true
   files:
     bootrom_path: string
     flashrom_path: string

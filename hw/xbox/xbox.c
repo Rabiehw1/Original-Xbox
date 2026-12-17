@@ -203,6 +203,48 @@ static void xbox_memory_init(PCMachineState *pcms,
     pc_system_flash_cleanup_unused(pcms);
 }
 
+/*
+ * Coppermine host options port. Coppermine's own firmware reads one byte
+ * here to learn emulator settings that change how it behaves; the console
+ * has nothing at this port. Bits 7-6 read 01 so the firmware can tell the
+ * port from an empty one (all ones). Bit 0: fast disc loading. The value
+ * is read live, so a change in the settings applies at the next disc read.
+ */
+#define COPPERMINE_OPTIONS_PORT 0xea
+#define COPPERMINE_OPTIONS_PRESENT 0x40
+#define COPPERMINE_OPTION_FAST_DISC 0x01
+
+static uint64_t coppermine_options_read(void *opaque, hwaddr addr,
+                                        unsigned size)
+{
+    uint8_t value = COPPERMINE_OPTIONS_PRESENT;
+    if (g_config.sys.fast_disc_loading) {
+        value |= COPPERMINE_OPTION_FAST_DISC;
+    }
+    return value;
+}
+
+static void coppermine_options_write(void *opaque, hwaddr addr,
+                                     uint64_t value, unsigned size)
+{
+}
+
+static const MemoryRegionOps coppermine_options_ops = {
+    .read = coppermine_options_read,
+    .write = coppermine_options_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+    .valid = { .min_access_size = 1, .max_access_size = 1 },
+    .impl = { .min_access_size = 1, .max_access_size = 1 },
+};
+
+static void coppermine_options_init(void)
+{
+    MemoryRegion *mr = g_new0(MemoryRegion, 1);
+    memory_region_init_io(mr, NULL, &coppermine_options_ops, NULL,
+                          "coppermine-options", 1);
+    memory_region_add_subregion(get_system_io(), COPPERMINE_OPTIONS_PORT, mr);
+}
+
 /* PC hardware initialisation */
 static void xbox_init(MachineState *machine)
 {
@@ -293,6 +335,7 @@ void xbox_init_common(MachineState *machine,
     }
 
     i8257_dma_init(OBJECT(machine), isa_bus, 0);
+    coppermine_options_init();
 
     object_property_set_link(OBJECT(pcms->pcspk), "pit",
                              OBJECT(pit), &error_fatal);

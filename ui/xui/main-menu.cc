@@ -1595,6 +1595,10 @@ void MainMenuSystemView::Draw()
         m_dirty = true;
     }
 
+    Toggle("Fast disc loading", &g_config.sys.fast_disc_loading,
+           "Skip the real DVD drive's seek and read time. Turn off for "
+           "console-accurate loading if a game misbehaves");
+
     SectionTitle("Files");
     FilePicker("MCPX Boot ROM", g_config.sys.files.bootrom_path,
                rom_file_filters, 3, false, [this](const char *path) {

@@ -15,6 +15,7 @@
 #include "console.h"
 #include "cpu.h"
 #include "timer.h"
+#include "io.h"
 #include <stddef.h>
 
 #define STDCALL __attribute__((stdcall))
@@ -66,6 +67,26 @@ struct io_status {
 
 static uint32_t disc_blocks;
 static struct dvd_timing drive;
+
+/* Coppermine reports its settings at I/O port 0xea (see hw/xbox/xbox.c):
+ * bits 7-6 read 01 when the port is there, bit 0 asks for fast disc
+ * loading. The console has nothing there, so an empty port (all ones)
+ * keeps console-accurate timing. Read on every read, so a change in the
+ * emulator's settings applies at once. */
+#define HOST_OPTIONS_PORT 0xea
+#define HOST_OPTIONS_PRESENT_MASK 0xc0
+#define HOST_OPTIONS_PRESENT 0x40
+#define HOST_OPTION_FAST_DISC 0x01
+
+static bool host_fast_disc(void)
+{
+    if (!MEMPROFILE_EMULATOR) {
+        return false;
+    }
+    uint8_t value = inb(HOST_OPTIONS_PORT);
+    return (value & HOST_OPTIONS_PRESENT_MASK) == HOST_OPTIONS_PRESENT &&
+           (value & HOST_OPTION_FAST_DISC);
+}
 static struct kapi_mutex disc_handles_lock;
 struct disc_directory_cursor {
     uint32_t entries_seen;
@@ -575,6 +596,12 @@ static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *ou
         uint32_t first = base + (uint32_t)(read.offset / ATAPI_BLOCK_SIZE);
         uint32_t last = base + (uint32_t)((read.offset + read.transferred - 1) /
                                           ATAPI_BLOCK_SIZE);
+        uint8_t fast = host_fast_disc();
+        if (fast != drive.fast) {
+            kprintf("  [kernel] DVD drive model: fast disc loading %s\n",
+                    fast ? "on" : "off");
+        }
+        drive.fast = fast;
         *done_at = dvd_schedule_read(&drive, disc_blocks, first, last - first + 1,
                                      timer_ticks64(), &drive_ms);
     }
@@ -647,9 +674,10 @@ void xbox_disc_report_reads(void)
     cpu_irq_restore(flags);
     kprintf("  [kernel] DVD reads completed: %u (%u KiB + %u bytes)\n",
             snapshot.calls, (uint32_t)(snapshot.bytes >> 10), (uint32_t)snapshot.bytes & 1023u);
-    kprintf("  [kernel] DVD drive model: %u reads, %u seeks, %u cache hits, %u ms in total\n",
+    kprintf("  [kernel] DVD drive model: %u reads, %u seeks, %u cache hits, %u ms in total%s\n",
             drive_snapshot.reads, drive_snapshot.seeks, drive_snapshot.cache_hits,
-            (uint32_t)drive_snapshot.service_ms);
+            (uint32_t)drive_snapshot.service_ms,
+            drive_snapshot.fast ? " (fast disc loading)" : "");
     if (snapshot.calls) {
         print_read("last read", &snapshot.last);
         if (snapshot.incomplete.handle && !snapshot.last.status &&
