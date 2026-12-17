@@ -1413,6 +1413,11 @@ if not get_option('zstd').auto() or have_block
                     required: get_option('zstd'),
                     method: 'pkg-config')
 endif
+# CHD disc images (block/chd.c), through the vendored libchdr.
+libchdr = not_found
+if have_block
+  libchdr = subproject('libchdr').get_variable('libchdr_dep')
+endif
 qpl = not_found
 if not get_option('qpl').auto() or have_system
   qpl = dependency('qpl', version: '>=1.5.0',

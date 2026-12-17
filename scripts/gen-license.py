@@ -511,6 +511,14 @@ LIBS = [
         submodule=Submodule("subprojects/curl.wrap"),
     ),
     Lib(
+        "libchdr",
+        "https://github.com/rtissera/libchdr",
+        bsd_3clause,
+        "https://raw.githubusercontent.com/rtissera/libchdr/master/LICENSE.txt",
+        ships_static=all_platforms,
+        version="72db197125ab29f1ef3bec4066884ec0e10851c8",
+    ),
+    Lib(
         "dsp56300",
         "https://github.com/xemu-project/dsp56300",
         mit,

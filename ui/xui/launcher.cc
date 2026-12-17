@@ -31,7 +31,7 @@ static bool is_disc_image(const std::filesystem::path &p)
 {
     std::string ext = p.extension().string();
     std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-    return ext == ".iso" || ext == ".xiso";
+    return ext == ".iso" || ext == ".xiso" || ext == ".chd";
 }
 
 void LauncherWindow::Refresh()
@@ -274,7 +274,7 @@ std::string LauncherWindow::DrawLibrary(float s)
         m_focus_list = false;
     }
     if (ImGui::Button("Open Disc")) {
-        static const SDL_DialogFileFilter filters[] = {{"Xbox disc images", "iso;xiso"}};
+        static const SDL_DialogFileFilter filters[] = {{"Xbox disc images", "iso;xiso;chd"}};
         ShowOpenFileDialog(filters, 1, g_config.general.games_dir,
                            [](const char *path) { g_launcher.Launch(path); });
     }

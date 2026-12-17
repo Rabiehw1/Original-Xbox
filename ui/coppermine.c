@@ -1556,6 +1556,13 @@ void coppermine_eject_disc(Error **errp)
     xbox_smc_update_tray_state();
 }
 
+/* Disc images are raw sectors, or compressed in a DVD CHD (block/chd.c). */
+static const char *coppermine_disc_format(const char *path)
+{
+    size_t len = path ? strlen(path) : 0;
+    return len > 4 && !g_ascii_strcasecmp(path + len - 4, ".chd") ? "chd" : "raw";
+}
+
 void coppermine_load_disc(const char *path, Error **errp)
 {
     Error *error = NULL;
@@ -1564,7 +1571,8 @@ void coppermine_load_disc(const char *path, Error **errp)
     xbox_smc_eject_button();
     coppermine_settings_set_string(&g_config.sys.files.dvd_path, "");
 
-    qmp_blockdev_change_medium("ide0-cd1", NULL, path, "raw", false, false,
+    qmp_blockdev_change_medium("ide0-cd1", NULL, path,
+                               coppermine_disc_format(path), false, false,
                                false, 0, &error);
     if (error) {
         error_propagate(errp, error);
