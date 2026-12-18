@@ -56,7 +56,28 @@ When the BIOS setting is empty, or names a file called `coppermine-firmware.bin`
 With the bundled firmware and an empty **Hard Disk** setting, Coppermine creates
 a sparse FATX disk named `coppermine-hdd.qcow2` in its settings folder. Games use
 this disk for saves and caches. The disk is reused across runs and updates.
+Space that a game reserves without writing (a cache file it makes hundreds of
+MB long, for example) is stored as zeros that take no room, so the disk file
+grows only with real data.
 You can also select an existing Xbox disk image in **Settings → System**.
+
+## Choosing a game
+
+In Arcadia, select an Xbox game and choose **Play**. Arcadia passes the image to Coppermine using `-dvd_path <image>`. Coppermine boots straight into the selected disc. **Machine → Quit to Launcher** and **Return to Library** in the controller menu end that game session and bring Arcadia back. The same direct-launch behavior is available to other frontends.
+
+Coppermine starts with an empty drive and shows the launcher: the `.iso`, `.xiso` and `.chd` discs in the games folder (and its immediate subfolders). Choose one, with a double-click, Enter or the controller's A button, and Coppermine inserts it and boots it. **Quit to Launcher** (Machine menu, or the controller menu: Guide, or Back + Start) ejects the disc and returns to the list. The chosen disc is not kept for the next launch. To keep the old behaviour, turn off `general.launcher.show_on_start` in `coppermine.toml`.
+
+Full Xbox disc images and converted XISOs both expose the game partition starting at block zero. If you have a security-sector dump from the same disc, put it beside the image with the same base name (for example, `Game.iso` and `Game.ss`). Coppermine also recognizes binary `.ss.bin` and `.dvd` files. The session's `coppermine.log` records which file the drive used or whether it synthesized a reply.
+
+For Broken Sword (USA), the converted XISO has been verified through the opening movie. The untouched full ISO returns to the dashboard after retrying the security read with synthesized data. The firmware records this in `firmware.log`. Testing the original disc check further requires a matching security-sector dump.
+
+### CHD images
+
+Coppermine also plays discs compressed as CHD (MAME's Compressed Hunks of Data format), read through the bundled [libchdr](https://github.com/rtissera/libchdr). Make them from an `.iso` or `.xiso` with `chdman createdvd -i Game.iso -o Game.chd`; older chdman versions without `createdvd` can use `chdman createraw -i Game.iso -o Game.chd -hs 4096 -us 2048`. In tests, two Xbox games shrank by 15 and 27 percent.
+
+- Only DVD CHDs work. A CHD made with `createcd` is refused with a message saying so, and so is a CHD that needs a parent file.
+- A security-sector dump is found by the CHD's name, as for an ISO: `Game.chd` with `Game.ss`.
+- The image is read-only, like a disc.
 
 ## Logs
 
@@ -73,6 +94,7 @@ The folder is created if it doesn't exist. If it can't be created, Coppermine sa
 |------|----------|
 | `coppermine.log` | Everything the emulator prints. If a console or a parent process's pipe is attached, output still goes there too. |
 | `firmware.log` | Everything the guest firmware writes to debug port `0xE9`. The Coppermine firmware writes its whole boot log there from the first instruction, so failures before the screen is set up are recorded too. |
+| `gpu-trace.log`, `gpu-trace-earlier.log` | Only with **Debug → Record GPU commands** on (`general.detailed_gpu_trace`; takes effect at the next start): the GPU's command stream, in 8 MB pieces. `gpu-trace.log` is the newest piece and `gpu-trace-earlier.log` the one before it. |
 | `last-session.json` | How the current or most recent run went (below). |
 | `*.prev.log`, `last-session.prev.json` | The same files from the run before. |
 
@@ -90,42 +112,41 @@ The folder is created if it doesn't exist. If it can't be created, Coppermine sa
   "detail": "",
   "firmware_status": "ok: hardware and kernel started",
   "log": "coppermine.log",
-  "firmware_log": "firmware.log"
+  "firmware_log": "firmware.log",
+  "gpu_trace_log": "gpu-trace.log",
+  "gpu_trace_earlier_log": "gpu-trace-earlier.log"
 }
 ```
 
 - `state` is `running` while Coppermine runs, `exited` after a normal exit, or `crashed` with the reason in `detail` (e.g. `segmentation fault (signal 11)`, or a Windows exception code and address). If the process has gone and `state` still says `running`, it was killed or the PC lost power.
 - `firmware_status` is the firmware's last `[fw-status]` line (filled in on exit): `ok: ...`, `warning: ...`, `failed: ...` or `crashed: ...`. It's empty when the firmware wrote none, e.g. with a Microsoft BIOS.
+- The `gpu_trace_*` names are listed in every run; the files exist only when GPU recording was on.
 
-A launcher can read `last-session.json` after Coppermine exits to show what went wrong, and offer to attach the two `.log` files to a bug report.
-
-## Settings
-
-Coppermine keeps its settings in its own folder (`coppermine.toml` under the `coppermine` app-data directory), separate from any xemu installation. Settings from xemu aren't imported automatically; copy `xemu.toml` over and rename it to `coppermine.toml` if you want to keep them. Save-state snapshots use the same format as xemu's.
-
-## Credits and licence
-
-Coppermine is a fork of [xemu](https://github.com/xemu-project/xemu) by Matt Borgerson and the xemu contributors, which is itself built on [QEMU](https://www.qemu.org). Like both, it's licensed under the GNU GPL version 2; see [`LICENSE`](LICENSE) and [`COPYING`](COPYING). Individual files keep their original copyright notices.
-
-xemu's documentation at [xemu.app](https://xemu.app) still applies to most of the emulator. Please report Coppermine problems [here](https://github.com/Rabiehw1/Original-Xbox/issues), not to the xemu project.
-
-"Xbox" is a trademark of Microsoft. Coppermine isn't affiliated with or endorsed by Microsoft or the xemu project.
-
-### Choosing a game
-
-In Arcadia, select an Xbox game and choose **Play**. Arcadia passes the image to Coppermine using `-dvd_path <image>`. Coppermine boots straight into the selected disc. **Machine → Quit to Launcher** and **Return to Library** in the controller menu end that game session and bring Arcadia back. The same direct-launch behavior is available to other frontends.
-
-Coppermine starts with an empty drive and shows the launcher: the `.iso` and `.xiso` discs in the games folder (and its immediate subfolders). Choose one, with a double-click, Enter or the controller's A button, and Coppermine inserts it and boots it. **Quit to Launcher** (Machine menu, or the controller menu: Guide, or Back + Start) ejects the disc and returns to the list. The chosen disc is not kept for the next launch. To keep the old behaviour, turn off `launcher.show_on_start` in `coppermine.toml`.
-
-Full Xbox disc images and converted XISOs both expose the game partition starting at block zero. If you have a security-sector dump from the same disc, put it beside the image with the same base name (for example, `Game.iso` and `Game.ss`). CopperMine also recognizes binary `.ss.bin` and `.dvd` files. The session's `coppermine.log` records which file the drive used or whether it synthesized a reply.
-
-For Broken Sword (USA), the converted XISO has been verified through the opening movie. The untouched full ISO returns to the dashboard after retrying the security read with synthesized data. The firmware records this in `firmware.log`. Testing the original disc check further requires a matching security-sector dump.
+A launcher can read `last-session.json` after Coppermine exits to show what went wrong, and offer to attach the `.log` files to a bug report.
 
 ### Uploading logs to GitHub
 
-Coppermine can send each session's logs to the `logs` branch of this repository, so they can be read on GitHub. Each session gets a folder `logs/<start time>_<commit>/` holding `coppermine.log`, `firmware.log` and `last-session.json`.
+Coppermine can send each session's logs to the `logs` branch of this repository, so they can be read on GitHub. Each session gets a folder `logs/<start time>_<commit>/` holding `coppermine.log`, `firmware.log` and `last-session.json`, and the GPU trace files when recording is on.
 
 1. On GitHub, create a fine-grained personal access token (Settings → Developer settings → Fine-grained tokens) for this repository only, with **Contents: Read and write**.
 2. In Coppermine, paste it into Settings → General → Log upload → GitHub token. It is stored in plain text in `coppermine.toml`.
 
 Logs of the previous session are uploaded when Coppermine starts, once each. **Help → Upload Logs Now** uploads the running session's logs as they are. Logs over 16 MB keep their first and last 8 MB. The branch is created on first use.
+
+## Settings
+
+Coppermine keeps its settings in its own folder (`coppermine.toml` under the `coppermine` app-data directory), separate from any xemu installation. Settings from xemu aren't imported automatically; copy `xemu.toml` over and rename it to `coppermine.toml` if you want to keep them. Save-state snapshots use the same format as xemu's.
+
+### Fast disc loading
+
+**Settings → System → Fast disc loading** (`sys.fast_disc_loading`) is on by default: every disc read finishes in about a millisecond. Turn it off to have the firmware wait as long as a real Xbox DVD drive would (seeks of up to 150 ms and about 5 MB/s), for example if a game misbehaves with instant loading. The change applies at the next disc read. Arcadia shows the same setting under Original Xbox → System. The firmware reads it from I/O port `0xEA`, which only Coppermine provides; see [`firmware/README.md`](firmware/README.md).
+
+## Credits and licence
+
+Coppermine is a fork of [xemu](https://github.com/xemu-project/xemu) by Matt Borgerson and the xemu contributors, which is itself built on [QEMU](https://www.qemu.org). Like both, it's licensed under the GNU GPL version 2; see [`LICENSE`](LICENSE) and [`COPYING`](COPYING). Individual files keep their original copyright notices.
+
+CHD support uses [libchdr](https://github.com/rtissera/libchdr) (BSD 3-clause), vendored in `subprojects/libchdr` with the LZMA SDK (public domain), zstd (BSD) and dr_flac (public domain or MIT-0) that it includes. Their licence texts are in [`licenses/libchdr.license.txt`](licenses/libchdr.license.txt).
+
+xemu's documentation at [xemu.app](https://xemu.app) still applies to most of the emulator. Please report Coppermine problems [here](https://github.com/Rabiehw1/Original-Xbox/issues), not to the xemu project.
+
+"Xbox" is a trademark of Microsoft. Coppermine isn't affiliated with or endorsed by Microsoft or the xemu project.
