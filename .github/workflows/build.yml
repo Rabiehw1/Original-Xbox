@@ -7,6 +7,11 @@ on:
         description: Git ref (commit, branch, or tag) to build
         required: true
         type: string
+      version:
+        description: Release version (MAJOR.MINOR.PATCH), or blank for development builds
+        required: false
+        type: string
+        default: ''
     outputs:
       pkg_version:
         description: Build version
@@ -28,13 +33,26 @@ jobs:
       run: sudo apt-get install meson
     - name: Determine release version
       id: version
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
       run: |
-        if TAG=$(git describe --tags --match 'v*' 2>/dev/null); then
-          echo "pkg_version=${TAG#v}" >> $GITHUB_OUTPUT
+        if [[ -n "$VERSION" ]]; then
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::Expected a MAJOR.MINOR.PATCH release version"
+            exit 1
+          }
+        elif TAG=$(git describe --tags --match 'v[0-9]*' 2>/dev/null); then
+          VERSION=${TAG#v}
         else
-          SHORT_HASH=$(git rev-parse --short HEAD)
-          echo "pkg_version=0.0.0-0-unofficial-${SHORT_HASH}" >> $GITHUB_OUTPUT
+          VERSION="0.0.0-0-unofficial-$(git rev-parse --short HEAD)"
         fi
+        # Validate derived names too, before use in downstream shell steps.
+        [[ "$VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+(-[0-9]+-[a-zA-Z0-9.-]+)?$ ]] || {
+          echo "::error::Invalid package version"
+          exit 1
+        }
+        echo "pkg_version=$VERSION" >> "$GITHUB_OUTPUT"
     - name: Create source package
       id: package
       run: |
@@ -43,8 +61,8 @@ jobs:
         tar_prefix="./${pkg_name}/"
         ./scripts/archive-source.sh ${tar_filename} ${tar_prefix}
 
-        echo -n ${{ github.sha }} > COPPERMINE_COMMIT
-        echo -n ${{ steps.version.outputs.pkg_version }} > COPPERMINE_VERSION
+        printf %s "$(git rev-parse HEAD)" > COPPERMINE_COMMIT
+        printf %s "${{ steps.version.outputs.pkg_version }}" > COPPERMINE_VERSION
         tar -r --file "${tar_filename}" --transform "s,^./,${tar_prefix}," ./COPPERMINE_COMMIT ./COPPERMINE_VERSION
 
         zstd "${tar_filename}"

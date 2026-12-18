@@ -106,6 +106,7 @@ jobs:
         echo "pkg_filename=coppermine-${VERSION}-windows-x86_64.zip" >> $GITHUB_OUTPUT
         echo "pdb_filename=coppermine-${VERSION}-windows-x86_64-pdb.zip" >> $GITHUB_OUTPUT
     - name: Package
+      shell: bash
       run: |
         mkdir dist-pdb
         cd dist
