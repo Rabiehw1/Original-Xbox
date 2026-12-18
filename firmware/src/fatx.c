@@ -1404,6 +1404,38 @@ int fatx_move_file(struct fatx_volume *volume, struct fatx_entry *entry,
     return status;
 }
 
+int fatx_rename(struct fatx_volume *volume, const struct fatx_entry *parent,
+                const struct fatx_entry *entry, const char *name,
+                uint32_t length)
+{
+    if (!volume || !parent || !entry || !entry->dirent_lba ||
+        !valid_new_name(name, length)) {
+        return FATX_INVALID;
+    }
+    if (!volume->write_sectors) {
+        return FATX_READ_ONLY;
+    }
+    if (!(parent->attributes & FATX_ATTR_DIRECTORY) || !parent->cluster) {
+        return FATX_NOT_DIRECTORY;
+    }
+    struct fatx_entry existing;
+    int status = find_in(volume, parent->cluster, name, length, &existing);
+    if (status == FATX_OK && (existing.dirent_lba != entry->dirent_lba ||
+                              existing.dirent_offset != entry->dirent_offset)) {
+        return FATX_EXISTS;
+    }
+    if (status != FATX_OK && status != FATX_NOT_FOUND) {
+        return status;
+    }
+    uint8_t sector[FATX_SECTOR_SIZE];
+    status = read_sector(volume, entry->dirent_lba, sector);
+    if (status == FATX_OK) {
+        rename_slot(sector + entry->dirent_offset, name, length);
+        status = put_sector(volume, entry->dirent_lba, sector);
+    }
+    return status;
+}
+
 int fatx_delete(struct fatx_volume *volume, const struct fatx_entry *entry)
 {
     if (!volume || !entry || !entry->dirent_lba) {

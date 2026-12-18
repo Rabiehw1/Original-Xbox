@@ -100,9 +100,39 @@ jobs:
         path: |
           coppermine-firmware-${{ needs.tag.outputs.version }}.bin
 
+  host-tests:
+    name: Save import and FATX tests
+    needs: tag
+    runs-on: ubuntu-latest
+    steps:
+    - name: Clone tree
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      with:
+        ref: ${{ needs.tag.outputs.tag }}
+        sparse-checkout: |
+          firmware
+          ui
+          tests/xbox/save-import
+    - name: Install libraries
+      run: |
+        sudo apt-get update
+        sudo apt-get install -qy libglib2.0-dev zlib1g-dev
+    - name: Save import (ZIP reader and staged FATX write)
+      run: |
+        cd tests/xbox/save-import
+        cc -std=gnu11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+          save-import.c ../../../ui/coppermine-save-import.c ../../../firmware/src/fatx.c \
+          $(pkg-config --cflags --libs glib-2.0 zlib) -o save-import
+        ./save-import
+    - name: FATX zero ranges
+      run: |
+        cd firmware/tests/fatx
+        cc -std=gnu11 -O1 -g -fsanitize=address,undefined zero-range.c ../../src/fatx.c -o zero-range
+        ./zero-range
+
   publish:
     name: Publish release
-    needs: [tag, build, firmware]
+    needs: [tag, build, firmware, host-tests]
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.tag.outputs.version }}

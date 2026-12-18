@@ -31,6 +31,7 @@ coppermine_ss.add(files(
   'coppermine-log.c',
   'coppermine-data.c',
   'coppermine-snapshots.c',
+  'coppermine-save-import.c',
   'coppermine-saves.c',
   '../firmware/src/fatx.c',
   'coppermine-thumbnail.cc',

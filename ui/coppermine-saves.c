@@ -19,9 +19,11 @@
 #include "system/block-backend.h"
 #include "system/runstate.h"
 #include "coppermine-saves.h"
+#include "coppermine-save-import.h"
 #include "../firmware/src/fatx.h"
 #include "../firmware/src/xbox-hdd-layout.h"
 #include <glib.h>
+#include <glib/gstdio.h>
 #include <zlib.h>
 #include <time.h>
 
@@ -245,18 +247,6 @@ static uint64_t dir_size(Disk *d, struct fatx_entry *dir, int depth)
     return total;
 }
 
-static bool is_title_id(const char *s)
-{
-    if (strlen(s) != 8) {
-        return false;
-    }
-    for (int i = 0; i < 8; i++) {
-        if (!g_ascii_isxdigit(s[i])) {
-            return false;
-        }
-    }
-    return true;
-}
 
 bool coppermine_saves_read(CoppermineSaveList *list, char **error)
 {
@@ -286,7 +276,7 @@ bool coppermine_saves_read(CoppermineSaveList *list, char **error)
     for (guint i = 0; i < titles->len; i++) {
         Item *t = &g_array_index(titles, Item, i);
         if (!(t->entry.attributes & FATX_ATTR_DIRECTORY) ||
-            !is_title_id(t->name)) {
+            !cm_is_title_id(t->name)) {
             continue;
         }
         CoppermineSaveTitle title = { 0 };
@@ -311,6 +301,10 @@ bool coppermine_saves_read(CoppermineSaveList *list, char **error)
             Item *s = &g_array_index(items, Item, j);
             if (!(s->entry.attributes & FATX_ATTR_DIRECTORY)) {
                 title.size += s->entry.size;
+                continue;
+            }
+            /* An import's working folder, left only if a cleanup failed */
+            if (g_str_has_prefix(s->name, "~cm")) {
                 continue;
             }
             CoppermineSave save = { 0 };
@@ -544,109 +538,6 @@ bool coppermine_saves_export(const char *title_id, const char *dir,
     return true;
 }
 
-typedef struct ZipFile {
-    char *path;         /* normalised: '/' separators */
-    uint8_t *data;
-    uint32_t size;
-} ZipFile;
-
-static void zip_files_free(GArray *files)
-{
-    for (guint i = 0; i < files->len; i++) {
-        g_free(g_array_index(files, ZipFile, i).path);
-        g_free(g_array_index(files, ZipFile, i).data);
-    }
-    g_array_free(files, true);
-}
-
-/* Reads every file in a ZIP (stored or deflated). */
-static GArray *zip_read(const char *path, char **error)
-{
-    gchar *buf = NULL;
-    gsize len = 0;
-    if (!g_file_get_contents(path, &buf, &len, NULL)) {
-        *error = g_strdup_printf("Couldn't read %s.", path);
-        return NULL;
-    }
-    const uint8_t *z = (const uint8_t *)buf;
-    gssize eocd = -1;
-    for (gssize i = (gssize)len - 22; i >= 0 && i >= (gssize)len - 22 - 65535; i--) {
-        if (get32(z + i) == 0x06054b50) {
-            eocd = i;
-            break;
-        }
-    }
-    if (eocd < 0) {
-        g_free(buf);
-        *error = g_strdup("This isn't a ZIP file.");
-        return NULL;
-    }
-    uint32_t count = get16(z + eocd + 10);
-    uint32_t pos = get32(z + eocd + 16);
-    GArray *files = g_array_new(false, true, sizeof(ZipFile));
-    for (uint32_t i = 0; i < count; i++) {
-        if (pos + 46 > len || get32(z + pos) != 0x02014b50) {
-            goto bad;
-        }
-        uint16_t method = get16(z + pos + 10);
-        uint32_t csize = get32(z + pos + 20), usize = get32(z + pos + 24);
-        uint16_t nlen = get16(z + pos + 28), xlen = get16(z + pos + 30),
-                 clen = get16(z + pos + 32);
-        uint32_t lho = get32(z + pos + 42);
-        uint32_t crc = get32(z + pos + 16);
-        if (pos + 46 + nlen > len) {
-            goto bad;
-        }
-        char *name = g_strndup((const char *)z + pos + 46, nlen);
-        pos += 46 + nlen + xlen + clen;
-        g_strdelimit(name, "\\", '/');
-        if (!nlen || name[nlen - 1] == '/') {
-            g_free(name);
-            continue;   /* a folder */
-        }
-        if (lho + 30 > len || get32(z + lho) != 0x04034b50 ||
-            usize > (64u << 20)) {
-            g_free(name);
-            goto bad;
-        }
-        uint32_t data_at = lho + 30 + get16(z + lho + 26) + get16(z + lho + 28);
-        if (data_at + csize > len) {
-            g_free(name);
-            goto bad;
-        }
-        ZipFile f = { name, g_malloc(usize ? usize : 1), usize };
-        bool ok = false;
-        if (method == 0 && csize == usize) {
-            memcpy(f.data, z + data_at, usize);
-            ok = true;
-        } else if (method == 8) {
-            z_stream s = { 0 };
-            if (inflateInit2(&s, -MAX_WBITS) == Z_OK) {
-                s.next_in = (Bytef *)z + data_at;
-                s.avail_in = csize;
-                s.next_out = f.data;
-                s.avail_out = usize;
-                int r = inflate(&s, Z_FINISH);
-                ok = (r == Z_STREAM_END || (r == Z_OK && s.avail_out == 0)) &&
-                     s.total_out == usize;
-                inflateEnd(&s);
-            }
-        }
-        g_array_append_val(files, f);
-        if (!ok || crc32(0, f.data, usize) != crc) {
-            goto bad;
-        }
-    }
-    g_free(buf);
-    return files;
-bad:
-    zip_files_free(files);
-    g_free(buf);
-    *error = g_strdup("The ZIP file is damaged or uses a format Coppermine "
-                      "can't read.");
-    return NULL;
-}
-
 /* ---------------------------------------------------------------- change */
 
 /* Pause the console before writing, so nothing in it touches the disk. */
@@ -665,26 +556,6 @@ static void end_change(Disk *d)
     }
     qemu_system_reset_request(SHUTDOWN_CAUSE_GUEST_RESET);
     vm_start();
-}
-
-static bool ensure_dir(Disk *d, const char *path, const char *name,
-                       struct fatx_entry *out, int *result)
-{
-    char *full = path[0] ? g_strdup_printf("%s/%s", path, name) : g_strdup(name);
-    bool found = lookup(d, full, out);
-    g_free(full);
-    if (found) {
-        return true;
-    }
-    struct fatx_entry parent;
-    if (path[0] ? !lookup(d, path, &parent)
-                : fatx_lookup(&d->volume, "", 0, &parent) != FATX_OK) {
-        *result = FATX_PATH_NOT_FOUND;
-        return false;
-    }
-    *result = fatx_create(&d->volume, &parent, name, strlen(name), 1,
-                          fatx_now(), out);
-    return *result == FATX_OK;
 }
 
 static int delete_tree(Disk *d, struct fatx_entry *dir, int depth)
@@ -706,105 +577,75 @@ static int delete_tree(Disk *d, struct fatx_entry *dir, int depth)
     return r == FATX_OK ? fatx_delete(&d->volume, dir) : r;
 }
 
-/* Writes one file at a path made of folders under UDATA, creating them. */
-static int write_path(Disk *d, char **parts, int count, const ZipFile *f,
-                      bool overwrite)
-{
-    GString *path = g_string_new("UDATA");
-    struct fatx_entry dir;
-    int r = FATX_OK;
-    for (int i = 0; i < count - 1 && r == FATX_OK; i++) {
-        ensure_dir(d, path->str, parts[i], &dir, &r);
-        g_string_append_printf(path, "/%s", parts[i]);
-    }
-    if (r == FATX_OK) {
-        const char *name = parts[count - 1];
-        char *full = g_strdup_printf("%s/%s", path->str, name);
-        struct fatx_entry file;
-        if (lookup(d, full, &file)) {
-            if (overwrite) {
-                r = fatx_delete(&d->volume, &file);
-            } else {
-                g_free(full);
-                g_string_free(path, true);
-                return FATX_OK;     /* keep the existing title files */
-            }
-        }
-        if (r == FATX_OK) {
-            r = fatx_create(&d->volume, &dir, name, strlen(name), 0,
-                            fatx_now(), &file);
-        }
-        if (r == FATX_OK && f->size) {
-            r = fatx_write(&d->volume, &file, 0, f->data, f->size, fatx_now());
-        }
-        g_free(full);
-    }
-    g_string_free(path, true);
-    return r;
-}
+/* A save ZIP is read whole into memory; anything larger than its expanded
+ * limit plus room for headers can't be a valid save backup. */
+#define ZIP_FILE_MAX ((gsize)CM_ZIP_MAX_TOTAL + (16u << 20))
 
-/* The path of a file in a ZIP from its title ID down, e.g.
- * "4c410015/SAVE01/save.dat"; NULL if it has no title ID folder. */
-static char **title_relative(const char *path, int *count)
+static GArray *read_zip_file(const char *zip_path, char **error)
 {
-    char **parts = g_strsplit(path, "/", -1);
-    int n = g_strv_length(parts);
-    for (int i = 0; i < n - 1; i++) {
-        if (is_title_id(parts[i])) {
-            char **rel = g_new0(char *, n - i + 1);
-            for (int j = i; j < n; j++) {
-                rel[j - i] = g_strdup(parts[j]);
-            }
-            g_strfreev(parts);
-            *count = n - i;
-            for (int j = 0; j < *count; j++) {
-                if (!rel[j][0] || strlen(rel[j]) > FATX_NAME_MAX ||
-                    !strcmp(rel[j], "..") || !strcmp(rel[j], ".")) {
-                    g_strfreev(rel);
-                    return NULL;
-                }
-            }
-            return rel;
-        }
+    GStatBuf st;
+    if (g_stat(zip_path, &st) != 0) {
+        *error = g_strdup_printf("Couldn't read %s.", zip_path);
+        return NULL;
     }
-    g_strfreev(parts);
-    return NULL;
+    if ((guint64)st.st_size > ZIP_FILE_MAX) {
+        *error = g_strdup("This ZIP is too large to be a save backup.");
+        return NULL;
+    }
+    gchar *buf = NULL;
+    gsize len = 0;
+    if (!g_file_get_contents(zip_path, &buf, &len, NULL)) {
+        *error = g_strdup_printf("Couldn't read %s.", zip_path);
+        return NULL;
+    }
+    GArray *files = cm_zip_read((const uint8_t *)buf, len, error);
+    g_free(buf);
+    return files;
 }
 
 bool coppermine_saves_import(const char *zip_path, bool replace,
                              char **conflict, char **error)
 {
     *conflict = NULL;
-    GArray *files = zip_read(zip_path, error);
+    *error = NULL;
+    GArray *files = read_zip_file(zip_path, error);
     if (!files) {
         return false;
     }
-    /* Which save folders the ZIP holds, as "<title>/<folder>" */
+    /* Check every entry, and collect the save folders it holds as
+     * "<title>/<folder>", before anything on the disk changes. */
     GHashTable *folders = g_hash_table_new_full(g_str_hash, g_str_equal,
                                                 g_free, NULL);
     bool any = false;
-    for (guint i = 0; i < files->len; i++) {
-        int n = 0;
-        char **rel = title_relative(g_array_index(files, ZipFile, i).path, &n);
-        if (rel) {
+    for (guint i = 0; i < files->len && !*error; i++) {
+        const char *path = g_array_index(files, CmZipFile, i).path;
+        char **rel;
+        int n;
+        int kind = cm_save_path(path, &rel, &n);
+        if (kind < 0) {
+            *error = g_strdup_printf("The ZIP holds a file Coppermine won't "
+                                     "import: %s", path);
+        } else if (kind == 1) {
             any = true;
             if (n >= 3) {
                 g_hash_table_add(folders, g_strdup_printf("%s/%s", rel[0], rel[1]));
             }
-            g_strfreev(rel);
         }
+        g_strfreev(rel);
     }
-    if (!any) {
-        zip_files_free(files);
-        g_hash_table_unref(folders);
+    if (!*error && !any) {
         *error = g_strdup("This ZIP has no Xbox saves in it (no folder named "
                           "after a title ID, such as UDATA/4c410015).");
+    }
+    if (*error) {
+        cm_zip_files_free(files);
+        g_hash_table_unref(folders);
         return false;
     }
 
     Disk d;
     if (!disk_open(&d, false, error)) {
-        zip_files_free(files);
+        cm_zip_files_free(files);
         g_hash_table_unref(folders);
         return false;
     }
@@ -820,48 +661,26 @@ bool coppermine_saves_import(const char *zip_path, bool replace,
         }
         g_free(p);
         if (*conflict) {
-            zip_files_free(files);
+            cm_zip_files_free(files);
             g_hash_table_unref(folders);
             return false;
         }
     }
+    g_hash_table_unref(folders);
 
     if (!begin_change(&d, error)) {
-        zip_files_free(files);
-        g_hash_table_unref(folders);
+        cm_zip_files_free(files);
         vm_start();
         return false;
     }
-    int r = FATX_OK;
-    struct fatx_entry udata;
-    if (!lookup(&d, "UDATA", &udata)) {
-        ensure_dir(&d, "", "UDATA", &udata, &r);
-    }
-    /* Replace whole save folders, so no old files are left mixed in */
-    g_hash_table_iter_init(&it, folders);
-    while (r == FATX_OK && g_hash_table_iter_next(&it, &key, NULL)) {
-        char *p = g_strdup_printf("UDATA/%s", (char *)key);
-        struct fatx_entry e;
-        if (lookup(&d, p, &e)) {
-            r = delete_tree(&d, &e, 0);
-        }
-        g_free(p);
-    }
-    for (guint i = 0; i < files->len && r == FATX_OK; i++) {
-        ZipFile *f = &g_array_index(files, ZipFile, i);
-        int n = 0;
-        char **rel = title_relative(f->path, &n);
-        if (rel) {
-            /* Title files (name, image) are only added if missing */
-            r = write_path(&d, rel, n, f, n >= 3);
-            g_strfreev(rel);
-        }
-    }
+    /* Written beside the existing saves first and swapped in only when
+     * complete; on failure the disk is left as it was. */
+    int r = cm_saves_import_volume(&d.volume, files, fatx_now());
     end_change(&d);
-    zip_files_free(files);
-    g_hash_table_unref(folders);
+    cm_zip_files_free(files);
     if (r != FATX_OK) {
-        *error = g_strdup(fatx_message(r));
+        *error = g_strdup_printf("%s Your existing saves were not changed.",
+                                 fatx_message(r));
         return false;
     }
     return true;

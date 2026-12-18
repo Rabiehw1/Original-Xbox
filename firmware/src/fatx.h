@@ -146,6 +146,12 @@ int fatx_move_file(struct fatx_volume *volume, struct fatx_entry *entry,
                    const struct fatx_entry *parent, const char *name,
                    uint32_t length, int replace);
 
+/* Rename a file or directory in place, within its parent directory. Fails
+ * with FATX_EXISTS if the parent already holds the new name. */
+int fatx_rename(struct fatx_volume *volume, const struct fatx_entry *parent,
+                const struct fatx_entry *entry, const char *name,
+                uint32_t length);
+
 /* Delete a file, or an empty directory. */
 int fatx_delete(struct fatx_volume *volume, const struct fatx_entry *entry);
 
