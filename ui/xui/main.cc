@@ -186,7 +186,7 @@ static bool DrawPowerOn()
     static bool paused;
     static std::vector<unsigned> pixels;
     if (!power_on_active()) return false;
-    if (!power_on_tick(int(g_config.audio.volume_limit * 100))) {
+    if (!power_on_tick(int(g_config.audio.volume_limit * 100), paused || !runstate_is_running())) {
         if (texture) glDeleteTextures(1, &texture);
         texture = 0;
         std::vector<unsigned>().swap(pixels);
@@ -197,13 +197,28 @@ static bool DrawPowerOn()
     auto &io = ImGui::GetIO();
     auto *draw = ImGui::GetForegroundDrawList();
     draw->AddRectFilled({0, 0}, io.DisplaySize, IM_COL32_BLACK);
-    if (!paused && runstate_is_running() && g_tex) {
+    // The display thread owns this GL context. A synchronous read while
+    // holding the BQL stalls the guest clock, especially on blank frames.
+    // Probe at the film's 30 Hz cadence, independently of the UI rate.
+    static Uint64 nextProbe;
+    const Uint64 now = SDL_GetTicks();
+    if (!paused && runstate_is_running() && g_tex && now >= nextProbe) {
+        nextProbe = now + 33;
         int w = 0, h = 0;
         SDL_GetWindowSizeInPixels(coppermine_get_window(), &w, &h);
         if (w > 0 && h > 0) {
             pixels.resize(size_t(w) * h);
+            coppermine_main_loop_unlock();
+            GLint draw, read;
+            glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw);
+            glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, draw);
             glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-            if (std::any_of(pixels.begin(), pixels.end(), [](unsigned p) { return (p & 0xfcfcfc) != 0; })) {
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, read);
+            const bool visible = std::any_of(pixels.begin(), pixels.end(),
+                [](unsigned p) { return (p & 0xfcfcfc) != 0; });
+            coppermine_main_loop_lock();
+            if (visible && runstate_is_running()) {
                 vm_stop(RUN_STATE_PAUSED);
                 paused = true;
             }
@@ -256,7 +271,17 @@ void coppermine_hud_update(void)
     if (!power_on_active()) g_input_mgr.Update();
 
     ImGui::NewFrame();
+    const bool opening = power_on_active();
     if (DrawPowerOn()) return;
+    // The initial cursor position is not user movement. Leave the bar
+    // asleep until the user actually moves or clicks after Power On.
+    static bool waitForMouse = false;
+    if (opening) {
+        g_input_mgr.SyncMouseAfterOpening();
+        waitForMouse = true;
+    } else if (g_input_mgr.MouseMoved()) {
+        waitForMouse = false;
+    }
     ProcessKeyboardShortcuts();
 
 #if defined(CONFIG_RENDERDOC)
@@ -266,7 +291,7 @@ void coppermine_hud_update(void)
     }
 #endif
 
-    if (g_config.display.ui.show_menubar && !first_boot_window.is_open &&
+    if (!waitForMouse && g_config.display.ui.show_menubar && !first_boot_window.is_open &&
         !g_launcher.is_open) {
         // Auto-hide main menu after 5s of inactivity
         static uint32_t last_check = 0;

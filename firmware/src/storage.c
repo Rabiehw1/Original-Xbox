@@ -45,7 +45,7 @@ static bool boot_disc(void)
         }
         return false;
     }
-    boot_screen_status("Loading game from disc");
+    kprintf("  Loading game from disc\n");
     kprintf("  ATAPI DVD: %u blocks (read-only PIO)\n", blocks);
     struct xdvdfs_file file;
     enum xdvdfs_result status = xdvdfs_open_default(blocks, &file);

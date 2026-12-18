@@ -13,6 +13,10 @@ protected:
 public:
 	InputManager();
 	void Update();
+    void SyncMouseAfterOpening() {
+        m_last_mouse_pos = ImGui::GetMousePos();
+        m_mouse_moved = false;
+    }
 	inline bool IsNavigatingWithController() { return m_navigating_with_controller; }
 	inline bool MouseMoved() { return m_mouse_moved; }
 	inline uint32_t CombinedButtons() { return m_buttons; }

@@ -35,6 +35,8 @@ using Microsoft::WRL::ComPtr;
 namespace {
 // The packaged film is 120 frames of 720p30 with stereo 48 kHz audio.
 constexpr int width = 1280, height = 720, rate = 48000, duration = 4000;
+constexpr unsigned logoFrames = 96; // Frame 95 is the full mark before the fade.
+constexpr uint64_t maxExtraWaitMs = 4000;
 constexpr size_t pcmSize = rate * 4 * 4;
 using Bytes = std::vector<unsigned char>;
 
@@ -174,7 +176,7 @@ struct Stream {
     std::unique_ptr<Audio> sound;
     Bytes pixels;
     uint64_t entered = 0, start = 0, neutral = 0;
-    bool armed = false, ending = false;
+    bool armed = false, ending = false, holdingLogo = false;
     ~Stream() {
         { std::lock_guard<std::mutex> lock(mutex); cancel = true; }
         space.notify_one();
@@ -224,7 +226,7 @@ void trace(const char *key) {
         std::ofstream(logFile, std::ios::app) << GetTickCount64() << " " << key << " " << GetCurrentProcessId() << "\n";
 }
 
-bool tick(Stream &m, int volume) {
+bool tick(Stream &m, int volume, bool pictureReady) {
     const auto now = GetTickCount64();
     if (!m.entered) m.entered = now;
     if (m.failed || (!m.start && now - m.entered > 4000)) {
@@ -266,13 +268,20 @@ bool tick(Stream &m, int volume) {
         trace("audio-closed");
         m.ending = true;
     }
+    // Slow boots may still have a blank scanout when the film fades out.
+    // Keep the last complete logo while the guest runs. Audio ends on
+    // schedule. Skip and a bounded timeout always let the user through.
+    if (requested) m.holdingLogo = false;
     if (m.ending) {
+        if (m.holdingLogo && !pictureReady && elapsed < duration + maxExtraWaitMs) return true;
         if (!m.neutral || now - m.neutral < 50) return true;
         trace("controls-released");
         return false;
     }
     if (!m.start && cover && IsWindowVisible(cover) && now - m.entered < 2000)
         return true;
+    if (m.next >= logoFrames && !pictureReady) m.holdingLogo = true;
+    if (m.holdingLogo) return true;
     Bytes frame;
     {
         std::lock_guard<std::mutex> lock(m.mutex);
@@ -281,6 +290,7 @@ bool tick(Stream &m, int volume) {
             frame = std::move(m.frames.front());
             m.frames.pop_front();
             ++m.next;
+            if (!pictureReady && m.next == logoFrames) break;
         }
     }
     if (frame.empty()) return true;
@@ -335,10 +345,10 @@ void power_on_cancel() {
     movie.reset();
     active = false;
 }
-int power_on_tick(int volume) {
+int power_on_tick(int volume, int picture_ready) {
     if (!active) return 0;
     try {
-        if (tick(*movie, volume)) return 1;
+        if (tick(*movie, volume, picture_ready != 0)) return 1;
     } catch (...) { trace("presentation-failed"); }
     power_on_cancel();
     trace("game-ready");

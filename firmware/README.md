@@ -4,7 +4,7 @@ A from-scratch replacement for the original Xbox flash BIOS. The long-term goal 
 
 ## Status: boots retail discs (in progress)
 
-The image boots with **no MCPX boot ROM**, qualifies RAM before using it, brings up the core hardware, draws its boot screen and starts a small kernel.
+The image boots with **no MCPX boot ROM**, qualifies RAM before using it, brings up the core hardware, initializes video and starts a small kernel.
 
 ![Boot screen in the fork's emulator](docs/boot-screen.png)
 
@@ -78,7 +78,7 @@ make run
 
 That writes a throwaway settings file into `build/` (your normal settings are untouched) with the MCPX boot ROM left empty, and adds the `lpc47m157` Super I/O device so COM1 output appears in your terminal. It looks for `../dist/coppermine.exe` on Windows and `../dist/coppermine` elsewhere; override with `make run EMU=/path/to/coppermine`.
 
-You can also pick `build/bios.bin` as the BIOS in the emulator's settings and leave the MCPX boot ROM path empty. The boot screen appears in the emulator window either way.
+You can also pick `build/bios.bin` as the BIOS in the emulator's settings and leave the MCPX boot ROM path empty. Normal disc boot keeps the framebuffer black until the game draws. Disc errors and game exit messages remain visible.
 
 Coppermine tells the firmware about its own settings through I/O port `0xEA`, which nothing uses on the console. Reading it returns bits 7-6 = `01` when the port is there, and bit 0 set when **Fast disc loading** is on. The firmware reads it on every disc read, so a change applies at once. Elsewhere (stock QEMU, a real console) the port reads as all ones, and the firmware keeps the modelled DVD drive timing.
 
