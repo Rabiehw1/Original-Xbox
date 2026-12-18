@@ -20,6 +20,9 @@ int timer_wait_first_tick(void);
 
 /* CPU clock in MHz, measured against the timer. 0 if no TSC. */
 uint32_t timer_measure_cpu_mhz(void);
+/* Time-stamp counter cycles per millisecond, as timer_measure_cpu_mhz
+ * found them; 0 before that or without a TSC. */
+uint32_t timer_tsc_per_ms(void);
 
 struct rtc_time {
     uint16_t year;

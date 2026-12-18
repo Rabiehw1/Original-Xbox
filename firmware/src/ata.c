@@ -12,6 +12,7 @@
 
 #include "ata.h"
 #include "console.h"
+#include "cpu.h"
 #include "io.h"
 #include "kapi.h"
 #include "kheap.h"
@@ -70,12 +71,10 @@ _Static_assert(ATAPI_READ_MAX_BLOCKS * ATAPI_BLOCK_SIZE <=
  * without reserving a second page of the console's RAM. */
 _Static_assert((ATA_READ_MAX_SECTORS * ATA_SECTOR_SIZE / MM_PAGE_SIZE + 1) *
                8 <= DMA_BOUNCE_OFFSET, "PRDs must not overlap the DMA buffer");
-/* How long to wait for a device. Time decides; ATA_POLL_LIMIT only ends a
- * wait whose timer has stopped (that many polls without a tick). Counting
- * polls alone gave up within a fraction of a second on a fast host, while
- * a slow read from the disc image there was still in progress. */
+/* How long to wait for a device, in real time on any host. Counting polls
+ * gave up within a fraction of a second on a fast host while a slow read
+ * from the disc image there was still in progress. */
 #define ATA_POLL_TIMEOUT_MS 10000u
-#define ATA_POLL_LIMIT 8000000u
 
 static uint16_t command_port;
 static uint16_t control_port;
@@ -278,28 +277,33 @@ static void settle(void)
     }
 }
 
+/* Waits are timed with the time-stamp counter, which runs with interrupts
+ * off and at the same real rate on any CPU; the emulator stops it while
+ * paused. Its rate comes from timer_measure_cpu_mhz at boot, before any
+ * drive is used. Without it (no TSC, or not measured yet) the timer's
+ * ticks are used. */
 struct poll_clock {
-    uint32_t start, last, stalled;
+    uint64_t start;
+    uint64_t limit;
+    bool tsc;
 };
 
 static struct poll_clock poll_start(void)
 {
-    uint32_t now = timer_ticks();
-    return (struct poll_clock){now, now, 0};
+    uint32_t per_ms = timer_tsc_per_ms();
+    if (per_ms) {
+        return (struct poll_clock){rdtsc(), (uint64_t)per_ms * ATA_POLL_TIMEOUT_MS, true};
+    }
+    return (struct poll_clock){timer_ticks(), ATA_POLL_TIMEOUT_MS, false};
 }
 
-/* True once the wait has lasted ATA_POLL_TIMEOUT_MS, or the timer has not
- * moved for ATA_POLL_LIMIT polls (interrupts off or the timer stopped). */
-static bool poll_expired(struct poll_clock *clock)
+/* True once the wait has lasted ATA_POLL_TIMEOUT_MS. */
+static bool poll_expired(const struct poll_clock *clock)
 {
-    uint32_t now = timer_ticks();
-    if (now != clock->last) {
-        clock->last = now;
-        clock->stalled = 0;
-    } else if (++clock->stalled >= ATA_POLL_LIMIT) {
-        return true;
-    }
-    return now - clock->start >= ATA_POLL_TIMEOUT_MS;
+    uint64_t now = clock->tsc ? rdtsc() : timer_ticks();
+    uint64_t elapsed = clock->tsc ? now - clock->start
+                                  : (uint32_t)((uint32_t)now - (uint32_t)clock->start);
+    return elapsed >= clock->limit;
 }
 
 static enum ata_result wait_status_internal(uint8_t set, uint8_t clear,

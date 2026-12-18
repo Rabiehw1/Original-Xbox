@@ -128,6 +128,13 @@ int timer_wait_first_tick(void)
     return 0;
 }
 
+static uint32_t measured_tsc_per_ms;
+
+uint32_t timer_tsc_per_ms(void)
+{
+    return __atomic_load_n(&measured_tsc_per_ms, __ATOMIC_RELAXED);
+}
+
 uint32_t timer_measure_cpu_mhz(void)
 {
     if (!g_cpu.has_tsc) {
@@ -145,6 +152,7 @@ uint32_t timer_measure_cpu_mhz(void)
      * needing a 64-bit division helper. */
     uint32_t cycles = (uint32_t)(rdtsc() - start);
 
+    __atomic_store_n(&measured_tsc_per_ms, cycles / 100u, __ATOMIC_RELAXED);
     return cycles / 100000u;
 }
 
