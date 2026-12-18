@@ -1,4 +1,3 @@
-// Modified for Coppermine on 2026-12-18.
 //
 // coppermine User Interface
 //
@@ -1685,10 +1684,6 @@ void MainMenuAboutView::Draw()
     }
 
     Logo();
-
-    ImGui::TextWrapped("Coppermine is based on xemu by Matt Borgerson and "
-                       "the xemu contributors, built on QEMU. Coppermine "
-                       "is licensed under the GNU General Public License, version 2.");
 
     SectionTitle("Build Information");
     ImGui::PushFont(g_font_mgr.m_fixed_width_font);
