@@ -267,6 +267,7 @@ bool tick(Stream &m, int volume, bool pictureReady) {
         SDL_Gamepad *pad = SDL_GetGamepadFromID(ids[i]);
         if (!pad) continue;
         skip |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_START);
+        skip |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_SOUTH);
         for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; ++b)
             held |= SDL_GetGamepadButton(pad, SDL_GamepadButton(b));
     }
@@ -276,6 +277,7 @@ bool tick(Stream &m, int volume, bool pictureReady) {
         auto *pad = SDL_GameControllerFromInstanceID(SDL_JoystickGetDeviceInstanceID(i));
         if (!pad) continue;
         skip |= SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_START) != 0;
+        skip |= SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_A) != 0;
         for (int b = 0; b < SDL_CONTROLLER_BUTTON_MAX; ++b)
             held |= SDL_GameControllerGetButton(pad, SDL_GameControllerButton(b)) != 0;
     }
