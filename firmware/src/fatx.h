@@ -59,6 +59,10 @@ struct fatx_volume {
     uint32_t root_cluster;
     /* Writable volumes only: */
     fatx_write_sectors_fn write_sectors;
+    /* Optional: write zeros over count sectors without a buffer. Return 0
+     * on success, 1 if not possible (zeros are then written from a
+     * buffer), negative on an I/O error. */
+    int (*write_zeros)(void *context, uint32_t lba, uint32_t count);
     uint32_t free_hint;          /* where the next free-cluster search starts */
     uint32_t free_count;         /* valid when free_known */
     int free_known;

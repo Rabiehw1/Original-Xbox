@@ -1037,7 +1037,9 @@ static int write_range(const struct fatx_volume *volume, uint32_t first,
             uint32_t cached_lba = UINT32_MAX;
             /* Extend a whole-sector write across verified adjacent clusters.
              * The next iteration seeks normally at a fragmented boundary. */
-            while (buffer && size - span >= FATX_SECTOR_SIZE) {
+            bool fast_zeros = !buffer && volume->write_zeros;
+            struct fatx_chain first_chain = chain;
+            while ((buffer || fast_zeros) && size - span >= FATX_SECTOR_SIZE) {
                 struct fatx_chain next = chain;
                 status = advance_chain_cached(volume, &next, sector, &cached_lba);
                 if (status != FATX_OK) {
@@ -1050,12 +1052,31 @@ static int write_range(const struct fatx_volume *volume, uint32_t first,
                 uint32_t remaining = size - span;
                 span += remaining < cb ? remaining : cb;
             }
-            if (!buffer && span > sizeof(zeros)) {
-                span = sizeof(zeros);
+            uint32_t count;
+            int zeroed = 1;
+            if (fast_zeros) {
+                count = span / FATX_SECTOR_SIZE;
+                if (lba >= volume->sector_count || count > volume->sector_count - lba) {
+                    return FATX_CORRUPT;
+                }
+                zeroed = volume->write_zeros(volume->context, lba, count);
+                if (zeroed < 0) {
+                    return FATX_IO;
+                }
             }
-            uint32_t count = span / FATX_SECTOR_SIZE;
+            if (zeroed) {
+                if (fast_zeros) {
+                    /* Declined: write from the buffer within this cluster. */
+                    chain = first_chain;
+                    span = size < cb - offset ? size : cb - offset;
+                }
+                if (!buffer && span > sizeof(zeros)) {
+                    span = sizeof(zeros);
+                }
+                count = span / FATX_SECTOR_SIZE;
+                status = put_sectors(volume, lba, count, buffer ? buffer : zeros);
+            }
             bytes = count * FATX_SECTOR_SIZE;
-            status = put_sectors(volume, lba, count, buffer ? buffer : zeros);
         } else {
             bytes = FATX_SECTOR_SIZE - start;
             if (bytes > size) {
@@ -1170,7 +1191,7 @@ int fatx_zero_range(struct fatx_volume *volume, const struct fatx_entry *entry,
     if (!length) {
         return FATX_OK;
     }
-    if (!scratch || scratch_size < FATX_SECTOR_SIZE) {
+    if (!scratch || scratch_size < FATX_SECTOR_SIZE || volume->write_zeros) {
         return write_range(volume, entry->cluster, offset, NULL, length, NULL);
     }
     struct fatx_chain cursor = {0};

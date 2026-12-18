@@ -35,6 +35,9 @@ enum ata_result ata_read_sectors(uint32_t lba, uint32_t count, void *buffer);
 enum ata_result ata_write_sectors(uint32_t lba, uint32_t count,
                                   const void *buffer);
 enum ata_result ata_flush(void);
+/* Write zeros over count sectors from lba with as few commands as the
+ * drive allows (48-bit DMA). ATA_UNSUPPORTED: the caller writes them. */
+enum ata_result ata_write_zeros(uint32_t lba, uint32_t count);
 
 /* Probe the primary-slave optical drive and read 2048-byte blocks. */
 enum ata_result atapi_capacity(uint32_t *blocks);

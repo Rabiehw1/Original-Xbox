@@ -56,6 +56,7 @@
 #define ATA_CMD_WRITE 0x30
 #define ATA_CMD_READ_DMA 0xC8
 #define ATA_CMD_WRITE_DMA 0xCA
+#define ATA_CMD_WRITE_DMA_EXT 0x35
 #define ATA_CMD_FLUSH_CACHE 0xE7
 #define ATA_CMD_IDENTIFY 0xEC
 
@@ -76,6 +77,7 @@ static uint16_t command_port;
 static uint16_t control_port;
 static uint16_t dma_port;
 static bool disk_supports_dma;
+static bool disk_supports_lba48;
 static bool atapi_identified;
 static uint32_t sectors;
 /* One transfer at a time: other callers wait their turn (any task). */
@@ -387,6 +389,9 @@ static enum ata_result identify_drive(void)
         return ATA_UNSUPPORTED;
     }
     disk_supports_dma = (identify[49] & (1u << 8)) != 0;
+    /* 48-bit address feature set supported and enabled (ATA/ATAPI-6,
+     * IDENTIFY DEVICE words 83 and 86, bit 10). */
+    disk_supports_lba48 = (identify[83] & (1u << 10)) && (identify[86] & (1u << 10));
     __atomic_store_n(&sectors, capacity < ATA_LBA28_SECTORS ? capacity :
                                              ATA_LBA28_SECTORS, __ATOMIC_RELEASE);
     return ATA_OK;
@@ -397,6 +402,7 @@ enum ata_result ata_init(void)
     kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
     invalidate_blocks(0, DVD_CACHE_TAG - 1);
     disk_supports_dma = false;
+    disk_supports_lba48 = false;
     __atomic_store_n(&sectors, 0, __ATOMIC_RELAXED);
     enum ata_result result = configure_ports();
     if (result == ATA_OK) {
@@ -677,6 +683,105 @@ static enum ata_result disk_dma(uint32_t lba, uint32_t count, bool write)
     }
     outb(dma_port + DMA_COMMAND, 0);
     outb(dma_port + DMA_STATUS, drive_flags | DMA_ERROR | DMA_INTERRUPT);
+    return result;
+}
+
+/* WRITE DMA EXT (ATA/ATAPI-6, 0x35): the 48-bit form of WRITE DMA. The
+ * high-order bytes of count and LBA go in first, then the low ones. */
+static enum ata_result disk_dma_write_ext(uint32_t lba, uint32_t count)
+{
+    __asm__ volatile("" ::: "memory");
+    outb(command_port + ATA_DEVICE, ATA_DEVICE_MASTER | ATA_DEVICE_LBA);
+    settle();
+    enum ata_result result = wait_status(ATA_SR_DRDY, ATA_SR_DRQ, false);
+    if (result != ATA_OK) {
+        return result;
+    }
+    uint8_t drive_flags = inb(dma_port + DMA_STATUS) & 0x60;
+    outb(dma_port + DMA_COMMAND, 0);
+    outb(dma_port + DMA_STATUS, drive_flags | DMA_ERROR | DMA_INTERRUPT);
+    outl(dma_port + DMA_TABLE, mm_physical((uintptr_t)dma_table));
+    outb(command_port + ATA_FEATURES, 0);
+    outb(command_port + ATA_COUNT, (uint8_t)(count >> 8));
+    outb(command_port + ATA_LBA_LOW, (uint8_t)(lba >> 24));
+    outb(command_port + ATA_LBA_MID, 0);
+    outb(command_port + ATA_LBA_HIGH, 0);
+    outb(command_port + ATA_FEATURES, 0);
+    outb(command_port + ATA_COUNT, (uint8_t)count);
+    outb(command_port + ATA_LBA_LOW, (uint8_t)lba);
+    outb(command_port + ATA_LBA_MID, (uint8_t)(lba >> 8));
+    outb(command_port + ATA_LBA_HIGH, (uint8_t)(lba >> 16));
+    outb(command_port + ATA_COMMAND, ATA_CMD_WRITE_DMA_EXT);
+    outb(dma_port + DMA_COMMAND, DMA_START);
+
+    uint32_t start = timer_ticks();
+    result = ATA_TIMEOUT;
+    for (uint32_t i = 0; i < ATA_POLL_LIMIT; i++) {
+        uint8_t bus_status = inb(dma_port + DMA_STATUS);
+        uint8_t disk_status = inb(control_port);
+        if ((bus_status & DMA_ERROR) ||
+            (!(disk_status & ATA_SR_BSY) && (disk_status & (ATA_SR_ERR | ATA_SR_DF)))) {
+            result = ATA_IO_ERROR;
+            break;
+        }
+        if (!(bus_status & DMA_ACTIVE) &&
+            !(disk_status & (ATA_SR_BSY | ATA_SR_DRQ))) {
+            result = ATA_OK;
+            break;
+        }
+        if (timer_ticks() - start >= ATA_POLL_TIMEOUT_MS) {
+            break;
+        }
+    }
+    outb(dma_port + DMA_COMMAND, 0);
+    outb(dma_port + DMA_STATUS, drive_flags | DMA_ERROR | DMA_INTERRUPT);
+    return result;
+}
+
+/* Every descriptor of a zero write points at the same zeroed page, so one
+ * command covers up to a page of descriptors' worth (2 MiB) and no RAM
+ * beyond that page is needed. */
+#define ZERO_PRDS (MM_PAGE_SIZE / 8u)
+#define ZERO_MAX_SECTORS (ZERO_PRDS * (MM_PAGE_SIZE / ATA_SECTOR_SIZE))
+
+enum ata_result ata_write_zeros(uint32_t lba, uint32_t count)
+{
+    if (!count) {
+        return ATA_OK;
+    }
+    kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
+    uint32_t capacity = ata_sector_count();
+    enum ata_result result = ATA_OK;
+    uint8_t *zero_page = NULL;
+    if (!capacity) {
+        result = ATA_ABSENT;
+    } else if (lba >= capacity || count > capacity - lba) {
+        result = ATA_RANGE;
+    } else if (!(dma_port && disk_supports_dma && disk_supports_lba48 && dma_table) ||
+               !(zero_page = mm_alloc_pages(1))) {
+        result = ATA_UNSUPPORTED;
+    } else {
+        __builtin_memset(zero_page, 0, MM_PAGE_SIZE);
+        uint32_t zero_physical = mm_physical((uintptr_t)zero_page);
+        unsigned per_page = MM_PAGE_SIZE / ATA_SECTOR_SIZE;
+        invalidate_blocks(lba / per_page, (lba + count - 1) / per_page);
+        while (count && result == ATA_OK) {
+            uint32_t chunk = count < ZERO_MAX_SECTORS ? count : ZERO_MAX_SECTORS;
+            uint32_t bytes = chunk * ATA_SECTOR_SIZE, prd = 0;
+            while (bytes) {
+                uint32_t piece = bytes < MM_PAGE_SIZE ? bytes : MM_PAGE_SIZE;
+                bytes -= piece;
+                dma_table[prd * 2] = zero_physical;
+                dma_table[prd * 2 + 1] = piece | (bytes ? 0 : 0x80000000u);
+                prd++;
+            }
+            result = disk_dma_write_ext(lba, chunk);
+            lba += chunk;
+            count -= chunk;
+        }
+        mm_free_pages(zero_page, 1);
+    }
+    kapi_mutex_unlock(&channel_lock);
     return result;
 }
 

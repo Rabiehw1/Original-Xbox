@@ -135,6 +135,14 @@ static int write_part(void *context, uint32_t lba, uint32_t count,
     return ata_write_sectors(start + lba, count, buffer) == ATA_OK ? 0 : -1;
 }
 
+static int zero_part(void *context, uint32_t lba, uint32_t count)
+{
+    const struct partition *p = context;
+    uint32_t start = xbox_hdd_partitions[p->number].start;
+    enum ata_result result = ata_write_zeros(start + lba, count);
+    return result == ATA_OK ? 0 : result == ATA_UNSUPPORTED ? 1 : -1;
+}
+
 /* Mount on first use. Returns NULL with *status set on failure. */
 static struct partition *partition(uint32_t number, uint32_t *status)
 {
@@ -160,6 +168,9 @@ static struct partition *partition(uint32_t number, uint32_t *status)
         }
         p->mounted = result == FATX_OK;
         p->volume.read_sectors = read_parts;
+        if (p->mounted && layout->writable) {
+            p->volume.write_zeros = zero_part;
+        }
         kprintf("  [kernel] hard disk partition %u: %s\n", number,
                 p->mounted ? (layout->writable ?
                               "FATX, writable" : "FATX, read-only") :

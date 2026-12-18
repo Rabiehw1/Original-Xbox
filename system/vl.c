@@ -3171,8 +3171,12 @@ void qemu_init(int argc, char **argv)
         } else {
             fake_argv[fake_argc++] = strdup("-drive");
             char *escaped_hdd_path = strdup_double_commas(hdd_path);
-            /* The bundled firmware uses an unlocked emulated ATA disk. */
-            fake_argv[fake_argc++] = g_strdup_printf("index=0,media=disk,file=%s%s",
+            /* The bundled firmware uses an unlocked emulated ATA disk.
+             * detect-zeroes: a write of all zeros (a title's new cache
+             * file being cleared) is stored as zero clusters instead of
+             * data, so it costs almost nothing and doesn't grow the image.
+             * The disk still reads back exactly what was written. */
+            fake_argv[fake_argc++] = g_strdup_printf("index=0,media=disk,discard=unmap,detect-zeroes=unmap,file=%s%s",
                 escaped_hdd_path,
                 using_bundled_firmware ? "" : ",locked=on");
             free(escaped_hdd_path);
