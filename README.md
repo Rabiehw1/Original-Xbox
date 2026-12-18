@@ -68,7 +68,7 @@ You can also select an existing Xbox disk image in **Settings → System**.
 
 In Arcadia, select an Xbox game and choose **Play**. Arcadia passes the image to Coppermine using `-dvd_path <image>`. Coppermine boots straight into the selected disc. **Machine → Quit to Launcher** and **Return to Library** in the controller menu end that game session and bring Arcadia back. The same direct-launch behavior is available to other frontends.
 
-Coppermine starts with an empty drive and shows the launcher: the `.iso`, `.xiso` and `.chd` discs in the games folder (and its immediate subfolders). Choose one, with a double-click, Enter or the controller's A button, and Coppermine inserts it and boots it. **Quit to Launcher** (Machine menu, or the controller menu: Guide, or Back + Start) ejects the disc and returns to the list. The chosen disc is not kept for the next launch. To keep the old behaviour, turn off `general.launcher.show_on_start` in `coppermine.toml`.
+Coppermine starts with an empty drive and shows the launcher: the `.iso`, `.xiso` and `.chd` discs in the games folder (and its immediate subfolders). Choose one, with a double-click, Enter or the controller's A button, and Coppermine inserts it and boots it. **Quit to Launcher** (Machine menu, or the game menu opened with Xbox Guide, Esc or Back + Start) ejects the disc and returns to the list. The chosen disc is not kept for the next launch. To keep the old behaviour, turn off `general.launcher.show_on_start` in `coppermine.toml`.
 
 Full Xbox disc images and converted XISOs both expose the game partition starting at block zero. If you have a security-sector dump from the same disc, put it beside the image with the same base name (for example, `Game.iso` and `Game.ss`). Coppermine also recognizes binary `.ss.bin` and `.dvd` files. The session's `coppermine.log` records which file the drive used or whether it synthesized a reply.
 
@@ -135,6 +135,8 @@ Coppermine can send each session's logs to the `logs` branch of this repository,
 2. In Coppermine, paste it into Settings → General → Log upload → GitHub token. It is stored in plain text in `coppermine.toml`.
 
 Logs of the previous session are uploaded when Coppermine starts, once each. **Help → Upload Logs Now** uploads the running session's logs as they are. Logs over 16 MB keep their first and last 8 MB. The branch is created on first use.
+
+During gameplay, press **Xbox Guide** or **Esc** to open the game menu. Press **B** or **Esc** to go back. The opening animation ignores input. Release a held Guide button and press it again after the animation ends. **F1** still opens settings.
 
 ## Settings
 

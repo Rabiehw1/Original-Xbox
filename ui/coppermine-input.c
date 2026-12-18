@@ -746,7 +746,13 @@ void coppermine_input_update_sdl_controller_state(ControllerState *state)
     state->buttons |= SDL_MASK_BUTTON(state, rshoulder, 11);
     state->buttons |= SDL_MASK_BUTTON(state, lstick_btn, 12);
     state->buttons |= SDL_MASK_BUTTON(state, rstick_btn, 13);
-    state->buttons |= SDL_MASK_BUTTON(state, guide, 14);
+    // Always recognize the physical Xbox button, even with a custom
+    // alternate Guide mapping.
+    if (SDL_GetGamepadButton(state->sdl_gamepad, SDL_GAMEPAD_BUTTON_GUIDE)) {
+        state->buttons = CONTROLLER_BUTTON_GUIDE;
+    } else {
+        state->buttons |= SDL_MASK_BUTTON(state, guide, 14);
+    }
 
 #undef SDL_MASK_BUTTON
 

@@ -357,7 +357,9 @@ static void process_key(struct coppermine_console *scon, SDL_KeyboardEvent *ev)
 {
     int qcode;
 
-    if (ev->scancode >= qemu_input_map_usb_to_qcode_len) {
+    // Esc belongs to the HUD for both menu entry and cancellation.
+    if (ev->scancode == SDL_SCANCODE_ESCAPE ||
+        ev->scancode >= qemu_input_map_usb_to_qcode_len) {
         return;
     }
     qcode = qemu_input_map_usb_to_qcode[ev->scancode];

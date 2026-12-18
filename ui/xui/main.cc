@@ -41,6 +41,7 @@
 #include "misc.hh"
 #include "gl-helpers.hh"
 #include "input-manager.hh"
+#include "menu-shortcut.hh"
 #include "snapshot-manager.hh"
 #include "viewport-manager.hh"
 #include "font-manager.hh"
@@ -156,6 +157,13 @@ void coppermine_hud_cleanup(void)
 
 void coppermine_hud_process_sdl_events(SDL_Event *event)
 {
+    // A key held across Power On may deliver repeats without the initial
+    // down event. Only a new press can open or dismiss a menu.
+    if (event->type == SDL_EVENT_KEY_DOWN && event->key.repeat &&
+        event->key.scancode == SDL_SCANCODE_ESCAPE) {
+        return;
+    }
+
     // Ignore inputs that are consumed by rebinding
     if (g_main_menu.ConsumeRebindEvent(event)) {
         return;
@@ -270,6 +278,9 @@ void coppermine_hud_update(void)
     io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
     if (!power_on_active()) g_input_mgr.Update();
 
+    // Esc may dismiss a focused window during NewFrame. Keep that press
+    // with the window that owned it before ImGui processed cancellation.
+    const bool keyboardCaptured = io.WantCaptureKeyboard;
     ImGui::NewFrame();
     const bool opening = power_on_active();
     if (DrawPowerOn()) return;
@@ -341,9 +352,12 @@ void coppermine_hud_update(void)
     const uint32_t menu_chord = CONTROLLER_BUTTON_BACK | CONTROLLER_BUTTON_START;
     const bool menu_gesture = (buttons & CONTROLLER_BUTTON_GUIDE) ||
                               (buttons & menu_chord) == menu_chord;
-    static bool previous_menu_gesture;
-    const bool menu_button = menu_gesture && !previous_menu_gesture;
-    previous_menu_gesture = menu_gesture;
+    static MenuShortcut shortcut;
+    const bool gameplay = !first_boot_window.is_open && !g_launcher.is_open &&
+                          !g_main_menu.IsInputRebinding();
+    const bool menu_button = shortcut.Pressed(
+        opening, gameplay, menu_gesture,
+        !keyboardCaptured && ImGui::IsKeyPressed(ImGuiKey_Escape, false));
 
     if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_AnyWindow) &&
         !g_scene_mgr.IsDisplayingScene()) {
@@ -356,8 +370,6 @@ void coppermine_hud_update(void)
             g_scene_mgr.PushScene(g_main_menu);
         } else if (ImGui::IsKeyPressed(ImGuiKey_F1)) {
             g_scene_mgr.PushScene(g_main_menu);
-        } else if (ImGui::IsKeyPressed(ImGuiKey_F2)) {
-            g_scene_mgr.PushScene(g_popup_menu);
         } else if (menu_button ||
                    (ImGui::IsMouseClicked(ImGuiMouseButton_Right) &&
                     !ImGui::IsAnyItemFocused() && !ImGui::IsAnyItemHovered())) {
