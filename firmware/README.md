@@ -16,13 +16,14 @@ The image boots with **no MCPX boot ROM**, qualifies RAM before using it, brings
 | RAM | Uses the size qualified by the pre-RAM stage. Emulator profiles may also probe for the emulator's 128 MiB option. After PCI and GPU setup, re-checks that memory still works |
 | CPU | Identifies the CPU; enables the x87 FPU and SSE; sets MTRRs (RAM write-back, flash write-protect, everything else uncached); turns on caches |
 | Interrupts | Loads an IDT with handlers for all 32 CPU exceptions (prints registers and halts); remaps the two 8259 PICs to vectors `0x20–0x2F`; puts the CPU's local APIC (if present) in virtual-wire mode so PIC interrupts reach the CPU; runs a breakpoint self-test |
-| Timers | 8254 PIT at 1 kHz on IRQ0 with `sleep_ms()`; measures the CPU clock from the timestamp counter; reads the date and time from the RTC |
+| Timers | 8254 PIT at 1 kHz on IRQ0 with `sleep_ms()`; measures the CPU clock from the timestamp counter, whose rate then times every drive wait; reads the date and time from the RTC |
 | PCI | Numbers buses behind bridges; sizes and assigns every BAR (memory at `0xE0000000+`, I/O at `0xC000+`); programs the AGP bridge's windows; enables decoding |
 | GPU | Finds the NV2A on bus 1 and checks its registers respond |
 | Board | Talks to the SMBus controller; reads the system controller's version and which AV cable is plugged in; detects which video encoder is fitted |
 | Display | Displays the boot log and uptime on a 640×480, 32-bit framebuffer near the top of RAM. Returns its pages to the allocator once the title supplies a separate display surface. |
 | Kernel memory | Allocates zeroed 4 KiB pages. GPU-shared contiguous allocations use the physical RAM alias at `0x80000000`. System allocations use a separate virtual window at `0xD0000000` and can span disjoint physical pages. Maps fixed device and flash ranges with 4 MiB pages on CPUs with PSE. Keeps the null page unmapped. |
-| Kernel tasks | Runs the highest-priority ready task and rotates equal-priority tasks on a 10 ms time slice. Tasks have private stacks, floating-point context, timed sleep and blocking waits. Titles can create a suspended thread, reference it by handle, change its base priority, resume it and wait for exit |
+| Kernel tasks | Runs the highest-priority ready task and rotates equal-priority tasks on a 10 ms time slice. Tasks have private stacks, floating-point context, timed sleep and blocking waits. Titles can create a suspended thread, reference it by handle, change its base priority, resume it and wait for exit. A kernel call that makes a higher-priority thread ready (resuming it, setting an event it waits on) switches to it before the call returns |
+| Drives | The hard disk (master) and DVD drive (slave) share the primary IDE channel and one lock. Hard disk: reads and writes by bus-master DMA, and zero fills as 48-bit WRITE DMA EXT commands of up to 2 MiB from one zeroed page. DVD: reads by DMA, falling back to PIO. Every wait for a drive lasts up to 10 s of real time, timed with the timestamp counter. A read cache serves both drives |
 | Kernel sync and heap | Events (manual- and auto-reset), recursive mutexes, counting semaphores, all with timeouts; a 16-byte-aligned heap for small and large blocks; boot-log printing that never interleaves between tasks |
 
 The kernel runs as part of the flash image. After boot it looks for a game disc, reads `default.xbe` from it (XDVDFS) and starts it, with the hard disk available for saves (FATX, read/write).
@@ -79,6 +80,8 @@ That writes a throwaway settings file into `build/` (your normal settings are un
 
 You can also pick `build/bios.bin` as the BIOS in the emulator's settings and leave the MCPX boot ROM path empty. The boot screen appears in the emulator window either way.
 
+Coppermine tells the firmware about its own settings through I/O port `0xEA`, which nothing uses on the console. Reading it returns bits 7-6 = `01` when the port is there, and bit 0 set when **Fast disc loading** is on. The firmware reads it on every disc read, so a change applies at once. Elsewhere (stock QEMU, a real console) the port reads as all ones, and the firmware keeps the modelled DVD drive timing.
+
 For a quick check on a generic PC model, `make run-qemu` builds with the `qemu-pc` memory profile into `build-qemu/` and boots it in stock QEMU. It checks pre-RAM qualification, CPU setup, interrupts, the timer and the kernel core. Xbox-specific display hardware is unavailable in this test.
 
 ## Status lines
@@ -90,6 +93,24 @@ Besides the boot log, the firmware writes machine-readable status lines. Copperm
 | `[fw-status] ok: hardware and kernel started` | Bring-up finished; the scheduler is starting |
 | `[fw-status] failed: <reason>` | Boot stopped, e.g. `failed: pre-RAM stage 0x00000017: RAM test failed` |
 | `[fw-status] crashed: CPU exception <n> (<name>) at <address>` | The CPU hit a fault |
+
+## Tests
+
+Each folder under `tests/` checks one behaviour that a game depended on. The ones marked nxdk are small Xbox programs: build each with [nxdk](https://github.com/XboxDev/nxdk) (`make NXDK_DIR=/path/to/nxdk` in its folder), boot the `.iso` it makes in Coppermine with this firmware, and read `logs/firmware.log`. The host tests build and run on a PC with `cc`.
+
+| Test | Kind | Checks | Passing output |
+|------|------|--------|----------------|
+| `thread-start` | nxdk | A new thread of no higher priority waits for its creator (007: Everything or Nothing) | `RACE-TEST rounds=300 ok=300 early=0` |
+| `thread-leftovers` | nxdk | A finished thread's stack keeps its contents for a while, as on the console, and is still released when memory runs short (007) | `LEFTOVERS-TEST record intact after 16 allocations`, `LEFTOVERS-TEST pressure: ... (ok)` |
+| `level-change` | nxdk | After a large block is freed and a thread started, a block of the same size fits again; zero-byte contiguous requests get memory (007) | `LEVEL-TEST after a new thread, 8 MiB again: ok`, `LEVEL-TEST zero-byte contiguous request: ok` |
+| `disc-timing` | nxdk | Disc reads return the right data, and other threads run during them | `DISC-TEST random reads match: ok`, `DISC-TEST other thread ran during reads: ok` |
+| `launch-other` | nxdk | A title launches another XBE on the same disc and passes it data | `LAUNCH-TEST second.xbe got the launch data: ok` |
+| `wake-preempt` | nxdk | Resuming or signalling a higher-priority thread runs it at once (Gladius) | `WAKE-TEST resume ok=200/200 event ok=200/200` |
+| `cache-extend` | nxdk, needs a formatted hard disk | Closing a file grown by 256 MiB is quick and the new space reads as zeros; disc reads during the fills don't fail (Gladius) | `CACHE-TEST extend=256MiB close=<ms> zeros=ok`, `CACHE-TEST disc reads during fills: <n>, bad 0` |
+| `memory/compact.c` | host | Placement of contiguous requests under fragmentation (NFL Fever 2004) | exits 0 (`cc -Isrc tests/memory/compact.c -o compact-test`) |
+| `fatx/zero-range.c` | host | FATX zero fills, with and without the fast zero-write path | exits 0 (`cc tests/fatx/zero-range.c src/fatx.c -o zero-range`) |
+
+To test with a slow disc drive, add `throttling.bps-read=65536` to the disc's `-drive` options: every read then takes about two seconds, and all reads must still complete.
 
 ## Tested output
 
@@ -183,7 +204,7 @@ To implement an export, add its case to the matching `xbox_*_export()` switch; t
 - **Real hardware: framebuffer caching.** The CPU draws through its write-back cache and flushes with `WBINVD` after each line. The framebuffer still needs a write-combining mapping.
 - **Real hardware: timer clock.** The PIT is programmed for the standard PC input clock (1,193,182 Hz). The real console's clock should be measured before relying on it.
 - **Retail consoles** have no Super I/O chip, so there is no serial output there.
-- **Interrupt routing.** Only IRQ0 (timer) is enabled. Device IRQs need the MCPX's PCI interrupt routing set up, which comes with the drivers.
+- **Interrupts.** The firmware's own drivers poll: the drives run with interrupts off (nIEN). Device interrupts reach a title when it connects them: the firmware then programs the MCPX routing (USB 1 and 9, network 4, APU 5, AC97 6, IDE 14, GPU 3 via PIRQ C) and calls the title's handler.
 - The RAM probe stops at 128 MiB.
 
 ## Clean-room rules
@@ -275,6 +296,6 @@ Spleen is at https://github.com/fcambus/spleen; on Debian and Ubuntu the `fonts-
    - Pre-RAM memory stage ✔ (emulator path tested; retail controller operations open pending bench evidence)
 3. ~~Video: framebuffer, boot screen, text console~~ ✔ (emulator; pixel clock and encoder for real TVs still open)
 4. ~~Kernel core: paging, memory manager, threads and scheduler, synchronisation~~ ✔
-5. Drivers: read-only IDE hard drive and FATX ✔. DVD, USB controllers and interrupt routing are still open.
+5. Drivers: IDE hard drive (read/write, DMA) and FATX ✔; DVD drive (DMA) and XDVDFS ✔; device interrupts routed to titles' own drivers (USB, audio, network, GPU) ✔. The firmware's own drivers still poll.
 6. XBE loader: the standard load address, retail TLS and the kernel exports retail titles use ✔. Additional Xbox kernel exports remain open.
 7. A minimal dashboard
