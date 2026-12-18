@@ -44,6 +44,7 @@
 #include "system/system.h"
 #include "xui/coppermine-hud.h"
 #include "coppermine-input.h"
+#include "power-on.h"
 #include "coppermine-settings.h"
 #include "coppermine-log.h"
 #include "coppermine-snapshots.h"
@@ -1024,6 +1025,10 @@ static void poll_events(struct coppermine_console *scon)
     coppermine_hud_should_capture_kbd_mouse(&kbd, &mouse);
 
     while (SDL_PollEvent(ev)) {
+        if (power_on_active() &&
+            (ev->type == SDL_EVENT_KEY_DOWN || ev->type == SDL_EVENT_KEY_UP ||
+             ev->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || ev->type == SDL_EVENT_GAMEPAD_BUTTON_UP ||
+             ev->type == SDL_EVENT_GAMEPAD_AXIS_MOTION)) continue;
         coppermine_main_loop_lock();
 
         // HUD must process events first so that if a controller is detached,
@@ -1433,6 +1438,7 @@ int main(int argc, char **argv)
     _set_error_mode(_OUT_TO_STDERR);
 #endif
 
+    power_on_args(&argc, argv);
     // -logs_path <folder>: where the log files go (see coppermine-log.h).
     for (int i = 1; i < argc; i++) {
         if (argv[i] && strcmp(argv[i], "-logs_path") == 0) {
@@ -1534,6 +1540,7 @@ int main(int argc, char **argv)
         qemu_thread_join(&gamepad_thread);
     }
 #endif
+    power_on_cancel();
     qemu_sem_post(&display_shutdown_sem);
     qemu_thread_join(&thread);
     display_finalize();

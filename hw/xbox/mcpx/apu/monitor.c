@@ -18,6 +18,7 @@
  */
 
 #include "apu_int.h"
+#include "ui/power-on.h"
 
 void mcpx_apu_monitor_init(MCPXAPUState *d, Error **errp)
 {
@@ -75,7 +76,7 @@ void mcpx_apu_monitor_frame(MCPXAPUState *d)
 
     if (d->monitor.stream) {
         float vu = pow(fmax(0.0, fmin(g_config.audio.volume_limit, 1.0)), M_E);
-        SDL_SetAudioStreamGain(d->monitor.stream, vu);
+        SDL_SetAudioStreamGain(d->monitor.stream, power_on_active() ? 0.f : vu);
         SDL_PutAudioStreamData(d->monitor.stream, d->monitor.frame_buf,
                             sizeof(d->monitor.frame_buf));
     }

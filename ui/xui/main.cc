@@ -32,6 +32,8 @@
 #include <memory>
 
 #include "actions.hh"
+#include "../power-on.h"
+#include <algorithm>
 #include "log-upload.hh"
 #include "launcher.hh"
 #include "common.hh"
@@ -175,6 +177,57 @@ void coppermine_hud_set_framebuffer_texture(GLuint tex, bool flip)
     g_flip_req = flip;
 }
 
+// The main loop owns the BQL. Preserve the first visible guest picture
+// and only resume a VM we paused ourselves.
+static bool DrawPowerOn()
+{
+    static GLuint texture;
+    static unsigned serial;
+    static bool paused;
+    static std::vector<unsigned> pixels;
+    if (!power_on_active()) return false;
+    if (!power_on_tick(int(g_config.audio.volume_limit * 100))) {
+        if (texture) glDeleteTextures(1, &texture);
+        texture = 0;
+        std::vector<unsigned>().swap(pixels);
+        if (paused && runstate_check(RUN_STATE_PAUSED)) vm_start();
+        paused = false;
+        return false;
+    }
+    auto &io = ImGui::GetIO();
+    auto *draw = ImGui::GetForegroundDrawList();
+    draw->AddRectFilled({0, 0}, io.DisplaySize, IM_COL32_BLACK);
+    if (!paused && runstate_is_running() && g_tex) {
+        int w = 0, h = 0;
+        SDL_GetWindowSizeInPixels(coppermine_get_window(), &w, &h);
+        if (w > 0 && h > 0) {
+            pixels.resize(size_t(w) * h);
+            glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+            if (std::any_of(pixels.begin(), pixels.end(), [](unsigned p) { return (p & 0xfcfcfc) != 0; })) {
+                vm_stop(RUN_STATE_PAUSED);
+                paused = true;
+            }
+        }
+    }
+    if (power_on_pixels()) {
+        if (serial != power_on_serial()) {
+            GLint previous;
+            glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
+            if (!texture) glGenTextures(1, &texture);
+            glBindTexture(GL_TEXTURE_2D, texture);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1280, 720, 0, GL_RGBA, GL_UNSIGNED_BYTE, power_on_pixels());
+            glBindTexture(GL_TEXTURE_2D, previous);
+            serial = power_on_serial();
+        }
+        const float scale = (std::min)(io.DisplaySize.x / 1280.f, io.DisplaySize.y / 720.f);
+        const ImVec2 offset((io.DisplaySize.x - 1280 * scale) / 2, (io.DisplaySize.y - 720 * scale) / 2);
+        draw->AddImage((ImTextureID)(intptr_t)texture, offset, io.DisplaySize - offset);
+    }
+    return true;
+}
+
 void coppermine_hud_update(void)
 {
     ImGuiIO& io = ImGui::GetIO();
@@ -200,9 +253,10 @@ void coppermine_hud_update(void)
     ImGui_ImplSDL3_NewFrame();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
     io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
-    g_input_mgr.Update();
+    if (!power_on_active()) g_input_mgr.Update();
 
     ImGui::NewFrame();
+    if (DrawPowerOn()) return;
     ProcessKeyboardShortcuts();
 
 #if defined(CONFIG_RENDERDOC)

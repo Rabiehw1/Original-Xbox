@@ -29,6 +29,7 @@
 #include "qemu/config-file.h"
 
 #include "coppermine-input.h"
+#include "power-on.h"
 #include "coppermine-notifications.h"
 #include "coppermine-settings.h"
 #include <stdio.h>
@@ -604,6 +605,10 @@ static uint16_t scripted_buttons(void)
 
 void coppermine_input_update_controller(ControllerState *state)
 {
+    if (power_on_active()) {
+        state->buttons = 0;
+        return;
+    }
     int64_t now = qemu_clock_get_us(QEMU_CLOCK_REALTIME);
     if (ABS(now - state->last_input_updated_ts) <
         COPPERMINE_INPUT_MIN_INPUT_UPDATE_INTERVAL_US) {

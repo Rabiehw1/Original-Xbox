@@ -41,6 +41,7 @@ if host_os == 'windows'
   d3d11 = cc.find_library('d3d11', required: true)
   dxgi = cc.find_library('dxgi', required: true)
   coppermine_ss.add(nvapi, d3d11, dxgi)
+  coppermine_ss.add(files('power-on.cpp'), cc.find_library('mfuuid'), cc.find_library('ole32'), cc.find_library('uuid'))
 endif
 
 subdir('xui')

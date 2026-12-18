@@ -109,6 +109,8 @@ jobs:
       run: |
         mkdir dist-pdb
         cd dist
+        mkdir -p data
+        printf "1\n" > data/arcadia-startup-v1
         7z a -tzip ../dist-pdb/${{ steps.package_id.outputs.pkg_filename}} * "-xr!*.pdb"
         7z a -tzip ../dist-pdb/${{ steps.package_id.outputs.pdb_filename}} "-ir!*.pdb"
     - name: Upload build artifact
