@@ -70,7 +70,11 @@ _Static_assert(ATAPI_READ_MAX_BLOCKS * ATAPI_BLOCK_SIZE <=
  * without reserving a second page of the console's RAM. */
 _Static_assert((ATA_READ_MAX_SECTORS * ATA_SECTOR_SIZE / MM_PAGE_SIZE + 1) *
                8 <= DMA_BOUNCE_OFFSET, "PRDs must not overlap the DMA buffer");
-#define ATA_POLL_TIMEOUT_MS 5000u
+/* How long to wait for a device. Time decides; ATA_POLL_LIMIT only ends a
+ * wait whose timer has stopped (that many polls without a tick). Counting
+ * polls alone gave up within a fraction of a second on a fast host, while
+ * a slow read from the disc image there was still in progress. */
+#define ATA_POLL_TIMEOUT_MS 10000u
 #define ATA_POLL_LIMIT 8000000u
 
 static uint16_t command_port;
@@ -274,12 +278,35 @@ static void settle(void)
     }
 }
 
+struct poll_clock {
+    uint32_t start, last, stalled;
+};
+
+static struct poll_clock poll_start(void)
+{
+    uint32_t now = timer_ticks();
+    return (struct poll_clock){now, now, 0};
+}
+
+/* True once the wait has lasted ATA_POLL_TIMEOUT_MS, or the timer has not
+ * moved for ATA_POLL_LIMIT polls (interrupts off or the timer stopped). */
+static bool poll_expired(struct poll_clock *clock)
+{
+    uint32_t now = timer_ticks();
+    if (now != clock->last) {
+        clock->last = now;
+        clock->stalled = 0;
+    } else if (++clock->stalled >= ATA_POLL_LIMIT) {
+        return true;
+    }
+    return now - clock->start >= ATA_POLL_TIMEOUT_MS;
+}
+
 static enum ata_result wait_status_internal(uint8_t set, uint8_t clear,
                                             bool check_error, bool packet_idle)
 {
-    uint32_t start = timer_ticks();
-    /* The iteration limit also bounds the wait if the timer stops. */
-    for (uint32_t i = 0; i < ATA_POLL_LIMIT; i++) {
+    struct poll_clock clock = poll_start();
+    for (;;) {
         uint8_t status = inb(control_port);
         if (status == 0xFF) {
             return ATA_ABSENT;
@@ -303,7 +330,7 @@ static enum ata_result wait_status_internal(uint8_t set, uint8_t clear,
                 return ATA_OK;
             }
         }
-        if (timer_ticks() - start >= ATA_POLL_TIMEOUT_MS) {
+        if (poll_expired(&clock)) {
             break;
         }
     }
@@ -662,9 +689,9 @@ static enum ata_result disk_dma(uint32_t lba, uint32_t count, bool write)
     outb(command_port + ATA_COMMAND, write ? ATA_CMD_WRITE_DMA : ATA_CMD_READ_DMA);
     outb(dma_port + DMA_COMMAND, DMA_START | (write ? 0 : 0x08));
 
-    uint32_t start = timer_ticks();
+    struct poll_clock clock = poll_start();
     result = ATA_TIMEOUT;
-    for (uint32_t i = 0; i < ATA_POLL_LIMIT; i++) {
+    for (;;) {
         uint8_t bus_status = inb(dma_port + DMA_STATUS);
         uint8_t disk_status = inb(control_port);
         if ((bus_status & DMA_ERROR) ||
@@ -677,7 +704,7 @@ static enum ata_result disk_dma(uint32_t lba, uint32_t count, bool write)
             result = ATA_OK;
             break;
         }
-        if (timer_ticks() - start >= ATA_POLL_TIMEOUT_MS) {
+        if (poll_expired(&clock)) {
             break;
         }
     }
@@ -714,9 +741,9 @@ static enum ata_result disk_dma_write_ext(uint32_t lba, uint32_t count)
     outb(command_port + ATA_COMMAND, ATA_CMD_WRITE_DMA_EXT);
     outb(dma_port + DMA_COMMAND, DMA_START);
 
-    uint32_t start = timer_ticks();
+    struct poll_clock clock = poll_start();
     result = ATA_TIMEOUT;
-    for (uint32_t i = 0; i < ATA_POLL_LIMIT; i++) {
+    for (;;) {
         uint8_t bus_status = inb(dma_port + DMA_STATUS);
         uint8_t disk_status = inb(control_port);
         if ((bus_status & DMA_ERROR) ||
@@ -729,7 +756,7 @@ static enum ata_result disk_dma_write_ext(uint32_t lba, uint32_t count)
             result = ATA_OK;
             break;
         }
-        if (timer_ticks() - start >= ATA_POLL_TIMEOUT_MS) {
+        if (poll_expired(&clock)) {
             break;
         }
     }
@@ -1156,9 +1183,9 @@ static enum ata_result packet_read_dma(uint32_t lba, uint32_t count)
     }
     outb(dma_port + DMA_COMMAND, DMA_START | 0x08); /* device to memory */
 
-    uint32_t start = timer_ticks();
+    struct poll_clock clock = poll_start();
     result = ATA_TIMEOUT;
-    for (uint32_t i = 0; i < ATA_POLL_LIMIT; i++) {
+    for (;;) {
         uint8_t bus_status = inb(dma_port + DMA_STATUS);
         uint8_t disk_status = inb(control_port);
         if ((bus_status & DMA_ERROR) ||
@@ -1171,7 +1198,7 @@ static enum ata_result packet_read_dma(uint32_t lba, uint32_t count)
             result = ATA_OK;
             break;
         }
-        if (timer_ticks() - start >= ATA_POLL_TIMEOUT_MS) {
+        if (poll_expired(&clock)) {
             break;
         }
     }
@@ -1191,7 +1218,9 @@ static bool try_dvd_dma(uint32_t lba, uint32_t count, void *buffer)
         !dma_describe_ram(dma_table, buffer, count * ATAPI_BLOCK_SIZE)) {
         return false;
     }
+    uint32_t began = timer_ticks();
     enum ata_result result = packet_read_dma(lba, count);
+    uint32_t took = timer_ticks() - began;
     release_dma_pins();
     if (result == ATA_OK) {
         if (dvd_dma_timeouts) {
@@ -1206,8 +1235,8 @@ static bool try_dvd_dma(uint32_t lba, uint32_t count, void *buffer)
     dvd_dma_failed = result != ATA_TIMEOUT || ++dvd_dma_timeouts >= 3;
     dvd_dma_retry_at = timer_ticks() + 250;
     uint8_t status = inb(control_port);
-    kprintf("  ATA: DVD DMA at LBA %u count %u failed (%s, status %02x); %s\n",
-            lba, count, ata_result_string(result), status,
+    kprintf("  ATA: DVD DMA at LBA %u count %u failed after %u ms (%s, status %02x); %s\n",
+            lba, count, took, ata_result_string(result), status,
             dvd_dma_failed ? "using PIO" : "retrying DMA after PIO");
     if (status & (ATA_SR_BSY | ATA_SR_DRQ)) {
         outb(control_port, ATA_CTL_NIEN | ATA_CTL_SRST);
