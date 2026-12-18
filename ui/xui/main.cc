@@ -186,7 +186,7 @@ static bool DrawPowerOn()
     static bool paused;
     static std::vector<unsigned> pixels;
     if (!power_on_active()) return false;
-    if (!power_on_tick(int(g_config.audio.volume_limit * 100))) {
+    if (!power_on_tick(int(g_config.audio.volume_limit * 100), paused || !runstate_is_running())) {
         if (texture) glDeleteTextures(1, &texture);
         texture = 0;
         std::vector<unsigned>().swap(pixels);
