@@ -139,7 +139,12 @@ static void step(const char *name)
 void boot_screen_restore(void)
 {
     if (MEMPROFILE_EMULATOR) {
-        boot_screen_status("Starting CopperMine");
+        /* A nonblack scanout signals a picture to Power On. Clear stale
+         * pixels on title teardown, but never overwrite active scanout. */
+        if (g_fb.pixels && !fb_title_active()) {
+            fb_fill_rect(0, 0, g_fb.width, g_fb.height, 0);
+            fb_flush();
+        }
         return;
     }
     fb_fill_rect(0, 0, g_fb.width, g_fb.height, COLOR_BG);
@@ -309,7 +314,10 @@ void fw_main(uint32_t qualified_mib)
     if (video_init(fb_phys) == 0) {
         kprintf("  %ux%u, 32 bpp, framebuffer at %08x\n", g_fb.width,
                 g_fb.height, fb_phys);
-        boot_screen_restore();
+        /* video_init already cleared the emulator framebuffer. */
+        if (!MEMPROFILE_EMULATOR) {
+            boot_screen_restore();
+        }
     } else {
         kprintf("  no display (GPU not available)\n");
     }
