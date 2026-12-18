@@ -34,8 +34,7 @@ namespace fs = std::filesystem;
 using Microsoft::WRL::ComPtr;
 namespace {
 // The packaged film is 120 frames of 720p30 with stereo 48 kHz audio.
-constexpr int width = 1280, height = 720, rate = 48000, duration = 4000;
-constexpr unsigned logoFrames = 96; // Frame 95 is the full mark before the fade.
+constexpr int width = 1280, height = 720, rate = 48000;
 constexpr uint64_t maxExtraWaitMs = 4000;
 constexpr size_t pcmSize = rate * 4 * 4;
 using Bytes = std::vector<unsigned char>;
@@ -182,6 +181,7 @@ struct Stream {
         space.notify_one();
         if (worker.joinable()) worker.join();
     }
+	std::atomic<unsigned> lengthMs{4000};
 	bool decode(const fs::path& file)
 	{
 		Decoder decoder;
@@ -196,7 +196,31 @@ struct Stream {
 		audio.resize(pcmSize);
 		sound.Reset();
 		end = false;
-		for (int count = 0; count < 120 && !cancel;) {
+		// Preload the second soundtrack before publishing any frames. Keep
+		// one audio clock and the same bounded video queue across the cut.
+		const auto opening = file.parent_path() / "openings" / "coppermine.mp4";
+		std::error_code ec;
+		ComPtr<IMFSourceReader> second;
+		int limit = 120;
+		if (fs::is_regular_file(opening, ec) && decoder.reader(opening, false, &sound)
+			&& decoder.reader(opening, true, &second)) {
+			constexpr size_t total = rate * 4 * 9;
+			while (!end && !cancel && audio.size() < total)
+				if (!sample(sound.Get(), MF_SOURCE_READER_FIRST_AUDIO_STREAM, audio, end))
+					break;
+			if (audio.size() >= total) {
+				limit = 270;
+				lengthMs = 9000;
+			}
+			audio.resize(limit == 270 ? total : pcmSize);
+			sound.Reset();
+		}
+		end = false;
+		for (int count = 0; count < limit && !cancel;) {
+			if (count == 120 && second.Get()) {
+				video = std::move(second);
+				end = false;
+			}
 			if (end) return false;
 			Bytes frame;
 			if (!sample(video.Get(), MF_SOURCE_READER_FIRST_VIDEO_STREAM, frame, end))
@@ -260,6 +284,8 @@ bool tick(Stream &m, int volume, bool pictureReady) {
     else if (!m.neutral) m.neutral = now;
     if (!skip) m.armed = true;
     const bool requested = m.armed && skip && SDL_GetKeyboardFocus();
+    const unsigned duration = m.lengthMs.load();
+    const unsigned logoFrames = duration == 9000 ? 250 : 96;
     const auto elapsed = m.start ? now - m.start : 0;
     if (!m.ending && (requested || (elapsed >= duration &&
             (elapsed >= duration + 250 || !m.sound || !m.sound->queued())))) {
