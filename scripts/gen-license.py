@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified for Coppermine on 2026-12-18.
 """
 Produces an outbound LICENSE.txt file for coppermine. Also attempts to track versions
 used to build the binary.
@@ -220,7 +221,7 @@ LIBS = [
         "qemu",
         "https://www.qemu.org/",
         gplv2,
-        "https://raw.githubusercontent.com/xemu-project/xemu/master/LICENSE",
+        license_path="LICENSE",
         version="6.0.0",
     ),
     #
@@ -540,7 +541,7 @@ available to you under the terms of the GNU General Public License, version 2.
 
 The source code used to build this version of coppermine is available at:
 
-                                https://xemu.app
+                                https://github.com/Rabiehw1/Original-Xbox
 
 -------------------------------------------------------------------------------
 

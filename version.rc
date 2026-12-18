@@ -1,3 +1,4 @@
+// Modified for Coppermine on 2026-12-18.
 #include <winver.h>
 #include "config-host.h"
 #include "coppermine-version-macro.h"
@@ -14,12 +15,12 @@ FILESUBTYPE VFT2_UNKNOWN
   {
     BLOCK "040904E4"
     {
-      VALUE "CompanyName", "https://xemu.app"
-      VALUE "FileDescription", "coppermine: Original Xbox Emulator"
+      VALUE "CompanyName", "Coppermine contributors"
+      VALUE "FileDescription", "Coppermine: Original Xbox Emulator"
       VALUE "FileVersion", COPPERMINE_VERSION
       VALUE "LegalCopyright", "Copyright various authors. Released under the GNU General Public License."
       VALUE "LegalTrademarks", "QEMU is a trademark of Fabrice Bellard."
-      VALUE "ProductName", "coppermine"
+      VALUE "ProductName", "Coppermine"
     }
   }
   BLOCK "VarFileInfo"

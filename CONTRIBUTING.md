@@ -1,3 +1,4 @@
+<!-- Modified for Coppermine on 2026-12-18. -->
 # Contributing to coppermine
 
 Thank you for your interest in contributing to coppermine! coppermine is an open-source, cross-platform original Xbox emulator built on top of QEMU. Contributions from the community help make coppermine more accurate, performant, and accessible.
@@ -58,11 +59,11 @@ When considering contributions, please keep the core tenets of the project in mi
 ## Getting Started & Communicating
 
 ### Reporting Bugs & Requesting Features
-- Search existing [GitHub Issues](https://github.com/xemu-project/xemu/issues) to verify that your problem or proposal has not already been reported.
+- Search existing [GitHub Issues](https://github.com/Rabiehw1/Original-Xbox/issues) to verify that your problem or proposal has not already been reported.
 - When opening a new issue, choose the appropriate issue template (Bug Report, Title Compatibility, or Feature Request) and fill in all requested information, including logs, system specifications, and reproduction steps.
 
 ### Discuss Major Changes First
-If you are planning a significant new feature, major architectural refactor, or complex hardware subsystem rewrite, **please discuss it first with maintainers on the coppermine Discord**. Discussing your proposed approach ahead of time helps ensure that effort aligns with project goals, fits into current architecture plans, and avoids wasted time on changes that may not be mergeable.
+If you are planning a significant new feature, major architectural refactor, or complex hardware subsystem rewrite, **please discuss it first with maintainers in a GitHub issue**. Discussing your proposed approach ahead of time helps ensure that effort aligns with project goals, fits into current architecture plans, and avoids wasted time on changes that may not be mergeable.
 
 ---
 
@@ -129,7 +130,7 @@ Commit messages are an important part of the project history and documentation. 
     - C++ style comments (`//`) are allowed where it aids readability (and conforms to the comment use convention below).
 - **Auto Format Newly Added Files**: The use of `clang-format` is **required** for all newly added files.
 - **Modifying Existing Files**: When modifying existing files, changes should match the local style of the file.
-- **No Unrelated Style Changes in Functional PRs**: Stylistic changes (reformatting, renaming, whitespace adjustments) that are unrelated to functionality changes **must be made in a separate PR**, unless discussed and agreed upon on the coppermine Discord ahead of time. Mixing style changes with bug fixes or features complicates code reviews, obscures git history, and increases merge conflicts.
+- **No Unrelated Style Changes in Functional PRs**: Stylistic changes (reformatting, renaming, whitespace adjustments) that are unrelated to functionality changes **must be made in a separate PR**, unless discussed and agreed upon in a GitHub issue ahead of time. Mixing style changes with bug fixes or features complicates code reviews, obscures git history, and increases merge conflicts.
 - **Comment Tricky Code Only**: Comments should be reserved for code that is not self-explanatory. Remember that comments add maintenance burden; if someone changes the code and forgets to update the comment it becomes difficult to determine the actual intent.
 
 ---

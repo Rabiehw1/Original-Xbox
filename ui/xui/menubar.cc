@@ -1,3 +1,4 @@
+// Modified for Coppermine on 2026-12-18.
 //
 // coppermine User Interface
 //
@@ -244,7 +245,7 @@ void ShowMainMenu()
         if (ImGui::BeginMenu("Help"))
         {
             if (ImGui::MenuItem("Help", NULL)) {
-                SDL_OpenURL("https://xemu.app/docs/getting-started/");
+                SDL_OpenURL("https://github.com/Rabiehw1/Original-Xbox#readme");
             }
 
             if (COPPERMINE_COMPAT_REPORTS_ENABLED) {

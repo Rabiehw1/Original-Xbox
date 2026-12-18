@@ -1,4 +1,5 @@
 #!/bin/bash
+# Modified for Coppermine on 2026-12-18.
 set -euo pipefail
 
 usage() {
@@ -26,7 +27,7 @@ Options:
 EOF
 }
 
-REPO=xemu-project/xemu
+REPO=Rabiehw1/Original-Xbox
 ENTITLEMENTS="$PWD/coppermine.entitlements"
 
 P12_FILE=""
@@ -88,16 +89,16 @@ pushd $TMPDIR
 echo "[*] Extracting release"
 unzip "$UNSIGNED_ZIP_PATH"
 
-echo "[*] Signing xemu.app"
+echo "[*] Signing coppermine.app"
 rcodesign sign \
     --p12-file "$P12_FILE" \
     --p12-password-file "$P12_PASSWORD_FILE" \
     --entitlements-xml-file "$ENTITLEMENTS" \
     --for-notarization \
-    ./xemu.app
+    ./coppermine.app
 
 echo "[*] Notarizing..."
-rcodesign notary-submit --api-key-path "$API_KEY_PATH" --staple ./xemu.app
+rcodesign notary-submit --api-key-path "$API_KEY_PATH" --staple ./coppermine.app
 
 echo "[*] Creating new release archive..."
 zip -r "$SIGNED_ZIP_PATH" *

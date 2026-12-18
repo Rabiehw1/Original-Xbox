@@ -1,7 +1,8 @@
+# Modified for Coppermine on 2026-12-18.
 Source: coppermine
 Section: games
 Priority: optional
-Maintainer: Matt Borgerson <contact@mborgerson.com>
+Maintainer: Rabiehw1 <Rabiehw1@users.noreply.github.com>
 Build-Depends: debhelper (>= 11),
  cmake,
  git,
@@ -24,11 +25,11 @@ Build-Depends: debhelper (>= 11),
  libcurl4-gnutls-dev,
  libpipewire-0.3-dev,
 Standards-Version: 3.9.8
-Homepage: https://xemu.app
-XS-Debian-Vcs-Browser: https://github.com/mborgerson/xemu
-XS-Debian-Vcs-Git: https://github.com/mborgerson/xemu.git
-Vcs-Browser: https://github.com/mborgerson/xemu
-Vcs-Git: https://github.com/mborgerson/xemu.git
+Homepage: https://github.com/Rabiehw1/Original-Xbox
+XS-Debian-Vcs-Browser: https://github.com/Rabiehw1/Original-Xbox
+XS-Debian-Vcs-Git: https://github.com/Rabiehw1/Original-Xbox.git
+Vcs-Browser: https://github.com/Rabiehw1/Original-Xbox
+Vcs-Git: https://github.com/Rabiehw1/Original-Xbox.git
 
 Package: coppermine
 Architecture: amd64 arm arm64 armel armhf i386 ia64 kfreebsd-amd64 kfreebsd-i386 mips mipsel mips64 mips64el powerpc powerpcspe ppc64 ppc64el riscv64 s390x sparc sparc64 x32

@@ -1,3 +1,4 @@
+<!-- Modified for Coppermine on 2026-12-18. -->
 # Coppermine
 
 Coppermine is an original Xbox emulator for Windows, with its own clean-room boot firmware in progress.
@@ -137,7 +138,9 @@ Logs of the previous session are uploaded when Coppermine starts, once each. **H
 
 ## Settings
 
-Coppermine keeps its settings in its own folder (`coppermine.toml` under the `coppermine` app-data directory), separate from any xemu installation. Settings from xemu aren't imported automatically; copy `xemu.toml` over and rename it to `coppermine.toml` if you want to keep them. Save-state snapshots use the same format as xemu's.
+Coppermine stores settings in `coppermine.toml` under the `coppermine` app-data directory.
+
+**Save-state compatibility** — Coppermine now uses the `cppm` snapshot header. Snapshots from earlier builds or xemu cannot be loaded or migrated. Save progress in the game before upgrading. In-game saves on the Xbox hard-drive image are unaffected.
 
 ### Fast disc loading
 
@@ -149,6 +152,6 @@ Coppermine is a fork of [xemu](https://github.com/xemu-project/xemu) by Matt Bor
 
 CHD support uses [libchdr](https://github.com/rtissera/libchdr) (BSD 3-clause), vendored in `subprojects/libchdr` with the LZMA SDK (public domain), zstd (BSD) and dr_flac (public domain or MIT-0) that it includes. Their licence texts are in [`licenses/libchdr.license.txt`](licenses/libchdr.license.txt).
 
-xemu's documentation at [xemu.app](https://xemu.app) still applies to most of the emulator. Please report Coppermine problems [here](https://github.com/Rabiehw1/Original-Xbox/issues), not to the xemu project.
+Report Coppermine problems in [GitHub Issues](https://github.com/Rabiehw1/Original-Xbox/issues).
 
 "Xbox" is a trademark of Microsoft. Coppermine isn't affiliated with or endorsed by Microsoft or the xemu project.

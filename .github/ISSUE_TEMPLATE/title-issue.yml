@@ -1,3 +1,4 @@
+# Modified for Coppermine on 2026-12-18.
 name: Title Issue
 description: Report a specific issue with a title/game in coppermine
 title: "Title Name: Short Description"
@@ -9,22 +10,20 @@ body:
         Thanks for taking the time to fill out this bug report! This template is for reporting specific video, audio, or other types of issues with one or more titles.
 
         Before submitting this bug report, please check the pre-submission checklist:
-        - Have you read the [documentation](https://xemu.app/docs)?
-        - Have you checked the [FAQ](https://xemu.app/docs/faq/)?
+        - Have you read the [documentation](https://github.com/Rabiehw1/Original-Xbox#readme)?
         - Have you checked to see if this issue has already been submitted?
         - Are you using the latest version of coppermine?
         - Have you tried updating your platform drivers?
         - Have you ruled out a bad dump of your game disc?
 
-        If you have questions about how to provide the information below, join the Discord server to get help from the community.
   - type: textarea
     id: game-title
     attributes:
       label: Title
-      description: Affected title URL and version information. You can find the title URL by searching for the title by name on [the compatibility tracking system](https://xemu.app/#compatibility).
+      description: Include the game name, title ID, region and version if known.
       placeholder: |
-        https://xemu.app/titles/4d530004/#Halo-Combat-Evolved
-
+        Title ID: 4d530004
+        Game: Halo Combat Evolved
         NTSC MS-004 v1.01
     validations:
       required: true

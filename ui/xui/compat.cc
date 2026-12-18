@@ -1,3 +1,4 @@
+// Modified for Coppermine on 2026-12-18.
 //
 // coppermine User Interface
 //
@@ -122,7 +123,7 @@ void CompatibilityReporter::Draw()
 
     ImGui::Text("User Token");
     ImGui::SameLine();
-    HelpMarker("This is a unique access token used to authorize submission of the report. To request a token, click 'Get Token'.");
+    HelpMarker("This is a unique access token used to authorize submission of the report.");
     ImGui::NextColumn();
     float item_width = ImGui::GetColumnWidth()*0.75-20*g_viewport_mgr.m_scale;
     ImGui::SetNextItemWidth(item_width);
@@ -133,10 +134,6 @@ void CompatibilityReporter::Draw()
         dirty = true;
     }
     ImGui::PopFont();
-    ImGui::SameLine();
-    if (ImGui::Button("Get Token")) {
-        SDL_OpenURL("https://reports.xemu.app");
-    }
     ImGui::NextColumn();
 
     ImGui::Text("Playability");

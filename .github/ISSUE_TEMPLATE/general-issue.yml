@@ -1,3 +1,4 @@
+# Modified for Coppermine on 2026-12-18.
 name: General Issue
 description: Report a general issue with coppermine, not specific to one or more particular titles
 labels: [bug, triage]
@@ -8,15 +9,12 @@ body:
         Thanks for taking the time to fill out this bug report! This template is for reporting non-title-specific issues with coppermine.
 
         Before submitting this bug report, please check the pre-submission checklist:
-        - Have you read the [documentation](https://xemu.app/docs)?
-        - Have you checked the [FAQ](https://xemu.app/docs/faq/)?
+        - Have you read the [documentation](https://github.com/Rabiehw1/Original-Xbox#readme)?
         - Are you using the latest version of coppermine?
-        - Have you joined the Discord community to ask for help?
         - Have you checked to see if this issue has already been submitted?
         - Have you tried updating your platform drivers?
         - Have you ruled out a bad dump of your game disc?
 
-        If you have questions about how to provide the information below, join the Discord server to get help from the community.
   - type: textarea
     id: bug-description
     attributes:

@@ -1,5 +1,6 @@
+# Modified for Coppermine on 2026-12-18.
 blank_issues_enabled: false
 contact_links:
-  - name: coppermine Discord Server
-    url: https://discord.gg/ayyjsuM
-    about: Please ask and answer questions here.
+  - name: Coppermine documentation
+    url: https://github.com/Rabiehw1/Original-Xbox#readme
+    about: Read the setup and troubleshooting information.

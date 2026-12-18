@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Modified for Coppermine on 2026-12-18. -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
@@ -9,7 +10,7 @@
   <key>CFBundleIconFile</key>
   <string>coppermine.icns</string>
   <key>CFBundleIdentifier</key>
-  <string>xemu.app.0</string>
+  <string>io.github.rabiehw1.coppermine</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>

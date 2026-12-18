@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified for Coppermine on 2026-12-18.
 """
 Generate changelog for coppermine releases.
 
@@ -16,37 +17,9 @@ import re
 import subprocess
 import sys
 from collections import defaultdict
-from urllib.request import urlopen
-from urllib.error import URLError
 
 
-REPO_NAME = "xemu-project/xemu"
-COPPERMINE_TITLE_URL_BASE = "https://xemu.app/titles/"
-XDB_RAW_URL_BASE = "https://raw.githubusercontent.com/xemu-project/xdb/main/titles"
-
-
-def get_title_name(title_id: str) -> str | None:
-    """
-    Fetch title name from xemu-project/xdb for a specific title ID.
-    Title IDs are 8 hex chars: first 2 bytes are publisher code (ASCII), last 2 bytes are title number.
-    """
-    title_id = title_id.lower()
-    if len(title_id) != 8:
-        return None
-
-    try:
-        pub_code = bytes.fromhex(title_id[:4]).decode("ascii")
-        title_num = int(title_id[4:], 16)
-    except (ValueError, UnicodeDecodeError):
-        return None
-
-    info_url = f"{XDB_RAW_URL_BASE}/{pub_code}/{title_num:03d}/info.json"
-    try:
-        with urlopen(info_url, timeout=5) as response:
-            info = json.loads(response.read().decode("utf-8"))
-            return info.get("name")
-    except (URLError, json.JSONDecodeError, TimeoutError):
-        return None
+REPO_NAME = "Rabiehw1/Original-Xbox"
 
 
 def get_previous_tag(current_ref: str) -> str | None:
@@ -97,21 +70,10 @@ def extract_title_ids(text: str) -> set[str]:
     """Extract Xbox title IDs from issue body text."""
     if not text:
         return set()
-    titles_re = re.compile(r"Titles?[:/]\s*([a-fA-F0-9,\s]+)", re.IGNORECASE)
+    titles_re = re.compile(r"Titles?(?: ID)?[:/]\s*([a-fA-F0-9,\s]+)", re.IGNORECASE)
     title_id_re = re.compile(r"([a-fA-F0-9]{8})")
     references = " ".join(titles_re.findall(text))
     return set(title_id_re.findall(references.lower()))
-
-
-def format_title_reference(title_id: str, title_cache: dict[str, str | None]) -> str:
-    """Format a title ID as a markdown link with the game name."""
-    title_id = title_id.lower()
-    if title_id not in title_cache:
-        title_cache[title_id] = get_title_name(title_id)
-    name = title_cache[title_id]
-    if name:
-        return f"[{name}]({COPPERMINE_TITLE_URL_BASE}{title_id})"
-    return f"`{title_id}`"
 
 
 def log(msg: str) -> None:
@@ -152,7 +114,6 @@ def generate_changelog(
     previous_tag: str | None = None,
 ) -> str:
     """Generate changelog markdown content."""
-    title_cache: dict[str, str | None] = {}
 
     if previous_tag is None:
         log(f"Finding previous tag before {current_ref}...")
@@ -231,17 +192,6 @@ def generate_changelog(
                             affected_titles[tid].append(issue)
 
     log(f"Found {len(closed_issues)} closed issues")
-    if affected_titles:
-        log(f"Fetching names for {len(affected_titles)} affected titles...")
-        for tid in affected_titles.keys():
-            if tid not in title_cache:
-                title_cache[tid] = get_title_name(tid)
-                name = title_cache[tid]
-                if name:
-                    log(f"  {tid} -> {name}")
-                else:
-                    log(f"  {tid} -> (not found)")
-
     log("Building changelog...")
     lines = []
 
@@ -266,7 +216,7 @@ def generate_changelog(
         lines.append("")
         for tid in sorted(affected_titles.keys()):
             issue_nums = ", ".join(f"#{i['number']}" for i in affected_titles[tid])
-            title_ref = format_title_reference(tid, title_cache)
+            title_ref = f"`{tid}`"
             lines.append(f"* {title_ref} ({issue_nums})")
         lines.append("")
 

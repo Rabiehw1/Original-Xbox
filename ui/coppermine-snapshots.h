@@ -1,3 +1,4 @@
+// Modified for Coppermine on 2026-12-18 to identify Coppermine snapshots.
 /*
  * coppermine User Interface
  *
@@ -29,7 +30,7 @@ extern "C" {
 #include "block/snapshot.h"
 #include <epoxy/gl.h>
 
-#define COPPERMINE_SNAPSHOT_DATA_MAGIC 0x78656d75 // 'xemu': kept so snapshots stay compatible
+#define COPPERMINE_SNAPSHOT_DATA_MAGIC 0x6370706d // 'cppm' in big-endian byte order
 #define COPPERMINE_SNAPSHOT_DATA_VERSION 1
 
 #define COPPERMINE_SNAPSHOT_THUMBNAIL_WIDTH 160

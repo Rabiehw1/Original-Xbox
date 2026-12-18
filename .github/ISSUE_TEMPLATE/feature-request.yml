@@ -1,3 +1,4 @@
+# Modified for Coppermine on 2026-12-18.
 name: Feature Request
 description: Request a new feature for coppermine
 labels: [enhancement]
@@ -8,11 +9,9 @@ body:
         Thanks for taking the time to fill out this feature request!
 
         Before submitting this request, please check the pre-submission checklist:
-        - Have you read the [documentation](https://xemu.app/docs)?
-        - Have you checked the [FAQ](https://xemu.app/docs/faq/)?
+        - Have you read the [documentation](https://github.com/Rabiehw1/Original-Xbox#readme)?
         - Have you searched to see if this feature has been requested before?
 
-        If you have questions about how to provide the information below, join the Discord server to get help from the community.
   - type: textarea
     id: feature-request
     attributes:

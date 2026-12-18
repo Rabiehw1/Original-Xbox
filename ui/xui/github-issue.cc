@@ -1,3 +1,4 @@
+// Modified for Coppermine on 2026-12-18.
 #include "github-issue.hh"
 
 #include <string>
@@ -18,27 +19,24 @@ extern "C" {
 #include "qom/object.h"
 }
 
-static constexpr char base_compatibility_url[] = "https://xemu.app/titles/";
 static constexpr char base_issue_url[] =
     "https://github.com/Rabiehw1/Original-Xbox/issues/new?template=";
 static constexpr char title_issue_template[] = "title-issue.yml";
 
 static std::string BuildTitleInformation(struct xbe *xbe)
 {
-    std::string ret = base_compatibility_url;
+    std::string ret = "Title ID: ";
 
     char title_id_buffer[32];
     snprintf(title_id_buffer, sizeof(title_id_buffer), "%08x",
              xbe->cert->m_titleid);
     ret += title_id_buffer;
 
-    ret += "/";
-
     char *xbe_title_name = g_utf16_to_utf8(xbe->cert->m_title_name,
                                            std::size(xbe->cert->m_title_name),
                                            nullptr, nullptr, nullptr);
     if (xbe_title_name) {
-        ret += "#";
+        ret += "\nGame: ";
         ret += xbe_title_name;
         g_free(xbe_title_name);
     }

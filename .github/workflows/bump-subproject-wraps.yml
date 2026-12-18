@@ -1,3 +1,4 @@
+# Modified for Coppermine on 2026-12-18.
 name: Bump Meson subprojects
 
 on:
@@ -55,8 +56,8 @@ jobs:
           GH_TOKEN: ${{ secrets.COPPERMINE_ROBOT_TOKEN }}
         run: |
           set -euo pipefail
-          git config user.name  "coppermine-robot"
-          git config user.email "robot@xemu.app"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           jq -c '.[]' updated.json | while read -r item; do
             path=$(echo "$item" | jq -r '.path')

@@ -1,4 +1,5 @@
 #!/usr/bin/make -f
+# Modified for Coppermine on 2026-12-18.
 SHELL = /bin/sh -e
 
 # in order to keep output non-intermixed together, disable parallel building
@@ -72,7 +73,7 @@ override_dh_auto_test:
 override_dh_auto_install:
 	# mkdir -p $(sysdatadir)
 	# cp -r dist/data $(sysdatadir)
-	install -DT debian/qemu.deb.copyright debian/xemu/usr/share/doc/xemu/qemu.deb.copyright
+	install -DT debian/qemu.deb.copyright debian/coppermine/usr/share/doc/coppermine/qemu.deb.copyright
 	install -DTm 0755 dist/coppermine debian/coppermine/usr/bin/coppermine
 	install -DT ui/coppermine.desktop debian/coppermine/usr/share/applications/coppermine.desktop
 	install -DT ui/icons/coppermine_16x16.png debian/coppermine/usr/share/icons/hicolor/16x16/apps/coppermine.png

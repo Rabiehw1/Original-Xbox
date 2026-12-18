@@ -1,4 +1,5 @@
 #!/bin/bash
+# Modified for Coppermine on 2026-12-18.
 #
 # Author: Fam Zheng <famz@redhat.com>
 #
@@ -125,10 +126,14 @@ done
 
 # Pre-download dsp56300 pre-built libraries for offline builds (e.g. PPA).
 dsp56300_version=$(sed -n "s/^project.*version: *'\([^']*\)'.*/\1/p" subprojects/dsp56300/meson.build)
+# Use the same release URL template as Meson for both Linux targets.
+dsp_url=$(sed -n "s/^url = '\([^']*\)'.*/\1/p" subprojects/dsp56300/meson.build)
+[[ -n "$dsp56300_version" && "$dsp_url" == *'@0@'*'@1@'* ]] || error "Invalid dsp56300 dependency definition"
+dsp_url=${dsp_url/@0@/$dsp56300_version}
 for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
     archive="dsp56300-${dsp56300_version}-${target}.tar.gz"
-    curl -fsSL "https://github.com/xemu-project/dsp56300/releases/download/v${dsp56300_version}/${archive}" \
-        -o "subprojects/dsp56300/${archive}"
+    curl -fsSL "${dsp_url/@1@/$archive}" \
+        -o "subprojects/dsp56300/${archive}" || error "Could not download $archive"
     tar --append --file "$tar_file" --transform "s,^./,$tar_prefix," "./subprojects/dsp56300/${archive}"
     rm "subprojects/dsp56300/${archive}"
 done
