@@ -13,6 +13,8 @@ To build the firmware, see [`firmware/README.md`](firmware/README.md).
 
 ## Releases and updates
 
+[Coppermine release](.github/workflows/coppermine-release.yml) is the only supported release workflow. Run it manually on `master` or push to that branch. Other branch pushes and pull requests use [CI](.github/workflows/ci.yml) for builds and unit tests. Pushing a version tag alone does not publish. To check version selection without publishing, run `python3 .github/scripts/test-release-version.py` on Linux with PyYAML, Git, Make, GNU tar, zip and zstd.
+
 Every push to `master` publishes a release on the [Releases page](https://github.com/Rabiehw1/Original-Xbox/releases), tagged `v0.1.N` (N counts up). The series number lives in `.github/release-series`; change it to start, say, `0.2.N`. Each release contains:
 
 | File | What it is |
