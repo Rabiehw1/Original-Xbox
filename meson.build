@@ -879,7 +879,7 @@ if host_os == 'windows'
 
   win = import('windows')
   version_res = win.compile_resources('version.rc',
-                                      depend_files: files('pc-bios/qemu-nsis.ico'),
+                                      depend_files: files('ui/icons/coppermine-icon.ico'),
                                       include_directories: include_directories('.'),
                                       depends: coppermine_version)
   host_dsosuf = '.dll'
