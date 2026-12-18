@@ -197,13 +197,28 @@ static bool DrawPowerOn()
     auto &io = ImGui::GetIO();
     auto *draw = ImGui::GetForegroundDrawList();
     draw->AddRectFilled({0, 0}, io.DisplaySize, IM_COL32_BLACK);
-    if (!paused && runstate_is_running() && g_tex) {
+    // The display thread owns this GL context. A synchronous read while
+    // holding the BQL stalls the guest clock, especially on blank frames.
+    // Probe at the film's 30 Hz cadence, independently of the UI rate.
+    static Uint64 nextProbe;
+    const Uint64 now = SDL_GetTicks();
+    if (!paused && runstate_is_running() && g_tex && now >= nextProbe) {
+        nextProbe = now + 33;
         int w = 0, h = 0;
         SDL_GetWindowSizeInPixels(coppermine_get_window(), &w, &h);
         if (w > 0 && h > 0) {
             pixels.resize(size_t(w) * h);
+            coppermine_main_loop_unlock();
+            GLint draw, read;
+            glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw);
+            glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, draw);
             glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-            if (std::any_of(pixels.begin(), pixels.end(), [](unsigned p) { return (p & 0xfcfcfc) != 0; })) {
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, read);
+            const bool visible = std::any_of(pixels.begin(), pixels.end(),
+                [](unsigned p) { return (p & 0xfcfcfc) != 0; });
+            coppermine_main_loop_lock();
+            if (visible && runstate_is_running()) {
                 vm_stop(RUN_STATE_PAUSED);
                 paused = true;
             }
