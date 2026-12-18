@@ -256,7 +256,17 @@ void coppermine_hud_update(void)
     if (!power_on_active()) g_input_mgr.Update();
 
     ImGui::NewFrame();
+    const bool opening = power_on_active();
     if (DrawPowerOn()) return;
+    // The initial cursor position is not user movement. Leave the bar
+    // asleep until the user actually moves or clicks after Power On.
+    static bool waitForMouse = false;
+    if (opening) {
+        g_input_mgr.SyncMouseAfterOpening();
+        waitForMouse = true;
+    } else if (g_input_mgr.MouseMoved()) {
+        waitForMouse = false;
+    }
     ProcessKeyboardShortcuts();
 
 #if defined(CONFIG_RENDERDOC)
@@ -266,7 +276,7 @@ void coppermine_hud_update(void)
     }
 #endif
 
-    if (g_config.display.ui.show_menubar && !first_boot_window.is_open &&
+    if (!waitForMouse && g_config.display.ui.show_menubar && !first_boot_window.is_open &&
         !g_launcher.is_open) {
         // Auto-hide main menu after 5s of inactivity
         static uint32_t last_check = 0;

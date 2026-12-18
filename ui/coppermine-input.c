@@ -344,7 +344,9 @@ void coppermine_input_init(void)
         coppermine_input_bind(port, new_con, 0);
         char buf[128];
         snprintf(buf, sizeof(buf), "Connected '%s' to port %d", new_con->name, port+1);
-        coppermine_queue_notification(buf);
+        if (!power_on_active()) {
+            coppermine_queue_notification(buf);
+        }
         coppermine_input_rebind_xmu(port);
     }
 
@@ -477,7 +479,9 @@ void coppermine_input_process_sdl_events(const SDL_Event *event)
         if (did_bind) {
             char buf[128];
             snprintf(buf, sizeof(buf), "Connected '%s' to port %d", new_con->name, port+1);
-            coppermine_queue_notification(buf);
+            if (!power_on_active()) {
+                coppermine_queue_notification(buf);
+            }
             coppermine_input_rebind_xmu(port);
         }
     } else if (event->type == SDL_EVENT_GAMEPAD_REMOVED) {
