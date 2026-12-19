@@ -53,13 +53,26 @@ jobs:
           exit 1
         }
         echo "pkg_version=$VERSION" >> "$GITHUB_OUTPUT"
+    - name: Retrieve verified base dependencies for menu validation only
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      with:
+        github-token: ${{ github.token }}
+        run-id: 50402038836
+        name: src
+        path: base-package
     - name: Create source package
       id: package
       run: |
         pkg_name="coppermine-${{ steps.version.outputs.pkg_version }}"
         tar_filename="${pkg_name}.tar"
         tar_prefix="./${pkg_name}/"
-        ./scripts/archive-source.sh ${tar_filename} ${tar_prefix}
+        mkdir base-source
+        tar -xf base-package/*.tar.zst -C base-source --strip-components=2
+        test "$(cat base-source/COPPERMINE_COMMIT)" = 295b4a02b43f60c3aef4bcf875750503ca5f2130
+        git diff --exit-code 295b4a02b43f60c3aef4bcf875750503ca5f2130 HEAD -- subprojects
+        test -s base-source/subprojects/sdl3/CMakeLists.txt
+        git archive --format=tar --prefix="$tar_prefix" HEAD > "$tar_filename"
+        tar -rf "$tar_filename" --transform "s,^./,${tar_prefix}," -C base-source ./subprojects
 
         printf %s "$(git rev-parse HEAD)" > COPPERMINE_COMMIT
         printf %s "${{ steps.version.outputs.pkg_version }}" > COPPERMINE_VERSION
