@@ -1219,7 +1219,7 @@ MainMenuSnapshotsView::MainMenuSnapshotsView() : MainMenuTabView()
 
 MainMenuSnapshotsView::~MainMenuSnapshotsView()
 {
-    g_free(m_search_regex);
+    if (m_search_regex) g_regex_unref(m_search_regex);
 }
 
 bool MainMenuSnapshotsView::BigSnapshotButton(QEMUSnapshotInfo *snapshot,
@@ -1333,7 +1333,7 @@ void MainMenuSnapshotsView::ClearSearch()
     m_search_buf.clear();
 
     if (m_search_regex) {
-        g_free(m_search_regex);
+        g_regex_unref(m_search_regex);
         m_search_regex = NULL;
     }
 }
@@ -1344,7 +1344,7 @@ int MainMenuSnapshotsView::OnSearchTextUpdate(ImGuiInputTextCallbackData *data)
     MainMenuSnapshotsView *win = (MainMenuSnapshotsView *)data->UserData;
 
     if (win->m_search_regex) {
-        g_free(win->m_search_regex);
+        g_regex_unref(win->m_search_regex);
         win->m_search_regex = NULL;
     }
 
@@ -1357,6 +1357,7 @@ int MainMenuSnapshotsView::OnSearchTextUpdate(ImGuiInputTextCallbackData *data)
         g_regex_new(buf, (GRegexCompileFlags)0, (GRegexMatchFlags)0, &gerr);
     g_free(buf);
     if (gerr) {
+        g_error_free(gerr);
         win->m_search_regex = NULL;
         return 1;
     }
@@ -1458,7 +1459,7 @@ void MainMenuSnapshotsView::Draw()
                               g_snapshot_mgr.m_extra_data[i].xbe_title_name,
                               (GRegexMatchFlags)0, &match);
                 keep_entry |= g_match_info_matches(match);
-                g_free(match);
+                g_match_info_free(match);
             }
 
             if (!keep_entry) {
@@ -1501,6 +1502,32 @@ void MainMenuSnapshotsView::Draw()
         at_least_one_snapshot_displayed = true;
     }
 
+    if (!m_delete_name.empty()) {
+        const char *popup = "Delete snapshot?";
+        if (!ImGui::IsPopupOpen(popup)) ImGui::OpenPopup(popup);
+        if (ImGui::BeginPopupModal(popup, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+            ImGui::TextWrapped("Permanently delete %s?", m_delete_name.c_str());
+            const bool cancel = ImGui::Button("Cancel") ||
+                ImGui::IsKeyPressed(ImGuiKey_Escape, false) ||
+                ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false);
+            ImGui::SetItemDefaultFocus();
+            ImGui::SameLine();
+            const bool remove = ImGui::Button("Delete") && !ImGui::IsWindowAppearing();
+            if (remove && !cancel) {
+                Error *err = nullptr;
+                coppermine_snapshots_delete(m_delete_name.c_str(), &err);
+                if (err) {
+                    coppermine_queue_error_message(error_get_pretty(err));
+                    error_free(err);
+                }
+            }
+            if (cancel || remove) {
+                m_delete_name.clear();
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+    }
     if (!at_least_one_snapshot_displayed) {
         ImGui::Dummy(g_viewport_mgr.Scale(ImVec2(0, 16)));
         const char *msg;
@@ -1572,7 +1599,7 @@ void MainMenuSnapshotsView::DrawSnapshotContextMenu(
     }
 
     if (ImGui::MenuItem("Delete")) {
-        coppermine_snapshots_delete(snapshot->name, &err);
+        m_delete_name = snapshot->name;
     }
 
     if (err) {

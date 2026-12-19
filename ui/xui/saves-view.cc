@@ -244,7 +244,7 @@ void MainMenuSavesView::DrawConfirm()
     const char *yes = m_pending == Pending::DeleteSave ? "Delete and restart"
                                                        : "Replace and restart";
     bool close = false;
-    if (ImGui::Button(yes)) {
+    if (ImGui::Button(yes) && !ImGui::IsWindowAppearing()) {
         char *error = nullptr;
         bool ok;
         if (m_pending == Pending::DeleteSave) {
@@ -264,9 +264,11 @@ void MainMenuSavesView::DrawConfirm()
         close = true;
     }
     ImGui::SameLine();
-    if (ImGui::Button("Cancel")) {
+    if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false) ||
+        ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)) {
         close = true;
     }
+    ImGui::SetItemDefaultFocus();
     if (close) {
         m_pending = Pending::None;
         ImGui::CloseCurrentPopup();

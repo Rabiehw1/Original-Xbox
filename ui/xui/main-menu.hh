@@ -122,6 +122,7 @@ protected:
     uint32_t m_current_title_id;
     std::string m_current_title_name;
     std::string m_search_buf;
+    std::string m_delete_name;
 
     void ClearSearch();
     void DrawSnapshotContextMenu(QEMUSnapshotInfo *snapshot, CoppermineSnapshotData *data, int current_snapshot_binding);
