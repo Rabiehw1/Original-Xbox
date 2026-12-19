@@ -150,7 +150,7 @@ struct GameMenu {
         root = i;
         switch (root) {
         case 0: closing = true; break;
-        case 1: ActionSaveSnapshot(); closing = true; break;
+        case 1: closing = ActionSaveSnapshot(); break;
         case 2: native(Panel::Snapshots); break;
         case 3: screen = Screen::Settings; break;
         case 4: quit = closing = true; break;
@@ -194,8 +194,8 @@ struct GameMenu {
         rows.clear();
         if (screen == Screen::Disc) {
             heading = "DVD DRIVE";
-            button("Load disc image",ICON_FA_COMPACT_DISC, [this]{ ActionLoadDisc(); closing=true; });
-            button("Eject disc",ICON_FA_EJECT, [this]{ ActionEjectDisc(); closing=true; });
+            button("Load disc image",ICON_FA_COMPACT_DISC, []{ ActionLoadDisc(); });
+            button("Eject disc",ICON_FA_EJECT, []{ ActionEjectDisc(); });
             button("Games",ICON_FA_GAMEPAD,[this]{open_games();});
             return;
         }
