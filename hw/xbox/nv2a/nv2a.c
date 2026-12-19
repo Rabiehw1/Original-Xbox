@@ -416,7 +416,11 @@ static void nv2a_reset_hold(Object *obj, ResetType type)
 static void nv2a_vm_state_change(void *opaque, bool running, RunState state)
 {
     NV2AState *d = opaque;
-    if (state == RUN_STATE_SAVE_VM) {
+    // vm_stop() does not send a second state change when a snapshot is
+    // requested from pause. Quiesce the FIFO and synchronize guest memory
+    // before it can be serialized in either case. Keep the renderer free
+    // to service display requests while the menu is open.
+    if (state == RUN_STATE_SAVE_VM || state == RUN_STATE_PAUSED) {
         nv2a_lock_fifo(d);
         qatomic_set(&d->pfifo.halt, true);
         pgraph_pre_savevm_trigger(d);
@@ -424,7 +428,6 @@ static void nv2a_vm_state_change(void *opaque, bool running, RunState state)
         bql_unlock();
         pgraph_pre_savevm_wait(d);
         bql_lock();
-        nv2a_lock_fifo(d);
     } else if (state == RUN_STATE_RESTORE_VM) {
         nv2a_lock_fifo(d);
         qatomic_set(&d->pfifo.halt, true);
@@ -441,6 +444,15 @@ static void nv2a_vm_state_change(void *opaque, bool running, RunState state)
         pgraph_pre_shutdown_wait(d);
         bql_lock();
     }
+}
+
+// Pair this lock with post_save even if the guest was already stopped.
+// Taking it here also avoids leaving it held if saving fails before NV2A.
+static int nv2a_pre_save(void *opaque)
+{
+    NV2AState *d = opaque;
+    nv2a_lock_fifo(d);
+    return 0;
 }
 
 static int nv2a_post_save(void *opaque)
@@ -486,6 +498,7 @@ static const VMStateDescription vmstate_nv2a = {
     .name = "nv2a",
     .version_id = 5,
     .minimum_version_id = 1,
+    .pre_save = nv2a_pre_save,
     .post_save = nv2a_post_save,
     .post_load = nv2a_post_load,
     .pre_load = nv2a_pre_load,
