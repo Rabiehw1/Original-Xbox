@@ -41,6 +41,7 @@ public:
 extern Fbo *controller_fbo, *xmu_fbo, *logo_fbo;
 extern GLuint g_icon_tex;
 extern GLuint g_brand_tex;
+extern GLuint g_menu_tex;
 
 void InitCustomRendering(void);
 void RenderLogo(uint32_t time);

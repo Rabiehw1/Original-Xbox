@@ -224,6 +224,8 @@ protected:
 
 public:
     MainMenuScene();
+    enum class Panel { General, Input, Display, Audio, Network, Snapshots, Saves, System, About };
+    MainMenuTabView &PanelView(Panel panel) { return *m_views.at(static_cast<size_t>(panel)); }
     void ShowSettings();
     void ShowSystem();
     void ShowAbout();

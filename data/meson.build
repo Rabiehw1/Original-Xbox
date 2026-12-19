@@ -5,6 +5,7 @@ pfiles = [
   'logo_sdf.png',
   'coppermine_64x64.png',
   'coppermine_256x256.png',
+  'coppermine_menu.jpg',
   'abxy.ttf',
   'Roboto-Medium.ttf',
   'RobotoCondensed-Regular.ttf',

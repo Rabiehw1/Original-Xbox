@@ -293,7 +293,7 @@ void coppermine_hud_update(void)
     } else if (g_input_mgr.MouseMoved()) {
         waitForMouse = false;
     }
-    ProcessKeyboardShortcuts();
+    if (!g_scene_mgr.IsActiveScene(g_popup_menu)) ProcessKeyboardShortcuts();
 
 #if defined(CONFIG_RENDERDOC)
     if (g_capture_renderdoc_frame) {
@@ -302,7 +302,8 @@ void coppermine_hud_update(void)
     }
 #endif
 
-    if (!waitForMouse && g_config.display.ui.show_menubar && !first_boot_window.is_open &&
+    if (!g_scene_mgr.IsActiveScene(g_popup_menu) &&
+        !waitForMouse && g_config.display.ui.show_menubar && !first_boot_window.is_open &&
         !g_launcher.is_open) {
         // Auto-hide main menu after 5s of inactivity
         static uint32_t last_check = 0;
@@ -358,6 +359,9 @@ void coppermine_hud_update(void)
     const bool menu_button = shortcut.Pressed(
         opening, gameplay, menu_gesture,
         !keyboardCaptured && ImGui::IsKeyPressed(ImGuiKey_Escape, false));
+
+    if (g_scene_mgr.IsActiveScene(g_popup_menu) && menu_button && menu_gesture)
+        g_popup_menu.RequestBack();
 
     if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_AnyWindow) &&
         !g_scene_mgr.IsDisplayingScene()) {

@@ -58,6 +58,19 @@ void MainMenuTabView::Draw()
 {
 }
 
+// Edit a string from the native TOML configuration without keeping pointers
+// into the configuration across an allocation.
+static void NativeTextField(const char *title, const char **setting)
+{
+    std::string value = *setting ? *setting : "";
+    ImGui::TextUnformatted(title);
+    ImGui::SetNextItemWidth(-1);
+    std::string id = std::string("##") + title;
+    if (ImGui::InputText(id.c_str(), &value)) {
+        coppermine_settings_set_string(setting, value.c_str());
+    }
+}
+
 void MainMenuGeneralView::Draw()
 {
 #if defined(_WIN32)
@@ -97,6 +110,9 @@ void MainMenuGeneralView::Draw()
         ImGui::PopFont();
     }
 
+    NativeTextField("Log repository", &g_config.general.log_upload.repo);
+    NativeTextField("Log branch", &g_config.general.log_upload.branch);
+
 #if defined(__x86_64__)
     SectionTitle("Performance");
 #ifdef _WIN32
@@ -134,6 +150,13 @@ bool MainMenuInputView::ConsumeRebindEvent(SDL_Event *event)
         return false;
     }
 
+    if ((event->type == SDL_EVENT_KEY_DOWN && event->key.scancode == SDL_SCANCODE_ESCAPE) ||
+        (event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN &&
+         event->gbutton.button == SDL_GAMEPAD_BUTTON_GUIDE) ||
+        event->type == SDL_EVENT_GAMEPAD_REMOVED) {
+        m_rebinding = nullptr;
+        return event->type != SDL_EVENT_GAMEPAD_REMOVED;
+    }
     RebindEventResult rebind_result = m_rebinding->ConsumeRebindEvent(event);
     if (rebind_result == RebindEventResult::Complete) {
         m_rebinding = nullptr;
@@ -617,6 +640,10 @@ void MainMenuInputView::Draw()
     Toggle("Background controller input capture",
            &g_config.input.background_input_capture,
            "Capture even if window is unfocused (requires restart)");
+    FilePicker("Controller mapping database", g_config.input.gamecontrollerdb_path,
+               nullptr, 0, false, [](const char *path) {
+                   coppermine_settings_set_string(&g_config.input.gamecontrollerdb_path, path);
+               });
 }
 
 void MainMenuInputView::Hide()
@@ -878,6 +905,9 @@ void MainMenuDisplayView::Draw()
                  "4:3\0"
                  "16:9\0",
                  "Select the displayed aspect ratio");
+    SectionTitle("Vulkan");
+    NativeTextField("Physical device override (restart required)",
+                    &g_config.display.vulkan.force_physical_device);
 }
 
 void MainMenuAudioView::Draw()

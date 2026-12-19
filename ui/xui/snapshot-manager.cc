@@ -21,6 +21,8 @@
 #include "launcher.hh"
 #include "notifications.hh"
 #include "snapshot-manager.hh"
+#include "popup-menu.hh"
+#include "scene-manager.hh"
 #include "coppermine-hud.h"
 
 SnapshotManager g_snapshot_mgr;
@@ -106,6 +108,7 @@ void SnapshotManager::LoadSnapshot(const char *name)
         error_free(err);
     } else {
         g_launcher.Close();
+        if (g_scene_mgr.IsActiveScene(g_popup_menu)) g_popup_menu.SnapshotLoaded();
     }
 }
 
