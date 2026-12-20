@@ -110,6 +110,7 @@ static bool alt_grab;
 static bool ctrl_grab;
 static int gui_saved_grab;
 static int gui_fullscreen;
+static bool tv_session;
 static int gui_grab_code = SDL_KMOD_LALT | SDL_KMOD_LCTRL;
 static SDL_Cursor *sdl_cursor_normal;
 static SDL_Cursor *sdl_cursor_hidden;
@@ -295,7 +296,7 @@ static void set_full_screen(struct coppermine_console *scon, bool set)
     if (gui_fullscreen) {
         const SDL_DisplayMode *mode = NULL;
         SDL_DisplayMode **modes = NULL;
-        if (g_config.display.window.fullscreen_exclusive) {
+        if (!tv_session && g_config.display.window.fullscreen_exclusive) {
             SDL_DisplayID display = SDL_GetDisplayForWindow(scon->real_window);
             if (display) {
                 int num_modes = 0;
@@ -1256,7 +1257,11 @@ static void display_init(DisplayState *ds, DisplayOptions *o)
     SDL_GL_MakeCurrent(m_window, m_context);
 
     gui_fullscreen = o->has_full_screen && o->full_screen;
-    gui_fullscreen |= g_config.display.window.fullscreen_on_startup;
+#ifdef _WIN32
+    const char *tv = getenv("ARCADIA_TV_SESSION");
+    tv_session = tv && !strcmp(tv, "1");
+#endif
+    gui_fullscreen |= tv_session || g_config.display.window.fullscreen_on_startup;
 
     num_outputs = 1;
     scon_list = g_new0(struct coppermine_console, num_outputs);

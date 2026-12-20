@@ -42,6 +42,7 @@
 #include "gl-helpers.hh"
 #include "input-manager.hh"
 #include "menu-shortcut.hh"
+#include "arcadia_tv.h"
 #include "snapshot-manager.hh"
 #include "viewport-manager.hh"
 #include "font-manager.hh"
@@ -360,7 +361,12 @@ void coppermine_hud_update(void)
         opening, gameplay, menu_gesture,
         !keyboardCaptured && ImGui::IsKeyPressed(ImGuiKey_Escape, false));
 
-    if (g_scene_mgr.IsActiveScene(g_popup_menu) && menu_button && menu_gesture)
+    const bool tv_pause = arcadia_tv::take_pause(
+        !opening && (g_scene_mgr.IsActiveScene(g_popup_menu) ||
+                     (gameplay && !g_scene_mgr.IsDisplayingScene())));
+    if (tv_pause && !g_scene_mgr.IsActiveScene(g_popup_menu))
+        g_scene_mgr.PushScene(g_popup_menu);
+    if (!tv_pause && g_scene_mgr.IsActiveScene(g_popup_menu) && menu_button && menu_gesture)
         g_popup_menu.RequestBack();
 
     if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_AnyWindow) &&
