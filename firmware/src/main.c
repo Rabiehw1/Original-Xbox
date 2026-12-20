@@ -181,16 +181,38 @@ void boot_screen_status(const char *message)
     if (!MEMPROFILE_EMULATOR || !g_fb.pixels || fb_title_active()) {
         return;
     }
+    /* One line per '\n'-separated part of the message, up to four. */
+    enum { MAX_LINES = 4, LINE_STEP = FONT_HEIGHT + 4 };
+    unsigned lines = 1;
+    for (const char *p = message; *p && lines < MAX_LINES; p++) {
+        lines += *p == '\n';
+    }
     fb_fill_rect(0, 0, g_fb.width, g_fb.height, RGB(0x0C, 0x15, 0x18));
     uint32_t left = g_fb.width / 8;
     uint32_t width = g_fb.width - 2 * left;
     uint32_t top = g_fb.height / 3;
-    fb_fill_rect(left, top, width, 78, RGB(0x18, 0x29, 0x2B));
+    fb_fill_rect(left, top, width, 78 + (lines - 1) * LINE_STEP,
+                 RGB(0x18, 0x29, 0x2B));
     fb_fill_rect(left, top, width, 2, RGB(0xE9, 0x98, 0x69));
     fb_draw_string(left + 16, top + 16, FW_NAME " " FW_VERSION,
                    RGB(0xF7, 0xED, 0xDE), RGB(0x18, 0x29, 0x2B));
-    fb_draw_string(left + 16, top + 43, message,
-                   RGB(0xAE, 0xCB, 0xBE), RGB(0x18, 0x29, 0x2B));
+    const char *p = message;
+    for (unsigned line = 0; line < lines; line++) {
+        char text[64];
+        unsigned n = 0;
+        while (*p && *p != '\n') {
+            if (n + 1 < sizeof(text)) {
+                text[n++] = *p;
+            }
+            p++;
+        }
+        text[n] = 0;
+        if (*p == '\n') {
+            p++;
+        }
+        fb_draw_string(left + 16, top + 43 + line * LINE_STEP, text,
+                       RGB(0xAE, 0xCB, 0xBE), RGB(0x18, 0x29, 0x2B));
+    }
     fb_flush();
 }
 

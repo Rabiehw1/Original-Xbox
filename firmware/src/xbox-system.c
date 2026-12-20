@@ -11,7 +11,10 @@
  *
  * Where each data value comes from:
  *   LaunchDataPage (164)       NULL at cold boot; retained for a supported
- *                              same-disc quick reboot.
+ *                              same-disc quick reboot. A dashboard launch
+ *                              (LDT_LAUNCH_DASHBOARD, nxdk xboxkrnl.h)
+ *                              ends the title; the disc loader restarts it
+ *                              with no launch data, as after a cold boot.
  *   XeImageFileName (326)      the running executable's device path, e.g.
  *                              \Device\CdRom0\default.xbe (xboxdevwiki
  *                              Kernel exports; nxdk's nxGetCurrentXbeNtPath
@@ -82,6 +85,10 @@ static uint32_t pending_launch_page;
 /* The next executable on the same disc, as a disc path ("default.xbe",
  * "driving.xbe", "dir\\game.xbe"), chosen by a quick reboot. */
 static char pending_launch_path[256];
+/* A quick reboot asked for the dashboard, which Coppermine doesn't have:
+ * the reason (the first LaunchData word) for the disc loader's message. */
+static bool dashboard_requested;
+static uint32_t dashboard_reason;
 static char image_file_name_buffer[300];
 static struct {
     uint16_t length, maximum_length;
@@ -710,15 +717,25 @@ static void STDCALL hal_initiate_shutdown(void)
 
 typedef void (STDCALL *terminate_fn)(uint32_t);
 
-/* LaunchDataPage's public header layout from nxdk xboxkrnl.h. */
+/* LaunchDataPage's public header layout and launch types from nxdk
+ * xboxkrnl.h. */
 struct launch_header {
     uint32_t type, title_id;
     char path[520];
     uint32_t flags;
 };
+enum {
+    LDT_TITLE = 0,
+    LDT_LAUNCH_DASHBOARD = 1,
+    LDT_NONE = 0xFFFFFFFFu,
+};
 
-static void trace_quick_reboot(uint32_t caller)
+/* Logs the quick reboot and its launch page. Returns true for the observed
+ * disc-security rejection; *reason gets the first LaunchData word (the
+ * dashboard reason), or 0 if it can't be read. */
+static bool trace_quick_reboot(uint32_t caller, uint32_t *reason)
 {
+    *reason = 0;
     xbox_trace_dump(512);
     kprintf("  [kernel] quick reboot caller=%08x in-title=%s\n",
             caller, xbox_in_title_image(caller) ? "yes" : "no");
@@ -734,11 +751,11 @@ static void trace_quick_reboot(uint32_t caller)
 
     if (!address) {
         kprintf("  [kernel] quick reboot launch page: none\n");
-        return;
+        return false;
     }
     if (!readable) {
         kprintf("  [kernel] quick reboot launch page=%08x unreadable\n", address);
-        return;
+        return false;
     }
 
     char path[sizeof(header.path) + 1];
@@ -770,8 +787,9 @@ static void trace_quick_reboot(uint32_t caller)
         }
         /* Observed rejection: an immediate, untargeted dashboard return
          * with the default reason after retrying the security read. */
-        security_exit = header.type == 1 && !length && words[0] == 0 &&
-                        xbox_disc_security_retried();
+        security_exit = header.type == LDT_LAUNCH_DASHBOARD && !length &&
+                        words[0] == 0 && xbox_disc_security_retried();
+        *reason = words[0];
     }
     cpu_irq_restore(flags);
     if (readable) {
@@ -785,6 +803,7 @@ static void trace_quick_reboot(uint32_t caller)
         kprintf("  [kernel] quick reboot launch data at %08x unreadable\n",
                 address + LAUNCH_DATA_OFFSET);
     }
+    return security_exit;
 }
 
 /* A launch path on this disc: "\\Device\\CdRom0[\\dir...];file.xbe", the
@@ -883,34 +902,90 @@ bool xbox_system_take_disc_relaunch(char *path, unsigned room)
     return true;
 }
 
-/* Routines: 0 halt, 1 reboot, 2 quick reboot, 3 return to dashboard,
- * 4 fatal error (nxdk RETURN_FIRMWARE). */
+/* LDT_LAUNCH_DASHBOARD reasons, nxdk xboxkrnl.h: the dashboard page a
+ * title asked for, for the log and the restart message. */
+const char *xbox_system_dashboard_reason_name(uint32_t reason)
+{
+    switch (reason) {
+    case 0:  return "main menu";
+    case 1:  return "error";
+    case 2:  return "saved games";
+    case 3:  return "settings";
+    case 4:  return "music";
+    case 6:  return "network settings";
+    case 7:  return "Xbox Live sign-up";
+    case 8:  return "Xbox Live message";
+    case 9:  return "Xbox Live policies";
+    case 10: return "Xbox Live menu";
+    case 11: return "account name change";
+    case 12: return "billing details";
+    default: return NULL;
+    }
+}
+
+bool xbox_system_take_dashboard_request(uint32_t *reason)
+{
+    uint32_t flags = cpu_irq_save();
+    bool requested = dashboard_requested;
+    *reason = dashboard_reason;
+    dashboard_requested = false;
+    dashboard_reason = 0;
+    cpu_irq_restore(flags);
+    return requested;
+}
+
+/* Routines: 0 halt, 1 reboot, 2 quick reboot, 3 kernel-debugger reboot,
+ * 4 fatal error (nxdk FIRMWARE_REENTRY). */
 static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t routine)
 {
     static const char *const names[] = { "halt", "reboot", "quick reboot",
-                                         "dashboard", "fatal error" };
+                                         "debugger reboot", "fatal error" };
     kprintf("  [kernel] title returned to firmware (%s)\n",
             routine < 5 ? names[routine] : "unknown");
     if (routine == 2) {
-        trace_quick_reboot((uintptr_t)__builtin_return_address(0));
+        uint32_t reason;
+        bool security_exit = trace_quick_reboot((uintptr_t)__builtin_return_address(0),
+                                                &reason);
         uint32_t address = launch_data_page;
         if (xbox_memory_is_launch_page(address)) {
             const struct launch_header *header = (const void *)(uintptr_t)address;
             char path[sizeof(header->path) + 1];
             __builtin_memcpy(path, header->path, sizeof(header->path));
             path[sizeof(header->path)] = 0;
+            bool title_launch = header->type == LDT_TITLE || header->type == LDT_NONE;
             /* A title may select a disc executable without launch data. */
-            if ((header->type == 0 || header->type == UINT32_MAX) &&
+            if (title_launch &&
                 disc_launch_path(path, pending_launch_path, sizeof(pending_launch_path))) {
                 pending_launch_page = address;
                 kprintf("  [kernel] launching %s from this disc\n", pending_launch_path);
-            } else {
+            } else if (header->type == LDT_LAUNCH_DASHBOARD && !security_exit) {
+                /* The title chose the dashboard executable itself (C:'s
+                 * xboxdash.xbe, or a disc's dashupdate.xbe when C: has
+                 * none). Coppermine has no dashboard and never runs a
+                 * dashboard or updater, so the title ends here. */
+                const char *name = xbox_system_dashboard_reason_name(reason);
+                dashboard_requested = true;
+                dashboard_reason = reason;
+                if (name) {
+                    kprintf("  [kernel] title asked for the Xbox dashboard (%s, reason %u); "
+                            "Coppermine has none\n", name, reason);
+                } else {
+                    kprintf("  [kernel] title asked for the Xbox dashboard (reason %u); "
+                            "Coppermine has none\n", reason);
+                }
+                if (path[0]) {
+                    kprintf("  [kernel] not starting the dashboard the title chose: %s\n", path);
+                }
+            } else if (title_launch) {
                 kprintf("  [kernel] launch target not on this disc: not supported\n");
+            } else if (header->type != LDT_LAUNCH_DASHBOARD) {
+                kprintf("  [kernel] launch type %u: not supported\n", header->type);
             }
         }
     }
     run_shutdown_notifications();
-    if (routine == 2 && pending_launch_page) {
+    /* A quick reboot ends every thread of the title, as on the console. */
+    if (routine == 2 && (pending_launch_page || dashboard_requested)) {
         xbox_threads_request_reboot();
     }
     if (routine == 0) {
@@ -1027,6 +1102,8 @@ void xbox_system_begin(void)
     hardware_info.gpu = (uint8_t)g_gpu.boot0;
     hardware_info.mcp = (uint8_t)pci_read32(0, 1, 0, 0x08);
     kprintf("  [kernel] XboxHardwareInfo flags=%08x\n", hardware_info.flags);
+    dashboard_requested = false;
+    dashboard_reason = 0;
 }
 
 uint32_t xbox_system_export(uint32_t ordinal)

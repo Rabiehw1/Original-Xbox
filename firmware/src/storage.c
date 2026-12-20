@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Finds the game disc and starts its default.xbe. */
+/* Finds the game disc and starts its default.xbe. When the game asks for
+ * the Xbox dashboard, which Coppermine doesn't have, says so and starts
+ * the game again when A is pressed on a controller. */
 #include "ata.h"
 #include "console.h"
+#include "pad.h"
 #include "sched.h"
 #include "storage.h"
 #include "timer.h"
@@ -25,6 +28,73 @@ static bool launch_title(const struct xbe_source *source, const char *media)
         kprintf("  %s: title exited\n", media);
     }
     return true;
+}
+
+static unsigned append(char *out, unsigned n, unsigned room, const char *text)
+{
+    while (*text && n + 1 < room) {
+        out[n++] = *text++;
+    }
+    out[n] = 0;
+    return n;
+}
+
+/* A fresh press of A: A seen released, then pressed. A button held when
+ * the message appears (the game's own confirm) doesn't count. Retries a
+ * missing controller every second. Leaves the USB host suspended for the
+ * next title, which resets it. */
+static void wait_for_a(void)
+{
+    struct pad_state pad;
+    bool released = false;
+    uint32_t next_init = timer_ticks();
+    for (;;) {
+        if (!pad_poll(&pad)) {
+            released = false;
+            if ((int32_t)(timer_ticks() - next_init) >= 0) {
+                if (pad_init() != 0) {
+                    next_init = timer_ticks() + TIMER_HZ;
+                }
+            }
+            sched_sleep(16);
+            continue;
+        }
+        if (!(pad.buttons & PAD_A)) {
+            released = true;
+        } else if (released) {
+            break;
+        }
+        sched_sleep(16);
+    }
+    /* Let A go before the game starts, so its first screen doesn't take
+     * the same press. */
+    uint32_t start = timer_ticks();
+    while (pad_poll(&pad) && (pad.buttons & PAD_A) &&
+           timer_ticks() - start < 3 * TIMER_HZ) {
+        sched_sleep(16);
+    }
+    pad_shutdown();
+}
+
+/* After a dashboard request: the message, then A. */
+static void dashboard_pause(uint32_t reason)
+{
+    const char *name = xbox_system_dashboard_reason_name(reason);
+    char message[160];
+    unsigned n = 0;
+    if (name && reason != 0) {
+        n = append(message, n, sizeof(message), "The game asked to open the Xbox dashboard\n(");
+        n = append(message, n, sizeof(message), name);
+        n = append(message, n, sizeof(message), "), which Coppermine doesn't have.\n");
+    } else {
+        n = append(message, n, sizeof(message),
+                   "The game asked to open the Xbox dashboard,\nwhich Coppermine doesn't have.\n");
+    }
+    append(message, n, sizeof(message), "Press A to restart the game.");
+    boot_screen_status(message);
+    kprintf("  Disc: the game asked for the Xbox dashboard; press A to restart it\n");
+    wait_for_a();
+    kprintf("  Disc: A pressed, restarting the game\n");
 }
 
 static bool boot_disc(void)
@@ -72,25 +142,50 @@ static bool boot_disc(void)
     xbox_disc_set_media(blocks);
     xbox_system_set_image_name("default.xbe");
     bool launched = launch_title(&source, "Disc");
-    char next[256];
-    while (launched && xbox_system_take_disc_relaunch(next, sizeof(next))) {
+    for (;;) {
+        char next[256];
+        while (launched && xbox_system_take_disc_relaunch(next, sizeof(next))) {
+            xbox_disc_set_media(blocks);
+            unsigned length = 0;
+            while (next[length]) {
+                length++;
+            }
+            /* A title may hand over to another executable on its disc (007:
+             * Everything or Nothing runs its driving missions in driving.xbe). */
+            enum xdvdfs_result found = xdvdfs_open(blocks, next, length, &file);
+            if (found != XDVDFS_OK) {
+                kprintf("  Disc: %s not found on the disc\n", next);
+                launched = false;
+            } else {
+                source.size = file.size;
+                kprintf("  Disc: launching /%s with preserved launch data\n", next);
+                xbox_system_set_image_name(next);
+                launched = launch_title(&source, "Disc");
+            }
+            if (!launched) {
+                xbox_system_finish();
+                xbox_exports_restore_boot_screen();
+                xbox_memory_finish(0, 0);
+            }
+        }
+        /* The game asked for the dashboard (Conker: Live & Reloaded's
+         * network settings when Xbox Live can't connect). Start it again
+         * from default.xbe with no launch data, as after a cold boot. */
+        uint32_t reason;
+        if (!launched || !xbox_system_take_dashboard_request(&reason)) {
+            break;
+        }
+        dashboard_pause(reason);
         xbox_disc_set_media(blocks);
-        unsigned length = 0;
-        while (next[length]) {
-            length++;
-        }
-        /* A title may hand over to another executable on its disc (007:
-         * Everything or Nothing runs its driving missions in driving.xbe). */
-        enum xdvdfs_result found = xdvdfs_open(blocks, next, length, &file);
-        if (found != XDVDFS_OK) {
-            kprintf("  Disc: %s not found on the disc\n", next);
+        if (xdvdfs_open_default(blocks, &file) != XDVDFS_OK) {
+            kprintf("  Disc: default.xbe not found on the disc\n");
             launched = false;
-        } else {
-            source.size = file.size;
-            kprintf("  Disc: launching /%s with preserved launch data\n", next);
-            xbox_system_set_image_name(next);
-            launched = launch_title(&source, "Disc");
+            break;
         }
+        source.size = file.size;
+        kprintf("  Disc: restarting /default.xbe\n");
+        xbox_system_set_image_name("default.xbe");
+        launched = launch_title(&source, "Disc");
         if (!launched) {
             xbox_system_finish();
             xbox_exports_restore_boot_screen();

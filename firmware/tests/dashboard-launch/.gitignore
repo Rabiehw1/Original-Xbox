@@ -1,0 +1,5 @@
+bin/
+*.iso
+*.exe
+*.obj
+*.d

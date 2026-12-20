@@ -70,6 +70,11 @@ void xbox_system_finish(void);
 uint32_t xbox_system_pending_launch_page(void);
 /* A quick reboot to an executable on the same disc: its disc path. */
 bool xbox_system_take_disc_relaunch(char *path, unsigned room);
+/* A quick reboot to the dashboard (LDT_LAUNCH_DASHBOARD), which Coppermine
+ * doesn't have: true once per request, with its reason. */
+bool xbox_system_take_dashboard_request(uint32_t *reason);
+/* The dashboard page a reason asks for ("network settings"), or NULL. */
+const char *xbox_system_dashboard_reason_name(uint32_t reason);
 /* XeImageFileName for the executable about to start (a disc path). */
 void xbox_system_set_image_name(const char *disc_path);
 uint64_t xbox_system_time(void);

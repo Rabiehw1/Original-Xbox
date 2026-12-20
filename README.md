@@ -72,6 +72,8 @@ Coppermine starts with an empty drive and shows the launcher: the `.iso`, `.xiso
 
 Full Xbox disc images and converted XISOs both expose the game partition starting at block zero. If you have a security-sector dump from the same disc, put it beside the image with the same base name (for example, `Game.iso` and `Game.ss`). Coppermine also recognizes binary `.ss.bin` and `.dvd` files. The session's `coppermine.log` records which file the drive used or whether it synthesized a reply.
 
+Coppermine has no Xbox dashboard. When a game asks for one, Coppermine says which dashboard page the game wanted and restarts the game when you press A on the controller. Conker: Live & Reloaded does this when you choose Xbox Live: with no network connection it asks for the dashboard's network settings. Coppermine never runs a dashboard, or the `dashupdate.xbe` that Xbox Live games carry on their discs.
+
 For Broken Sword (USA), the converted XISO has been verified through the opening movie. The untouched full ISO returns to the dashboard after retrying the security read with synthesized data. The firmware records this in `firmware.log`. Testing the original disc check further requires a matching security-sector dump.
 
 ### CHD images
