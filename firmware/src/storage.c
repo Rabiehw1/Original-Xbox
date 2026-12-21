@@ -193,7 +193,11 @@ static bool boot_disc(void)
         }
     }
     xbox_disc_set_media(0);
-    boot_screen_status(launched ? "Game ended" : "Could not start the game");
+    if (launched && xbox_system_disc_rejected()) {
+        boot_screen_status("Check disc security data (.ss)");
+    } else {
+        boot_screen_status(launched ? "Game ended" : "Could not start the game");
+    }
     return true;
 }
 

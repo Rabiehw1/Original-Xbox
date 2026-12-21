@@ -88,6 +88,7 @@ static char pending_launch_path[256];
 /* A quick reboot asked for the dashboard, which Coppermine doesn't have:
  * the reason (the first LaunchData word) for the disc loader's message. */
 static bool dashboard_requested;
+static bool disc_rejected;
 static uint32_t dashboard_reason;
 static char image_file_name_buffer[300];
 static struct {
@@ -923,6 +924,11 @@ const char *xbox_system_dashboard_reason_name(uint32_t reason)
     }
 }
 
+bool xbox_system_disc_rejected(void)
+{
+    return disc_rejected;
+}
+
 bool xbox_system_take_dashboard_request(uint32_t *reason)
 {
     uint32_t flags = cpu_irq_save();
@@ -946,6 +952,7 @@ static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t ro
         uint32_t reason;
         bool security_exit = trace_quick_reboot((uintptr_t)__builtin_return_address(0),
                                                 &reason);
+        disc_rejected = security_exit;
         uint32_t address = launch_data_page;
         if (xbox_memory_is_launch_page(address)) {
             const struct launch_header *header = (const void *)(uintptr_t)address;
@@ -1104,6 +1111,7 @@ void xbox_system_begin(void)
     kprintf("  [kernel] XboxHardwareInfo flags=%08x\n", hardware_info.flags);
     dashboard_requested = false;
     dashboard_reason = 0;
+    disc_rejected = false;
 }
 
 uint32_t xbox_system_export(uint32_t ordinal)

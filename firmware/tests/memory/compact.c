@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include "mm-compact.h"
+#include "mm.h"
 
 static uint16_t pages[512];
 static uint32_t seed = 13926;
@@ -39,8 +40,21 @@ static uint32_t reference(uint32_t low, uint32_t high, uint32_t count,
     return best;
 }
 
+static uint32_t ram;
+uint32_t mm_ram_bytes(void) { return ram; }
+
 int main(void)
 {
+    /* No gap above identity mappings and no overlap with physical RAM. */
+    for (ram = 64u << 20; ram <= MM_MAX_RAM_BYTES; ram *= 2) {
+        assert(MM_RESERVE_BASE == ram);
+        assert(!mm_reserve_address(ram - 1));
+        assert(mm_reserve_address(ram));
+        assert(mm_reserve_address(MM_RESERVE_LIMIT - 1));
+        assert(!mm_reserve_address(MM_RESERVE_LIMIT));
+        assert(!mm_reserve_address(0));
+    }
+
     /* A 46-page hole can still miss a 45-page, 16 KiB-aligned request.
      * A movable neighbour allows the run to start at the next boundary. */
     pages[51] = 1;

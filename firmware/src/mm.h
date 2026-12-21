@@ -60,8 +60,12 @@ static inline bool mm_system_address(uint32_t address)
     return address - MM_SYSTEM_BASE < MM_MAX_RAM_BYTES;
 }
 
-/* User VA reservations have no backing until the title commits pages. */
-#define MM_RESERVE_BASE  0x10000000u
+/* RAM size given to mm_init. */
+uint32_t mm_ram_bytes(void);
+
+/* Start directly above the active identity-mapped RAM window. Leaving
+ * a hole here inflates page indices in guest address-indexed tables. */
+#define MM_RESERVE_BASE  (mm_ram_bytes())
 #define MM_RESERVE_LIMIT 0x80000000u
 static inline bool mm_reserve_address(uint32_t address)
 {
@@ -121,8 +125,5 @@ bool mm_ram_range_present(uint32_t address, uint32_t size);
 bool mm_ram_range_writable(uint32_t address, uint32_t size);
 /* Size of the available run starting at a page-aligned allocator address. */
 uint32_t mm_free_bytes_at(uint32_t address);
-
-/* RAM size given to mm_init. */
-uint32_t mm_ram_bytes(void);
 
 #endif

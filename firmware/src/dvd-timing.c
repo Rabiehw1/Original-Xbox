@@ -55,6 +55,7 @@ uint64_t dvd_schedule_read(struct dvd_timing *drive, uint32_t blocks,
                            uint32_t first, uint32_t count, uint64_t now,
                            uint32_t *service_ms)
 {
+    drive->next_byte = 0;
     uint64_t start = drive->ready_at > now ? drive->ready_at : now;
     if (drive->reads && now > drive->ready_at) {
         uint64_t idle_ms = now - drive->ready_at;
@@ -104,4 +105,27 @@ uint64_t dvd_schedule_read(struct dvd_timing *drive, uint32_t blocks,
     drive->ready_at = start + ms;
     *service_ms = ms;
     return drive->ready_at;
+}
+
+uint64_t dvd_schedule_file_read(struct dvd_timing *drive, uint32_t blocks,
+                                uint64_t offset, uint32_t size, int synchronous,
+                                uint64_t now, uint32_t *service_ms)
+{
+    uint32_t first = offset / ATAPI_BLOCK_SIZE;
+    uint32_t last = (offset + size - 1) / ATAPI_BLOCK_SIZE;
+    /* A parser can consume one buffered sector a few bytes at a time.
+     * Charge the command once. Always schedule a new sector, a seek,
+     * a repeated read or an overlapped request through the drive model. */
+    if (drive->fast && synchronous && offset == drive->next_byte &&
+        offset % ATAPI_BLOCK_SIZE && first == last && now >= drive->ready_at) {
+        drive->next_byte += size;
+        *service_ms = 0;
+        return now;
+    }
+    uint64_t done = dvd_schedule_read(drive, blocks, first, last - first + 1,
+                                      now, service_ms);
+    if (drive->fast && synchronous) {
+        drive->next_byte = offset + size;
+    }
+    return done;
 }

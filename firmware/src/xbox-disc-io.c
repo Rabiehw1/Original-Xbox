@@ -593,17 +593,15 @@ static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *ou
     uint32_t drive_ms = 0;
     if (read.transferred) {
         uint32_t base = file->file.volume_start + file->file.lba;
-        uint32_t first = base + (uint32_t)(read.offset / ATAPI_BLOCK_SIZE);
-        uint32_t last = base + (uint32_t)((read.offset + read.transferred - 1) /
-                                          ATAPI_BLOCK_SIZE);
+        uint64_t pos = (uint64_t)base * ATAPI_BLOCK_SIZE + read.offset;
         uint8_t fast = host_fast_disc();
         if (fast != drive.fast) {
             kprintf("  [kernel] DVD drive model: fast disc loading %s\n",
                     fast ? "on" : "off");
         }
         drive.fast = fast;
-        *done_at = dvd_schedule_read(&drive, disc_blocks, first, last - first + 1,
-                                     timer_ticks64(), &drive_ms);
+        *done_at = dvd_schedule_file_read(&drive, disc_blocks, pos, read.transferred,
+                                          !*asynchronous, timer_ticks64(), &drive_ms);
     }
     if (io_trace(file)) {
         kprintf("  [io] %08x: read %u at %u -> %u, status %08x, buffer %08x, "

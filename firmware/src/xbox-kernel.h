@@ -73,6 +73,7 @@ bool xbox_system_take_disc_relaunch(char *path, unsigned room);
 /* A quick reboot to the dashboard (LDT_LAUNCH_DASHBOARD), which Coppermine
  * doesn't have: true once per request, with its reason. */
 bool xbox_system_take_dashboard_request(uint32_t *reason);
+bool xbox_system_disc_rejected(void);
 /* The dashboard page a reason asks for ("network settings"), or NULL. */
 const char *xbox_system_dashboard_reason_name(uint32_t reason);
 /* XeImageFileName for the executable about to start (a disc path). */

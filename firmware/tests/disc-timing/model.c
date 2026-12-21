@@ -59,6 +59,32 @@ int main(void)
     done = dvd_schedule_read(&drive, blocks, 0, 32, 12, &ms);
     assert(ms >= 140 && drive.seeks == 2);
 
+    /* Synchronous parsing in fast mode pays once per sector, even
+     * for a stream of 4-byte fields. Preserve the physical drive queue. */
+    drive = (struct dvd_timing){ .fast = 1 };
+    done = 10;
+    for (uint32_t off = 0; off < 4096; off += 4) {
+        done = dvd_schedule_file_read(&drive, blocks, off, 4, 1, done, &ms);
+        assert(ms == (off % 2048 == 0));
+    }
+    assert(done == 12 && drive.reads == 2 && drive.service_ms == 2);
+    done = dvd_schedule_file_read(&drive, blocks, 4092, 4, 1, done, &ms);
+    assert(ms == 1);  /* repeat */
+    done = dvd_schedule_file_read(&drive, blocks, 4100, 4, 1, done, &ms);
+    assert(ms == 1);  /* seek within a sector */
+    done = dvd_schedule_file_read(&drive, blocks, 4104, 4, 0, done, &ms);
+    assert(ms == 1);  /* asynchronous */
+    done = dvd_schedule_file_read(&drive, blocks, 4108, 4, 1, done, &ms);
+    assert(ms == 1);
+    done = dvd_schedule_file_read(&drive, blocks, 4112, 2048, 1, done, &ms);
+    assert(ms == 1);  /* crosses sector boundary */
+    drive.fast = 0;
+    dvd_schedule_file_read(&drive, blocks, 6160, 4, 1, done, &ms);
+    assert(ms == 1);  /* regular timing */
+    drive = (struct dvd_timing){ .fast = 1 };
+    dvd_schedule_file_read(&drive, blocks, 6164, 4, 1, done, &ms);
+    assert(ms == 1);  /* new media */
+
     puts("DVD model: cache, read-ahead, seek, media bounds, queue and fast-loading tests passed");
     return 0;
 }
