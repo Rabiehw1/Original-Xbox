@@ -394,14 +394,17 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len)
     if (!valid) {
         return STATUS_INVALID_PARAMETER;
     }
-    /* Keep the same read-only packet subset for XGD1 without SS even
-     * when the host requests optical presentation. */
     bool xgd1 = host_options_xgd1();
-    if (xgd1 || disc_volume_is_virtual()) {
-        if (!xgd1) {
-            /* Preserve the converted XISO path and older host behaviour. */
-            return STATUS_NO_MEDIA_IN_DEVICE;
-        }
+    if (disc_volume_is_virtual()) {
+        /* A disk volume has no optical drive behind it, whichever image
+         * format the game partition came from. Remember the missing control
+         * data so a dashboard exit can still explain itself. */
+        xbox_disc_note_dvd_status(false, false, xgd1);
+        return STATUS_NO_MEDIA_IN_DEVICE;
+    }
+    /* Optical presentation of XGD1 without SS is limited to read-only
+     * drive queries. */
+    if (xgd1) {
         switch (packet[0]) {
         case 0x03: /* REQUEST SENSE */
         case 0x12: /* INQUIRY */

@@ -81,15 +81,15 @@ static uint32_t query(unsigned room)
 static int test(void)
 {
     CHECK(query(64) == STATUS_NO_MEDIA_IN_DEVICE && calls == 0);
-    CHECK(header[2] == 2 && header[12] == 0);
+    CHECK(header[2] == 2 && header[12] == 0 && !missing);
+    /* A full image presented as a disk answers exactly like an XISO. */
     full = true;
-    CHECK(query(64) == 0 && calls == 1 && missing);
-    CHECK(!header[2] && header[12] == 28 && reply[10] && !reply[11] && !reply[12]);
+    CHECK(query(64) == STATUS_NO_MEDIA_IN_DEVICE && calls == 0 && missing);
+    CHECK(header[2] == 2 && header[12] == 0 && !reply[10]);
     optical = true;
     missing = false;
-    CHECK(query(64) == 0 && calls == 2 && missing);
+    CHECK(query(64) == 0 && calls == 1 && missing);
     CHECK(!header[2] && header[12] == 28 && reply[10] && !reply[11] && !reply[12]);
-    optical = false;
     fail = true;
     CHECK(query(44) == 0 && header[2] == 2 && !header[12] && !header[7]);
     CHECK(query(64) == 0 && header[7] == 18 && header[46] == 5 && header[56] == 0x24);
