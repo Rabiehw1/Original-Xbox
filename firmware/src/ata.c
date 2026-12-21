@@ -923,9 +923,9 @@ enum ata_result ata_flush(void)
     return result;
 }
 
-/* ATAPI PIO packet data-in on the Xbox primary slave. The task-file
+/* ATAPI PIO packet transfers on the Xbox primary slave. The task-file
  * registers and channel lock are shared with the primary HDD. */
-static enum ata_result packet_read_once(const uint8_t packet[12], uint8_t *buffer,
+static enum ata_result packet_once(const uint8_t packet[12], uint8_t *buffer,
                                    unsigned bytes, unsigned *actual)
 {
     *actual = 0;
@@ -938,6 +938,10 @@ static enum ata_result packet_read_once(const uint8_t packet[12], uint8_t *buffe
     }
     outb(command_port + ATA_FEATURES, 0);
     unsigned phase_limit = bytes > 65534 ? 65534 : (bytes + 1) & ~1u;
+    /* An empty allocation still needs a nonzero PIO byte-count limit. */
+    if (!phase_limit) {
+        phase_limit = 2;
+    }
     outb(command_port + ATA_LBA_MID, phase_limit);
     outb(command_port + ATA_LBA_HIGH, phase_limit >> 8);
     outb(command_port + ATA_COMMAND, ATA_CMD_PACKET);
@@ -967,10 +971,23 @@ static enum ata_result packet_read_once(const uint8_t packet[12], uint8_t *buffe
         }
         unsigned chunk = inb(command_port + ATA_LBA_MID) |
                          (unsigned)inb(command_port + ATA_LBA_HIGH) << 8;
-        if (reason != 2 || !chunk || chunk > bytes - *actual) {
+        bool select = packet[0] == 0x55;
+        if (reason != (select ? 0u : 2u) || !chunk || chunk > bytes - *actual) {
             return ATA_IO_ERROR;
         }
-        read_words(buffer + *actual, chunk);
+        if (select) {
+            for (unsigned i = 0; i < chunk; i += 2) {
+                uint16_t word = buffer[*actual + i];
+                if (i + 1 < chunk) {
+                    word |= (uint16_t)buffer[*actual + i + 1] << 8;
+                }
+                __asm__ volatile("outw %0, %1"
+                                 :: "a"(word), "Nd"((uint16_t)(command_port + ATA_DATA)));
+            }
+            settle();
+        } else {
+            read_words(buffer + *actual, chunk);
+        }
         *actual += chunk;
     }
 }
@@ -978,7 +995,7 @@ static enum ata_result packet_read_once(const uint8_t packet[12], uint8_t *buffe
 static enum ata_result packet_transfer(const uint8_t packet[12], uint8_t *buffer,
                                        unsigned bytes, unsigned *actual)
 {
-    enum ata_result result = packet_read_once(packet, buffer, bytes, actual);
+    enum ata_result result = packet_once(packet, buffer, bytes, actual);
     if (result != ATA_OK && result != ATA_ABSENT &&
         (inb(control_port) & (ATA_SR_BSY | ATA_SR_DRQ))) {
         /* The caller owns the channel. Clear a stalled packet before retry. */
@@ -1280,7 +1297,7 @@ enum ata_result atapi_read_blocks(uint32_t lba, uint32_t count, void *buffer)
     return ATA_OK;
 }
 
-enum ata_result atapi_data_in(const uint8_t packet[12], void *buffer,
+enum ata_result atapi_pass_through(const uint8_t packet[12], void *buffer,
                               unsigned bytes, unsigned *actual,
                               bool *check, uint8_t sense[3])
 {

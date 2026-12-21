@@ -35,16 +35,34 @@ void *mm_alloc_pages(uint32_t n) { return n == 1 ? page : NULL; }
 int mm_free_pages(void *p, uint32_t n) { return 0; }
 bool xbox_disc_is_handle(uint32_t h) { return h == 1; }
 bool disc_volume_is_virtual(void) { return !optical; }
+bool host_options_present(void) { return true; }
 bool host_options_xgd1(void) { return full; }
 bool xbox_hdd_device_control(uint32_t h, uint32_t c, void *o, uint32_t n,
                              uint32_t *s, uint32_t *i) { return false; }
 void xbox_disc_note_packet(const uint8_t p[12]) {}
 void xbox_disc_note_dvd_status(bool c, bool t, bool m) { missing = m; }
 
-enum ata_result atapi_data_in(const uint8_t p[12], void *data, unsigned bytes,
+enum ata_result atapi_pass_through(const uint8_t p[12], void *data, unsigned bytes,
                               unsigned *actual, bool *check, uint8_t sense[3])
 {
     calls++;
+    if (p[0] == 0x55) {
+        if (bytes != 8 || p[8] != 8 || ((uint8_t *)data)[2] != 0x42) {
+            return ATA_IO_ERROR;
+        }
+        *actual = 8;
+        return ATA_OK;
+    }
+    if (p[0] == 0x5a && p[2] == 0x2a) {
+        if (bytes != ((unsigned)p[7] << 8 | p[8])) {
+            return ATA_IO_ERROR;
+        }
+        if (bytes) {
+            ((uint8_t *)data)[bytes - 1] = 0xab;
+        }
+        *actual = bytes;
+        return ATA_OK;
+    }
     if (bytes != 28 || p[0] != 0x5a || p[2] != 0x3e || p[8] != 28 || timeout) {
         return ATA_IO_ERROR;
     }
@@ -78,6 +96,20 @@ static uint32_t query(unsigned room)
 }
 
 #define CHECK(e) do { if (!(e)) return __LINE__; } while (0)
+static uint32_t standard(uint8_t op, unsigned allocation, unsigned room)
+{
+    header[7] = 18;
+    header[8] = op == 0x55 ? 0 : 1;
+    header[12] = room;
+    header[28] = op;
+    header[29] = op == 0x55 ? 0x10 : 0;
+    header[30] = op == 0x55 ? 0 : 0x2a;
+    header[35] = allocation >> 8;
+    header[36] = allocation;
+    return nt_device_io_control_file(1, 0, 0, 0, NULL, IOCTL_SCSI_PASS_THROUGH_DIRECT,
+                                      (uint32_t)header, sizeof(header), 0, 0);
+}
+
 static int test(void)
 {
     CHECK(query(64) == STATUS_NO_MEDIA_IN_DEVICE && calls == 0);
@@ -108,6 +140,17 @@ static int test(void)
     header[6] = 10;
     CHECK(query(64) == 0 && header[12] == 28);
     CHECK(query(43) == STATUS_INVALID_PARAMETER);
+    reply[7] = 0x77;
+    CHECK(standard(0x5a, 7, 28) == 0 && header[12] == 7 && !header[2]);
+    CHECK(reply[6] == 0xab && reply[7] == 0x77);
+    CHECK(standard(0x5a, 512, 8) == 0 && header[12] == 8 && reply[7] == 0xab);
+    CHECK(standard(0x5a, 0, 28) == 0 && !header[12] && !header[2]);
+    reply[2] = 0x42;
+    CHECK(standard(0x55, 8, 28) == 0 && header[12] == 8 && !header[2]);
+    CHECK(standard(0x55, 9, 8) == STATUS_INVALID_PARAMETER && !header[12]);
+    reply[8] = 0x30;
+    CHECK(standard(0x55, 10, 10) == 0 && header[2] == 2 && !header[12]);
+    CHECK(header[46] == 5 && header[56] == 0x26);
     return 0;
 }
 

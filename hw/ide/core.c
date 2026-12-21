@@ -2401,6 +2401,7 @@ static bool ide_is_pio_out(IDEState *s)
 {
     if (s->end_transfer_func == ide_sector_write ||
         s->end_transfer_func == ide_atapi_cmd ||
+        s->end_transfer_func == ide_atapi_select_end ||
         s->end_transfer_func == ide_security_cmd) {
         return false;
     } else if (s->end_transfer_func == ide_sector_read ||
@@ -2867,6 +2868,7 @@ static EndTransferFunc* transfer_end_table[] = {
         ide_atapi_cmd,
         ide_dummy_transfer_stop,
         ide_security_cmd,
+        ide_atapi_select_end,
 };
 
 static int transfer_end_table_idx(EndTransferFunc *fn)

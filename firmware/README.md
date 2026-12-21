@@ -329,3 +329,30 @@ filesystem reads and optical mode are unchanged. Use the normal
 Coppermine executable without the optical launcher. The startup log
 identifies the disk-mode test. Build without the option for standard
 firmware.
+
+### Standard optical mode pages and tracing
+
+Normal firmware supports MODE SENSE (10) for read-error recovery,
+audio control, capabilities, and the aggregate of these standard pages.
+The optical device uses the default loaded medium code, 70h for an
+empty closed tray, and 71h for an open tray. No block descriptors are
+returned. The mode data length describes the untruncated response.
+
+MODE SELECT (10) supports a single PIO parameter list with PF set,
+SP clear, no block descriptors and unchanged standard pages. It does
+not save settings, change partitions, or accept vendor pages. The
+optional DISK_NO_MEDIA build retains its no-passthrough behavior.
+
+In firmware.log each readable direct request records a sequence number,
+original CDB (12 packet bytes if the length is omitted), direction,
+caller buffer length, allocation or parameter length where applicable,
+actual transfer, SCSI and kernel status, and sense key/ASC/ASCQ.
+A short or inaccessible header is identified without reading its CDB.
+
+Supplied PFI takes precedence. For DVD-sized images above DVD-5 capacity
+through 4,173,824 blocks, the fallback models two opposite-track layers
+using the full file size and a balanced, ECC-aligned layer break. This
+is an estimate. Logical reads and capacity remain partition-relative.
+
+Run tests/dvd-status/pages.c and tests/dvd-status/direct.c per their
+file headers. Repeat the direct test with -DDISK_NO_MEDIA=1.

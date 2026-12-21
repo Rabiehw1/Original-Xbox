@@ -284,42 +284,43 @@ static void STDCALL io_mark_irp_must_complete(struct irp *irp)
 #define SCSI_DATA_BYTES_OFFSET 12u
 #define SCSI_CDB_OFFSET 28u
 
-static void trace_scsi_direct(uint32_t file, uint32_t in, uint32_t in_len,
-                              uint32_t out_len, uint32_t requested, uint32_t status)
-{
+/* Keep the original CDB even if a response overlaps the caller's buffer. */
+struct scsi_trace {
     uint8_t header[SCSI_DIRECT_HEADER_BYTES];
-    uint32_t flags = cpu_irq_save();
-    bool readable = in_len >= sizeof(header) && mm_ram_range_present(in, sizeof(header));
+    bool readable, check;
+    uint8_t sense[3];
+    unsigned sequence, transferred;
+};
+
+static unsigned scsi_sequence = 1;
+
+static void trace_scsi_direct(uint32_t file, const struct scsi_trace *t, uint32_t status)
+{
+    const uint8_t *header = t->header;
     const char *target = !xbox_disc_is_handle(file) ? "unknown" :
                          disc_volume_is_virtual() ? "virtual volume" : "ATAPI DVD";
-    if (readable) {
-        const uint8_t *input = (const uint8_t *)in;
-        for (unsigned i = 0; i < sizeof(header); i++) {
-            header[i] = input[i];
-        }
-    }
-    cpu_irq_restore(flags);
-    if (!readable) {
-        kprintf("  [kernel] SCSI direct: device=%s handle=%08x "
-                "unreadable or short header in=%u out=%u\n",
-                target, file, in_len, out_len);
+    if (!t->readable) {
+        kprintf("  [kernel] SCSI direct: seq=%u handle=%08x short or unreadable header "
+                "status=%08x\n", t->sequence, file, status);
         return;
     }
-    unsigned length = header[0] | (unsigned)header[1] << 8;
     unsigned cdb_length = header[6];
-    if (length != sizeof(header) ||
-        cdb_length > sizeof(header) - SCSI_CDB_OFFSET) {
-        kprintf("  [kernel] SCSI direct: device=%s handle=%08x "
-                "invalid header=%u cdb-length=%u in=%u out=%u\n",
-                target, file, length, cdb_length, in_len, out_len);
-        return;
-    }
-
     static const char hex[] = "0123456789abcdef";
     char cdb[(SCSI_DIRECT_HEADER_BYTES - SCSI_CDB_OFFSET) * 3];
-    /* Zero leaves the command length unknown. Dump only the fixed
-     * command field from the header already copied from guest RAM. */
-    unsigned trace_length = cdb_length ? cdb_length : sizeof(header) - SCSI_CDB_OFFSET;
+    unsigned trace_length = cdb_length && cdb_length <= 16 ? cdb_length : 12;
+    const uint8_t *cmd = header + SCSI_CDB_OFFSET;
+    unsigned length = 0;
+    const char *field = "allocation";
+    switch (cmd[0]) {
+    case 0x03: length = cmd[4]; break;
+    case 0x12: length = cmd[3] << 8 | cmd[4]; break;
+    case 0x55: field = "parameter-length"; length = cmd[7] << 8 | cmd[8]; break;
+    case 0x43: case 0x46: case 0x4a: case 0x51: case 0x5a:
+        length = cmd[7] << 8 | cmd[8];
+        break;
+    case 0xad: length = cmd[8] << 8 | cmd[9]; break;
+    default: field = "allocation-na"; break;
+    }
     for (unsigned i = 0; i < trace_length; i++) {
         uint8_t byte = header[SCSI_CDB_OFFSET + i];
         cdb[3 * i] = hex[byte >> 4];
@@ -334,9 +335,12 @@ static void trace_scsi_direct(uint32_t file, uint32_t in, uint32_t in_len,
                             header[8] == 1 ? "in" :
                             header[8] == 2 ? "unspecified" : "unknown";
     kprintf("  [kernel] SCSI direct: device=%s handle=%08x path=%u target=%u lun=%u "
-            "direction=%s requested=%u transferred=%u scsi=%02x status=%08x cdb-length=%u %s=%s\n",
-            target, file, header[3], header[4], header[5], direction, requested, bytes, header[2], status,
-            cdb_length, cdb_length ? "cdb" : "raw-cdb", cdb);
+            "direction=%s requested=%u transferred=%u scsi=%02x status=%08x "
+            "seq=%u %s=%u sense-valid=%u sense=%02x/%02x/%02x cdb-length=%u %s=%s\n",
+            target, file, header[3], header[4], header[5], direction, bytes, t->transferred,
+            status || t->check ? 2u : 0u, status, t->sequence, field, length,
+            t->check, t->sense[0], t->sense[1], t->sense[2], cdb_length,
+            cdb_length ? "cdb" : "raw-cdb", cdb);
 }
 
 /* Report the result in the caller's SCSI_PASS_THROUGH_DIRECT header the
@@ -368,16 +372,18 @@ static void complete_scsi_direct(uint32_t in, uint32_t in_len, bool ok, uint32_t
     cpu_irq_restore(flags);
 }
 
-static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len)
+static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len, struct scsi_trace *trace)
 {
     unsigned flags = cpu_irq_save();
     if (in_len < SCSI_DIRECT_HEADER_BYTES || !mm_ram_range_writable(in, SCSI_DIRECT_HEADER_BYTES)) {
         cpu_irq_restore(flags);
         return STATUS_INVALID_PARAMETER;
     }
-    const uint8_t *p = (const uint8_t *)in;
-    if ((p[0] | p[1] << 8) != SCSI_DIRECT_HEADER_BYTES || p[3] || p[4] || p[5] ||
-        p[6] > 12 || p[8] != 1) {
+    const uint8_t *p = trace->header;
+    bool select = p[SCSI_CDB_OFFSET] == 0x55;
+    if ((select && !host_options_present()) || !trace->readable || (p[0] | p[1] << 8) != SCSI_DIRECT_HEADER_BYTES ||
+        p[3] || p[4] || p[5] || p[6] > 12 || (select ? p[8] != 0 : p[8] != 1) ||
+        ((select || p[SCSI_CDB_OFFSET] == 0x5a) && p[6] && p[6] != 10 && p[6] != 12)) {
         cpu_irq_restore(flags);
         return STATUS_INVALID_DEVICE_REQUEST;
     }
@@ -389,7 +395,24 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len)
     uint32_t bytes, destination;
     __builtin_memcpy(&bytes, p + 12, 4);
     __builtin_memcpy(&destination, p + 20, 4);
-    bool valid = !bytes || (bytes <= UINT32_MAX - 4095 && mm_ram_range_writable(destination, bytes));
+    if (packet[0] == 0x5a) {
+        unsigned allocation = packet[7] << 8 | packet[8];
+        if (bytes > allocation) {
+            bytes = allocation;
+        }
+        packet[7] = bytes >> 8;
+        packet[8] = bytes;
+    } else if (select) {
+        unsigned list = packet[7] << 8 | packet[8];
+        if (list > bytes) {
+            cpu_irq_restore(flags);
+            return STATUS_INVALID_PARAMETER;
+        }
+        bytes = list;
+    }
+    bool valid = !bytes || (bytes <= UINT32_MAX - 4095 && bytes - 1 <= UINT32_MAX - destination &&
+                 (select ? mm_ram_range_present(destination, bytes) :
+                           mm_ram_range_writable(destination, bytes)));
     cpu_irq_restore(flags);
     if (!valid) {
         return STATUS_INVALID_PARAMETER;
@@ -406,8 +429,9 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len)
     }
 #endif
     if (xgd1 || disk) {
-        if (!xgd1) {
-            /* Preserve the converted XISO path and older host behaviour. */
+        bool standard_sense = packet[0] == 0x5a && (packet[2] & 0x3f) != 0x3e;
+        if (!xgd1 && !select && !standard_sense) {
+            /* Keep existing vendor and non-MMC disk behavior. */
             return STATUS_NO_MEDIA_IN_DEVICE;
         }
         switch (packet[0]) {
@@ -415,6 +439,7 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len)
         case 0x12: /* INQUIRY */
         case 0x25: /* READ CAPACITY */
         case 0x46: /* GET CONFIGURATION */
+        case 0x55: /* MODE SELECT (10), standard read-only pages */
         case 0x5a: /* MODE SENSE (10) */
         case 0xad: /* READ DVD STRUCTURE */
             break;
@@ -427,22 +452,49 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len)
     if (pages && !data) {
         return STATUS_INSUFFICIENT_RESOURCES;
     }
+    if (select && bytes) {
+        flags = cpu_irq_save();
+        if (!mm_ram_range_present(destination, bytes)) {
+            cpu_irq_restore(flags);
+            mm_free_pages(data, pages);
+            return STATUS_INVALID_PARAMETER;
+        }
+        __builtin_memcpy(data, (const void *)destination, bytes);
+        cpu_irq_restore(flags);
+        /* Only standard mode pages may reach the drive. */
+        for (unsigned i = 8; i < bytes; ) {
+            bool truncated = bytes - i < 2 || data[i + 1] > bytes - i - 2;
+            if (truncated || (data[i] != 1 && data[i] != 0x0e && data[i] != 0x2a)) {
+                trace->check = true;
+                trace->sense[0] = 5;
+                trace->sense[1] = truncated ? 0x1a : 0x26;
+                complete_scsi_direct(in, in_len, false, 0, trace->sense);
+                mm_free_pages(data, pages);
+                return STATUS_SUCCESS;
+            }
+            i += 2 + data[i + 1];
+        }
+    }
     unsigned actual = 0;
     bool check = false;
-    uint8_t sense[3];
+    uint8_t *sense = trace->sense;
     /* The drive's reply goes back as it is: no authentication state or
      * security data is made up here. */
-    enum ata_result result = atapi_data_in(packet, data, bytes, &actual, &check, sense);
+    enum ata_result result = atapi_pass_through(packet, data, bytes, &actual, &check, sense);
     uint32_t status = result == ATA_OK || check ? STATUS_SUCCESS : STATUS_IO_DEVICE_ERROR;
     if (check || result != ATA_OK || actual > bytes) {
-        actual = 0;
+        if (!select || actual > bytes) {
+            actual = 0;
+        }
         if (check) {
             kprintf("  [kernel] DVD CHECK CONDITION op=%02x sense=%02x/%02x/%02x\n",
                     packet[0], sense[0], sense[1], sense[2]);
         } else {
             status = STATUS_IO_DEVICE_ERROR;
+            actual = 0;
         }
     }
+    trace->check = check;
     bool page = packet[0] == 0x5a && packet[2] == 0x3e && actual >= 14 &&
                 data[8] == 0x3e;
     if (page) {
@@ -450,14 +502,15 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len)
                 data[10], data[11], data[12], data[13]);
     }
     flags = cpu_irq_save();
-    if (actual && mm_ram_range_writable(destination, actual)) {
+    if (!select && actual && mm_ram_range_writable(destination, actual)) {
         for (unsigned i = 0; i < actual; i++) {
             ((uint8_t *)destination)[i] = data[i];
         }
-    } else if (actual) {
+    } else if (!select && actual) {
         actual = 0;
         status = STATUS_INVALID_PARAMETER;
     }
+    trace->transferred = actual;
     complete_scsi_direct(in, in_len, status == STATUS_SUCCESS && !check, actual,
                          check ? sense : NULL);
     xbox_disc_note_dvd_status(check, status != STATUS_SUCCESS, page && !data[11]);
@@ -489,19 +542,21 @@ static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
         return hdd_status;
     }
     if (code == IOCTL_SCSI_PASS_THROUGH_DIRECT) {
-        uint32_t requested = 0;
+        struct scsi_trace trace = {0};
         uint32_t flags = cpu_irq_save();
+        trace.sequence = scsi_sequence++;
         if (in_len >= SCSI_DIRECT_HEADER_BYTES && mm_ram_range_present(in, SCSI_DIRECT_HEADER_BYTES)) {
-            __builtin_memcpy(&requested, (const uint8_t *)in + SCSI_DATA_BYTES_OFFSET, 4);
+            trace.readable = true;
+            __builtin_memcpy(trace.header, (const void *)in, sizeof(trace.header));
         }
         cpu_irq_restore(flags);
         if (!event && !apc && xbox_disc_is_handle(file)) {
-            status = dvd_scsi_direct(in, in_len);
+            status = dvd_scsi_direct(in, in_len, &trace);
         }
         if (status != STATUS_SUCCESS) {
             complete_scsi_direct(in, in_len, false, 0, NULL);
         }
-        trace_scsi_direct(file, in, in_len, out_len, requested, status);
+        trace_scsi_direct(file, &trace, status);
     }
     if (status == STATUS_INVALID_DEVICE_REQUEST) {
         log_once("device control code", code);

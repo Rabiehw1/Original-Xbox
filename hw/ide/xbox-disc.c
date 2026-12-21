@@ -211,6 +211,10 @@ void ide_atapi_media_changed(IDEState *s, bool inserted)
                 s->xbox_security_data_valid ? "loaded" : "absent",
                 s->xbox_pfi_valid ? "loaded" : "absent",
                 s->xbox_dmi_valid ? "loaded" : "absent");
+        if (!s->xbox_pfi_valid && blocks > 2295104 && blocks <= 4173824) {
+            fprintf(stderr, "DVD: estimated dual-layer OTP geometry "
+                    "(%"PRIu64" image blocks, no physical layer map)\n", blocks);
+        }
         if (!log_default_xbe(s, descriptor)) {
             fprintf(stderr, "DVD: default.xbe hash unavailable\n");
         }

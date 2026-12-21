@@ -29,6 +29,7 @@
 #include "system/block-backend.h"
 #include "scsi/constants.h"
 #include "ide-internal.h"
+#include "mmc-pages.h"
 #include "trace.h"
 
 #define ATAPI_SECTOR_BITS (2 + BDRV_SECTOR_BITS)
@@ -498,20 +499,27 @@ static int ide_dvd_read_structure(IDEState *s, int format,
                 if (layer != 0)
                     return -ASC_INV_FIELD_IN_CMD_PACKET;
 
-                total_sectors = s->xbox_partition_blocks;
-                if (total_sectors == 0) {
+                /* Physical geometry spans the whole image. READ CAPACITY
+                 * and game reads still use the exposed partition. Prefer
+                 * supplied PFI (handled before this fallback). A flat ISO
+                 * cannot identify the mastering break, so model a balanced
+                 * OTP disc with layer zero rounded up to an ECC block. */
+                total_sectors = s->nb_sectors >> 2;
+                if (!total_sectors) {
                     return -ASC_MEDIUM_NOT_PRESENT;
                 }
+                if (total_sectors > 0x1000000 - 0x30000) {
+                    return -ASC_INV_FIELD_IN_CMD_PACKET;
+                }
+                struct mmc_geometry g = mmc_geometry(total_sectors);
 
-                buf[4] = 1;   /* DVD-ROM, part version 1 */
-                buf[5] = 0xf; /* 120mm disc, minimum rate unspecified */
-                buf[6] = 1;   /* one layer, read-only (per MMC-2 spec) */
-                buf[7] = 0;   /* default densities */
-
-                /* FIXME: 0x30000 per spec? */
-                stl_be_p(buf + 8, 0); /* start sector */
-                stl_be_p(buf + 12, total_sectors - 1); /* end sector */
-                stl_be_p(buf + 16, total_sectors - 1); /* l0 end sector */
+                buf[4] = 1; /* DVD-ROM, part version 1 */
+                buf[5] = 0x0f;
+                buf[6] = g.dual ? 0x31 : 0x01;
+                buf[7] = g.dual ? 0x10 : 0;
+                stl_be_p(buf + 8, g.first);
+                stl_be_p(buf + 12, g.end);
+                stl_be_p(buf + 16, g.layer0_end);
 
                 /* Size of buffer, not including 2 byte size field */
                 stw_be_p(buf, 2048 + 2);
@@ -890,101 +898,60 @@ static void cmd_mode_sense(IDEState *s, uint8_t *buf)
         ide_atapi_cmd_reply(s, 28, max_len);
         return;
     }
-    switch(action) {
-    case 0: /* current values */
-        switch(code) {
-        case MODE_PAGE_R_W_ERROR: /* error recovery */
-            stw_be_p(&buf[0], 16 - 2);
-            buf[2] = 0x70;
-            buf[3] = 0;
-            buf[4] = 0;
-            buf[5] = 0;
-            buf[6] = 0;
-            buf[7] = 0;
-
-            buf[8] = MODE_PAGE_R_W_ERROR;
-            buf[9] = 16 - 10;
-            buf[10] = 0x00;
-            buf[11] = 0x05;
-            buf[12] = 0x00;
-            buf[13] = 0x00;
-            buf[14] = 0x00;
-            buf[15] = 0x00;
-            ide_atapi_cmd_reply(s, 16, max_len);
-            break;
-        case MODE_PAGE_AUDIO_CTL:
-            stw_be_p(&buf[0], 24 - 2);
-            buf[2] = 0x70;
-            buf[3] = 0;
-            buf[4] = 0;
-            buf[5] = 0;
-            buf[6] = 0;
-            buf[7] = 0;
-
-            buf[8] = MODE_PAGE_AUDIO_CTL;
-            buf[9] = 24 - 10;
-            /* Fill with CDROM audio volume */
-            buf[17] = 0;
-            buf[19] = 0;
-            buf[21] = 0;
-            buf[23] = 0;
-
-            ide_atapi_cmd_reply(s, 24, max_len);
-            break;
-        case MODE_PAGE_CAPABILITIES:
-            stw_be_p(&buf[0], 30 - 2);
-            buf[2] = 0x70;
-            buf[3] = 0;
-            buf[4] = 0;
-            buf[5] = 0;
-            buf[6] = 0;
-            buf[7] = 0;
-
-            buf[8] = MODE_PAGE_CAPABILITIES;
-            buf[9] = 30 - 10;
-            buf[10] = 0x3b; /* read CDR/CDRW/DVDROM/DVDR/DVDRAM */
-            buf[11] = 0x00;
-
-            /* Claim PLAY_AUDIO capability (0x01) since some Linux
-               code checks for this to automount media. */
-            buf[12] = 0x71;
-            buf[13] = 3 << 5;
-            buf[14] = (1 << 0) | (1 << 3) | (1 << 5);
-            if (s->tray_locked) {
-                buf[14] |= 1 << 1;
-            }
-            buf[15] = 0x00; /* No volume & mute control, no changer */
-            stw_be_p(&buf[16], 704); /* 4x read speed */
-            buf[18] = 0; /* Two volume levels */
-            buf[19] = 2;
-            stw_be_p(&buf[20], 512); /* 512k buffer */
-            stw_be_p(&buf[22], 704); /* 4x read speed current */
-            buf[24] = 0;
-            buf[25] = 0;
-            buf[26] = 0;
-            buf[27] = 0;
-            buf[28] = 0;
-            buf[29] = 0;
-            ide_atapi_cmd_reply(s, 30, max_len);
-            break;
-        default:
-            goto error_cmd;
-        }
-        break;
-    case 1: /* changeable values */
-        goto error_cmd;
-    case 2: /* default values */
-        goto error_cmd;
-    default:
-    case 3: /* saved values */
-        ide_atapi_cmd_error(s, ILLEGAL_REQUEST,
-                            ASC_SAVING_PARAMETERS_NOT_SUPPORTED);
-        break;
+    if (action == 3) {
+        ide_atapi_cmd_error(s, ILLEGAL_REQUEST, ASC_SAVING_PARAMETERS_NOT_SUPPORTED);
+        return;
     }
-    return;
+    if (buf[3] && !(code == MODE_PAGE_ALLS && buf[3] == 0xff)) {
+        ide_atapi_cmd_error(s, ILLEGAL_REQUEST, ASC_INV_FIELD_IN_CMD_PACKET);
+        return;
+    }
+    /* MMC default medium for a loaded disc. 70h/71h indicate empty/open. */
+    uint8_t medium = s->tray_open ? 0x71 : media_present(s) ? 0 : 0x70;
+    unsigned size = mmc_mode_sense(buf, code, action, medium, s->tray_locked);
+    if (!size) {
+        ide_atapi_cmd_error(s, ILLEGAL_REQUEST, ASC_INV_FIELD_IN_CMD_PACKET);
+    } else if (!max_len) {
+        ide_atapi_cmd_ok(s);
+    } else {
+        ide_atapi_cmd_reply(s, size, max_len);
+    }
+}
 
-error_cmd:
-    ide_atapi_cmd_error(s, ILLEGAL_REQUEST, ASC_INV_FIELD_IN_CMD_PACKET);
+void ide_atapi_select_end(IDEState *s)
+{
+    unsigned asc = (unsigned)s->io_buffer_size > MMC_MODE_MAX ? 0x1a :
+        mmc_check_select(s->io_buffer, s->io_buffer_size, s->tray_locked);
+    if (asc) {
+        ide_atapi_cmd_error(s, ILLEGAL_REQUEST, asc);
+    } else {
+        ide_atapi_cmd_ok(s);
+    }
+}
+
+/* Read-only drive, one bounded PIO parameter list. */
+static void cmd_mode_select(IDEState *s, uint8_t *buf)
+{
+    unsigned len = lduw_be_p(buf + 7);
+    if (buf[1] & 1) {
+        ide_atapi_cmd_error(s, ILLEGAL_REQUEST, ASC_SAVING_PARAMETERS_NOT_SUPPORTED);
+    } else if (buf[1] != 0x10 || buf[2] || buf[3] || buf[4] || buf[5] || buf[6]) {
+        ide_atapi_cmd_error(s, ILLEGAL_REQUEST, ASC_INV_FIELD_IN_CMD_PACKET);
+    } else if (!len) {
+        ide_atapi_cmd_ok(s);
+    } else if (len > MMC_MODE_MAX || len < 8 || (len & 1)) {
+        ide_atapi_cmd_error(s, ILLEGAL_REQUEST, 0x1a);
+    } else if (s->atapi_dma || len > atapi_byte_count_limit(s)) {
+        ide_atapi_cmd_error(s, ILLEGAL_REQUEST, ASC_INV_FIELD_IN_CMD_PACKET);
+    } else {
+        s->io_buffer_size = len;
+        s->lcyl = len;
+        s->hcyl = 0;
+        s->nsector &= ~7; /* Data out */
+        s->status = READY_STAT | SEEK_STAT;
+        ide_transfer_start(s, s->io_buffer, len, ide_atapi_select_end);
+        ide_bus_set_irq(s->bus);
+    }
 }
 
 static void cmd_test_unit_ready(IDEState *s, uint8_t *buf)
@@ -1350,6 +1317,7 @@ static const struct AtapiCmd {
     [ 0x46 ] = { cmd_get_configuration,             ALLOW_UA },
     [ 0x4a ] = { cmd_get_event_status_notification, ALLOW_UA },
     [ 0x51 ] = { cmd_read_disc_information,         CHECK_READY },
+    [ 0x55 ] = { cmd_mode_select, /* (10) */        CONDDATA },
     [ 0x5a ] = { cmd_mode_sense, /* (10) */         0 },
     [ 0xa8 ] = { cmd_read, /* (12) */               CHECK_READY },
     [ 0xad ] = { cmd_read_dvd_structure,            CHECK_READY },
