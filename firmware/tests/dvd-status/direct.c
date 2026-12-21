@@ -83,13 +83,21 @@ static int test(void)
     CHECK(query(64) == STATUS_NO_MEDIA_IN_DEVICE && calls == 0);
     CHECK(header[2] == 2 && header[12] == 0);
     full = true;
+#if DISK_NO_MEDIA
+    CHECK(query(64) == STATUS_NO_MEDIA_IN_DEVICE && calls == 0);
+    CHECK(header[2] == 2 && header[12] == 0 && !header[13] && !header[14] && !header[15]);
+    CHECK(query(43) == STATUS_INVALID_PARAMETER);
+    optical = true;
+#endif
     CHECK(query(64) == 0 && calls == 1 && missing);
     CHECK(!header[2] && header[12] == 28 && reply[10] && !reply[11] && !reply[12]);
     optical = true;
     missing = false;
     CHECK(query(64) == 0 && calls == 2 && missing);
     CHECK(!header[2] && header[12] == 28 && reply[10] && !reply[11] && !reply[12]);
+#if !DISK_NO_MEDIA
     optical = false;
+#endif
     fail = true;
     CHECK(query(44) == 0 && header[2] == 2 && !header[12] && !header[7]);
     CHECK(query(64) == 0 && header[7] == 18 && header[46] == 5 && header[56] == 0x24);

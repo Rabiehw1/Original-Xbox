@@ -144,6 +144,11 @@ static bool boot_disc(void)
     kprintf("  XDVDFS PASS: opened /default.xbe (%u bytes)\n", file.size);
     /* Both presentations keep the device name used by retail titles. */
     bool virtual_volume = host_options_virtual_volume();
+#if DISK_NO_MEDIA
+    if (virtual_volume) {
+        kprintf("  DVD: disk-mode test, direct SCSI returns no media\n");
+    }
+#endif
     if (host_options_xgd1()) {
         kprintf("  DVD: XGD1 without SS, presentation=%s, %u blocks of %u bytes\n",
                 virtual_volume ? "disk" : "optical", blocks, ATAPI_BLOCK_SIZE);

@@ -397,7 +397,15 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len)
     /* Keep the same read-only packet subset for XGD1 without SS even
      * when the host requests optical presentation. */
     bool xgd1 = host_options_xgd1();
-    if (xgd1 || disc_volume_is_virtual()) {
+    bool disk = disc_volume_is_virtual();
+#if DISK_NO_MEDIA
+    /* Diagnostic disk volumes expose files but no optical passthrough.
+     * Use the same completion and sense handling as a disk-backed XISO. */
+    if (disk) {
+        return STATUS_NO_MEDIA_IN_DEVICE;
+    }
+#endif
+    if (xgd1 || disk) {
         if (!xgd1) {
             /* Preserve the converted XISO path and older host behaviour. */
             return STATUS_NO_MEDIA_IN_DEVICE;

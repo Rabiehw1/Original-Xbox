@@ -18,7 +18,12 @@ QEMU_IMG ?= qemu-img
 LD      := ld.lld
 OBJCOPY := llvm-objcopy
 
+# Isolate diagnostic binaries from the normal firmware build.
+ifeq ($(DISK_NO_MEDIA),1)
+BUILD   := build-disk-no-media
+else
 BUILD   := build
+endif
 TARGET  := $(BUILD)/bios.bin
 ELF     := $(BUILD)/bios.elf
 
@@ -78,6 +83,14 @@ $(BUILD)/profile.stamp: FORCE | $(BUILD)
 
 $(BUILD)/version.stamp: FORCE | $(BUILD)
 	@echo '$(FW_VERSION)' | cmp -s - $@ || echo '$(FW_VERSION)' > $@
+
+$(BUILD)/disk-mode.stamp: FORCE | $(BUILD)
+	@echo '$(DISK_NO_MEDIA)' | cmp -s - $@ || echo '$(DISK_NO_MEDIA)' > $@
+
+$(BUILD)/xbox-io.o $(BUILD)/storage.o: $(BUILD)/disk-mode.stamp
+ifeq ($(DISK_NO_MEDIA),1)
+$(BUILD)/xbox-io.o $(BUILD)/storage.o: CFLAGS += -DDISK_NO_MEDIA=1
+endif
 
 $(BUILD)/main.o: $(BUILD)/version.stamp
 $(BUILD)/main.o: CFLAGS += -DFW_VERSION='"$(FW_VERSION)"'

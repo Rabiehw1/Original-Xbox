@@ -319,3 +319,13 @@ reports a removable read-only CD-ROM device instead of a read-only disk.
 Both expose the same game partition, 2048-byte sectors, and read-only
 drive queries. Authentication status is unchanged. XISOs and images with
 security data retain their usual presentation.
+
+### Disk-mode no-media test
+
+Build with `make DISK_NO_MEDIA=1` in firmware/ to create
+`build-disk-no-media/bios.bin`. This diagnostic firmware gives virtual
+disk volumes the same direct SCSI no-media behavior as XISOs. Normal
+filesystem reads and optical mode are unchanged. Use the normal
+Coppermine executable without the optical launcher. The startup log
+identifies the disk-mode test. Build without the option for standard
+firmware.
