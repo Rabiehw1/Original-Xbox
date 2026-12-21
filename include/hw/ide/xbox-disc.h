@@ -23,6 +23,8 @@ typedef enum XboxDiscKind {
 } XboxDiscKind;
 
 XboxDiscKind xbox_disc_kind(void);
+/* Presentation only. Never changes the medium kind or drive responses. */
+bool xbox_disc_virtual_volume(XboxDiscKind kind);
 
 /*
  * True once for each image that was inserted and isn't an Xbox game

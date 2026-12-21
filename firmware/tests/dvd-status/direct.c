@@ -85,6 +85,11 @@ static int test(void)
     full = true;
     CHECK(query(64) == 0 && calls == 1 && missing);
     CHECK(!header[2] && header[12] == 28 && reply[10] && !reply[11] && !reply[12]);
+    optical = true;
+    missing = false;
+    CHECK(query(64) == 0 && calls == 2 && missing);
+    CHECK(!header[2] && header[12] == 28 && reply[10] && !reply[11] && !reply[12]);
+    optical = false;
     fail = true;
     CHECK(query(44) == 0 && header[2] == 2 && !header[12] && !header[7]);
     CHECK(query(64) == 0 && header[7] == 18 && header[46] == 5 && header[56] == 0x24);

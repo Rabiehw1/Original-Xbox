@@ -211,9 +211,9 @@ static void xbox_memory_init(PCMachineState *pcms,
  * Coppermine host options port. Coppermine's own firmware reads one byte
  * here to learn emulator settings that change how it behaves; the console
  * has nothing at this port. Bits 7-6 read 01 so the firmware can tell the
- * port from an empty one (all ones). Bit 0: fast disc loading. Bit 1: the
- * inserted image is an Xbox game without security data, so the firmware
- * mounts its game partition as a read-only hard-disk volume. The value is
+ * port from an empty one (all ones). Bit 0: fast disc loading. Bit 1: mount
+ * the game partition as a read-only disk. Bit 2: full XGD1 without SS,
+ * independent of the presentation selected at launch. The value is
  * read live, so a change in the settings applies at the next disc read.
  *
  * A write of 0x80 | reason says the game asked for the Xbox dashboard,
@@ -251,7 +251,7 @@ static uint64_t coppermine_options_read(void *opaque, hwaddr addr,
     if (kind == XBOX_DISC_XGD1_NO_SS) {
         value |= COPPERMINE_OPTION_XGD1;
     }
-    if (kind == XBOX_DISC_GAME || kind == XBOX_DISC_XGD1_NO_SS) {
+    if (xbox_disc_virtual_volume(kind)) {
         value |= COPPERMINE_OPTION_VIRTUAL_VOLUME;
     }
     return value;

@@ -1129,6 +1129,8 @@ static uint32_t STDCALL query_volume(uint32_t handle, struct io_status *io,
                    * a read-only disk when the partition is a virtual volume. */
             uint32_t device[2];
             disc_volume_device_info(&device[0], &device[1]);
+            kprintf("  [kernel] disc device type=%08x characteristics=%08x\n",
+                    device[0], device[1]);
             status = copy_information(io, out, room, device, sizeof(device));
             break;
         }

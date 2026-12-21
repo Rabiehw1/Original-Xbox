@@ -19,6 +19,13 @@ XboxDiscKind xbox_disc_kind(void)
     return (XboxDiscKind)qatomic_read(&disc_kind);
 }
 
+bool xbox_disc_virtual_volume(XboxDiscKind kind)
+{
+    return kind == XBOX_DISC_GAME ||
+           (kind == XBOX_DISC_XGD1_NO_SS &&
+            g_strcmp0(g_getenv("COPPERMINE_XGD1_DVD"), "1") != 0);
+}
+
 static void note_rejected(IDEState *s)
 {
     BlockDriverState *bs = blk_bs(s->blk);
@@ -198,10 +205,7 @@ void ide_atapi_media_changed(IDEState *s, bool inserted)
         s->xbox_partition_blocks = blocks - start;
         fprintf(stderr, "DVD: %s, game partition at block %"PRIu64", %"PRIu64" blocks\n",
                 layouts[i].name, start, blocks - start);
-        /* Security data comes only from the user's own dump beside the
-         * image. Without one nothing is synthesized: the firmware mounts
-         * the game partition as a read-only hard-disk volume, and READ DVD
-         * STRUCTURE for the security sectors fails (hw/ide/atapi.c). */
+        /* Presentation does not supply missing security data. */
         load_companions(s);
         fprintf(stderr, "DVD: companions SS=%s PFI=%s DMI=%s\n",
                 s->xbox_security_data_valid ? "loaded" : "absent",
@@ -210,14 +214,16 @@ void ide_atapi_media_changed(IDEState *s, bool inserted)
         if (!log_default_xbe(s, descriptor)) {
             fprintf(stderr, "DVD: default.xbe hash unavailable\n");
         }
+        XboxDiscKind kind = s->xbox_security_data_valid ?
+                            XBOX_DISC_GAME_WITH_SECURITY :
+                            layouts[i].offset == 0x18300000 ?
+                            XBOX_DISC_XGD1_NO_SS : XBOX_DISC_GAME;
         if (!s->xbox_security_data_valid) {
-            fprintf(stderr, "DVD: no security data; the game partition is "
-                    "mounted as a hard-disk volume\n");
+            fprintf(stderr, "DVD: no security data; game partition presented as %s\n",
+                    xbox_disc_virtual_volume(kind) ? "read-only hard-disk volume" :
+                    "read-only optical DVD (XGD1 experiment)");
         }
-        qatomic_set(&disc_kind, s->xbox_security_data_valid ?
-                    XBOX_DISC_GAME_WITH_SECURITY :
-                    layouts[i].offset == 0x18300000 ?
-                    XBOX_DISC_XGD1_NO_SS : XBOX_DISC_GAME);
+        qatomic_set(&disc_kind, kind);
         return;
     }
     fprintf(stderr, "DVD: not an Xbox game image (no XDVDFS game partition), "

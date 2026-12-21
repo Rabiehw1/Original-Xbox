@@ -304,3 +304,18 @@ Spleen is at https://github.com/fcambus/spleen; on Debian and Ubuntu the `fonts-
 5. Drivers: IDE hard drive (read/write, DMA) and FATX ✔; DVD drive (DMA) and XDVDFS ✔; device interrupts routed to titles' own drivers (USB, audio, network, GPU) ✔. The firmware's own drivers still poll.
 6. XBE loader: the standard load address, retail TLS and the kernel exports retail titles use ✔. Additional Xbox kernel exports remain open.
 7. A minimal dashboard
+
+### Optional XGD1 optical presentation test
+
+Start Coppermine with the environment variable `COPPERMINE_XGD1_DVD=1`
+for this process only. On Windows, put `scripts/Test-XGD1-DVD.cmd` beside
+`coppermine.exe` and launch the script. Close Coppermine first. Open the
+full image and restart the emulated console. Look for `presentation=optical`
+in firmware.log. Launch the executable normally to compare with
+`presentation=disk`.
+
+This affects only full XGD1 images without an SS companion. The firmware
+reports a removable read-only CD-ROM device instead of a read-only disk.
+Both expose the same game partition, 2048-byte sectors, and read-only
+drive queries. Authentication status is unchanged. XISOs and images with
+security data retain their usual presentation.

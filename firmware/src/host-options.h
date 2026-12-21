@@ -4,8 +4,7 @@
  *
  * Read:  bits 7-6 = 01 when the port is there.
  *        bit 0: fast disc loading.
- *        bit 1: the inserted image carries no disc security data; mount its
- *               game partition as a read-only hard-disk volume.
+ *        bit 1: present the game partition as a read-only hard-disk volume.
  *        bit 2: full XGD1 without SS, exposing read-only drive queries.
  * Write: 0..8 before a dashboard request describe the last failed
  *        disc root open (1 no media, 2 other) or D: create (3 collision,
