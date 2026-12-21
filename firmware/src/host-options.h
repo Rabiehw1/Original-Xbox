@@ -6,7 +6,10 @@
  *        bit 0: fast disc loading.
  *        bit 1: the inserted image carries no disc security data; mount its
  *               game partition as a read-only hard-disk volume.
- * Write: 0x80 | reason: the title asked for the Xbox dashboard (reason as
+ * Write: 0..5 before a dashboard request describe the last failed
+ *        disc root open (1 no media, 2 other) or D: create (3 collision,
+ *        4 unsupported, 5 other). Zero clears this diagnostic.
+ *        0x80 | reason: the title asked for the Xbox dashboard (reason as
  *        in LaunchData, 0x7f for any reason above 126). Coppermine pauses
  *        the machine and offers to restart the game or quit. */
 #ifndef FW_HOST_OPTIONS_H
@@ -20,6 +23,6 @@ bool host_options_fast_disc(void);
 bool host_options_virtual_volume(void);
 /* Tell Coppermine the title asked for the dashboard. False when the port
  * isn't there (stock QEMU, a console). */
-bool host_options_report_dashboard(uint32_t reason);
+bool host_options_report_dashboard(uint32_t reason, uint8_t detail);
 
 #endif

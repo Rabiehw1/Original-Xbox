@@ -40,11 +40,13 @@ bool host_options_virtual_volume(void)
     return present(value) && (value & HOST_OPTION_VIRTUAL_VOLUME);
 }
 
-bool host_options_report_dashboard(uint32_t reason)
+bool host_options_report_dashboard(uint32_t reason, uint8_t detail)
 {
     if (!host_options_present()) {
         return false;
     }
+    /* Optional diagnostic byte before the request. Older hosts ignore it. */
+    outb(HOST_OPTIONS_PORT, detail & 0x7f);
     outb(HOST_OPTIONS_PORT, (uint8_t)(HOST_REPORT_DASHBOARD |
                                       (reason < 0x7f ? reason : 0x7f)));
     return true;

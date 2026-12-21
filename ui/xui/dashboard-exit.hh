@@ -14,6 +14,7 @@ public:
 private:
     bool m_open = false;
     unsigned m_reason = 0;
+    unsigned m_detail = 0;
 };
 
 extern DashboardExitDialog g_dashboard_exit;

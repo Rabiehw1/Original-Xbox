@@ -50,6 +50,8 @@ const char *coppermine_log_dir(void);
 
 /* Full path of firmware.log (for the port 0xE9 capture). */
 const char *coppermine_log_firmware_path(void);
+/* Record the actual fallback filename or NULL if capture is disabled. */
+void coppermine_log_set_firmware_name(const char *name);
 
 #ifdef __cplusplus
 }

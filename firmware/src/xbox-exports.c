@@ -238,21 +238,29 @@ static unsigned ascii_upper(unsigned ch)
     return ch >= 'a' && ch <= 'z' ? ch - ('a' - 'A') : ch;
 }
 
+static int32_t STDCALL compare_string(const struct ansi_string *left,
+                                    const struct ansi_string *right,
+                                    uint8_t insensitive)
+{
+    for (unsigned i = 0; i < left->length && i < right->length; i++) {
+        unsigned a = (uint8_t)left->buffer[i];
+        unsigned b = (uint8_t)right->buffer[i];
+        if (insensitive) {
+            a = ascii_upper(a);
+            b = ascii_upper(b);
+        }
+        if (a != b) {
+            return (int32_t)a - (int32_t)b;
+        }
+    }
+    return (int32_t)left->length - (int32_t)right->length;
+}
+
 static uint8_t STDCALL equal_string(const struct ansi_string *left,
                                     const struct ansi_string *right,
                                     uint8_t insensitive)
 {
-    if (left->length != right->length) {
-        return 0;
-    }
-    for (unsigned i = 0; i < left->length; i++) {
-        unsigned a = (uint8_t)left->buffer[i];
-        unsigned b = (uint8_t)right->buffer[i];
-        if (a != b && (!insensitive || ascii_upper(a) != ascii_upper(b))) {
-            return 0;
-        }
-    }
-    return 1;
+    return left->length == right->length && !compare_string(left, right, insensitive);
 }
 
 static void *STDCALL get_saved_video_data(void)
@@ -558,6 +566,7 @@ uint32_t xbox_export_address(uint32_t ordinal)
     case 238: return (uintptr_t)yield_execution;
     case 260: return (uintptr_t)ansi_string_to_unicode;
     case 269: return (uintptr_t)compare_memory_ulong;
+    case 270: return (uintptr_t)compare_string;
     case 279: return (uintptr_t)equal_string;
     case 286: return (uintptr_t)free_ansi_string;
     case 287: return (uintptr_t)free_unicode_string;

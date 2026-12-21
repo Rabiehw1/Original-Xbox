@@ -67,6 +67,21 @@ int main(void)
     CHECK(disc_volume_is_link_target("\\Device\\VirtualXdvdfs0\\", 23));
     CHECK(!disc_volume_is_link_target("\\Device\\VirtualXdvdfs0\\media", 28));
 
+    /* The five reported starts use the boot link or claim D: explicitly. */
+    enum disc_link link = DISC_BOOT_LINK;
+    uint16_t length;
+    CHECK(!strcmp(disc_link_target(link, &length), DISC_VOLUME_OPTICAL_DEVICE));
+    CHECK(length == 14);
+    CHECK(disc_link_create(&link, DISC_VOLUME_OPTICAL_DEVICE, 14));
+    CHECK(!disc_link_create(&link, DISC_VOLUME_OPTICAL_DEVICE, 14));
+    CHECK(disc_link_delete(&link));
+    CHECK(!disc_link_delete(&link));
+    CHECK(!disc_link_target(link, &length) && !length);
+    CHECK(!prefix("D:\\default.xbe", link));
+    CHECK(disc_link_create(&link, DISC_VOLUME_VIRTUAL_DEVICE, 22));
+    CHECK(!strcmp(disc_link_target(link, &length), DISC_VOLUME_VIRTUAL_DEVICE));
+    CHECK(length == 22 && prefix("D:\\default.xbe", link) == 2);
+
     /* Launch paths: any spelling of the disc, then directory;file. */
     CHECK(launch("\\Device\\CdRom0;driving.xbe", "driving.xbe"));
     CHECK(launch("\\Device\\VirtualXdvdfs0;second.xbe", "second.xbe"));
@@ -79,7 +94,8 @@ int main(void)
 
     CHECK(disc_volume_is_dashboard("\\Device\\Harddisk0\\Partition2;xboxdash.xbe"));
     CHECK(disc_volume_is_dashboard("C:\\XBOXDASH.XBE"));
-    CHECK(!disc_volume_is_dashboard("\\Device\\CdRom0;dashupdate.xbe"));
+    CHECK(disc_volume_is_dashboard("\\Device\\CdRom0;dashupdate.xbe"));
+    CHECK(disc_volume_is_dashboard("\\Device\\CdRom0\\bin;DASHUPDATE.XBE"));
     CHECK(!disc_volume_is_dashboard("\\Device\\CdRom0;myxboxdash.xbe"));
 
     if (failures) {

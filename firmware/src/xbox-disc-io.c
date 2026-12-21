@@ -90,7 +90,13 @@ struct disc_handle {
 static struct disc_handle *files[DISC_HANDLE_BUCKETS];
 static uint32_t next_file_handle;
 static uint16_t next_link_handle;
-static bool drive_link;
+static enum disc_link drive_link;
+static uint8_t last_failure;
+
+uint8_t xbox_disc_last_failure(void)
+{
+    return last_failure;
+}
 static struct {
     uint32_t handle;
     uint16_t length;
@@ -142,7 +148,8 @@ void xbox_disc_set_media(uint32_t blocks, bool virtual_volume)
     xbox_hdd_reset();
     disc_blocks = blocks;
     drive = (struct dvd_timing){0};
-    drive_link = blocks != 0;
+    drive_link = blocks ? DISC_BOOT_LINK : DISC_UNLINKED;
+    last_failure = 0;
     for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
         kfree(link_handles[i].target);
         link_handles[i].target = NULL;
@@ -1159,8 +1166,8 @@ static uint32_t STDCALL create_link(const struct ansi_string *name,
         return STATUS_NOT_SUPPORTED;
     }
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
-    uint32_t status = drive_link ? STATUS_OBJECT_NAME_COLLISION : 0;
-    drive_link = true;
+    uint32_t status = disc_link_create(&drive_link, target->buffer, target->length)
+                      ? 0 : STATUS_OBJECT_NAME_COLLISION;
     kapi_mutex_unlock(&disc_handles_lock);
     return status;
 }
@@ -1178,8 +1185,7 @@ static uint32_t STDCALL delete_link(const struct ansi_string *name)
         return STATUS_OBJECT_NAME_NOT_FOUND;
     }
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
-    uint32_t status = drive_link ? 0 : STATUS_OBJECT_NAME_NOT_FOUND;
-    drive_link = false;
+    uint32_t status = disc_link_delete(&drive_link) ? 0 : STATUS_OBJECT_NAME_NOT_FOUND;
     kapi_mutex_unlock(&disc_handles_lock);
     return status;
 }
@@ -1194,24 +1200,25 @@ static uint32_t STDCALL open_link(uint32_t *handle, const struct object_attribut
     }
     char target[XBOX_HDD_LINK_TARGET_MAX];
     uint16_t length = xbox_hdd_link_target(object->name, target);
-    const bool hard_disk = length != 0;
+    const char *value = target;
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
     if (!length && drive_link &&
         drive_prefix(object->name) == object->name->length) {
-        length = (uint16_t)disc_volume_device_length();
+        value = disc_link_target(drive_link, &length);
     }
     uint32_t status = STATUS_OBJECT_NAME_NOT_FOUND;
     if (length) {
         status = STATUS_TOO_MANY_OPENED_FILES;
         for (unsigned i = 0; i < sizeof(link_handles) / sizeof(link_handles[0]); i++) {
             if (!link_handles[i].handle) {
-                if (hard_disk) {
+                /* A handle keeps its target across deletion and recreation. */
+                if (value) {
                     link_handles[i].target = kmalloc(length);
                     if (!link_handles[i].target) {
                         status = STATUS_INSUFFICIENT_RESOURCES;
                         break;
                     }
-                    __builtin_memcpy(link_handles[i].target, target, length);
+                    __builtin_memcpy(link_handles[i].target, value, length);
                 }
                 *handle = link_handles[i].handle =
                     LINK_HANDLE_BASE | ((uint32_t)++next_link_handle << 6 & 0xffffu) | i;
@@ -1239,9 +1246,6 @@ static uint32_t STDCALL query_link(uint32_t handle, struct string_output *target
     if (handle && link_handles[index].handle == handle) {
         uint16_t target_length = link_handles[index].length;
         const char *value = link_handles[index].target;
-        if (!value) {
-            value = disc_volume_device();
-        }
         if (length) {
             *length = target_length;
         }
@@ -1303,6 +1307,10 @@ static uint32_t STDCALL trace_open_file(uint32_t *handle, uint32_t access,
     uint32_t share, uint32_t options)
 {
     uint32_t status = open_file(handle, access, object, io, share, options);
+    if (status && object && !object->root && valid_name(object->name) &&
+        disc_volume_is_link_target(object->name->buffer, object->name->length)) {
+        last_failure = status == STATUS_NO_MEDIA_IN_DEVICE ? 1 : 2;
+    }
     trace_object("NtOpenFile", object, status,
                  status == 0 && handle ? *handle : 0, options);
     return status;
@@ -1335,6 +1343,10 @@ static uint32_t STDCALL trace_create_link(const struct ansi_string *name,
 {
     char a[160], b[160];
     uint32_t status = create_link(name, target);
+    if (status && valid_name(name) && name->length && drive_prefix(name) == name->length) {
+        last_failure = status == STATUS_OBJECT_NAME_COLLISION ? 3 :
+                       status == STATUS_NOT_SUPPORTED ? 4 : 5;
+    }
     trace_name(a, sizeof(a), name);
     trace_name(b, sizeof(b), target);
     kprintf("  [kernel] IoCreateSymbolicLink \"%s\" -> \"%s\" status=%08x\n",

@@ -46,8 +46,9 @@ void DashboardExitDialog::Draw()
         coppermine_queue_error_message(message.c_str());
     }
 
-    unsigned reason;
-    if (coppermine_host_take_dashboard_request(&reason)) {
+    unsigned reason, detail;
+    if (coppermine_host_take_dashboard_request(&reason, &detail)) {
+        m_detail = detail;
         m_open = true;
         m_reason = reason;
     }
@@ -72,6 +73,21 @@ void DashboardExitDialog::Draw()
         ImGui::Text("The game asked to open the Xbox dashboard.");
     }
     ImGui::Text("Coppermine doesn't have one, so the game is paused.");
+    // Optional context from the firmware. A probe can fail during normal play.
+    static const char *const failures[] = {
+        nullptr,
+        "NtOpenFile (disc root)  STATUS_NO_MEDIA_IN_DEVICE (C0000013)",
+        "NtOpenFile (disc root)",
+        "IoCreateSymbolicLink (D:)  STATUS_OBJECT_NAME_COLLISION (C0000035)",
+        "IoCreateSymbolicLink (D:)  STATUS_NOT_SUPPORTED (C00000BB)",
+        "IoCreateSymbolicLink (D:)"
+    };
+    if (m_reason <= 1 && m_detail && m_detail < IM_ARRAYSIZE(failures)) {
+        ImGui::Separator();
+        ImGui::TextUnformatted("Last failed disc root open or D: link creation");
+        ImGui::TextUnformatted(failures[m_detail]);
+        ImGui::TextDisabled("This may be unrelated. See the firmware log for details.");
+    }
     ImGui::Dummy(ImVec2(0, 16));
 
     bool restart = ImGui::Button("Restart game", ImVec2(160, 0));

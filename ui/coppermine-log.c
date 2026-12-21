@@ -37,6 +37,7 @@ static char *log_dir;
 static char *requested_dir;
 static char *emu_log_path;
 static char *fw_log_path;
+static char fw_log_name[64] = "firmware.log";
 static char *session_path;
 static char started[32];
 
@@ -108,12 +109,12 @@ static void write_session(const char *state, const char *detail,
         "  \"detail\": \"%s\",\n"
         "  \"firmware_status\": \"%s\",\n"
         "  \"log\": \"coppermine.log\",\n"
-        "  \"firmware_log\": \"firmware.log\",\n"
+        "  \"firmware_log\": \"%s\",\n"
         "  \"gpu_trace_log\": \"gpu-trace.log\",\n"
         "  \"gpu_trace_earlier_log\": \"gpu-trace-earlier.log\"\n"
         "}\n",
         coppermine_version, coppermine_commit, (int)getpid(), started, ended,
-        state, safe_detail, safe_fw);
+        state, safe_detail, safe_fw, fw_log_name);
     if (n <= 0 || (size_t)n >= sizeof(buf)) {
         return;
     }
@@ -350,6 +351,14 @@ void coppermine_log_init(void)
 const char *coppermine_log_dir(void)
 {
     return log_dir;
+}
+
+void coppermine_log_set_firmware_name(const char *name)
+{
+    g_free(fw_log_path);
+    fw_log_path = name ? g_build_filename(log_dir, name, NULL) : NULL;
+    g_strlcpy(fw_log_name, name ? name : "", sizeof(fw_log_name));
+    write_session("running", "", NULL);
 }
 
 const char *coppermine_log_firmware_path(void)

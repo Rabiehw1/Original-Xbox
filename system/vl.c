@@ -1278,6 +1278,30 @@ static int chardev_init_func(void *opaque, QemuOpts *opts, Error **errp)
     Error *local_err = NULL;
 
     if (!qemu_chr_new_from_opts(opts, NULL, &local_err)) {
+        /* A locked log must not stop the VM. Keep debugcon connected
+         * even if neither file is writable. Other chardevs stay fatal. */
+        if (local_err && !g_strcmp0(qemu_opts_id(opts), "coppermine-fwlog") &&
+            !g_strcmp0(qemu_opt_get(opts, "backend"), "file")) {
+            g_autofree char *name = g_strdup_printf("firmware-%d.log", (int)getpid());
+            warn_report_err(local_err);
+            local_err = NULL;
+            coppermine_log_set_firmware_name(name);
+            qemu_opt_set(opts, "path", coppermine_log_firmware_path(), &error_abort);
+            if (qemu_chr_new_from_opts(opts, NULL, &local_err)) {
+                g_autofree char *msg = g_strdup_printf(
+                    "Could not open firmware.log. Using %s instead.", name);
+                coppermine_queue_error_message(msg);
+                return 0;
+            }
+            warn_report_err(local_err);
+            local_err = NULL;
+            coppermine_log_set_firmware_name(NULL);
+            coppermine_queue_error_message("Cannot write firmware logs. Capture disabled.");
+            qemu_opt_set(opts, "backend", "null", &error_abort);
+            if (qemu_chr_new_from_opts(opts, NULL, &local_err)) {
+                return 0;
+            }
+        }
         if (local_err) {
             error_propagate(errp, local_err);
             return -1;

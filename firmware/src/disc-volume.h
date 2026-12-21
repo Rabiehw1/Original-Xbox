@@ -41,6 +41,13 @@ void disc_volume_device_info(uint32_t *device_type, uint32_t *characteristics);
 unsigned disc_volume_prefix(const char *name, unsigned length, bool drive_link);
 unsigned disc_volume_drive_prefix(const char *name, unsigned length);
 
+/* A boot mapping is usable immediately. A title may claim it once.
+ * Subsequent creates collide until deletion. Reset on every mount. */
+enum disc_link { DISC_UNLINKED, DISC_BOOT_LINK, DISC_TITLE_LINK, DISC_ALIAS_LINK };
+bool disc_link_create(enum disc_link *link, const char *target, unsigned length);
+bool disc_link_delete(enum disc_link *link);
+const char *disc_link_target(enum disc_link link, uint16_t *length);
+
 /* A target a title may link D: to: the device's root (or its alias). */
 bool disc_volume_is_link_target(const char *name, unsigned length);
 
@@ -50,7 +57,7 @@ bool disc_volume_is_link_target(const char *name, unsigned length);
  * mode, because a title may name it directly. */
 bool disc_volume_launch_path(const char *path, char *out, unsigned room);
 
-/* The launch names the Xbox dashboard (xboxdash.xbe on any device). */
+/* The launch names the Xbox dashboard (xboxdash.xbe or dashupdate.xbe on any device). */
 bool disc_volume_is_dashboard(const char *path);
 
 #endif

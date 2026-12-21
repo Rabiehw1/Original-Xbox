@@ -96,13 +96,16 @@ static void dashboard_pause(uint32_t reason)
         n = append(message, n, sizeof(message),
                    "The game asked to open the Xbox dashboard,\nwhich Coppermine doesn't have.\n");
     }
-    append(message, n, sizeof(message), "Press A to restart the game.");
+    append(message, n, sizeof(message), host_options_present() ?
+           "Choose Restart or Quit in Coppermine." : "Press A to restart the game.");
     boot_screen_status(message);
-    if (host_options_report_dashboard(reason)) {
+    if (host_options_present()) {
         kprintf("  Disc: the game asked for the Xbox dashboard; Coppermine paused "
                 "the console\n");
+        host_options_report_dashboard(reason, xbox_disc_last_failure());
+    } else {
+        kprintf("  Disc: the game asked for the Xbox dashboard; press A to restart it\n");
     }
-    kprintf("  Disc: the game asked for the Xbox dashboard; press A to restart it\n");
     wait_for_a();
     kprintf("  Disc: A pressed, restarting the game\n");
 }

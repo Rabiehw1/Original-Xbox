@@ -227,13 +227,16 @@ static void xbox_memory_init(PCMachineState *pcms,
 #define COPPERMINE_OPTION_VIRTUAL_VOLUME 0x02
 #define COPPERMINE_REPORT_DASHBOARD 0x80
 
-static int dashboard_pending;
-static unsigned dashboard_reason;
+/* Publish the reason and optional diagnostic in one atomic exchange. */
+static unsigned dashboard_request;
+static unsigned dashboard_detail;
 
-bool coppermine_host_take_dashboard_request(unsigned *reason)
+bool coppermine_host_take_dashboard_request(unsigned *reason, unsigned *detail)
 {
-    *reason = qatomic_read(&dashboard_reason);
-    return qatomic_xchg(&dashboard_pending, 0) != 0;
+    unsigned request = qatomic_xchg(&dashboard_request, 0);
+    *reason = request & 0x7f;
+    *detail = request >> 8;
+    return request != 0;
 }
 
 static uint64_t coppermine_options_read(void *opaque, hwaddr addr,
@@ -253,12 +256,13 @@ static void coppermine_options_write(void *opaque, hwaddr addr,
                                      uint64_t value, unsigned size)
 {
     if (!(value & COPPERMINE_REPORT_DASHBOARD)) {
+        dashboard_detail = value <= 5 ? value : 0;
         return;
     }
     fprintf(stderr, "Firmware: the game asked for the Xbox dashboard "
             "(reason %u); pausing\n", (unsigned)(value & 0x7f));
-    qatomic_set(&dashboard_reason, (unsigned)(value & 0x7f));
-    qatomic_set(&dashboard_pending, 1);
+    qatomic_set(&dashboard_request, (dashboard_detail << 8) | (unsigned)(value & 0xff));
+    dashboard_detail = 0;
     /* From the vCPU thread: the main loop stops the machine. */
     qemu_system_vmstop_request_prepare();
     qemu_system_vmstop_request(RUN_STATE_PAUSED);

@@ -13,6 +13,6 @@
  * Coppermine doesn't have; the machine is paused by then. reason is the
  * dashboard page it asked for (LaunchData's first word, 0x7f: other).
  */
-bool coppermine_host_take_dashboard_request(unsigned *reason);
+bool coppermine_host_take_dashboard_request(unsigned *reason, unsigned *detail);
 
 #endif
