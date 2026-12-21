@@ -88,10 +88,19 @@ static void cd_data_to_raw(uint8_t *buf, int lba)
     memset(buf, 0, 288);
 }
 
+/* Guest block zero is the first game block. Translate only at the
+ * backend boundary so retries and PIO refills keep guest-relative LBAs. */
+static inline uint64_t atapi_image_lba(const IDEState *s)
+{
+    return s->xbox_partition_start_lba + s->lba;
+}
+
 static int
 cd_read_sector_sync(IDEState *s)
 {
     int ret;
+    int64_t offset = atapi_image_lba(s) << ATAPI_SECTOR_BITS;
+
     block_acct_start(blk_get_stats(s->blk), &s->acct,
                      ATAPI_SECTOR_SIZE, BLOCK_ACCT_READ);
 
@@ -99,12 +108,10 @@ cd_read_sector_sync(IDEState *s)
 
     switch (s->cd_sector_size) {
     case 2048:
-        ret = blk_pread(s->blk, (int64_t)s->lba << ATAPI_SECTOR_BITS,
-                        ATAPI_SECTOR_SIZE, s->io_buffer, 0);
+        ret = blk_pread(s->blk, offset, ATAPI_SECTOR_SIZE, s->io_buffer, 0);
         break;
     case 2352:
-        ret = blk_pread(s->blk, (int64_t)s->lba << ATAPI_SECTOR_BITS,
-                        ATAPI_SECTOR_SIZE, s->io_buffer + 16, 0);
+        ret = blk_pread(s->blk, offset, ATAPI_SECTOR_SIZE, s->io_buffer + 16, 0);
         if (ret >= 0) {
             cd_data_to_raw(s->io_buffer, s->lba);
         }
@@ -167,7 +174,7 @@ static int cd_read_sector(IDEState *s)
     block_acct_start(blk_get_stats(s->blk), &s->acct,
                      ATAPI_SECTOR_SIZE, BLOCK_ACCT_READ);
 
-    ide_buffered_readv(s, (s->xbox_partition_start_lba + s->lba) << 2, &s->qiov, 4,
+    ide_buffered_readv(s, atapi_image_lba(s) << 2, &s->qiov, 4,
                        cd_read_sector_cb, s);
 
     s->status |= BUSY_STAT;
@@ -405,7 +412,7 @@ static void ide_atapi_cmd_read_dma_cb(void *opaque, int ret)
     qemu_iovec_init_buf(&s->bus->dma->qiov, s->io_buffer + data_offset,
                         n * ATAPI_SECTOR_SIZE);
 
-    s->bus->dma->aiocb = ide_buffered_readv(s, (s->xbox_partition_start_lba + s->lba) << 2,
+    s->bus->dma->aiocb = ide_buffered_readv(s, atapi_image_lba(s) << 2,
                                             &s->bus->dma->qiov, n * 4,
                                             ide_atapi_cmd_read_dma_cb, s);
     return;

@@ -203,7 +203,7 @@ void ide_atapi_media_changed(IDEState *s, bool inserted)
         s->xbox_game_disc = true;
         s->xbox_partition_start_lba = start;
         s->xbox_partition_blocks = blocks - start;
-        fprintf(stderr, "DVD: %s, game partition at block %"PRIu64", %"PRIu64" blocks\n",
+        fprintf(stderr, "DVD: %s, guest block 0 -> image block %"PRIu64", %"PRIu64" blocks\n",
                 layouts[i].name, start, blocks - start);
         /* Presentation does not supply missing security data. */
         load_companions(s);
