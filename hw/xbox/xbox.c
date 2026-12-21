@@ -58,6 +58,10 @@
 #include "hw/xbox/mcpx/apu/apu.h"
 
 #include "hw/xbox/xbox.h"
+#include "hw/xbox/coppermine-host.h"
+#include "hw/ide/xbox-disc.h"
+#include "system/runstate.h"
+#include "qemu/atomic.h"
 #include "smbus.h"
 
 #define MAX_IDE_BUS 2
@@ -207,12 +211,30 @@ static void xbox_memory_init(PCMachineState *pcms,
  * Coppermine host options port. Coppermine's own firmware reads one byte
  * here to learn emulator settings that change how it behaves; the console
  * has nothing at this port. Bits 7-6 read 01 so the firmware can tell the
- * port from an empty one (all ones). Bit 0: fast disc loading. The value
- * is read live, so a change in the settings applies at the next disc read.
+ * port from an empty one (all ones). Bit 0: fast disc loading. Bit 1: the
+ * inserted image is an Xbox game without security data, so the firmware
+ * mounts its game partition as a read-only hard-disk volume. The value is
+ * read live, so a change in the settings applies at the next disc read.
+ *
+ * A write of 0x80 | reason says the game asked for the Xbox dashboard,
+ * which Coppermine doesn't have: the machine pauses and the UI offers to
+ * restart the game or quit (ui/xui/dashboard-exit.cc).
+ * See firmware/src/host-options.h.
  */
 #define COPPERMINE_OPTIONS_PORT 0xea
 #define COPPERMINE_OPTIONS_PRESENT 0x40
 #define COPPERMINE_OPTION_FAST_DISC 0x01
+#define COPPERMINE_OPTION_VIRTUAL_VOLUME 0x02
+#define COPPERMINE_REPORT_DASHBOARD 0x80
+
+static int dashboard_pending;
+static unsigned dashboard_reason;
+
+bool coppermine_host_take_dashboard_request(unsigned *reason)
+{
+    *reason = qatomic_read(&dashboard_reason);
+    return qatomic_xchg(&dashboard_pending, 0) != 0;
+}
 
 static uint64_t coppermine_options_read(void *opaque, hwaddr addr,
                                         unsigned size)
@@ -221,12 +243,25 @@ static uint64_t coppermine_options_read(void *opaque, hwaddr addr,
     if (g_config.sys.fast_disc_loading) {
         value |= COPPERMINE_OPTION_FAST_DISC;
     }
+    if (xbox_disc_kind() == XBOX_DISC_GAME) {
+        value |= COPPERMINE_OPTION_VIRTUAL_VOLUME;
+    }
     return value;
 }
 
 static void coppermine_options_write(void *opaque, hwaddr addr,
                                      uint64_t value, unsigned size)
 {
+    if (!(value & COPPERMINE_REPORT_DASHBOARD)) {
+        return;
+    }
+    fprintf(stderr, "Firmware: the game asked for the Xbox dashboard "
+            "(reason %u); pausing\n", (unsigned)(value & 0x7f));
+    qatomic_set(&dashboard_reason, (unsigned)(value & 0x7f));
+    qatomic_set(&dashboard_pending, 1);
+    /* From the vCPU thread: the main loop stops the machine. */
+    qemu_system_vmstop_request_prepare();
+    qemu_system_vmstop_request(RUN_STATE_PAUSED);
 }
 
 static const MemoryRegionOps coppermine_options_ops = {

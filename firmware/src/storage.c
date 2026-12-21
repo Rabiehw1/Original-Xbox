@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Finds the game disc and starts its default.xbe. When the game asks for
- * the Xbox dashboard, which Coppermine doesn't have, says so and starts
- * the game again when A is pressed on a controller. */
+/* Finds the game disc and starts its default.xbe. In Coppermine, an image
+ * without disc security data is mounted as a read-only hard-disk volume
+ * (disc-volume.h). When the game asks for the Xbox dashboard, which
+ * Coppermine doesn't have, Coppermine pauses and offers to restart or quit;
+ * elsewhere the firmware says so and starts the game again when A is
+ * pressed on a controller. */
 #include "ata.h"
 #include "console.h"
 #include "pad.h"
@@ -14,6 +17,8 @@
 #include "xbox-kernel.h"
 #include "xbox-memory.h"
 #include "xdvdfs.h"
+#include "disc-volume.h"
+#include "host-options.h"
 
 static bool launch_title(const struct xbe_source *source, const char *media)
 {
@@ -76,7 +81,8 @@ static void wait_for_a(void)
     pad_shutdown();
 }
 
-/* After a dashboard request: the message, then A. */
+/* After a dashboard request: the message, then A. In Coppermine the
+ * report pauses the machine here and its own window takes over. */
 static void dashboard_pause(uint32_t reason)
 {
     const char *name = xbox_system_dashboard_reason_name(reason);
@@ -92,6 +98,10 @@ static void dashboard_pause(uint32_t reason)
     }
     append(message, n, sizeof(message), "Press A to restart the game.");
     boot_screen_status(message);
+    if (host_options_report_dashboard(reason)) {
+        kprintf("  Disc: the game asked for the Xbox dashboard; Coppermine paused "
+                "the console\n");
+    }
     kprintf("  Disc: the game asked for the Xbox dashboard; press A to restart it\n");
     wait_for_a();
     kprintf("  Disc: A pressed, restarting the game\n");
@@ -129,6 +139,17 @@ static bool boot_disc(void)
         return false;
     }
     kprintf("  XDVDFS PASS: opened /default.xbe (%u bytes)\n", file.size);
+    /* Coppermine says when the image has no disc security data. Mount its
+     * game partition as a read-only hard-disk volume then, so the title
+     * runs as from a hard disk and the optical drive reports no media. */
+    bool virtual_volume = host_options_virtual_volume();
+    if (virtual_volume) {
+        kprintf("  Disc: no security data; game partition mounted as %s "
+                "(read-only hard-disk volume, D:)\n", DISC_VOLUME_VIRTUAL_DEVICE);
+    } else {
+        kprintf("  Disc: game partition on %s (optical drive, D:)\n",
+                DISC_VOLUME_OPTICAL_DEVICE);
+    }
     /* Disc titles use the hard disk for saves and caches, so find it too.
      * A title without one still runs; its hard disk opens then fail. */
     enum ata_result hdd = ata_init();
@@ -139,13 +160,13 @@ static bool boot_disc(void)
         kprintf("  ATA primary HDD: %s\n", ata_result_string(hdd));
     }
     struct xbe_source source = {file.size, &file, xdvdfs_read};
-    xbox_disc_set_media(blocks);
+    xbox_disc_set_media(blocks, virtual_volume);
     xbox_system_set_image_name("default.xbe");
     bool launched = launch_title(&source, "Disc");
     for (;;) {
         char next[256];
         while (launched && xbox_system_take_disc_relaunch(next, sizeof(next))) {
-            xbox_disc_set_media(blocks);
+            xbox_disc_set_media(blocks, virtual_volume);
             unsigned length = 0;
             while (next[length]) {
                 length++;
@@ -176,7 +197,7 @@ static bool boot_disc(void)
             break;
         }
         dashboard_pause(reason);
-        xbox_disc_set_media(blocks);
+        xbox_disc_set_media(blocks, virtual_volume);
         if (xdvdfs_open_default(blocks, &file) != XDVDFS_OK) {
             kprintf("  Disc: default.xbe not found on the disc\n");
             launched = false;
@@ -192,7 +213,7 @@ static bool boot_disc(void)
             xbox_memory_finish(0, 0);
         }
     }
-    xbox_disc_set_media(0);
+    xbox_disc_set_media(0, false);
     boot_screen_status(launched ? "Game ended" : "Could not start the game");
     return true;
 }

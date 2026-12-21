@@ -56,6 +56,7 @@
 #include "mm.h"
 #include "pci.h"
 #include "smbus.h"
+#include "disc-volume.h"
 #include "xbox-disc-io.h"
 #include "xbox-hdd-io.h"
 #include "xbox-calltrace.h"
@@ -95,13 +96,15 @@ static struct {
     char *buffer;
 } image_file_name = {0, sizeof(image_file_name_buffer), image_file_name_buffer};
 
-static const char cdrom_device[] = "\\Device\\CdRom0";
-
 void xbox_system_set_image_name(const char *disc_path)
 {
+    /* \Device\CdRom0, or \Device\VirtualXdvdfs0 when the game partition
+     * is mounted as a hard-disk volume (disc-volume.h). A title maps D: to
+     * this executable's folder from it. */
+    const char *device = disc_volume_device();
     unsigned n = 0;
-    for (unsigned i = 0; cdrom_device[i] && n < sizeof(image_file_name_buffer) - 1; i++) {
-        image_file_name_buffer[n++] = cdrom_device[i];
+    for (unsigned i = 0; device[i] && n < sizeof(image_file_name_buffer) - 1; i++) {
+        image_file_name_buffer[n++] = device[i];
     }
     if (n < sizeof(image_file_name_buffer) - 1) {
         image_file_name_buffer[n++] = '\\';
@@ -800,68 +803,6 @@ static void trace_quick_reboot(uint32_t caller, uint32_t *reason)
     }
 }
 
-/* A launch path on this disc: "\\Device\\CdRom0[\\dir...];file.xbe", the
- * launch page's directory;file form (nxdk XLaunchXBE). Writes the disc
- * path ("dir\\file.xbe") to out. */
-static unsigned prefix_length(const char *path, const char *prefix)
-{
-    unsigned i = 0;
-    for (; prefix[i]; i++) {
-        char a = path[i], b = prefix[i];
-        if (a >= 'A' && a <= 'Z') {
-            a += 'a' - 'A';
-        }
-        if (b >= 'A' && b <= 'Z') {
-            b += 'a' - 'A';
-        }
-        if (a != b) {
-            return 0;
-        }
-    }
-    return i;
-}
-
-/* The disc as a device ("\\Device\\CdRom0") or as the D: drive a disc
- * title's D: maps to ("\\??\\D:", as nxdk's XLaunchXBE writes it). */
-static bool disc_launch_path(const char *path, char *out, unsigned room)
-{
-    unsigned i = prefix_length(path, cdrom_device);
-    if (!i) {
-        i = prefix_length(path, "\\??\\D:");
-    }
-    if (!i) {
-        return false;
-    }
-    if (path[i] != '\\' && path[i] != ';') {
-        return false;
-    }
-    unsigned n = 0;
-    bool file_part = false;
-    while (path[i] == '\\') {
-        i++;
-    }
-    for (; path[i] && i < 520; i++) {
-        char ch = path[i];
-        if (ch == ';') {
-            if (file_part) {
-                return false;
-            }
-            file_part = true;
-            if (n) {
-                ch = '\\';
-            } else {
-                continue;
-            }
-        }
-        if (n + 1 >= room) {
-            return false;
-        }
-        out[n++] = ch;
-    }
-    out[n] = 0;
-    return file_part && n > 0 && out[n - 1] != '\\';
-}
-
 uint32_t xbox_system_pending_launch_page(void)
 {
     return pending_launch_page;
@@ -948,8 +889,16 @@ static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t ro
             path[sizeof(header->path)] = 0;
             bool title_launch = header->type == LDT_TITLE || header->type == LDT_NONE;
             /* A title may select a disc executable without launch data. */
-            if (title_launch &&
-                disc_launch_path(path, pending_launch_path, sizeof(pending_launch_path))) {
+            /* A title (or its XLaunchNewImage) may name the dashboard
+             * executable as an ordinary title: treat it as a dashboard
+             * request, main menu. */
+            if (title_launch && disc_volume_is_dashboard(path)) {
+                dashboard_requested = true;
+                dashboard_reason = 0;
+                kprintf("  [kernel] title launched the Xbox dashboard (%s); "
+                        "Coppermine has none\n", path);
+            } else if (title_launch &&
+                disc_volume_launch_path(path, pending_launch_path, sizeof(pending_launch_path))) {
                 pending_launch_page = address;
                 kprintf("  [kernel] launching %s from this disc\n", pending_launch_path);
             } else if (header->type == LDT_LAUNCH_DASHBOARD) {

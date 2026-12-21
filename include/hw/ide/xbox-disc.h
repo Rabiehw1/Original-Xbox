@@ -1,0 +1,31 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/*
+ * What the Xbox DVD drive holds, for the rest of Coppermine (the host
+ * options port in hw/xbox/xbox.c and the UI). There is one drive.
+ */
+#ifndef HW_IDE_XBOX_DISC_H
+#define HW_IDE_XBOX_DISC_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+typedef enum XboxDiscKind {
+    XBOX_DISC_EMPTY,
+    /* Inserted, but no XDVDFS game partition at a known offset. */
+    XBOX_DISC_NOT_XBOX,
+    /* An Xbox game image without security data: the firmware mounts its
+     * game partition as a read-only hard-disk volume. */
+    XBOX_DISC_GAME,
+    /* An Xbox game image with security data from the user's own dump. */
+    XBOX_DISC_GAME_WITH_SECURITY,
+} XboxDiscKind;
+
+XboxDiscKind xbox_disc_kind(void);
+
+/*
+ * True once for each image that was inserted and isn't an Xbox game
+ * image, with its file name, so the UI can say so.
+ */
+bool xbox_disc_take_rejected(char *name, size_t room);
+
+#endif

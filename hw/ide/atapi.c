@@ -876,7 +876,10 @@ static void cmd_mode_sense(IDEState *s, uint8_t *buf)
         buf[10] = 1; /* Xbox partition */
         buf[11] = 1; /* Control data valid */
         buf[12] = 1; /* Authenticated */
-        buf[13] = s->xbox_security_data[0];
+        /* Disc category: from the user's security data, else the XGD1 value
+         * (0xd1) this page has always reported, so boots with a console
+         * BIOS behave as before. No security sectors are served then. */
+        buf[13] = s->xbox_security_data_valid ? s->xbox_security_data[0] : 0xd1;
         ide_atapi_cmd_reply(s, 28, max_len);
         return;
     }
@@ -1212,6 +1215,12 @@ static void cmd_read_dvd_structure(IDEState *s, uint8_t* buf)
 
     if (media_present(s) && s->xbox_game_disc && media == 0 && format == 0 &&
         ldl_be_p(buf + 2) == 0xff02fdff && buf[6] == 0xfe) {
+        /* Security sectors exist only in the user's own dump. Without one,
+         * say the medium can't supply them rather than make them up. */
+        if (!s->xbox_security_data_valid) {
+            ide_atapi_cmd_error(s, ILLEGAL_REQUEST, ASC_INCOMPATIBLE_FORMAT);
+            return;
+        }
         stw_be_p(buf, sizeof(s->xbox_security_data) + 2);
         buf[2] = buf[3] = 0;
         memcpy(buf + 4, s->xbox_security_data, sizeof(s->xbox_security_data));

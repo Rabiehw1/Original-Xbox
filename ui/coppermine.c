@@ -56,6 +56,7 @@
 #include "data/coppermine_64x64.png.h"
 
 #include "hw/xbox/smbus.h" // For eject, drive tray
+#include "hw/ide/xbox-disc.h"
 #include "hw/xbox/nv2a/nv2a.h"
 #include "hw/xbox/nv2a/debug_gl.h"
 #include "ui/coppermine-notifications.h"
@@ -1602,6 +1603,16 @@ void coppermine_load_disc(const char *path, Error **errp)
     qmp_blockdev_change_medium("ide0-cd1", NULL, path,
                                coppermine_disc_format(path), false, false,
                                false, 0, &error);
+    if (!error && xbox_disc_kind() == XBOX_DISC_NOT_XBOX) {
+        /* Neither an XISO nor a full Xbox disc image: say so here rather
+         * than boot it into "Could not start the disc". */
+        char name[256];
+        xbox_disc_take_rejected(name, sizeof(name));
+        g_autofree char *base = g_path_get_basename(path);
+        error_setg(&error, "\"%s\" isn't an Xbox game disc image.\n"
+                   "No Xbox game partition was found in it.", base);
+        qmp_eject("ide0-cd1", NULL, true, false, NULL);
+    }
     if (error) {
         error_propagate(errp, error);
     } else {

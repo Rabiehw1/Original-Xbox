@@ -62,6 +62,10 @@ struct IDEState {
     /* Derived from the mounted medium, rather than guest snapshot state. */
     uint64_t xbox_partition_start_lba, xbox_partition_blocks;
     bool xbox_game_disc;
+    /* Security data from the user's own dump beside the image (.ss). With
+     * none, nothing is made up: the firmware mounts the game partition as
+     * a hard-disk volume instead (hw/ide/xbox-disc.c). */
+    bool xbox_security_data_valid;
     uint8_t xbox_security_data[1632];
     int mult_sectors;
     int identify_set;

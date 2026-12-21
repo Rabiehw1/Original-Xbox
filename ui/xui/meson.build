@@ -2,6 +2,7 @@ coppermine_ss.add(files(
   'actions.cc',
   'animation.cc',
   'compat.cc',
+  'dashboard-exit.cc',
   'debug.cc',
   'font-manager.cc',
   'gl-helpers.cc',

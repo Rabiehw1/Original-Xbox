@@ -22,6 +22,7 @@
 #include "cpu.h"
 #include "kheap.h"
 #include "mm.h"
+#include "disc-volume.h"
 #include "xbox-disc-io.h"
 #include "xbox-hdd-io.h"
 #include "xbox-kernel.h"
@@ -36,6 +37,7 @@
 #define STATUS_INSUFFICIENT_RESOURCES  0xC000009Au
 #define STATUS_INVALID_PARAMETER       0xC000000Du
 #define STATUS_IO_DEVICE_ERROR          0xC0000185u
+#define STATUS_NO_MEDIA_IN_DEVICE      0xC0000013u
 
 struct list_entry { uint32_t flink, blink; };
 
@@ -287,7 +289,8 @@ static void trace_scsi_direct(uint32_t file, uint32_t in, uint32_t in_len,
     uint8_t header[SCSI_DIRECT_HEADER_BYTES];
     uint32_t flags = cpu_irq_save();
     bool readable = in_len >= sizeof(header) && mm_ram_range_present(in, sizeof(header));
-    const char *target = xbox_disc_is_handle(file) ? "ATAPI DVD" : "unknown";
+    const char *target = !xbox_disc_is_handle(file) ? "unknown" :
+                         disc_volume_is_virtual() ? "virtual volume" : "ATAPI DVD";
     if (readable) {
         const uint8_t *input = (const uint8_t *)in;
         for (unsigned i = 0; i < sizeof(header); i++) {
@@ -333,22 +336,6 @@ static void trace_scsi_direct(uint32_t file, uint32_t in, uint32_t in_len,
             "direction=%s requested=%u transferred=%u scsi=%02x status=%08x cdb-length=%u %s=%s\n",
             target, file, header[3], header[4], header[5], direction, requested, bytes, header[2], status,
             cdb_length, cdb_length ? "cdb" : "raw-cdb", cdb);
-}
-
-/* Legacy emulator fallback when an older ATAPI model rejects page 3e. */
-static void emulated_dvd_auth_page(uint8_t page[ATAPI_DVD_AUTH_BYTES])
-{
-    enum { MODE_HEADER_BYTES = 8, PAGE_HEADER_BYTES = 2 };
-    for (unsigned i = 0; i < ATAPI_DVD_AUTH_BYTES; i++) {
-        page[i] = 0;
-    }
-    page[1] = ATAPI_DVD_AUTH_BYTES - 2;
-    page[MODE_HEADER_BYTES] = 0x3e;
-    page[MODE_HEADER_BYTES + 1] = ATAPI_DVD_AUTH_BYTES -
-                                  MODE_HEADER_BYTES - PAGE_HEADER_BYTES;
-    page[MODE_HEADER_BYTES + 2] = 1; /* Xbox game partition selected */
-    page[MODE_HEADER_BYTES + 3] = 1; /* Control data valid in the virtual view */
-    page[MODE_HEADER_BYTES + 4] = 1; /* Game partition accessible */
 }
 
 /* Report the result in the caller's SCSI_PASS_THROUGH_DIRECT header the
@@ -403,16 +390,9 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len)
     unsigned actual = 0;
     bool check = false;
     uint8_t sense[3];
+    /* The drive's reply goes back as it is: no authentication state or
+     * security data is made up here. */
     enum ata_result result = atapi_data_in(packet, data, bytes, &actual, &check, sense);
-    if (MEMPROFILE_EMULATOR && check && packet[0] == 0x5a && packet[2] == 0x3e &&
-        bytes >= ATAPI_DVD_AUTH_BYTES && (packet[7] << 8 | packet[8]) == ATAPI_DVD_AUTH_BYTES &&
-        sense[0] == 5 && sense[1] == 0x24 && !sense[2]) {
-        emulated_dvd_auth_page(data);
-        actual = ATAPI_DVD_AUTH_BYTES;
-        result = ATA_OK;
-        check = false;
-        kprintf("  [kernel] DVD page 3e: legacy emulator fallback\n");
-    }
     uint32_t status = result == ATA_OK || check ? STATUS_SUCCESS : STATUS_IO_DEVICE_ERROR;
     flags = cpu_irq_save();
     if (actual && mm_ram_range_writable(destination, actual)) {
@@ -459,7 +439,10 @@ static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
         }
         cpu_irq_restore(flags);
         if (!event && !apc && xbox_disc_is_handle(file)) {
-            status = dvd_scsi_direct(in, in_len);
+            /* A virtual volume is a hard-disk volume, not the optical
+             * drive, which has no media then (disc-volume.h). */
+            status = disc_volume_is_virtual() ? STATUS_NO_MEDIA_IN_DEVICE :
+                     dvd_scsi_direct(in, in_len);
         }
         trace_scsi_direct(file, in, in_len, out_len, requested, status);
     }

@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Coppermine's host options port (0xEA, see hw/xbox/xbox.c). The console
+ * has nothing there, so an empty port (all ones) keeps console behaviour.
+ *
+ * Read:  bits 7-6 = 01 when the port is there.
+ *        bit 0: fast disc loading.
+ *        bit 1: the inserted image carries no disc security data; mount its
+ *               game partition as a read-only hard-disk volume.
+ * Write: 0x80 | reason: the title asked for the Xbox dashboard (reason as
+ *        in LaunchData, 0x7f for any reason above 126). Coppermine pauses
+ *        the machine and offers to restart the game or quit. */
+#ifndef FW_HOST_OPTIONS_H
+#define FW_HOST_OPTIONS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+bool host_options_present(void);
+bool host_options_fast_disc(void);
+bool host_options_virtual_volume(void);
+/* Tell Coppermine the title asked for the dashboard. False when the port
+ * isn't there (stock QEMU, a console). */
+bool host_options_report_dashboard(uint32_t reason);
+
+#endif

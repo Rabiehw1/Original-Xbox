@@ -51,6 +51,7 @@
 #include "main-menu.hh"
 #include "popup-menu.hh"
 #include "notifications.hh"
+#include "dashboard-exit.hh"
 #include "monitor.hh"
 #include "debug.hh"
 #include "welcome.hh"
@@ -407,6 +408,7 @@ void coppermine_hud_update(void)
     update_window.Draw();
 #endif
     g_scene_mgr.Draw();
+    g_dashboard_exit.Draw();
     if (!first_boot_window.is_open) notification_manager.Draw();
     g_snapshot_mgr.Draw();
 

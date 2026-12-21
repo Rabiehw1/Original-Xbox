@@ -7,6 +7,8 @@
 #include "xbox-sync.h"
 #include "xbox-hdd-io.h"
 #include "xdvdfs.h"
+#include "disc-volume.h"
+#include "host-options.h"
 #include "ata.h"
 #include "kapi.h"
 #include "kheap.h"
@@ -68,25 +70,6 @@ struct io_status {
 static uint32_t disc_blocks;
 static struct dvd_timing drive;
 
-/* Coppermine reports its settings at I/O port 0xea (see hw/xbox/xbox.c):
- * bits 7-6 read 01 when the port is there, bit 0 asks for fast disc
- * loading. The console has nothing there, so an empty port (all ones)
- * keeps console-accurate timing. Read on every read, so a change in the
- * emulator's settings applies at once. */
-#define HOST_OPTIONS_PORT 0xea
-#define HOST_OPTIONS_PRESENT_MASK 0xc0
-#define HOST_OPTIONS_PRESENT 0x40
-#define HOST_OPTION_FAST_DISC 0x01
-
-static bool host_fast_disc(void)
-{
-    if (!MEMPROFILE_EMULATOR) {
-        return false;
-    }
-    uint8_t value = inb(HOST_OPTIONS_PORT);
-    return (value & HOST_OPTIONS_PRESENT_MASK) == HOST_OPTIONS_PRESENT &&
-           (value & HOST_OPTION_FAST_DISC);
-}
 static struct kapi_mutex disc_handles_lock;
 struct disc_directory_cursor {
     uint32_t entries_seen;
@@ -113,7 +96,6 @@ static struct {
     uint16_t length;
     char *target;
 } link_handles[8];
-static const char disc_target[] = "\\Device\\CdRom0";
 
 struct disc_read {
     uint64_t offset;
@@ -151,8 +133,9 @@ bool xbox_disc_security_retried(void)
            timer_ticks64() - last_security_read_ms <= SECURITY_RETRY_WINDOW_MS;
 }
 
-void xbox_disc_set_media(uint32_t blocks)
+void xbox_disc_set_media(uint32_t blocks, bool virtual_volume)
 {
+    disc_volume_set_virtual(blocks != 0 && virtual_volume);
     security_reads = 0;
     reads = (struct read_activity){0};
     ata_set_cache_pages(0);
@@ -178,47 +161,14 @@ void xbox_disc_set_media(uint32_t blocks)
     }
 }
 
-static unsigned prefix(const struct ansi_string *name, const char *start)
-{
-    unsigned i = 0;
-    for (; start[i]; i++) {
-        if (i == name->length) {
-            return 0;
-        }
-        unsigned ch = (uint8_t)name->buffer[i];
-        if (ch >= 'A' && ch <= 'Z') {
-            ch += 'a' - 'A';
-        }
-        if (ch != (unsigned)start[i]) {
-            return 0;
-        }
-    }
-    return i;
-}
-
 static bool valid_name(const struct ansi_string *name)
 {
     return name && name->buffer && name->length <= name->capacity;
 }
 
-/* A device prefix must end at the name or at a path separator. */
-static unsigned device_prefix(const struct ansi_string *name, const char *device)
-{
-    unsigned count = prefix(name, device);
-    if (count && count < name->length &&
-        name->buffer[count] != '\\' && name->buffer[count] != '/') {
-        return 0;
-    }
-    return count;
-}
-
 static unsigned drive_prefix(const struct ansi_string *name)
 {
-    unsigned count = device_prefix(name, "\\??\\d:");
-    if (!count) {
-        count = device_prefix(name, "\\dosdevices\\d:");
-    }
-    return count ? count : device_prefix(name, "d:");
+    return disc_volume_drive_prefix(name->buffer, name->length);
 }
 
 static struct disc_handle *get_file(uint32_t handle);
@@ -377,7 +327,12 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
     if ((access & ~READ_ACCESS) || (options & ~DISC_OPEN_OPTIONS)) {
         return finish_io(io, STATUS_NOT_SUPPORTED, 0);
     }
-    if (!disc_blocks) {
+    /* With the game partition mounted as a hard-disk volume, the optical
+     * drive is empty: a title that opens it directly is told so, and gets
+     * no disc security data. */
+    if (!disc_blocks ||
+        (!object->root && disc_volume_optical_without_media(object->name->buffer,
+                                                            object->name->length))) {
         return finish_io(io, STATUS_NO_MEDIA_IN_DEVICE, 0);
     }
     const struct ansi_string *name = object->name;
@@ -395,10 +350,7 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
             return finish_io(io, STATUS_INVALID_PARAMETER, 0);
         }
     } else {
-        skip = device_prefix(name, "\\device\\cdrom0");
-        if (!skip && drive_link) {
-            skip = drive_prefix(name);
-        }
+        skip = disc_volume_prefix(name->buffer, name->length, drive_link);
         if (!skip) {
             return finish_io(io, STATUS_OBJECT_NAME_NOT_FOUND, 0);
         }
@@ -594,7 +546,7 @@ static uint32_t read_file_locked(uint32_t handle, struct io_status *io, void *ou
     if (read.transferred) {
         uint32_t base = file->file.volume_start + file->file.lba;
         uint64_t pos = (uint64_t)base * ATAPI_BLOCK_SIZE + read.offset;
-        uint8_t fast = host_fast_disc();
+        uint8_t fast = host_options_fast_disc();
         if (fast != drive.fast) {
             kprintf("  [kernel] DVD drive model: fast disc loading %s\n",
                     fast ? "on" : "off");
@@ -1164,8 +1116,10 @@ static uint32_t STDCALL query_volume(uint32_t handle, struct io_status *io,
             status = copy_information(io, out, room, &size, sizeof(size));
             break;
         }
-        case 4: { /* FileFsDeviceInformation: CD-ROM, removable and read-only. */
-            const uint32_t device[] = {2, 3};
+        case 4: { /* FileFsDeviceInformation: a removable, read-only CD-ROM, or
+                   * a read-only disk when the partition is a virtual volume. */
+            uint32_t device[2];
+            disc_volume_device_info(&device[0], &device[1]);
             status = copy_information(io, out, room, device, sizeof(device));
             break;
         }
@@ -1206,8 +1160,7 @@ static uint32_t STDCALL create_link(const struct ansi_string *name,
         return hdd_status;
     }
     if (drive_prefix(name) != name->length || !name->length ||
-        device_prefix(target, "\\device\\cdrom0") != target->length ||
-        !target->length) {
+        !disc_volume_is_link_target(target->buffer, target->length)) {
         return STATUS_NOT_SUPPORTED;
     }
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
@@ -1250,7 +1203,7 @@ static uint32_t STDCALL open_link(uint32_t *handle, const struct object_attribut
     kapi_mutex_lock(&disc_handles_lock, KAPI_WAIT_FOREVER);
     if (!length && drive_link &&
         drive_prefix(object->name) == object->name->length) {
-        length = sizeof disc_target - 1;
+        length = (uint16_t)disc_volume_device_length();
     }
     uint32_t status = STATUS_OBJECT_NAME_NOT_FOUND;
     if (length) {
@@ -1292,7 +1245,7 @@ static uint32_t STDCALL query_link(uint32_t handle, struct string_output *target
         uint16_t target_length = link_handles[index].length;
         const char *value = link_handles[index].target;
         if (!value) {
-            value = disc_target;
+            value = disc_volume_device();
         }
         if (length) {
             *length = target_length;

@@ -3,6 +3,43 @@
 #include "system/block-backend.h"
 #include "block/block_int.h"
 #include "ide-internal.h"
+#include "hw/ide/xbox-disc.h"
+#include "qemu/atomic.h"
+
+/* The one Xbox DVD drive's medium, for the host options port and the UI. */
+static int disc_kind = XBOX_DISC_EMPTY;
+/* A static GMutex needs no initialization (GLib). */
+static GMutex rejected_lock;
+static bool rejected_pending;
+static char rejected_name[1024];
+
+XboxDiscKind xbox_disc_kind(void)
+{
+    return (XboxDiscKind)qatomic_read(&disc_kind);
+}
+
+static void note_rejected(IDEState *s)
+{
+    BlockDriverState *bs = blk_bs(s->blk);
+    const char *filename = bs ? bs->filename : "";
+    g_autofree char *base = g_path_get_basename(filename[0] ? filename : "disc image");
+    g_mutex_lock(&rejected_lock);
+    g_strlcpy(rejected_name, base, sizeof(rejected_name));
+    rejected_pending = true;
+    g_mutex_unlock(&rejected_lock);
+}
+
+bool xbox_disc_take_rejected(char *name, size_t room)
+{
+    g_mutex_lock(&rejected_lock);
+    bool pending = rejected_pending;
+    if (pending && room) {
+        g_strlcpy(name, rejected_name, room);
+    }
+    rejected_pending = false;
+    g_mutex_unlock(&rejected_lock);
+    return pending;
+}
 
 /* Return true only for a readable binary SS file. Redump .dvd names may also
  * refer to text descriptors, which must never be returned as disc metadata. */
@@ -53,8 +90,10 @@ void ide_atapi_media_changed(IDEState *s, bool inserted)
     s->xbox_partition_start_lba = 0;
     s->xbox_partition_blocks = blocks;
     s->xbox_game_disc = false;
+    s->xbox_security_data_valid = false;
     memset(s->xbox_security_data, 0, sizeof(s->xbox_security_data));
     if (!inserted || !blocks) {
+        qatomic_set(&disc_kind, XBOX_DISC_EMPTY);
         return;
     }
     /* XDVDFS volume descriptors: https://xboxdevwiki.net/XDVDFS
@@ -79,23 +118,21 @@ void ide_atapi_media_changed(IDEState *s, bool inserted)
         s->xbox_partition_blocks = blocks - start;
         fprintf(stderr, "DVD: %s, game partition at block %"PRIu64", %"PRIu64" blocks\n",
                 layouts[i].name, start, blocks - start);
-        if (!load_security_data(s)) {
-            /* https://xboxdevwiki.net/Xbox_Game_Disc#Security_Sectors_.28SS.bin.29
-             * XGD1 physical format, big-endian start, end and layer-zero end.
-             * SS offsets 768/769 are the version and number of challenges.
-             * Unknown fields, challenge contents and signatures stay zero. */
-            static const uint8_t xgd1_physical[] = {
-                0xd1, 0x0f, 0x31, 0x10, 0, 6, 6, 0,
-                0, 0xf9, 0xf9, 0xff, 0, 0x20, 0x33, 0xaf
-            };
-            memcpy(s->xbox_security_data, xgd1_physical, sizeof(xgd1_physical));
-            s->xbox_security_data[768] = 1;
-            s->xbox_security_data[769] = 23;
-            fprintf(stderr, "DVD: security data synthesized (XGD1 geometry for %s)\n",
-                    layouts[i].name);
+        /* Security data comes only from the user's own dump beside the
+         * image. Without one nothing is synthesized: the firmware mounts
+         * the game partition as a read-only hard-disk volume, and READ DVD
+         * STRUCTURE for the security sectors fails (hw/ide/atapi.c). */
+        s->xbox_security_data_valid = load_security_data(s);
+        if (!s->xbox_security_data_valid) {
+            fprintf(stderr, "DVD: no security data; the game partition is "
+                    "mounted as a hard-disk volume\n");
         }
+        qatomic_set(&disc_kind, s->xbox_security_data_valid ?
+                    XBOX_DISC_GAME_WITH_SECURITY : XBOX_DISC_GAME);
         return;
     }
-    fprintf(stderr, "DVD: ordinary optical medium, %"PRIu64" blocks, no Xbox security data\n",
-            blocks);
+    fprintf(stderr, "DVD: not an Xbox game image (no XDVDFS game partition), "
+            "%"PRIu64" blocks\n", blocks);
+    qatomic_set(&disc_kind, XBOX_DISC_NOT_XBOX);
+    note_rejected(s);
 }
