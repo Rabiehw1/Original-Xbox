@@ -45,31 +45,27 @@ int main(void)
     CHECK(prefix("D:\\media\\a.bik", 1) == 2);
     CHECK(prefix("D:\\media\\a.bik", 0) == 0);
     CHECK(prefix("\\??\\D:\\x", 1) == 6);
-    CHECK(!disc_volume_optical_without_media("\\Device\\CdRom0", 14));
     CHECK(disc_volume_is_link_target("\\Device\\CdRom0", 14));
     CHECK(!disc_volume_is_link_target("\\Device\\VirtualXdvdfs0", 22));
 
-    /* Virtual mode: the partition is a read-only hard-disk volume and
-     * the optical drive is empty. */
+    /* Virtual mode: the same \Device\CdRom0 volume (retail titles link
+     * D: to it by name), reported as a read-only disk, with an alias. */
     disc_volume_set_virtual(1);
     CHECK(disc_volume_is_virtual());
-    CHECK(!strcmp(disc_volume_device(), "\\Device\\VirtualXdvdfs0"));
-    CHECK(disc_volume_device_length() == 22);
+    CHECK(!strcmp(disc_volume_device(), "\\Device\\CdRom0"));
+    CHECK(disc_volume_device_length() == 14);
     disc_volume_device_info(&type, &characteristics);
     CHECK(type == 0x00000007 && characteristics == 0x00000002);
+    CHECK(prefix("\\Device\\CdRom0\\default.xbe", 0) == 14);
     CHECK(prefix("\\Device\\VirtualXdvdfs0\\default.xbe", 0) == 22);
     CHECK(prefix("\\DEVICE\\VIRTUALXDVDFS0", 0) == 22);
-    CHECK(prefix("\\Device\\CdRom0\\default.xbe", 1) == 0);
     CHECK(prefix("\\DosDevices\\D:/x", 1) == 14);
     CHECK(prefix("d:", 1) == 2);
     CHECK(prefix("d:x", 1) == 0);
-    CHECK(disc_volume_optical_without_media("\\Device\\CdRom0", 14));
-    CHECK(disc_volume_optical_without_media("\\device\\cdrom0\\x", 16));
-    CHECK(!disc_volume_optical_without_media("\\Device\\CdRom1", 14));
+    CHECK(disc_volume_is_link_target("\\Device\\CdRom0", 14));
     CHECK(disc_volume_is_link_target("\\Device\\VirtualXdvdfs0", 22));
     CHECK(disc_volume_is_link_target("\\Device\\VirtualXdvdfs0\\", 23));
     CHECK(!disc_volume_is_link_target("\\Device\\VirtualXdvdfs0\\media", 28));
-    CHECK(!disc_volume_is_link_target("\\Device\\CdRom0", 14));
 
     /* Launch paths: any spelling of the disc, then directory;file. */
     CHECK(launch("\\Device\\CdRom0;driving.xbe", "driving.xbe"));

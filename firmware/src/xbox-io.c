@@ -439,8 +439,9 @@ static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
         }
         cpu_irq_restore(flags);
         if (!event && !apc && xbox_disc_is_handle(file)) {
-            /* A virtual volume is a hard-disk volume, not the optical
-             * drive, which has no media then (disc-volume.h). */
+            /* A volume without security data reports itself as a
+             * read-only disk and takes no optical commands: no security
+             * data is made up for it (disc-volume.h). */
             status = disc_volume_is_virtual() ? STATUS_NO_MEDIA_IN_DEVICE :
                      dvd_scsi_direct(in, in_len);
         }

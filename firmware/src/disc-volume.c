@@ -17,14 +17,18 @@ bool disc_volume_is_virtual(void)
     return virtual_mode;
 }
 
+/* Retail titles link D: to \Device\CdRom0 by name whatever
+ * XeImageFileName says, and open it directly at start-up, so the volume
+ * keeps that name in both modes. In virtual mode it reports itself as a
+ * read-only disk, and \Device\VirtualXdvdfs0 also reaches it. */
 const char *disc_volume_device(void)
 {
-    return virtual_mode ? virtual_device : optical;
+    return optical;
 }
 
 unsigned disc_volume_device_length(void)
 {
-    return virtual_mode ? sizeof(virtual_device) - 1 : sizeof(optical) - 1;
+    return sizeof(optical) - 1;
 }
 
 void disc_volume_device_info(uint32_t *device_type, uint32_t *characteristics)
@@ -75,21 +79,22 @@ unsigned disc_volume_drive_prefix(const char *name, unsigned length)
 
 unsigned disc_volume_prefix(const char *name, unsigned length, bool drive_link)
 {
-    unsigned count = device_prefix(name, length, disc_volume_device());
+    unsigned count = device_prefix(name, length, optical);
+    if (!count && virtual_mode) {
+        count = device_prefix(name, length, virtual_device);
+    }
     if (!count && drive_link) {
         count = disc_volume_drive_prefix(name, length);
     }
     return count;
 }
 
-bool disc_volume_optical_without_media(const char *name, unsigned length)
-{
-    return virtual_mode && device_prefix(name, length, optical) != 0;
-}
-
 bool disc_volume_is_link_target(const char *name, unsigned length)
 {
-    unsigned count = device_prefix(name, length, disc_volume_device());
+    unsigned count = device_prefix(name, length, optical);
+    if (!count && virtual_mode) {
+        count = device_prefix(name, length, virtual_device);
+    }
     /* "\Device\CdRom0" or "\Device\CdRom0\": the volume root. */
     while (count && count < length && separator(name[count])) {
         count++;

@@ -98,9 +98,8 @@ static struct {
 
 void xbox_system_set_image_name(const char *disc_path)
 {
-    /* \Device\CdRom0, or \Device\VirtualXdvdfs0 when the game partition
-     * is mounted as a hard-disk volume (disc-volume.h). A title maps D: to
-     * this executable's folder from it. */
+    /* \Device\CdRom0 in both disc modes (disc-volume.h): retail titles
+     * link D: to that name, whatever this says. */
     const char *device = disc_volume_device();
     unsigned n = 0;
     for (unsigned i = 0; device[i] && n < sizeof(image_file_name_buffer) - 1; i++) {
