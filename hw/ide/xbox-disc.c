@@ -5,6 +5,7 @@
 #include "ide-internal.h"
 #include "hw/ide/xbox-disc.h"
 #include "qemu/atomic.h"
+#include "qemu/bswap.h"
 
 /* The one Xbox DVD drive's medium, for the host options port and the UI. */
 static int disc_kind = XBOX_DISC_EMPTY;
@@ -41,15 +42,43 @@ bool xbox_disc_take_rejected(char *name, size_t room)
     return pending;
 }
 
-/* Return true only for a readable binary SS file. Redump .dvd names may also
- * refer to text descriptors, which must never be returned as disc metadata. */
-static bool load_security_data(IDEState *s)
+/* Only use image-specific companions. Bare SS.bin in a library of games
+ * cannot be associated with any one disc. Structural checks do not prove
+ * that the dump belongs to this pressing. */
+static bool read_companion(const char *dir, const char *stem, const char *suffix,
+                           uint8_t *out, size_t length, bool ss)
+{
+    g_autofree char *name = g_strconcat(stem, suffix, NULL);
+    g_autofree char *path = g_build_filename(dir, name, NULL);
+    if (!g_file_test(path, G_FILE_TEST_IS_REGULAR)) {
+        return false;
+    }
+    FILE *file = qemu_fopen(path, "rb");
+    if (!file) {
+        fprintf(stderr, "DVD: cannot open %s (%s)\n", path, strerror(errno));
+        return false;
+    }
+    uint8_t sector[2049];
+    size_t size = fread(sector, 1, sizeof(sector), file);
+    bool ok = !ferror(file) && size == 2048;
+    fclose(file);
+    if (!ok || (ss && (sector[0] >> 4) != 0xd && (sector[0] >> 4) != 0xe)) {
+        fprintf(stderr, "DVD: rejected %s (%s)\n", path,
+                ok ? "invalid Xbox book type" : "expected exactly 2048 bytes");
+        return false;
+    }
+    memcpy(out, sector, length);
+    fprintf(stderr, "DVD: loaded %s\n", name);
+    return true;
+}
+
+static void load_companions(IDEState *s)
 {
     BlockDriverState *bs = blk_bs(s->blk);
     bdrv_refresh_filename(bs);
     const char *filename = bs->exact_filename;
     if (!filename[0] || path_has_protocol(filename)) {
-        return false;
+        return;
     }
     g_autofree char *dir = g_path_get_dirname(filename);
     g_autofree char *stem = g_path_get_basename(filename);
@@ -59,26 +88,74 @@ static bool load_security_data(IDEState *s)
     }
     static const char *const suffixes[] = { ".ss", ".ss.bin", ".dvd" };
     for (size_t i = 0; i < G_N_ELEMENTS(suffixes); ++i) {
-        g_autofree char *name = g_strconcat(stem, suffixes[i], NULL);
-        g_autofree char *path = g_build_filename(dir, name, NULL);
-        FILE *file = qemu_fopen(path, "rb");
-        if (!file) {
-            if (errno != ENOENT) {
-                fprintf(stderr, "DVD: rejected %s (%s)\n", path, strerror(errno));
+        if (read_companion(dir, stem, suffixes[i], s->xbox_security_data,
+                           sizeof(s->xbox_security_data), true)) {
+            s->xbox_security_data_valid = true;
+            break;
+        }
+    }
+    s->xbox_pfi_valid = read_companion(dir, stem, ".pfi.bin", s->xbox_pfi,
+                                       sizeof(s->xbox_pfi), false);
+    s->xbox_dmi_valid = read_companion(dir, stem, ".dmi.bin", s->xbox_dmi,
+                                       sizeof(s->xbox_dmi), false);
+}
+
+/* Diagnostic only. Bound directory traversal and reads even for damaged
+ * images. Hash the original extent before the guest loader relocates it. */
+static bool log_default_xbe(IDEState *s, const uint8_t *descriptor)
+{
+    uint64_t start = s->xbox_partition_start_lba * 2048;
+    uint64_t limit = s->xbox_partition_blocks * 2048;
+    uint64_t root = (uint64_t)ldl_le_p(descriptor + 20) * 2048;
+    uint32_t size = ldl_le_p(descriptor + 24);
+    uint32_t offset = 0;
+    if (root + size > limit) {
+        return false;
+    }
+    for (unsigned depth = 0; depth < 128; depth++) {
+        uint8_t entry[14];
+        char name[256];
+        if (offset + sizeof(entry) > size ||
+            blk_pread(s->blk, start + root + offset, sizeof(entry), entry, 0)) {
+            return false;
+        }
+        unsigned n = entry[13];
+        if (!n || offset + sizeof(entry) + n > size ||
+            blk_pread(s->blk, start + root + offset + sizeof(entry), n, name, 0) ||
+            memchr(name, 0, n)) {
+            return false;
+        }
+        name[n] = 0;
+        /* XDVDFS compares upper-case bytes, including punctuation. */
+        for (unsigned i = 0; i < n; i++) {
+            name[i] = g_ascii_toupper(name[i]);
+        }
+        int order = strcmp("DEFAULT.XBE", name);
+        if (order) {
+            offset = lduw_le_p(entry + (order < 0 ? 0 : 2)) * 4;
+            if (!offset) {
+                return false;
             }
             continue;
         }
-        uint8_t sector[2048];
-        size_t size = fread(sector, 1, sizeof(sector), file);
-        fclose(file);
-        if (size != sizeof(sector) ||
-            ((sector[0] >> 4) != 0xd && (sector[0] >> 4) != 0xe)) {
-            fprintf(stderr, "DVD: rejected %s (%s)\n", path,
-                    size < sizeof(sector) ? "short security sector" : "invalid Xbox book type");
-            continue;
+        uint64_t pos = (uint64_t)ldl_le_p(entry + 4) * 2048;
+        uint32_t bytes = ldl_le_p(entry + 8);
+        if ((entry[12] & 0x10) || !bytes || bytes > 64 * 1024 * 1024 ||
+            pos + bytes > limit) {
+            return false;
         }
-        memcpy(s->xbox_security_data, sector, sizeof(s->xbox_security_data));
-        fprintf(stderr, "DVD: security data from %s\n", path);
+        g_autofree uint8_t *chunk = g_malloc(65536);
+        g_autoptr(GChecksum) sum = g_checksum_new(G_CHECKSUM_SHA256);
+        for (uint32_t done = 0; done < bytes; ) {
+            uint32_t count = MIN(bytes - done, 65536u);
+            if (blk_pread(s->blk, start + pos + done, count, chunk, 0)) {
+                return false;
+            }
+            g_checksum_update(sum, chunk, count);
+            done += count;
+        }
+        fprintf(stderr, "DVD: default.xbe bytes=%u SHA-256=%s\n", bytes,
+                g_checksum_get_string(sum));
         return true;
     }
     return false;
@@ -90,6 +167,9 @@ void ide_atapi_media_changed(IDEState *s, bool inserted)
     s->xbox_partition_start_lba = 0;
     s->xbox_partition_blocks = blocks;
     s->xbox_game_disc = false;
+    s->xbox_pfi_valid = s->xbox_dmi_valid = false;
+    memset(s->xbox_pfi, 0, sizeof(s->xbox_pfi));
+    memset(s->xbox_dmi, 0, sizeof(s->xbox_dmi));
     s->xbox_security_data_valid = false;
     memset(s->xbox_security_data, 0, sizeof(s->xbox_security_data));
     if (!inserted || !blocks) {
@@ -122,13 +202,22 @@ void ide_atapi_media_changed(IDEState *s, bool inserted)
          * image. Without one nothing is synthesized: the firmware mounts
          * the game partition as a read-only hard-disk volume, and READ DVD
          * STRUCTURE for the security sectors fails (hw/ide/atapi.c). */
-        s->xbox_security_data_valid = load_security_data(s);
+        load_companions(s);
+        fprintf(stderr, "DVD: companions SS=%s PFI=%s DMI=%s\n",
+                s->xbox_security_data_valid ? "loaded" : "absent",
+                s->xbox_pfi_valid ? "loaded" : "absent",
+                s->xbox_dmi_valid ? "loaded" : "absent");
+        if (!log_default_xbe(s, descriptor)) {
+            fprintf(stderr, "DVD: default.xbe hash unavailable\n");
+        }
         if (!s->xbox_security_data_valid) {
             fprintf(stderr, "DVD: no security data; the game partition is "
                     "mounted as a hard-disk volume\n");
         }
         qatomic_set(&disc_kind, s->xbox_security_data_valid ?
-                    XBOX_DISC_GAME_WITH_SECURITY : XBOX_DISC_GAME);
+                    XBOX_DISC_GAME_WITH_SECURITY :
+                    layouts[i].offset == 0x18300000 ?
+                    XBOX_DISC_XGD1_NO_SS : XBOX_DISC_GAME);
         return;
     }
     fprintf(stderr, "DVD: not an Xbox game image (no XDVDFS game partition), "

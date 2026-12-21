@@ -23,6 +23,7 @@
 #include "kheap.h"
 #include "mm.h"
 #include "disc-volume.h"
+#include "host-options.h"
 #include "xbox-disc-io.h"
 #include "xbox-hdd-io.h"
 #include "xbox-kernel.h"
@@ -342,16 +343,27 @@ static void trace_scsi_direct(uint32_t file, uint32_t in, uint32_t in_len,
  * way a Windows-style port driver does: ScsiStatus (offset 2) is 0 for
  * GOOD or 2 for CHECK CONDITION, and DataTransferLength (offset 12) is
  * the number of bytes actually transferred. */
-static void complete_scsi_direct(uint32_t in, bool ok, uint32_t bytes)
+static void complete_scsi_direct(uint32_t in, uint32_t in_len, bool ok, uint32_t bytes,
+                                 const uint8_t *sense)
 {
     uint32_t flags = cpu_irq_save();
-    if (mm_ram_range_writable(in, SCSI_DIRECT_HEADER_BYTES)) {
+    if (in_len >= SCSI_DIRECT_HEADER_BYTES && mm_ram_range_writable(in, SCSI_DIRECT_HEADER_BYTES)) {
         uint8_t *p = (uint8_t *)in;
         p[2] = ok ? 0x00 : 0x02;
-        p[12] = (uint8_t)bytes;
-        p[13] = (uint8_t)(bytes >> 8);
-        p[14] = (uint8_t)(bytes >> 16);
-        p[15] = (uint8_t)(bytes >> 24);
+        __builtin_memcpy(p + SCSI_DATA_BYTES_OFFSET, &bytes, 4);
+        /* SenseInfoOffset is relative to the in-place pass-through header. */
+        uint32_t offset;
+        __builtin_memcpy(&offset, p + 24, 4);
+        unsigned room = p[7] < 18 ? p[7] : 18;
+        p[7] = 0;
+        if (sense && room && offset >= SCSI_DIRECT_HEADER_BYTES &&
+            offset <= in_len - room && offset <= UINT32_MAX - in &&
+            mm_ram_range_writable(in + offset, room)) {
+            uint8_t response[18] = {0x70, 0, sense[0], 0, 0, 0, 0, 10,
+                                    0, 0, 0, 0, sense[1], sense[2]};
+            __builtin_memcpy(p + offset, response, room);
+            p[7] = room;
+        }
     }
     cpu_irq_restore(flags);
 }
@@ -382,6 +394,23 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len)
     if (!valid) {
         return STATUS_INVALID_PARAMETER;
     }
+    if (disc_volume_is_virtual()) {
+        if (!host_options_xgd1()) {
+            /* Preserve the converted XISO path and older host behaviour. */
+            return STATUS_NO_MEDIA_IN_DEVICE;
+        }
+        switch (packet[0]) {
+        case 0x03: /* REQUEST SENSE */
+        case 0x12: /* INQUIRY */
+        case 0x25: /* READ CAPACITY */
+        case 0x46: /* GET CONFIGURATION */
+        case 0x5a: /* MODE SENSE (10) */
+        case 0xad: /* READ DVD STRUCTURE */
+            break;
+        default:
+            return STATUS_INVALID_DEVICE_REQUEST;
+        }
+    }
     unsigned pages = (bytes + 4095) >> 12;
     uint8_t *data = pages ? mm_alloc_pages(pages) : 0;
     if (pages && !data) {
@@ -394,6 +423,21 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len)
      * security data is made up here. */
     enum ata_result result = atapi_data_in(packet, data, bytes, &actual, &check, sense);
     uint32_t status = result == ATA_OK || check ? STATUS_SUCCESS : STATUS_IO_DEVICE_ERROR;
+    if (check || result != ATA_OK || actual > bytes) {
+        actual = 0;
+        if (check) {
+            kprintf("  [kernel] DVD CHECK CONDITION op=%02x sense=%02x/%02x/%02x\n",
+                    packet[0], sense[0], sense[1], sense[2]);
+        } else {
+            status = STATUS_IO_DEVICE_ERROR;
+        }
+    }
+    bool page = packet[0] == 0x5a && packet[2] == 0x3e && actual >= 14 &&
+                data[8] == 0x3e;
+    if (page) {
+        kprintf("  [kernel] DVD status: partition=%u control-valid=%u authenticated=%u category=%02x\n",
+                data[10], data[11], data[12], data[13]);
+    }
     flags = cpu_irq_save();
     if (actual && mm_ram_range_writable(destination, actual)) {
         for (unsigned i = 0; i < actual; i++) {
@@ -403,7 +447,9 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len)
         actual = 0;
         status = STATUS_INVALID_PARAMETER;
     }
-    complete_scsi_direct(in, status == STATUS_SUCCESS && !check, actual);
+    complete_scsi_direct(in, in_len, status == STATUS_SUCCESS && !check, actual,
+                         check ? sense : NULL);
+    xbox_disc_note_dvd_status(check, status != STATUS_SUCCESS, page && !data[11]);
     xbox_disc_note_packet(packet);
     cpu_irq_restore(flags);
     if (pages) {
@@ -439,11 +485,10 @@ static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
         }
         cpu_irq_restore(flags);
         if (!event && !apc && xbox_disc_is_handle(file)) {
-            /* A volume without security data reports itself as a
-             * read-only disk and takes no optical commands: no security
-             * data is made up for it (disc-volume.h). */
-            status = disc_volume_is_virtual() ? STATUS_NO_MEDIA_IN_DEVICE :
-                     dvd_scsi_direct(in, in_len);
+            status = dvd_scsi_direct(in, in_len);
+        }
+        if (status != STATUS_SUCCESS) {
+            complete_scsi_direct(in, in_len, false, 0, NULL);
         }
         trace_scsi_direct(file, in, in_len, out_len, requested, status);
     }

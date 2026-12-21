@@ -3,7 +3,7 @@
  * because retail titles link D: to that name and open it directly. In
  * virtual mode (an image without security data) the same volume reports
  * itself as a read-only disk, \Device\VirtualXdvdfs0 is an alias for it,
- * and optical commands get no media. Pure string and state logic, so it
+ * and full XGD1 supports read-only drive queries. Pure string and state logic, so it
  * builds and is tested on the host (tests/disc-volume). */
 #ifndef FW_DISC_VOLUME_H
 #define FW_DISC_VOLUME_H
@@ -22,7 +22,7 @@
 
 /* Choose the mode for the inserted disc. Virtual: the image carries no
  * disc security data, so the volume reports itself as a read-only disk
- * and SCSI commands get no media. */
+ * independently of drive query support. */
 void disc_volume_set_virtual(bool virtual_volume);
 bool disc_volume_is_virtual(void);
 

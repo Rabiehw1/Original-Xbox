@@ -874,12 +874,12 @@ static void cmd_mode_sense(IDEState *s, uint8_t *buf)
         buf[8] = 0x3e;
         buf[9] = 18;
         buf[10] = 1; /* Xbox partition */
-        buf[11] = 1; /* Control data valid */
-        buf[12] = 1; /* Authenticated */
-        /* Disc category: from the user's security data, else the XGD1 value
-         * (0xd1) this page has always reported, so boots with a console
-         * BIOS behave as before. No security sectors are served then. */
-        buf[13] = s->xbox_security_data_valid ? s->xbox_security_data[0] : 0xd1;
+        buf[11] = s->xbox_security_data_valid; /* Control data available */
+        /* Preserve the existing SS-backed drive state. A readable
+         * partition alone cannot establish authentication. */
+        buf[12] = s->xbox_security_data_valid;
+        buf[13] = s->xbox_security_data_valid ? s->xbox_security_data[0] :
+                  s->xbox_pfi_valid ? s->xbox_pfi[0] : 0;
         ide_atapi_cmd_reply(s, 28, max_len);
         return;
     }
@@ -1228,6 +1228,22 @@ static void cmd_read_dvd_structure(IDEState *s, uint8_t* buf)
         return;
     }
 
+    if (media_present(s) && s->xbox_game_disc && media == 0 && buf[6] == 0 &&
+        (format == 0 || format == 4)) {
+        bool valid = format == 0 ? s->xbox_pfi_valid : s->xbox_dmi_valid;
+        if (valid) {
+            stw_be_p(buf, 2050);
+            buf[2] = buf[3] = 0;
+            memcpy(buf + 4, format == 0 ? s->xbox_pfi : s->xbox_dmi, 2048);
+            ide_atapi_cmd_reply(s, 2052, max_len);
+            return;
+        }
+        if (format == 4) {
+            ide_atapi_cmd_error(s, ILLEGAL_REQUEST, ASC_INCOMPATIBLE_FORMAT);
+            return;
+        }
+    }
+
     if (format < 0xff) {
         if (media_is_cd(s)) {
             ide_atapi_cmd_error(s, ILLEGAL_REQUEST,
@@ -1240,6 +1256,8 @@ static void cmd_read_dvd_structure(IDEState *s, uint8_t* buf)
         }
     }
 
+    uint8_t packet[12];
+    memcpy(packet, buf, sizeof(packet));
     memset(buf, 0, max_len > IDE_DMA_BUF_SECTORS * BDRV_SECTOR_SIZE + 4 ?
            IDE_DMA_BUF_SECTORS * BDRV_SECTOR_SIZE + 4 : max_len);
 
@@ -1247,7 +1265,7 @@ static void cmd_read_dvd_structure(IDEState *s, uint8_t* buf)
         case 0x00 ... 0x7f:
         case 0xff:
             if (media == 0) {
-                ret = ide_dvd_read_structure(s, format, buf, buf);
+                ret = ide_dvd_read_structure(s, format, packet, buf);
 
                 if (ret < 0) {
                     ide_atapi_cmd_error(s, ILLEGAL_REQUEST, -ret);

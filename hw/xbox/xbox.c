@@ -225,6 +225,7 @@ static void xbox_memory_init(PCMachineState *pcms,
 #define COPPERMINE_OPTIONS_PRESENT 0x40
 #define COPPERMINE_OPTION_FAST_DISC 0x01
 #define COPPERMINE_OPTION_VIRTUAL_VOLUME 0x02
+#define COPPERMINE_OPTION_XGD1 0x04
 #define COPPERMINE_REPORT_DASHBOARD 0x80
 
 /* Publish the reason and optional diagnostic in one atomic exchange. */
@@ -246,7 +247,11 @@ static uint64_t coppermine_options_read(void *opaque, hwaddr addr,
     if (g_config.sys.fast_disc_loading) {
         value |= COPPERMINE_OPTION_FAST_DISC;
     }
-    if (xbox_disc_kind() == XBOX_DISC_GAME) {
+    XboxDiscKind kind = xbox_disc_kind();
+    if (kind == XBOX_DISC_XGD1_NO_SS) {
+        value |= COPPERMINE_OPTION_XGD1;
+    }
+    if (kind == XBOX_DISC_GAME || kind == XBOX_DISC_XGD1_NO_SS) {
         value |= COPPERMINE_OPTION_VIRTUAL_VOLUME;
     }
     return value;
@@ -256,7 +261,7 @@ static void coppermine_options_write(void *opaque, hwaddr addr,
                                      uint64_t value, unsigned size)
 {
     if (!(value & COPPERMINE_REPORT_DASHBOARD)) {
-        dashboard_detail = value <= 5 ? value : 0;
+        dashboard_detail = value <= 8 ? value : 0;
         return;
     }
     fprintf(stderr, "Firmware: the game asked for the Xbox dashboard "

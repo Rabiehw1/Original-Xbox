@@ -8,6 +8,7 @@
  * partition as a read-only hard-disk volume (see disc-volume.h). */
 void xbox_disc_set_media(uint32_t blocks, bool virtual_volume);
 uint8_t xbox_disc_last_failure(void);
+void xbox_disc_note_dvd_status(bool check, bool transport_error, bool missing_control);
 void xbox_disc_note_packet(const uint8_t packet[12]);
 bool xbox_disc_security_retried(void);
 void xbox_disc_report_reads(void);

@@ -119,6 +119,13 @@ static unsigned security_reads;
 static uint64_t last_security_read_ms;
 enum { SECURITY_RETRY_WINDOW_MS = 5000 };
 
+void xbox_disc_note_dvd_status(bool check, bool transport_error, bool missing_control)
+{
+    if (transport_error || check || missing_control) {
+        last_failure = transport_error ? 7 : check ? 6 : 8;
+    }
+}
+
 void xbox_disc_note_packet(const uint8_t packet[12])
 {
     if (packet[0] != 0xad || packet[1] != 0 || packet[2] != 0xff ||

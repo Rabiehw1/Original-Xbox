@@ -8,6 +8,7 @@
 #define HOST_OPTIONS_PRESENT 0x40
 #define HOST_OPTION_FAST_DISC 0x01
 #define HOST_OPTION_VIRTUAL_VOLUME 0x02
+#define HOST_OPTION_XGD1 0x04
 #define HOST_REPORT_DASHBOARD 0x80
 
 static uint8_t read_options(void)
@@ -38,6 +39,12 @@ bool host_options_virtual_volume(void)
 {
     uint8_t value = read_options();
     return present(value) && (value & HOST_OPTION_VIRTUAL_VOLUME);
+}
+
+bool host_options_xgd1(void)
+{
+    uint8_t value = read_options();
+    return present(value) && (value & HOST_OPTION_XGD1);
 }
 
 bool host_options_report_dashboard(uint32_t reason, uint8_t detail)

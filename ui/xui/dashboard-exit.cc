@@ -80,11 +80,14 @@ void DashboardExitDialog::Draw()
         "NtOpenFile (disc root)",
         "IoCreateSymbolicLink (D:)  STATUS_OBJECT_NAME_COLLISION (C0000035)",
         "IoCreateSymbolicLink (D:)  STATUS_NOT_SUPPORTED (C00000BB)",
-        "IoCreateSymbolicLink (D:)"
+        "IoCreateSymbolicLink (D:)",
+        "DVD command returned CHECK CONDITION. See firmware.log for sense data.",
+        "DVD transport failed. See firmware.log for the command.",
+        "DVD status query reported unavailable control data."
     };
     if (m_reason <= 1 && m_detail && m_detail < IM_ARRAYSIZE(failures)) {
         ImGui::Separator();
-        ImGui::TextUnformatted("Last failed disc root open or D: link creation");
+        ImGui::TextUnformatted("Last disc diagnostic");
         ImGui::TextUnformatted(failures[m_detail]);
         ImGui::TextDisabled("This may be unrelated. See the firmware log for details.");
     }

@@ -143,10 +143,12 @@ static bool boot_disc(void)
     }
     kprintf("  XDVDFS PASS: opened /default.xbe (%u bytes)\n", file.size);
     /* Coppermine says when the image has no disc security data. The game
-     * partition then reports itself as a read-only disk volume and SCSI
-     * commands get no media. It keeps the name \Device\CdRom0, which
+     * partition then reports itself as a read-only disk volume. It keeps the name \Device\CdRom0, which
      * retail titles link D: to and open directly. */
     bool virtual_volume = host_options_virtual_volume();
+    if (host_options_xgd1()) {
+        kprintf("  DVD: XGD1 present, read-only queries enabled, no SS companion\n");
+    }
     if (virtual_volume) {
         kprintf("  Disc: no security data; game partition on %s as a read-only "
                 "disk volume (D:, alias %s)\n", DISC_VOLUME_OPTICAL_DEVICE,

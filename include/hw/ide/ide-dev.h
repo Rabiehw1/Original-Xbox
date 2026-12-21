@@ -65,6 +65,10 @@ struct IDEState {
     /* Security data from the user's own dump beside the image (.ss). With
      * none, nothing is made up: the firmware mounts the game partition as
      * a hard-disk volume instead (hw/ide/xbox-disc.c). */
+    bool xbox_pfi_valid;
+    bool xbox_dmi_valid;
+    uint8_t xbox_pfi[2048];
+    uint8_t xbox_dmi[2048];
     bool xbox_security_data_valid;
     uint8_t xbox_security_data[1632];
     int mult_sectors;

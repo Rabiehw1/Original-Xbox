@@ -16,6 +16,8 @@ typedef enum XboxDiscKind {
     /* An Xbox game image without security data: the firmware mounts its
      * game partition as a read-only hard-disk volume. */
     XBOX_DISC_GAME,
+    /* Full XGD1 with an optical drive present, but no SS companion. */
+    XBOX_DISC_XGD1_NO_SS,
     /* An Xbox game image with security data from the user's own dump. */
     XBOX_DISC_GAME_WITH_SECURITY,
 } XboxDiscKind;
