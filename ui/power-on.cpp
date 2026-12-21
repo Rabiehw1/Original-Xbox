@@ -31,6 +31,9 @@
 
 
 #include "private_tv/sdl3_tv.h"
+void private_tv_ac97(const void *pcm, size_t bytes) {
+    tv5::ac97.push(pcm, bytes);
+}
 int private_tv_enabled(void) { return tv5::enabled(); }
 int private_tv_setup(void) { return tv5::setup_sdl(); }
 int private_tv_window(void *win) { return tv5::window(static_cast<SDL_Window*>(win)); }

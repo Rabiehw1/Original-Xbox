@@ -45,6 +45,7 @@
 #include "xui/coppermine-hud.h"
 #include "coppermine-input.h"
 #include "power-on.h"
+#include "qemu/audio.h"
 #include "coppermine-settings.h"
 #include "coppermine-log.h"
 #include "coppermine-snapshots.h"
@@ -1360,6 +1361,11 @@ char **gArgv;
 
 static void *qemu_main(void *opaque)
 {
+#ifdef _WIN32
+    if (private_tv_enabled()) {
+        audio_private_stereo = private_tv_ac97;
+    }
+#endif
     qemu_init(gArgc, gArgv);
     exit_status = qemu_main_loop();
     qatomic_set(&qemu_exiting, true);

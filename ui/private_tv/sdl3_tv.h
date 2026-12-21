@@ -27,6 +27,34 @@ inline bool reject(const SDL_Event& e) {
         return !SDL_GetGamepadFromID(e.gdevice.which) || !tv_pad::allow(e.gdevice.which);
     return false;
 }
+// One rate-limited QEMU writer and one SDL mixer. Bound the queue to
+// 80 ms so an audio stall cannot grow memory or delay future effects.
+struct AnalogMix {
+    std::mutex lock;
+    int16_t samples[7680]{};
+    unsigned read = 0, count = 0;
+    void push(const void *pcm, size_t bytes) {
+        std::lock_guard guard(lock);
+        auto src = static_cast<const unsigned char *>(pcm);
+        for (size_t i = 0; i + 3 < bytes; i += 4) {
+            if (count == 7680) {
+                read = (read + 2) % 7680;
+                count -= 2;
+            }
+            memcpy(samples + (read + count) % 7680, src + i, 4);
+            count += 2;
+        }
+    }
+    void mix(float *data, int bytes) {
+        std::lock_guard guard(lock);
+        for (int i = 0; count && i < bytes / 4; ++i) {
+            data[i] += samples[read] / 32768.f;
+            read = (read + 1) % 7680;
+            --count;
+        }
+    }
+};
+inline AnalogMix ac97;
 inline bool capture(SDL_AudioStream *stream) {
     if (!enabled()) return true;
     const char *driver=SDL_GetCurrentAudioDriver();
@@ -34,6 +62,7 @@ inline bool capture(SDL_AudioStream *stream) {
     return SDL_SetAudioPostmixCallback(SDL_GetAudioStreamDevice(stream),
         [](void*,const SDL_AudioSpec *spec,float *data,int bytes) {
             if (spec->freq!=48000 || spec->channels!=2) return;
+            ac97.mix(data,bytes);
             int16_t pair[960];
             while (bytes>=8) {
                 int frames=(std::min)(480,bytes/8);

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
+#include <stddef.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
 #ifdef _WIN32
+void private_tv_ac97(const void *pcm, size_t bytes);
 int private_tv_enabled(void);
 int private_tv_setup(void);
 int private_tv_window(void *window);

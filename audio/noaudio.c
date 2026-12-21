@@ -42,13 +42,23 @@ typedef struct NoVoiceIn {
 static size_t no_write(HWVoiceOut *hw, void *buf, size_t len)
 {
     NoVoiceOut *no = (NoVoiceOut *) hw;
-    return audio_rate_get_bytes(&no->rate, &hw->info, len);
+    size_t taken = audio_rate_get_bytes(&no->rate, &hw->info, len);
+    if (audio_private_stereo && taken) {
+        audio_private_stereo(buf, taken);
+    }
+    return taken;
 }
 
 static int no_init_out(HWVoiceOut *hw, struct audsettings *as, void *drv_opaque)
 {
     NoVoiceOut *no = (NoVoiceOut *) hw;
 
+    if (audio_private_stereo) {
+        as->freq = 48000;
+        as->fmt = AUDIO_FORMAT_S16;
+        as->nchannels = 2;
+        as->endianness = 0;
+    }
     audio_pcm_init_info (&hw->info, as);
     hw->samples = 1024;
     audio_rate_start(&no->rate);

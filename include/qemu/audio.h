@@ -32,6 +32,10 @@
 #include "gio/gio.h"
 #endif
 
+/* Optional stereo S16/48 kHz sink, installed before machine creation.
+ * The frontend mixes AC97 with the separate Xbox APU output. */
+extern void (*audio_private_stereo)(const void *data, size_t bytes);
+
 typedef void (*audio_callback_fn) (void *opaque, int avail);
 
 typedef struct audsettings {

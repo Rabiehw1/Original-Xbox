@@ -56,6 +56,8 @@
    The 1st one is the one used by default, that is the reason
     that we generate the list.
 */
+void (*audio_private_stereo)(const void *, size_t);
+
 const char *audio_prio_list[] = {
     "spice",
     CONFIG_AUDIO_DRIVERS
@@ -1719,6 +1721,9 @@ static const VMStateDescription vmstate_audio = {
 void audio_create_default_audiodevs(void)
 {
     for (int i = 0; audio_prio_list[i]; i++) {
+        if (audio_private_stereo && strcmp(audio_prio_list[i], "none")) {
+            continue;
+        }
         if (audio_driver_lookup(audio_prio_list[i])) {
             QDict *dict = qdict_new();
             Audiodev *dev = NULL;
