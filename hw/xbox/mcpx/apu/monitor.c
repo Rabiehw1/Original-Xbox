@@ -30,6 +30,7 @@ void mcpx_apu_monitor_init(MCPXAPUState *d, Error **errp)
 
     d->monitor.stream = NULL;
 
+    if (private_tv_enabled()) SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
     if (!SDL_Init(SDL_INIT_AUDIO)) {
         error_setg(errp, "SDL_Init failed: %s", SDL_GetError());
         return;
@@ -58,6 +59,12 @@ void mcpx_apu_monitor_init(MCPXAPUState *d, Error **errp)
     d->monitor.queued_bytes_low = drain;
     d->monitor.queued_bytes_high = 3 * drain;
 
+    if (!private_tv_capture(d->monitor.stream)) {
+        SDL_DestroyAudioStream(d->monitor.stream);
+        d->monitor.stream = NULL;
+        error_setg(errp, "Private TV audio unavailable");
+        return;
+    }
     SDL_ResumeAudioDevice(dev);
 }
 

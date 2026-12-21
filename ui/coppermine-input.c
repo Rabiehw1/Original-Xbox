@@ -442,6 +442,10 @@ void coppermine_input_process_sdl_events(const SDL_Event *event)
         // Attempt to re-bind to port previously bound to
         int port = 0;
         bool did_bind = false;
+        if (private_tv_enabled()) {
+            coppermine_input_bind(0, new_con, 0);
+            did_bind = true;
+        }
         while (!did_bind) {
             port = coppermine_input_get_controller_default_bind_port(new_con, port);
             if (port < 0) {

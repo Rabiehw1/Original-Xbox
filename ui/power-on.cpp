@@ -30,6 +30,13 @@
 #endif
 
 
+#include "private_tv/sdl3_tv.h"
+int private_tv_enabled(void) { return tv5::enabled(); }
+int private_tv_setup(void) { return tv5::setup_sdl(); }
+int private_tv_window(void *win) { return tv5::window(static_cast<SDL_Window*>(win)); }
+int private_tv_reject(const void *ev) { return tv5::reject(*static_cast<const SDL_Event*>(ev)); }
+int private_tv_capture(void *stream) { return tv5::capture(static_cast<SDL_AudioStream*>(stream)); }
+
 namespace fs = std::filesystem;
 using Microsoft::WRL::ComPtr;
 namespace {
@@ -118,6 +125,7 @@ bool sample(IMFSourceReader* reader, DWORD id, Bytes& out, bool& end)
 
 
 struct Audio {
+    tv5::movie_audio movie;
 #ifdef POWER_ON_SDL3
     SDL_AudioStream *device = nullptr;
     ~Audio() { if (device) SDL_DestroyAudioStream(device); }
@@ -127,11 +135,12 @@ struct Audio {
         spec.freq = rate;
         spec.format = SDL_AUDIO_S16LE;
         spec.channels = 2;
+        if (tv5::enabled()) return movie.start(pcm.data(),pcm.size(),volume);
         device = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
         return device && SDL_SetAudioStreamGain(device, (std::min)(volume,100) / 100.f) &&
             SDL_PutAudioStreamData(device, pcm.data(), int(pcm.size())) && SDL_ResumeAudioStreamDevice(device);
     }
-    bool queued() const { return device && SDL_GetAudioStreamQueued(device) > 0; }
+    bool queued() const { return tv5::enabled() ? movie.queued() : device && SDL_GetAudioStreamQueued(device) > 0; }
 #else
     bool queued() const { return device && SDL_GetQueuedAudioSize(device); }
 
@@ -285,7 +294,7 @@ bool tick(Stream &m, int volume, bool pictureReady) {
     if (held) m.neutral = 0;
     else if (!m.neutral) m.neutral = now;
     if (!skip) m.armed = true;
-    const bool requested = m.armed && skip && SDL_GetKeyboardFocus();
+    const bool requested = m.armed && skip && (tv5::enabled() || SDL_GetKeyboardFocus());
     const unsigned duration = m.lengthMs.load();
     const unsigned logoFrames = duration == 9000 ? 250 : 96;
     const auto elapsed = m.start ? now - m.start : 0;

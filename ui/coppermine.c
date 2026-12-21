@@ -291,6 +291,7 @@ static void send_mouse_event(struct coppermine_console *scon, int dx, int dy,
 
 static void set_full_screen(struct coppermine_console *scon, bool set)
 {
+    if (private_tv_enabled()) return;
     gui_fullscreen = set;
 
     if (gui_fullscreen) {
@@ -1027,7 +1028,12 @@ static void poll_events(struct coppermine_console *scon)
     int kbd = 0, mouse = 0;
     coppermine_hud_should_capture_kbd_mouse(&kbd, &mouse);
 
+    if (!private_tv_window(m_window)) {
+        qemu_system_shutdown_request(SHUTDOWN_CAUSE_HOST_UI);
+        return;
+    }
     while (SDL_PollEvent(ev)) {
+        if (private_tv_reject(ev)) continue;
         if (power_on_active() &&
             (ev->type == SDL_EVENT_KEY_DOWN || ev->type == SDL_EVENT_KEY_UP ||
              ev->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || ev->type == SDL_EVENT_GAMEPAD_BUTTON_UP ||
@@ -1097,7 +1103,7 @@ static void display_very_early_init(DisplayOptions *o)
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "wayland,x11");
 #endif
 
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
+    if (!private_tv_setup() || !SDL_Init(SDL_INIT_VIDEO)) {
         fprintf(stderr, "Failed to initialize SDL video subsystem: %s\n",
                 SDL_GetError());
         exit(1);
@@ -1165,6 +1171,7 @@ static void display_very_early_init(DisplayOptions *o)
     SDL_WindowFlags window_flags = (SDL_WindowFlags)(SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
 
     // Create main window
+    if (private_tv_enabled()) window_flags |= SDL_WINDOW_BORDERLESS | SDL_WINDOW_HIDDEN;
     m_window = SDL_CreateWindow(
         title, window_width, window_height,
         window_flags);
@@ -1182,6 +1189,7 @@ static void display_very_early_init(DisplayOptions *o)
         SDL_SetWindowPosition(m_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
     }
 
+    if (!private_tv_window(m_window)) exit(1);
     m_context = SDL_GL_CreateContext(m_window);
 
     if (m_context != NULL && epoxy_gl_version() < 40) {
@@ -1505,7 +1513,7 @@ int main(int argc, char **argv)
     qemu_sem_wait(&display_init_sem);
 
     gui_grab = 0;
-    if (gui_fullscreen) {
+    if (gui_fullscreen && !private_tv_enabled()) {
         grab_start(0);
         set_full_screen(&scon_list[0], gui_fullscreen);
     }
