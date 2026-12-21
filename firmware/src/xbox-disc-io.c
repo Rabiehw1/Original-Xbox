@@ -320,6 +320,13 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
         (share & ~7u) || (options & 0x41u) == 0x41u) {
         return finish_io(io, STATUS_INVALID_PARAMETER, 0);
     }
+    /* With the game partition mounted as a hard-disk volume, the optical
+     * drive is empty: any open of it is told so, and gets no disc
+     * security data. */
+    if (!object->root && disc_volume_optical_without_media(object->name->buffer,
+                                                           object->name->length)) {
+        return finish_io(io, STATUS_NO_MEDIA_IN_DEVICE, 0);
+    }
     /* Read attributes/data, read control, synchronize and generic read. */
     if (access & (0x500d0116u)) {
         return finish_io(io, STATUS_MEDIA_WRITE_PROTECTED, 0);
@@ -327,12 +334,7 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
     if ((access & ~READ_ACCESS) || (options & ~DISC_OPEN_OPTIONS)) {
         return finish_io(io, STATUS_NOT_SUPPORTED, 0);
     }
-    /* With the game partition mounted as a hard-disk volume, the optical
-     * drive is empty: a title that opens it directly is told so, and gets
-     * no disc security data. */
-    if (!disc_blocks ||
-        (!object->root && disc_volume_optical_without_media(object->name->buffer,
-                                                            object->name->length))) {
+    if (!disc_blocks) {
         return finish_io(io, STATUS_NO_MEDIA_IN_DEVICE, 0);
     }
     const struct ansi_string *name = object->name;
@@ -915,6 +917,10 @@ static uint32_t STDCALL create_file(uint32_t *handle, uint32_t access,
     }
     if (disposition > 5 || (allocation && *allocation < 0)) {
         return finish_io(io, STATUS_INVALID_PARAMETER, 0);
+    }
+    if (object && !object->root && valid_name(object->name) &&
+        disc_volume_optical_without_media(object->name->buffer, object->name->length)) {
+        return finish_io(io, STATUS_NO_MEDIA_IN_DEVICE, 0);
     }
     if ((disposition != 1 && disposition != 3) || (options & 0x1000u)) {
         return finish_io(io, STATUS_MEDIA_WRITE_PROTECTED, 0);
