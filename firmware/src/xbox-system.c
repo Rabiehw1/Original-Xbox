@@ -88,7 +88,6 @@ static char pending_launch_path[256];
 /* A quick reboot asked for the dashboard, which Coppermine doesn't have:
  * the reason (the first LaunchData word) for the disc loader's message. */
 static bool dashboard_requested;
-static bool disc_rejected;
 static uint32_t dashboard_reason;
 static char image_file_name_buffer[300];
 static struct {
@@ -731,10 +730,9 @@ enum {
     LDT_NONE = 0xFFFFFFFFu,
 };
 
-/* Logs the quick reboot and its launch page. Returns true for the observed
- * disc-security rejection; *reason gets the first LaunchData word (the
- * dashboard reason), or 0 if it can't be read. */
-static bool trace_quick_reboot(uint32_t caller, uint32_t *reason)
+/* Record the guest's dashboard reason, defaulting to zero if unreadable.
+ * A read retry is diagnostic context only. It carries no guest verdict. */
+static void trace_quick_reboot(uint32_t caller, uint32_t *reason)
 {
     *reason = 0;
     xbox_trace_dump(512);
@@ -752,11 +750,11 @@ static bool trace_quick_reboot(uint32_t caller, uint32_t *reason)
 
     if (!address) {
         kprintf("  [kernel] quick reboot launch page: none\n");
-        return false;
+        return;
     }
     if (!readable) {
         kprintf("  [kernel] quick reboot launch page=%08x unreadable\n", address);
-        return false;
+        return;
     }
 
     char path[sizeof(header.path) + 1];
@@ -777,7 +775,6 @@ static bool trace_quick_reboot(uint32_t caller, uint32_t *reason)
      * for a dashboard launch the first is the reason. */
     enum { LAUNCH_DATA_OFFSET = 0x400 };
     uint32_t words[4];
-    bool security_exit = false;
     flags = cpu_irq_save();
     readable = mm_ram_range_present(address + LAUNCH_DATA_OFFSET, sizeof(words));
     if (readable) {
@@ -786,16 +783,13 @@ static bool trace_quick_reboot(uint32_t caller, uint32_t *reason)
             words[i] = (uint32_t)p[4 * i] | (uint32_t)p[4 * i + 1] << 8 |
                        (uint32_t)p[4 * i + 2] << 16 | (uint32_t)p[4 * i + 3] << 24;
         }
-        /* Observed rejection: an immediate, untargeted dashboard return
-         * with the default reason after retrying the security read. */
-        security_exit = header.type == LDT_LAUNCH_DASHBOARD && !length &&
-                        words[0] == 0 && xbox_disc_security_retried();
         *reason = words[0];
     }
     cpu_irq_restore(flags);
     if (readable) {
-        if (security_exit) {
-            kprintf("  [kernel] disc security check failed: this image needs its security data (.ss) or a media-patched executable\n");
+        if (header.type == LDT_LAUNCH_DASHBOARD && xbox_disc_security_retried()) {
+            kprintf("  [kernel] repeated DVD security reads before dashboard request; "
+                    "authentication outcome unknown\n");
         }
         kprintf("  [kernel] quick reboot launch data at %08x: "
                 "%08x %08x %08x %08x\n", address + LAUNCH_DATA_OFFSET,
@@ -804,7 +798,6 @@ static bool trace_quick_reboot(uint32_t caller, uint32_t *reason)
         kprintf("  [kernel] quick reboot launch data at %08x unreadable\n",
                 address + LAUNCH_DATA_OFFSET);
     }
-    return security_exit;
 }
 
 /* A launch path on this disc: "\\Device\\CdRom0[\\dir...];file.xbe", the
@@ -924,11 +917,6 @@ const char *xbox_system_dashboard_reason_name(uint32_t reason)
     }
 }
 
-bool xbox_system_disc_rejected(void)
-{
-    return disc_rejected;
-}
-
 bool xbox_system_take_dashboard_request(uint32_t *reason)
 {
     uint32_t flags = cpu_irq_save();
@@ -950,9 +938,8 @@ static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t ro
             routine < 5 ? names[routine] : "unknown");
     if (routine == 2) {
         uint32_t reason;
-        bool security_exit = trace_quick_reboot((uintptr_t)__builtin_return_address(0),
-                                                &reason);
-        disc_rejected = security_exit;
+        /* The CPU return address points to the tracing trampoline. */
+        trace_quick_reboot(xbox_trace_current_caller(), &reason);
         uint32_t address = launch_data_page;
         if (xbox_memory_is_launch_page(address)) {
             const struct launch_header *header = (const void *)(uintptr_t)address;
@@ -965,7 +952,7 @@ static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t ro
                 disc_launch_path(path, pending_launch_path, sizeof(pending_launch_path))) {
                 pending_launch_page = address;
                 kprintf("  [kernel] launching %s from this disc\n", pending_launch_path);
-            } else if (header->type == LDT_LAUNCH_DASHBOARD && !security_exit) {
+            } else if (header->type == LDT_LAUNCH_DASHBOARD) {
                 /* The title chose the dashboard executable itself (C:'s
                  * xboxdash.xbe, or a disc's dashupdate.xbe when C: has
                  * none). Coppermine has no dashboard and never runs a
@@ -985,7 +972,7 @@ static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t ro
                 }
             } else if (title_launch) {
                 kprintf("  [kernel] launch target not on this disc: not supported\n");
-            } else if (header->type != LDT_LAUNCH_DASHBOARD) {
+            } else {
                 kprintf("  [kernel] launch type %u: not supported\n", header->type);
             }
         }
@@ -1111,7 +1098,6 @@ void xbox_system_begin(void)
     kprintf("  [kernel] XboxHardwareInfo flags=%08x\n", hardware_info.flags);
     dashboard_requested = false;
     dashboard_reason = 0;
-    disc_rejected = false;
 }
 
 uint32_t xbox_system_export(uint32_t ordinal)
