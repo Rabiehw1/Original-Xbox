@@ -18,6 +18,7 @@
  */
 
 #include "qemu/osdep.h"
+#include <glib/gstdio.h>
 #include <stdlib.h>
 #include <SDL3/SDL_filesystem.h>
 #include <string.h>
@@ -30,6 +31,9 @@
 #include <sstream>
 #include <iostream>
 #include <locale.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 #include "coppermine-controllers.h"
 #include "coppermine-settings.h"
@@ -177,7 +181,16 @@ bool coppermine_settings_load(void)
                 setlocale(LC_NUMERIC, "C");
 
                 try {
-                    config_tree.update_from_table(toml::parse(buf));
+                    auto table = toml::parse(buf);
+                    // Use the legacy value for mappings without a rumble setting.
+                    // Delta serialization uses the same default, so an explicit
+                    // override is retained even when the legacy value is false.
+                    bool allow_vibration =
+                        table["input"]["allow_vibration"].value_or(true);
+                    auto *mappings = config_tree.child("input")->child("gamepad_mappings");
+                    auto *rumble = mappings->array_item_type->child("enable_rumble");
+                    rumble->data.boolean = {allow_vibration, allow_vibration};
+                    config_tree.update_from_table(table);
                     success = true;
                 } catch (const toml::parse_error& err) {
                    std::ostringstream oss;
@@ -206,14 +219,26 @@ bool coppermine_settings_load(void)
     return success;
 }
 
+static bool replace_settings_file(const char *temp_path, const char *path)
+{
+#ifdef _WIN32
+    // The C runtime rename cannot replace an existing file on Windows.
+    g_autofree gunichar2 *temp_path_w =
+        g_utf8_to_utf16(temp_path, -1, NULL, NULL, NULL);
+    g_autofree gunichar2 *path_w = g_utf8_to_utf16(path, -1, NULL, NULL, NULL);
+    if (!temp_path_w || !path_w) {
+        return false;
+    }
+    return MoveFileExW(reinterpret_cast<const wchar_t *>(temp_path_w),
+                       reinterpret_cast<const wchar_t *>(path_w),
+                       MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+#else
+    return g_rename(temp_path, path) == 0;
+#endif
+}
+
 void coppermine_settings_save(void)
 {
-    FILE *fd = qemu_fopen(coppermine_settings_get_path(), "wb");
-    if (!fd) {
-        fprintf(stderr, "Failed to open config file for writing. Check permissions.\n");
-        return;
-    }
-
     char *previous_numeric_locale = setlocale(LC_NUMERIC, NULL);
     if (previous_numeric_locale) {
         previous_numeric_locale = g_strdup(previous_numeric_locale);
@@ -222,18 +247,38 @@ void coppermine_settings_save(void)
     /* Ensure numeric values are printed with '.' radix, no grouping */
     setlocale(LC_NUMERIC, "C");
 
-    // The global controller vibration setting is replaced with a per-controller config.
-    // coppermine_settings_load_gamepad_mapping should have migrated that setting to any connected
-    // controller, so we can set it to true (default) now to remove it from the user config.
-    g_config.input.allow_vibration = true;
-
     config_tree.update_from_struct(&g_config);
-    fprintf(fd, "%s", config_tree.generate_delta_toml().c_str());
-    fclose(fd);
+    std::string contents = config_tree.generate_delta_toml();
 
     if (previous_numeric_locale) {
         setlocale(LC_NUMERIC, previous_numeric_locale);
         g_free(previous_numeric_locale);
+    }
+
+    const char *path = coppermine_settings_get_path();
+    g_autofree char *temp_path = g_strdup_printf("%s.XXXXXX", path);
+    int temp_fd = g_mkstemp(temp_path);
+    if (temp_fd < 0) {
+        fprintf(stderr, "Failed to create temporary config file for '%s': %s\n",
+                path, strerror(errno));
+        return;
+    }
+
+    FILE *file = fdopen(temp_fd, "wb");
+    bool saved = false;
+    if (file) {
+        saved = fwrite(contents.data(), 1, contents.size(), file) == contents.size()
+                && fflush(file) == 0 && qemu_fdatasync(temp_fd) == 0;
+        if (fclose(file) != 0) {
+            saved = false;
+        }
+    } else {
+        g_close(temp_fd, NULL);
+    }
+
+    if (!saved || !replace_settings_file(temp_path, path)) {
+        fprintf(stderr, "Failed to save config file '%s'.\n", path);
+        g_unlink(temp_path);
     }
 }
 
@@ -276,11 +321,6 @@ bool coppermine_settings_load_gamepad_mapping(const char *guid,
             continue;
         }
 
-        // Migrate global 'allow_vibration' setting to the controller config
-        if (!g_config.input.allow_vibration) {
-            (*mapping)->enable_rumble = g_config.input.allow_vibration;
-        }
-
         return false;
     }
 
@@ -298,11 +338,6 @@ bool coppermine_settings_load_gamepad_mapping(const char *guid,
     *mapping =
         &g_config.input
              .gamepad_mappings[g_config.input.gamepad_mappings_count - 1];
-
-    // Migrate global 'allow_vibration' setting to the controller config
-    if (!g_config.input.allow_vibration) {
-        (*mapping)->enable_rumble = g_config.input.allow_vibration;
-    }
 
     return true;
 }
