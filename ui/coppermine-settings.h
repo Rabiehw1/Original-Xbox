@@ -45,6 +45,9 @@ extern struct config g_config;
 // A nonempty -dvd_path starts a direct game session for the calling launcher.
 bool coppermine_has_command_line_disc(void);
 
+// Effective x87 mode for this launch, including title-specific overrides.
+bool coppermine_use_hard_fpu(void);
+
 static inline bool coppermine_show_welcome_at_start(void)
 {
     return g_config.general.show_welcome && !coppermine_has_command_line_disc();

@@ -4243,7 +4243,7 @@ void tcg_x86_init(void)
                                    offsetof(CPUX86State, fpstt), "fpstt");
 
 #if defined(XBOX) && defined(__x86_64__)
-    g_use_hard_fpu = g_config.perf.hard_fpu;
+    g_use_hard_fpu = coppermine_use_hard_fpu();
 #endif
 }
 
