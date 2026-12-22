@@ -91,10 +91,9 @@ static void dashboard_pause(uint32_t reason)
     unsigned n = 0;
     if (reason == 0 && detail == HOST_DISC_CHECK_FAILED) {
         n = append(message, n, sizeof(message),
-                   "Disc check failed. The game requested\n"
-                   "the Xbox dashboard.\n"
                    "Coppermine does not bypass disc checks\n"
-                   "required by the game.\n");
+                   "required by the game.\n"
+                   "Your disc failed this check.\n");
         kprintf("  Disc: startup disc check failed before dashboard request\n");
     } else if (name && reason != 0) {
         n = append(message, n, sizeof(message), "The game asked to open the Xbox dashboard\n(");

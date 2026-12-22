@@ -69,11 +69,9 @@ void DashboardExitDialog::Draw()
         return;
     }
     if (disc_check_failed) {
-        ImGui::TextUnformatted("The game couldn't verify the disc and requested\n"
-                               "the Xbox dashboard.");
-        ImGui::Spacing();
         ImGui::TextUnformatted("Coppermine does not bypass disc checks\n"
-                               "required by the game.");
+                               "required by the game.\n"
+                               "Your disc failed this check.");
     } else {
         const char *page = ReasonName(m_reason);
         if (page) {
