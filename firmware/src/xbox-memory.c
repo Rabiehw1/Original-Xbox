@@ -528,6 +528,11 @@ static uint32_t reserve_virtual_range(uint32_t bytes, uint32_t high, uint32_t ba
 {
     uint32_t last = high < MM_RESERVE_LIMIT ? high : MM_RESERVE_LIMIT - 1;
     while (base <= last && bytes - 1 <= last - base) {
+        /* Runs are usually created in address order. Keep walking after
+         * a collision instead of rescanning the prefix for every run.
+         * Reused slots can be out of order, so verify a moved candidate
+         * against the whole table before accepting it. */
+        uint32_t candidate = base;
         struct memory_run_cursor cursor = { .block = &run_table };
         const struct memory_run *run;
         while ((run = next_run(&cursor))) {
@@ -535,10 +540,12 @@ static uint32_t reserve_virtual_range(uint32_t bytes, uint32_t high, uint32_t ba
                 run->base < base + bytes && run->base + run->bytes > base) {
                 base = (run->base + run->bytes + VIRTUAL_GRANULARITY - 1) &
                        ~(VIRTUAL_GRANULARITY - 1);
-                break;
+                if (base > last || bytes - 1 > last - base) {
+                    return 0;
+                }
             }
         }
-        if (!run) {
+        if (base == candidate) {
             return base;
         }
     }

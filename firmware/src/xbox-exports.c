@@ -560,6 +560,12 @@ uint32_t xbox_export_address(uint32_t ordinal)
     case 55: return (uintptr_t)xbox_interlocked_exchange_add;
     case 99: return (uintptr_t)delay_thread;
     case 156: return (uintptr_t)&fw_tick_count;
+    case 157: {
+        /* KeTimeIncrement is the tick length in 100 ns units. Keep data
+         * exports in RAM so the call tracer never wraps them as code. */
+        static uint32_t increment = 10000000u / TIMER_HZ;
+        return (uintptr_t)&increment;
+    }
     case 165: return (uintptr_t)allocate_contiguous;
     case 171: return (uintptr_t)free_contiguous;
     case 173: return (uintptr_t)physical_address;

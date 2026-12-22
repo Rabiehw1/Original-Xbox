@@ -30,12 +30,10 @@
  *                              register; MCP revision = PCI revision ID of
  *                              00:01.0. Both read from the hardware.
  *   ExQueryNonVolatileSetting  AV region: EEPROM factory section 0x58,
- *     (24)                     falling back to NTSC-M (0x00400100). Other
- *                              settings: fixed defaults (English, stereo,
- *                              no parental control, UTC, game region 1,
- *                              DVD region 1), because the user section's
- *                              offsets aren't confirmed yet and the game
- *                              region lives in the encrypted section.
+ *     (24)                     falling back to NTSC-M (0x00400100). Bulk
+ *                              reads use the user section or whole EEPROM
+ *                              from hw/xbox/eeprom_generation.c. Other
+ *                              individual settings use fixed defaults.
  *                              Unknown indexes are logged and refused.
  *   MmQueryStatistics (181)    the page allocator's live counts.
  *
@@ -448,22 +446,23 @@ static uint32_t STDCALL ex_query_non_volatile_setting(uint32_t index,
     static uint32_t seen[16];
     uint32_t dword;
     if (index == 0xFFFF || index == 0xFF) {
-        /* XC_MAX_ALL: the whole 256-byte EEPROM, as binary (Cxbx-Reloaded,
-         * a GPL emulator, documents the same behaviour). nxdk's xboxkrnl.h
-         * defines XC_MAX_ALL as 0xFFFF, which its C runtime asks for to
-         * seed rand_s; 0xFF is kept for callers that pass it. */
+        /* XC_MAX_OS (0xff) starts at the user checksum. XC_MAX_ALL
+         * (0xffff) includes the entire EEPROM. Both can be requested
+         * with a 256-byte buffer, so select the layout by index. */
+        unsigned offset = index == 0xFF ? 0x60 : 0;
+        unsigned size = index == 0xFF ? 0x60 : 0x100;
         if (type) {
             *type = REG_BINARY;
         }
         if (result_length) {
-            *result_length = 256;
+            *result_length = size;
         }
-        if (!value || length < 256) {
+        if (!value || length < size) {
             return STATUS_BUFFER_TOO_SMALL;
         }
-        for (unsigned i = 0; i < 256; i++) {
+        for (unsigned i = 0; i < size; i++) {
             uint8_t b;
-            if (smbus_read_byte(SMBUS_ADDR_EEPROM, (uint8_t)i, &b) != 0) {
+            if (smbus_read_byte(SMBUS_ADDR_EEPROM, (uint8_t)(offset + i), &b) != 0) {
                 return 0xC0000185u;        /* STATUS_IO_DEVICE_ERROR */
             }
             ((uint8_t *)value)[i] = b;
