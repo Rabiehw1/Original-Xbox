@@ -72,7 +72,8 @@ void DashboardExitDialog::Draw()
         ImGui::TextUnformatted("The game couldn't verify the disc and requested\n"
                                "the Xbox dashboard.");
         ImGui::Spacing();
-        ImGui::TextUnformatted("Coppermine does not decrypt games.");
+        ImGui::TextUnformatted("Coppermine does not bypass disc checks\n"
+                               "required by the game.");
     } else {
         const char *page = ReasonName(m_reason);
         if (page) {
