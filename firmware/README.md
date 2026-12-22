@@ -356,3 +356,25 @@ is an estimate. Logical reads and capacity remain partition-relative.
 
 Run tests/dvd-status/pages.c and tests/dvd-status/direct.c per their
 file headers. Repeat the direct test with -DDISK_NO_MEDIA=1.
+
+### Diagnosing an early dashboard request
+
+Check the host's `[DVD-STATE]` line for the partition offset, media
+presence and companion availability. In firmware.log follow the volume
+handle from `[disc] volume open` to close. Match the ATAPI result with
+the SCSI sequence, IOCTL completion and both guest-copy checks. For a
+28-byte status page without control data the log includes the response
+header and status fields. A nonzero tail is omitted.
+
+The quick reboot trace records the return address saved on entry to
+HalReturnToFirmware, launch page, dashboard reason and recent kernel
+calls. The last disc detail identifies an observation. It does not
+identify which condition made the title exit. Successful transport and
+copy checks alone cannot establish that the title accepted the medium.
+
+For a known call site and return address, the emulator's optional
+`-d cpu,nochain` with a narrow `-dfilter` and a separate `-D` file can
+record the guest registers at translation block boundaries. Use
+`-accel tcg,one-insn-per-tb=on` for exact instruction boundaries.
+This is slow and can change timing. Compare EAX on return at the same
+stack depth, keeping it separate from the kernel's IOCTL status.

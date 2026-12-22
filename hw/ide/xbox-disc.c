@@ -291,10 +291,17 @@ void ide_atapi_media_changed(IDEState *s, bool inserted)
                 layouts[i].name, start, blocks - start);
         /* Presentation does not supply missing security data. */
         load_companions(s);
-        fprintf(stderr, "DVD: companions SS=%s PFI=%s DMI=%s\n",
-                s->xbox_security_data_valid ? "loaded" : "absent",
-                s->xbox_pfi_valid ? "loaded" : "absent",
-                s->xbox_dmi_valid ? "loaded" : "absent");
+        /* Only load_companions can set the valid bit. Keep media presence
+         * separate from metadata availability, as in ATAPI media_present. */
+        fprintf(stderr, "[DVD-STATE] layout=%s xbox_game_disc=%u "
+                "partition_start_lba=%"PRIu64" media_present=%u "
+                "security_companion_loaded=%u security_data_synthesized=0 "
+                "xbox_security_data_valid=%u pfi=%u dmi=%u\n",
+                layouts[i].name, (unsigned)s->xbox_game_disc, start,
+                (unsigned)(!s->tray_open && s->nb_sectors > 0),
+                (unsigned)s->xbox_security_data_valid,
+                (unsigned)s->xbox_security_data_valid,
+                (unsigned)s->xbox_pfi_valid, (unsigned)s->xbox_dmi_valid);
         if (!s->xbox_pfi_valid && blocks > 2295104 && blocks <= 4173824) {
             fprintf(stderr, "DVD: estimated dual-layer OTP geometry "
                     "(%"PRIu64" image blocks, no physical layer map)\n", blocks);

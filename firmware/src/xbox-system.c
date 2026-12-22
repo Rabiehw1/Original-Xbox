@@ -736,7 +736,7 @@ enum {
 static void trace_quick_reboot(uint32_t caller, uint32_t *reason)
 {
     *reason = 0;
-    xbox_trace_dump(512);
+    xbox_trace_dump(xbox_disc_last_failure() ? 30 : 512);
     kprintf("  [kernel] quick reboot caller=%08x in-title=%s\n",
             caller, xbox_in_title_image(caller) ? "yes" : "no");
 
@@ -907,6 +907,9 @@ static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t ro
                 const char *name = xbox_system_dashboard_reason_name(reason);
                 dashboard_requested = true;
                 dashboard_reason = reason;
+                kprintf("  [disc] dashboard request reason=%u last-disc-detail=%u\n",
+                        reason, xbox_disc_last_failure());
+                xbox_disc_report_reads();
                 if (name) {
                     kprintf("  [kernel] title asked for the Xbox dashboard (%s, reason %u); "
                             "Coppermine has none\n", name, reason);

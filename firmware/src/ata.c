@@ -1307,6 +1307,11 @@ enum ata_result atapi_pass_through(const uint8_t packet[12], void *buffer,
     kapi_mutex_lock(&channel_lock, KAPI_WAIT_FOREVER);
     enum ata_result result = packet_transfer(packet, buffer, bytes, actual);
     *check = result == ATA_IO_ERROR && (inb(control_port) & ATA_SR_ERR);
+    if (packet[0] == 0x5a) {
+        kprintf("  [disc] ATAPI MODE SENSE page=%02x request=%u actual=%u "
+                "result=%u check=%u time=%u ms\n",
+                packet[2] & 0x3f, bytes, *actual, result, *check, timer_ticks());
+    }
     if (*check && packet[0] != 0x03 &&
         packet_read(request_sense, response, sizeof(response)) == ATA_OK &&
         ((response[0] & 0x7f) == 0x70 || (response[0] & 0x7f) == 0x71)) {

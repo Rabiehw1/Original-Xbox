@@ -427,6 +427,16 @@ static uint32_t open_file_locked(uint32_t *handle, uint32_t access,
     file->next = files[bucket];
     files[bucket] = file;
     *handle = file->handle;
+    if (!root && after_root == name->length) {
+        uint32_t type, characteristics;
+        disc_volume_device_info(&type, &characteristics);
+        file->ops_logged = 1; /* Include the matching close for IOCTL-only opens. */
+        kprintf("  [disc] volume open handle=%08x type=%u characteristics=%08x "
+                "blocks=%u root-lba=%u root-bytes=%u link=%u access=%08x share=%u "
+                "options=%08x time=%u ms\n", file->handle, type, characteristics,
+                disc_blocks, file->file.lba, file->file.size, drive_link, access,
+                share, options, timer_ticks());
+    }
     return finish_io(io, 0, 1); /* FILE_OPENED */
 }
 

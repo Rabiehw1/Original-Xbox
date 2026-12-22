@@ -10,9 +10,7 @@
  *
  * nxdk does not describe IO_STACK_LOCATION, so completion routines are
  * not run: completion fills the caller's IO_STATUS_BLOCK and signals its
- * event. Device-control and file-system-control codes are not
- * implemented yet; each distinct code is logged so the next log shows
- * what a title needs.
+ * event. Unsupported device and file system control codes are logged.
  */
 #include <stddef.h>
 #include <stdint.h>
@@ -411,6 +409,7 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len, struct scsi_trace 
     uint32_t bytes, destination;
     __builtin_memcpy(&bytes, p + 12, 4);
     __builtin_memcpy(&destination, p + 20, 4);
+    trace->destination = destination;
     if (packet[0] == 0x5a) {
         unsigned allocation = packet[7] << 8 | packet[8];
         if (bytes > allocation) {
@@ -510,11 +509,30 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len, struct scsi_trace 
     if (page) {
         kprintf("  [kernel] DVD status: partition=%u control-valid=%u authenticated=%u category=%02x\n",
                 data[10], data[11], data[12], data[13]);
+        /* Only trace the status page. Never print disc control data,
+         * challenge material, or unrelated guest buffers. */
+        if (actual == 28 && !data[11] && !data[12]) {
+            static const char hex[] = "0123456789abcdef";
+            char payload[57];
+            unsigned n = 28;
+            for (unsigned i = 14; i < 28; i++) {
+                if (data[i]) {
+                    n = 14;
+                    break;
+                }
+            }
+            for (unsigned i = 0; i < n; i++) {
+                payload[2 * i] = hex[data[i] >> 4];
+                payload[2 * i + 1] = hex[data[i] & 15];
+            }
+            payload[2 * n] = 0;
+            kprintf("  [DVD] seq=%u payload=%s%s\n", trace->sequence,
+                    payload, n < 28 ? " (tail omitted)" : "");
+        }
     }
     flags = cpu_irq_save();
     if (!select && actual && mm_ram_range_writable(destination, actual)) {
         if (actual <= sizeof(trace->expected)) {
-            trace->destination = destination;
             trace->compared = actual;
             __builtin_memcpy(trace->expected, data, actual);
         }
@@ -583,6 +601,12 @@ static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
     if (iosb) {
         iosb->status = status;
         iosb->information = 0;
+    }
+    if (code == IOCTL_SCSI_PASS_THROUGH_DIRECT) {
+        kprintf("  [disc] completion seq=%u in=%08x/%u out=%08x/%u "
+                "data=%08x iosb=%08x status=%08x information=%u event=%08x apc=%08x\n",
+                trace.sequence, in, in_len, out, out_len, trace.destination,
+                (uint32_t)iosb, status, iosb ? iosb->information : 0, event, apc);
     }
     if (code == IOCTL_SCSI_PASS_THROUGH_DIRECT && trace.compared) {
         /* The pass-through header or IOSB can overlap the guest reply. */
