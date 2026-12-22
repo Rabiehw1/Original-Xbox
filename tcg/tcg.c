@@ -3726,12 +3726,20 @@ static TCGOp *tcg_op_alloc(TCGOpcode opc, unsigned nargs)
 
 TCGOp *tcg_emit_op(TCGOpcode opc, unsigned nargs)
 {
-    /* FIXME: Ugly opcode hook should be moved elsewhere */
-    if (tcg_op_defs[opc].flags & TCG_OPF_BB_END) {
+    /*
+     * The x87 fast path caches register values in temporaries, but updates
+     * TOP and the tags as it goes. A guest memory access can fault and leave
+     * the block before its normal epilogue. Commit the live values before
+     * that access so the fault handler and the retried instruction see the
+     * same stack. The epilogue's own host loads and stores cannot recurse.
+     */
+    if ((tcg_op_defs[opc].flags & TCG_OPF_BB_END) ||
+        opc == INDEX_op_qemu_ld || opc == INDEX_op_qemu_ld2 ||
+        opc == INDEX_op_qemu_st || opc == INDEX_op_qemu_st2) {
         gen_bb_epilogue();
     }
 
-   TCGOp *op = tcg_op_alloc(opc, nargs);
+    TCGOp *op = tcg_op_alloc(opc, nargs);
 
     if (tcg_ctx->emit_before_op) {
         QTAILQ_INSERT_BEFORE(tcg_ctx->emit_before_op, op, link);

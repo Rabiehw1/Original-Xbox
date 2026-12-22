@@ -3040,22 +3040,10 @@ static const char *get_eeprom_path(void)
 /* argv storage lives for the process lifetime. Keep the command-line disc
  * separate from the drive remembered in the user's settings. */
 static const char *startup_disc;
-static uint32_t startup_title;
 
 bool coppermine_has_command_line_disc(void)
 {
     return startup_disc && startup_disc[0];
-}
-
-bool coppermine_use_hard_fpu(void)
-{
-    /* The fast x87 path corrupts the pitch marking vertices before they
-     * reach the GPU. Keep the fallback out of the saved configuration. */
-    if (startup_title == 0x4541000b) {
-        fprintf(stderr, "Launch: using software x87 for 2002 FIFA World Cup\n");
-        return false;
-    }
-    return g_config.perf.hard_fpu;
 }
 
 void qemu_init(int argc, char **argv)
@@ -3224,7 +3212,6 @@ void qemu_init(int argc, char **argv)
         coppermine_settings_set_string(&g_config.sys.files.dvd_path, "");
     }
     const char *dvd_path = startup_disc ? startup_disc : g_config.sys.files.dvd_path;
-    startup_title = using_bundled_firmware ? xbox_disc_startup_title(dvd_path) : 0;
 
     /* Def Jam Fight for NY rearms its GPU alarm every 1/60 second.
      * Missing a deadline can stop input updates permanently, even while
@@ -3238,7 +3225,8 @@ void qemu_init(int argc, char **argv)
             break;
         }
     }
-    if (!explicit_clock && startup_title == 0x45410049) {
+    if (using_bundled_firmware && !explicit_clock &&
+        xbox_disc_startup_title(dvd_path) == 0x45410049) {
         fprintf(stderr, "Launch: using instruction clock for Def Jam Fight for NY\n");
         fake_argv[fake_argc++] = strdup("-icount");
         fake_argv[fake_argc++] = strdup("shift=0,sleep=on");
