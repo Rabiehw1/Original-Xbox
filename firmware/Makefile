@@ -64,6 +64,13 @@ endif
 
 all: $(TARGET)
 
+ifeq ($(BUILD),build/alias-test)
+LDFLAGS += --wrap=mm_init
+OBJS += $(BUILD)/alias-test.o
+$(BUILD)/alias-test.o: tests/memory/alias.c src/*.h $(BUILD)/profile.stamp | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -c $< -o $@
+endif
+
 $(BUILD):
 	mkdir -p $@
 

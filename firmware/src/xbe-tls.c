@@ -103,7 +103,7 @@ enum xbe_result xbe_tls_prepare(struct xbe_tls *thread, uint32_t base,
     }
     uint32_t pages = (sizeof(struct title_env) + data +
                       MM_PAGE_SIZE - 1) / MM_PAGE_SIZE;
-    struct title_env *env = mm_alloc_pages(pages);
+    struct title_env *env = mm_alloc_kernel_pages(pages);
     if (!env) {
         return XBE_NO_MEMORY;
     }

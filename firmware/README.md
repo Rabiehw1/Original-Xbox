@@ -109,6 +109,7 @@ Each folder under `tests/` checks one behaviour that a game depended on. The one
 | `wake-preempt` | nxdk | Resuming or signalling a higher-priority thread runs it at once (Gladius) | `WAKE-TEST resume ok=200/200 event ok=200/200` |
 | `cache-extend` | nxdk, needs a formatted hard disk | Closing a file grown by 256 MiB is quick and the new space reads as zeros; disc reads during the fills don't fail (Gladius) | `CACHE-TEST extend=256MiB close=<ms> zeros=ok`, `CACHE-TEST disc reads during fills: <n>, bad 0` |
 | `memory/compact.c` | host | Placement of contiguous requests under fragmentation (NFL Fever 2004) | exits 0 (`cc -Isrc tests/memory/compact.c -o compact-test`) |
+| `memory/alias.c` | test BIOS | Page tables and thread storage when only remapped frames remain (Shenmue II) | Run `make BUILD=build/alias-test run`. The test prints `ALIAS-TEST passed` and halts before disc access. |
 | `dvd-status/direct.c` | i386 Linux | DVD query, missing metadata, XISO, CHECK CONDITION, sense bounds and transport failure | exit code zero |
 | `disc-volume/names.c` | host | Which names reach the game partition with and without security data, the device type each reports, and which launch paths stay on the disc | prints `disc-volume: ok` (`cc -Isrc tests/disc-volume/names.c src/disc-volume.c -o names`) |
 | `fatx/zero-range.c` | host | FATX zero fills, with and without the fast zero-write path | exits 0 (`cc tests/fatx/zero-range.c src/fatx.c -o zero-range`) |
