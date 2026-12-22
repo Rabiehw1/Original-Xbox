@@ -520,6 +520,10 @@ out:
     return released;
 }
 
+/* New anonymous virtual allocations start on a 64 KiB allocation boundary.
+ * Committing pages within an existing reservation remains page-granular. */
+#define VIRTUAL_GRANULARITY (64u * 1024u)
+
 static uint32_t reserve_virtual_range(uint32_t bytes, uint32_t high, uint32_t base)
 {
     uint32_t last = high < MM_RESERVE_LIMIT ? high : MM_RESERVE_LIMIT - 1;
@@ -529,7 +533,8 @@ static uint32_t reserve_virtual_range(uint32_t bytes, uint32_t high, uint32_t ba
         while ((run = next_run(&cursor))) {
             if (mm_reserve_address(run->base) &&
                 run->base < base + bytes && run->base + run->bytes > base) {
-                base = run->base + run->bytes;
+                base = (run->base + run->bytes + VIRTUAL_GRANULARITY - 1) &
+                       ~(VIRTUAL_GRANULARITY - 1);
                 break;
             }
         }
@@ -624,7 +629,7 @@ static uint32_t STDCALL allocate_virtual_inner(void **address, uint32_t zero_bit
         } else {
             void *allocated = base ? mm_alloc_pages_at(base, bytes / MM_PAGE_SIZE) :
                                mm_alloc_pages_between(bytes / MM_PAGE_SIZE, 0, high,
-                                                      MM_PAGE_SIZE);
+                                                      VIRTUAL_GRANULARITY);
             if (allocated) {
                 base = (uintptr_t)allocated;
                 *run = (struct memory_run){base, bytes, protect, VIRTUAL,

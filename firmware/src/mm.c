@@ -820,7 +820,11 @@ static void *alloc_reserve_frame(bool prefer_identity)
             return page;
         }
     }
-    return prefer_identity ? NULL : mm_alloc_pages(1);
+    /* Keep movable anonymous backing away from the high, identity-mapped
+     * kernel stacks and page tables. Interleaving them strands fixed pages
+     * across the space needed for later contiguous device allocations. */
+    return prefer_identity ? NULL :
+           mm_alloc_physical_pages(1, 0, UINT32_MAX, MM_PAGE_SIZE, true);
 }
 
 bool mm_resolve_zero(uint32_t address)
