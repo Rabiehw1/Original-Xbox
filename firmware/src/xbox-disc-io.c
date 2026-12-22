@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Xbox NT file ABI from XboxDev/nxdk's xboxkrnl.h. */
 #include "xbox-disc-io.h"
+#include "xbox-calltrace.h"
 #include "xbox-directory.h"
 #include "dvd-timing.h"
 #include "xbox-thread.h"
@@ -122,7 +123,18 @@ enum { SECURITY_RETRY_WINDOW_MS = 5000 };
 void xbox_disc_note_dvd_status(bool check, bool transport_error, bool missing_control)
 {
     if (transport_error || check || missing_control) {
-        last_failure = transport_error ? 7 : check ? 6 : 8;
+        last_failure = transport_error ? 7 : check ? 6 : HOST_DISC_CONTROL_UNAVAILABLE;
+        if (last_failure == HOST_DISC_CONTROL_UNAVAILABLE && !drive.reads) {
+            xbox_trace_note_disc_check();
+        }
+    }
+}
+
+void xbox_disc_note_dashboard(uint32_t reason, const char *target)
+{
+    if (!reason && !target[0] && last_failure == HOST_DISC_CONTROL_UNAVAILABLE &&
+        !drive.reads && xbox_trace_disc_check_exit()) {
+        last_failure = HOST_DISC_CHECK_FAILED;
     }
 }
 

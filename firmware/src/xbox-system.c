@@ -907,6 +907,7 @@ static void __attribute__((noinline)) STDCALL hal_return_to_firmware(uint32_t ro
                 const char *name = xbox_system_dashboard_reason_name(reason);
                 dashboard_requested = true;
                 dashboard_reason = reason;
+                xbox_disc_note_dashboard(reason, path);
                 kprintf("  [disc] dashboard request reason=%u last-disc-detail=%u\n",
                         reason, xbox_disc_last_failure());
                 xbox_disc_report_reads();

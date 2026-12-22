@@ -17,6 +17,9 @@ void xbox_trace_dump_task(unsigned task);
 
 /* The title call site of the current task's innermost kernel call, or 0. */
 uint32_t xbox_trace_current_caller(void);
+/* Identify an immediate dashboard handoff from a startup DVD query. */
+void xbox_trace_note_disc_check(void);
+bool xbox_trace_disc_check_exit(void);
 
 /* Record a rejected NtWaitForSingleObjectEx handle for the activity report. */
 void xbox_trace_invalid_wait(uint32_t handle);

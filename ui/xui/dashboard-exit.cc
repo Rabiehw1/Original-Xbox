@@ -56,7 +56,9 @@ void DashboardExitDialog::Draw()
         return;
     }
 
-    static const char *title = "Xbox dashboard";
+    const bool disc_check_failed =
+        m_reason == 0 && m_detail == COPPERMINE_DISC_CHECK_FAILED;
+    const char *title = disc_check_failed ? "Disc check failed" : "Xbox dashboard";
     ImGuiIO &io = ImGui::GetIO();
     if (!ImGui::IsPopupOpen(title)) {
         ImGui::OpenPopup(title);
@@ -66,13 +68,20 @@ void DashboardExitDialog::Draw()
     if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         return;
     }
-    const char *page = ReasonName(m_reason);
-    if (page) {
-        ImGui::Text("The game asked to open the Xbox dashboard (%s).", page);
+    if (disc_check_failed) {
+        ImGui::TextUnformatted("The game couldn't verify the disc and requested\n"
+                               "the Xbox dashboard.");
+        ImGui::Spacing();
+        ImGui::TextUnformatted("Coppermine does not decrypt games.");
     } else {
-        ImGui::Text("The game asked to open the Xbox dashboard.");
+        const char *page = ReasonName(m_reason);
+        if (page) {
+            ImGui::Text("The game asked to open the Xbox dashboard (%s).", page);
+        } else {
+            ImGui::Text("The game asked to open the Xbox dashboard.");
+        }
+        ImGui::Text("Coppermine doesn't have one, so the game is paused.");
     }
-    ImGui::Text("Coppermine doesn't have one, so the game is paused.");
     // Optional context from the firmware. A probe can fail during normal play.
     static const char *const failures[] = {
         nullptr,

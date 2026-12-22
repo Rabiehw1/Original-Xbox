@@ -37,8 +37,13 @@ static bool imports_traced;
 
 static uint32_t counts[400];      /* calls per ordinal since the last report */
 
+/* Only traced export ordinals and scheduler slots occur in the ring. */
+_Static_assert(SCHED_TASK_COUNT <= UINT8_MAX, "trace task index");
 struct record {
-    uint32_t ordinal, caller, result, task;
+    uint32_t caller, result;
+    uint16_t ordinal;
+    uint8_t task;
+    bool disc_check;
 };
 static struct record ring[RING] FW_PRIVATE_BSS;
 static uint32_t ring_next;
@@ -170,6 +175,7 @@ uint32_t xbox_trace_enter(uint32_t ordinal, uint32_t caller, uint32_t slot)
     ring[r].caller = caller;
     ring[r].result = PENDING;
     ring[r].task = t;
+    ring[r].disc_check = false;
     uint32_t own = UINT32_MAX - TASK_RING;  /* never matches on return */
     if (!xbox_title_isr_depth) {
         own = task_ring_next[t]++;
@@ -254,6 +260,40 @@ uint32_t xbox_trace_current_caller(void)
     uint32_t caller = depth[t] ? shadow[t][depth[t] - 1].caller : 0;
     cpu_irq_restore(flags);
     return caller;
+}
+
+/* Mark the exact NtDeviceIoControlFile call. A missing DVD status field
+ * alone is common even in games that continue to play normally. */
+void xbox_trace_note_disc_check(void)
+{
+    uint32_t flags = cpu_irq_save();
+    uint32_t t = task();
+    if (depth[t]) {
+        uint32_t index = shadow[t][depth[t] - 1].record;
+        if (ring_next - index <= RING) {
+            ring[index % RING].disc_check = true;
+        }
+    }
+    cpu_irq_restore(flags);
+}
+
+bool xbox_trace_disc_check_exit(void)
+{
+    /* The same thread closes the disc, allocates and persists launch
+     * data, then reboots without making any other kernel calls. */
+    static const uint16_t calls[] = {196, 187, 165, 178, 49};
+    uint32_t flags = cpu_irq_save();
+    uint32_t t = task();
+    unsigned count = sizeof(calls) / sizeof(calls[0]);
+    uint32_t first = ring_next - count;
+    bool match = ring_next >= count && ring[first % RING].disc_check;
+    for (unsigned i = 0; match && i < count; i++) {
+        const struct record *r = &ring[(first + i) % RING];
+        match = r->task == t && r->ordinal == calls[i] &&
+                (i >= 2 || r->result == 0);
+    }
+    cpu_irq_restore(flags);
+    return match;
 }
 
 bool xbox_trace_top_level_wait(unsigned task)

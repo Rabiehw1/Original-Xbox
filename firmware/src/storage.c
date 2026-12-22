@@ -86,9 +86,16 @@ static void wait_for_a(void)
 static void dashboard_pause(uint32_t reason)
 {
     const char *name = xbox_system_dashboard_reason_name(reason);
+    uint8_t detail = xbox_disc_last_failure();
     char message[160];
     unsigned n = 0;
-    if (name && reason != 0) {
+    if (reason == 0 && detail == HOST_DISC_CHECK_FAILED) {
+        n = append(message, n, sizeof(message),
+                   "Disc check failed. The game requested\n"
+                   "the Xbox dashboard.\n"
+                   "Coppermine does not decrypt games.\n");
+        kprintf("  Disc: startup disc check failed before dashboard request\n");
+    } else if (name && reason != 0) {
         n = append(message, n, sizeof(message), "The game asked to open the Xbox dashboard\n(");
         n = append(message, n, sizeof(message), name);
         n = append(message, n, sizeof(message), "), which Coppermine doesn't have.\n");
@@ -102,7 +109,7 @@ static void dashboard_pause(uint32_t reason)
     if (host_options_present()) {
         kprintf("  Disc: the game asked for the Xbox dashboard; Coppermine paused "
                 "the console\n");
-        host_options_report_dashboard(reason, xbox_disc_last_failure());
+        host_options_report_dashboard(reason, detail);
     } else {
         kprintf("  Disc: the game asked for the Xbox dashboard; press A to restart it\n");
     }

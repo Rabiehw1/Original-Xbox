@@ -261,7 +261,7 @@ static void coppermine_options_write(void *opaque, hwaddr addr,
                                      uint64_t value, unsigned size)
 {
     if (!(value & COPPERMINE_REPORT_DASHBOARD)) {
-        dashboard_detail = value <= 8 ? value : 0;
+        dashboard_detail = value <= COPPERMINE_DISC_CHECK_FAILED ? value : 0;
         return;
     }
     fprintf(stderr, "Firmware: the game asked for the Xbox dashboard "

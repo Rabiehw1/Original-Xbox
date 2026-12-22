@@ -8,6 +8,9 @@
 
 #include <stdbool.h>
 
+/* Host options port diagnostic, paired with firmware/src/host-options.h. */
+#define COPPERMINE_DISC_CHECK_FAILED 9
+
 /*
  * True once after the running game asked for the Xbox dashboard, which
  * Coppermine doesn't have; the machine is paused by then. reason is the
