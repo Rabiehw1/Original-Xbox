@@ -154,8 +154,6 @@ Coppermine stores settings in `coppermine.toml` under the `coppermine` app-data 
 
 ### Fast disc loading
 
-When booting Def Jam Fight for NY (45410049) directly from an ISO or XISO with the bundled firmware, Coppermine uses an instruction-based clock. This keeps controller updates running when the host misses a frame deadline. It can slow the game down. You can also select this clock at startup with `-icount shift=0,sleep=on`. The clock applies until you exit Coppermine, including if you change discs.
-
 **Settings → System → Fast disc loading** (`sys.fast_disc_loading`) is on by default: every disc read finishes in about a millisecond. Turn it off to have the firmware wait as long as a real Xbox DVD drive would (seeks of up to 150 ms and about 5 MB/s), for example if a game misbehaves with instant loading. The change applies at the next disc read. Arcadia shows the same setting under Original Xbox → System. The firmware reads it from I/O port `0xEA`, which only Coppermine provides; see [`firmware/README.md`](firmware/README.md).
 
 ## Credits and licence

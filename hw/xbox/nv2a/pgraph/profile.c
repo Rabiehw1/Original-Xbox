@@ -25,7 +25,7 @@ void nv2a_profile_increment(void)
 {
     int64_t now = qemu_clock_get_us(QEMU_CLOCK_REALTIME);
     const int64_t fps_update_interval = 250000;
-    g_nv2a_stats.last_flip_time = now;
+    qatomic_set(&g_nv2a_stats.last_flip_time, now);
 
     static int64_t frame_count = 0;
     frame_count++;
@@ -42,7 +42,8 @@ void nv2a_profile_increment(void)
 void nv2a_profile_flip_stall(void)
 {
     int64_t now = qemu_clock_get_us(QEMU_CLOCK_REALTIME);
-    int64_t render_time = (now-g_nv2a_stats.last_flip_time)/1000;
+    int64_t last = qatomic_read(&g_nv2a_stats.last_flip_time);
+    int64_t render_time = (now - last) / 1000;
 
     g_nv2a_stats.frame_working.mspf = render_time;
     g_nv2a_stats.frame_history[g_nv2a_stats.frame_ptr] =

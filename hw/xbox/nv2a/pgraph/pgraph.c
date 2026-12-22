@@ -22,6 +22,7 @@
 #include <math.h>
 
 #include "hw/xbox/nv2a/nv2a_int.h"
+#include "flip.h"
 #include "ui/coppermine-notifications.h"
 #include "ui/coppermine-settings.h"
 #include "util.h"
@@ -101,6 +102,18 @@ uint64_t pgraph_read(void *opaque, hwaddr addr, unsigned int size)
     NV2AState *d = (NV2AState *)opaque;
     PGRAPHState *pg = &d->pgraph;
 
+    /*
+     * Scanout and fence polling must not wait for a draw or host shader
+     * compilation. INCREMENT is a write strobe with no latched value.
+     */
+    if (addr == NV_PGRAPH_INCREMENT || addr == NV_PGRAPH_SURFACE ||
+        addr == NV_PGRAPH_PATT_COLOR0) {
+        uint32_t value = addr == NV_PGRAPH_INCREMENT ? 0 :
+                         qatomic_load_acquire(&pg->regs_[addr]);
+        nv2a_reg_log_read(NV_PGRAPH, addr, size, value);
+        return value;
+    }
+
     qemu_mutex_lock(&pg->lock);
 
     uint64_t r = 0;
@@ -146,6 +159,17 @@ void pgraph_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
 
     qemu_mutex_lock(&d->pfifo.lock); // FIXME: Factor out fifo lock here
     pfifo_trace_mmio(d, "PGRAPH write", addr, val, size);
+    if (addr == NV_PGRAPH_INCREMENT) {
+        /* Keep the FIFO wakeup serialized with the flip-stall check. */
+        if (val & NV_PGRAPH_INCREMENT_READ_3D) {
+            nv2a_flip_increment(&pg->regs_[NV_PGRAPH_SURFACE],
+                                NV_PGRAPH_SURFACE_READ_3D);
+            nv2a_profile_increment();
+            pfifo_kick(d);
+        }
+        qemu_mutex_unlock(&d->pfifo.lock);
+        return;
+    }
     qemu_mutex_lock(&pg->lock);
 
     switch (addr) {
@@ -162,18 +186,6 @@ void pgraph_write(void *opaque, hwaddr addr, uint64_t val, unsigned int size)
         break;
     case NV_PGRAPH_INTR_EN:
         pg->enabled_interrupts = val;
-        break;
-    case NV_PGRAPH_INCREMENT:
-        if (val & NV_PGRAPH_INCREMENT_READ_3D) {
-            PG_SET_MASK(NV_PGRAPH_SURFACE,
-                     NV_PGRAPH_SURFACE_READ_3D,
-                     (PG_GET_MASK(NV_PGRAPH_SURFACE,
-                              NV_PGRAPH_SURFACE_READ_3D)+1)
-                        % PG_GET_MASK(NV_PGRAPH_SURFACE,
-                                   NV_PGRAPH_SURFACE_MODULO_3D) );
-            nv2a_profile_increment();
-            pfifo_kick(d);
-        }
         break;
     case NV_PGRAPH_RDI_DATA: {
         unsigned int select = PG_GET_MASK(NV_PGRAPH_RDI_INDEX,
@@ -856,7 +868,8 @@ int pgraph_method(NV2AState *d, unsigned int subchannel,
     case NV_CONTEXT_PATTERN: {
         switch (method) {
         case NV044_SET_MONOCHROME_COLOR0:
-            pgraph_reg_w(pg, NV_PGRAPH_PATT_COLOR0, parameter);
+            /* Publish completion of preceding FIFO work to CPU pollers. */
+            qatomic_store_release(&pg->regs_[NV_PGRAPH_PATT_COLOR0], parameter);
             break;
         default:
             goto unhandled;
@@ -1024,38 +1037,30 @@ DEF_METHOD(NV097, WAIT_FOR_IDLE)
 
 DEF_METHOD(NV097, SET_FLIP_READ)
 {
-    PG_SET_MASK(NV_PGRAPH_SURFACE, NV_PGRAPH_SURFACE_READ_3D,
-             parameter);
+    nv2a_flip_set(&pg->regs_[NV_PGRAPH_SURFACE],
+                  NV_PGRAPH_SURFACE_READ_3D, parameter);
 }
 
 DEF_METHOD(NV097, SET_FLIP_WRITE)
 {
-    PG_SET_MASK(NV_PGRAPH_SURFACE, NV_PGRAPH_SURFACE_WRITE_3D,
-             parameter);
+    nv2a_flip_set(&pg->regs_[NV_PGRAPH_SURFACE],
+                  NV_PGRAPH_SURFACE_WRITE_3D, parameter);
 }
 
 DEF_METHOD(NV097, SET_FLIP_MODULO)
 {
-    PG_SET_MASK(NV_PGRAPH_SURFACE, NV_PGRAPH_SURFACE_MODULO_3D,
-             parameter);
+    nv2a_flip_set(&pg->regs_[NV_PGRAPH_SURFACE],
+                  NV_PGRAPH_SURFACE_MODULO_3D, parameter);
 }
 
 DEF_METHOD(NV097, FLIP_INCREMENT_WRITE)
 {
-    uint32_t old =
-        PG_GET_MASK(NV_PGRAPH_SURFACE, NV_PGRAPH_SURFACE_WRITE_3D);
-
-    PG_SET_MASK(NV_PGRAPH_SURFACE,
-             NV_PGRAPH_SURFACE_WRITE_3D,
-             (PG_GET_MASK(NV_PGRAPH_SURFACE,
-                      NV_PGRAPH_SURFACE_WRITE_3D)+1)
-                % PG_GET_MASK(NV_PGRAPH_SURFACE,
-                           NV_PGRAPH_SURFACE_MODULO_3D) );
-
-    uint32_t new =
-        PG_GET_MASK(NV_PGRAPH_SURFACE, NV_PGRAPH_SURFACE_WRITE_3D);
-
-    trace_nv2a_pgraph_flip_increment_write(old, new);
+    uint32_t old = nv2a_flip_increment(&pg->regs_[NV_PGRAPH_SURFACE],
+                                       NV_PGRAPH_SURFACE_WRITE_3D);
+    trace_nv2a_pgraph_flip_increment_write(
+        GET_MASK(old, NV_PGRAPH_SURFACE_WRITE_3D),
+        GET_MASK(qatomic_read(&pg->regs_[NV_PGRAPH_SURFACE]),
+                 NV_PGRAPH_SURFACE_WRITE_3D));
     pg->frame_time++;
 }
 

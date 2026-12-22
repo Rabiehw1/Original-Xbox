@@ -27,6 +27,7 @@ tests = {
   'test-div128': [],
   'test-shift128': [],
   'test-mul64': [],
+  'test-nv2a-flip': [],
   # all code tested by test-int128 is inside int128.h
   'test-int128': [],
   'rcutorture': [],
