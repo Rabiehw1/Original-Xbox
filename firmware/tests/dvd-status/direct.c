@@ -10,7 +10,19 @@
 #define cpu_irq_restore(f) ((void)(f))
 #include "xbox-io.c"
 
-static uint8_t header[64], reply[28], page[4096];
+static uint8_t header[64], page[4096];
+static uint8_t reply[28] __attribute__((aligned(4)));
+static struct io_status_block *completion;
+static unsigned copies, compared;
+static const char *immediate, *final;
+
+void *memset(void *dst, int value, size_t n)
+{
+    for (size_t i = 0; i < n; i++) {
+        ((uint8_t *)dst)[i] = value;
+    }
+    return dst;
+}
 static bool full, optical, fail, timeout;
 static unsigned calls;
 static bool missing;
@@ -23,7 +35,28 @@ void *memcpy(void *dst, const void *src, size_t n)
     return dst;
 }
 
-void kprintf(const char *fmt, ...) {}
+static bool equal(const char *a, const char *b)
+{
+    while (*a && *a == *b) {
+        a++;
+        b++;
+    }
+    return *a == *b;
+}
+
+void kprintf(const char *fmt, ...)
+{
+    if (equal(fmt, "  [kernel] SCSI copy: seq=%u bytes=%u immediate=%s final=%s\n")) {
+        __builtin_va_list args;
+        __builtin_va_start(args, fmt);
+        (void)__builtin_va_arg(args, unsigned);
+        compared = __builtin_va_arg(args, unsigned);
+        immediate = __builtin_va_arg(args, const char *);
+        final = __builtin_va_arg(args, const char *);
+        __builtin_va_end(args);
+        copies++;
+    }
+}
 bool mm_ram_range_writable(uint32_t a, uint32_t n)
 {
     return (a == (uint32_t)header && n <= sizeof(header)) ||
@@ -106,7 +139,7 @@ static uint32_t standard(uint8_t op, unsigned allocation, unsigned room)
     header[30] = op == 0x55 ? 0 : 0x2a;
     header[35] = allocation >> 8;
     header[36] = allocation;
-    return nt_device_io_control_file(1, 0, 0, 0, NULL, IOCTL_SCSI_PASS_THROUGH_DIRECT,
+    return nt_device_io_control_file(1, 0, 0, 0, completion, IOCTL_SCSI_PASS_THROUGH_DIRECT,
                                       (uint32_t)header, sizeof(header), 0, 0);
 }
 
@@ -123,6 +156,7 @@ static int test(void)
 #endif
     CHECK(query(64) == 0 && calls == 1 && missing);
     CHECK(!header[2] && header[12] == 28 && reply[10] && !reply[11] && !reply[12]);
+    CHECK(copies == 1 && compared == 28 && equal(immediate, "match") && equal(final, "match"));
     optical = true;
     missing = false;
     CHECK(query(64) == 0 && calls == 2 && missing);
@@ -135,6 +169,7 @@ static int test(void)
     CHECK(query(64) == 0 && header[7] == 18 && header[46] == 5 && header[56] == 0x24);
     timeout = true;
     CHECK(query(64) == STATUS_IO_DEVICE_ERROR && !header[12]);
+    CHECK(copies == 2);
     full = fail = timeout = false;
     optical = true;
     header[6] = 10;
@@ -144,6 +179,13 @@ static int test(void)
     CHECK(standard(0x5a, 7, 28) == 0 && header[12] == 7 && !header[2]);
     CHECK(reply[6] == 0xab && reply[7] == 0x77);
     CHECK(standard(0x5a, 512, 8) == 0 && header[12] == 8 && reply[7] == 0xab);
+    CHECK(compared == 8 && equal(final, "match"));
+    /* Overwrite the last byte during IOSB completion, after the first check. */
+    completion = (struct io_status_block *)(reply + 20);
+    CHECK(standard(0x5a, 28, 28) == 0 && reply[27] == 0);
+    CHECK(compared == 28 && equal(immediate, "match") && equal(final, "mismatch"));
+    completion = NULL;
+    unsigned before = copies;
     CHECK(standard(0x5a, 0, 28) == 0 && !header[12] && !header[2]);
     reply[2] = 0x42;
     CHECK(standard(0x55, 8, 28) == 0 && header[12] == 8 && !header[2]);
@@ -151,6 +193,7 @@ static int test(void)
     reply[8] = 0x30;
     CHECK(standard(0x55, 10, 10) == 0 && header[2] == 2 && !header[12]);
     CHECK(header[46] == 5 && header[56] == 0x26);
+    CHECK(copies == before);
     return 0;
 }
 

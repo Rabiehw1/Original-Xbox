@@ -290,7 +290,23 @@ struct scsi_trace {
     bool readable, check;
     uint8_t sense[3];
     unsigned sequence, transferred;
+    /* Retain short data-in replies only until IOCTL completion. */
+    uint8_t expected[64];
+    uint32_t destination;
+    unsigned compared;
+    bool immediate;
 };
+
+/* Force a fresh read of every guest byte, even after a mismatch. */
+static bool scsi_copy_matches(const struct scsi_trace *t)
+{
+    const volatile uint8_t *guest = (const volatile uint8_t *)t->destination;
+    unsigned diff = 0;
+    for (unsigned i = 0; i < t->compared; i++) {
+        diff |= guest[i] ^ t->expected[i];
+    }
+    return diff == 0;
+}
 
 static unsigned scsi_sequence = 1;
 
@@ -503,8 +519,16 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len, struct scsi_trace 
     }
     flags = cpu_irq_save();
     if (!select && actual && mm_ram_range_writable(destination, actual)) {
+        if (actual <= sizeof(trace->expected)) {
+            trace->destination = destination;
+            trace->compared = actual;
+            __builtin_memcpy(trace->expected, data, actual);
+        }
         for (unsigned i = 0; i < actual; i++) {
             ((uint8_t *)destination)[i] = data[i];
+        }
+        if (trace->compared) {
+            trace->immediate = scsi_copy_matches(trace);
         }
     } else if (!select && actual) {
         actual = 0;
@@ -541,8 +565,9 @@ static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
         }
         return hdd_status;
     }
+    struct scsi_trace trace;
     if (code == IOCTL_SCSI_PASS_THROUGH_DIRECT) {
-        struct scsi_trace trace = {0};
+        trace = (struct scsi_trace){0};
         uint32_t flags = cpu_irq_save();
         trace.sequence = scsi_sequence++;
         if (in_len >= SCSI_DIRECT_HEADER_BYTES && mm_ram_range_present(in, SCSI_DIRECT_HEADER_BYTES)) {
@@ -564,6 +589,16 @@ static uint32_t STDCALL nt_device_io_control_file(uint32_t file, uint32_t event,
     if (iosb) {
         iosb->status = status;
         iosb->information = 0;
+    }
+    if (code == IOCTL_SCSI_PASS_THROUGH_DIRECT && trace.compared) {
+        /* The pass-through header or IOSB can overlap the guest reply. */
+        uint32_t flags = cpu_irq_save();
+        bool readable = mm_ram_range_present(trace.destination, trace.compared);
+        bool match = readable && scsi_copy_matches(&trace);
+        cpu_irq_restore(flags);
+        kprintf("  [kernel] SCSI copy: seq=%u bytes=%u immediate=%s final=%s\n",
+                trace.sequence, trace.compared, trace.immediate ? "match" : "mismatch",
+                !readable ? "unreadable" : match ? "match" : "mismatch");
     }
     return status;
 }
