@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "qemu/osdep.h"
+#include <glib/gstdio.h>
 #include "system/block-backend.h"
 #include "block/block_int.h"
 #include "ide-internal.h"
@@ -107,12 +108,22 @@ static void load_companions(IDEState *s)
                                        sizeof(s->xbox_dmi), false);
 }
 
-/* Diagnostic only. Bound directory traversal and reads even for damaged
- * images. Hash the original extent before the guest loader relocates it. */
-static bool log_default_xbe(IDEState *s, const uint8_t *descriptor)
+/* XDVDFS volume descriptors: https://xboxdevwiki.net/XDVDFS
+ * Redump layout offsets: XboxKit, LibXGD/XGD.cs, XISO_OFFSET
+ * https://github.com/Deterous/XboxKit/blob/main/LibXGD/XGD.cs */
+static const struct { const char *name; uint32_t offset; } layouts[] = {
+    { "XISO", 0 }, { "XGD1", 0x18300000 }, { "XGD2", 0x0fd90000 },
+    { "XGD3", 0x02080000 }, { "XGD2 hybrid", 0x89d80000 }
+};
+static const char magic[] = "MICROSOFT*XBOX*MEDIA";
+
+typedef bool (*DiscRead)(void *source, uint64_t pos, void *out, size_t n);
+
+/* Use the same bounded directory walk at startup and on media changes. */
+static bool default_extent(DiscRead read_at, void *source, uint64_t start,
+                           uint64_t limit, const uint8_t *descriptor,
+                           uint64_t *position, uint32_t *length)
 {
-    uint64_t start = s->xbox_partition_start_lba * 2048;
-    uint64_t limit = s->xbox_partition_blocks * 2048;
     uint64_t root = (uint64_t)ldl_le_p(descriptor + 20) * 2048;
     uint32_t size = ldl_le_p(descriptor + 24);
     uint32_t offset = 0;
@@ -123,12 +134,12 @@ static bool log_default_xbe(IDEState *s, const uint8_t *descriptor)
         uint8_t entry[14];
         char name[256];
         if (offset + sizeof(entry) > size ||
-            blk_pread(s->blk, start + root + offset, sizeof(entry), entry, 0)) {
+            !read_at(source, start + root + offset, entry, sizeof(entry))) {
             return false;
         }
         unsigned n = entry[13];
         if (!n || offset + sizeof(entry) + n > size ||
-            blk_pread(s->blk, start + root + offset + sizeof(entry), n, name, 0) ||
+            !read_at(source, start + root + offset + sizeof(entry), name, n) ||
             memchr(name, 0, n)) {
             return false;
         }
@@ -151,21 +162,102 @@ static bool log_default_xbe(IDEState *s, const uint8_t *descriptor)
             pos + bytes > limit) {
             return false;
         }
-        g_autofree uint8_t *chunk = g_malloc(65536);
-        g_autoptr(GChecksum) sum = g_checksum_new(G_CHECKSUM_SHA256);
-        for (uint32_t done = 0; done < bytes; ) {
-            uint32_t count = MIN(bytes - done, 65536u);
-            if (blk_pread(s->blk, start + pos + done, count, chunk, 0)) {
-                return false;
-            }
-            g_checksum_update(sum, chunk, count);
-            done += count;
-        }
-        fprintf(stderr, "DVD: default.xbe bytes=%u SHA-256=%s\n", bytes,
-                g_checksum_get_string(sum));
+        *position = start + pos;
+        *length = bytes;
         return true;
     }
     return false;
+}
+
+static bool read_image(void *source, uint64_t pos, void *out, size_t n)
+{
+    FILE *f = source;
+#ifdef _WIN32
+    int err = _fseeki64(f, pos, SEEK_SET);
+#else
+    int err = fseeko(f, pos, SEEK_SET);
+#endif
+    return !err && fread(out, 1, n, f) == n;
+}
+
+/* Clock selection precedes block backend creation. Only probe local raw
+ * images. A missing or malformed header leaves the default clock alone. */
+uint32_t xbox_disc_startup_title(const char *path)
+{
+    const char *ext = path ? strrchr(path, '.') : NULL;
+    GStatBuf st;
+    if (!ext || (g_ascii_strcasecmp(ext, ".iso") &&
+                 g_ascii_strcasecmp(ext, ".xiso")) ||
+        g_stat(path, &st) || !S_ISREG(st.st_mode) || st.st_size <= 0) {
+        return 0;
+    }
+    FILE *f = qemu_fopen(path, "rb");
+    if (!f) {
+        return 0;
+    }
+    uint32_t title = 0;
+    for (size_t i = 0; i < G_N_ELEMENTS(layouts); i++) {
+        uint64_t start = layouts[i].offset, pos;
+        uint32_t bytes;
+        uint8_t desc[2048], header[0x11c], cert[12];
+        if (start + 33 * 2048 > (uint64_t)st.st_size ||
+            !read_image(f, start + 32 * 2048, desc, sizeof(desc)) ||
+            memcmp(desc, magic, sizeof(magic) - 1) ||
+            memcmp(desc + sizeof(desc) - (sizeof(magic) - 1), magic,
+                   sizeof(magic) - 1)) {
+            continue;
+        }
+        if (!default_extent(read_image, f, start, st.st_size - start,
+                            desc, &pos, &bytes) || bytes < sizeof(header) ||
+            !read_image(f, pos, header, sizeof(header)) ||
+            memcmp(header, "XBEH", 4)) {
+            break;
+        }
+        /* xbe_header and xbe_certificate in coppermine-xbe.h. */
+        uint32_t base = ldl_le_p(header + 0x104);
+        uint32_t size = ldl_le_p(header + 0x108);
+        uint32_t addr = ldl_le_p(header + 0x118);
+        if (addr >= base && size <= bytes && size >= sizeof(cert) &&
+            addr - base <= size - sizeof(cert) &&
+            read_image(f, pos + (addr - base), cert, sizeof(cert)) &&
+            ldl_le_p(cert) >= sizeof(cert) &&
+            ldl_le_p(cert) <= size - (addr - base)) {
+            title = ldl_le_p(cert + 8);
+        }
+        break;
+    }
+    fclose(f);
+    return title;
+}
+
+static bool read_backend(void *source, uint64_t pos, void *out, size_t n)
+{
+    return blk_pread(source, pos, n, out, 0) == 0;
+}
+
+/* Hash the original extent before the guest loader relocates it. */
+static bool log_default_xbe(IDEState *s, const uint8_t *descriptor)
+{
+    uint64_t pos;
+    uint32_t bytes;
+    if (!default_extent(read_backend, s->blk, s->xbox_partition_start_lba * 2048,
+                        s->xbox_partition_blocks * 2048, descriptor,
+                        &pos, &bytes)) {
+        return false;
+    }
+    g_autofree uint8_t *chunk = g_malloc(65536);
+    g_autoptr(GChecksum) sum = g_checksum_new(G_CHECKSUM_SHA256);
+    for (uint32_t done = 0; done < bytes; ) {
+        uint32_t count = MIN(bytes - done, 65536u);
+        if (blk_pread(s->blk, pos + done, count, chunk, 0)) {
+            return false;
+        }
+        g_checksum_update(sum, chunk, count);
+        done += count;
+    }
+    fprintf(stderr, "DVD: default.xbe bytes=%u SHA-256=%s\n", bytes,
+            g_checksum_get_string(sum));
+    return true;
 }
 
 void ide_atapi_media_changed(IDEState *s, bool inserted)
@@ -183,14 +275,6 @@ void ide_atapi_media_changed(IDEState *s, bool inserted)
         qatomic_set(&disc_kind, XBOX_DISC_EMPTY);
         return;
     }
-    /* XDVDFS volume descriptors: https://xboxdevwiki.net/XDVDFS
-     * Redump layout offsets: XboxKit, LibXGD/XGD.cs, XISO_OFFSET
-     * https://github.com/Deterous/XboxKit/blob/main/LibXGD/XGD.cs */
-    static const struct { const char *name; uint32_t offset; } layouts[] = {
-        { "XISO", 0 }, { "XGD1", 0x18300000 }, { "XGD2", 0x0fd90000 },
-        { "XGD3", 0x02080000 }, { "XGD2 hybrid", 0x89d80000 }
-    };
-    static const char magic[] = "MICROSOFT*XBOX*MEDIA";
     for (size_t i = 0; i < G_N_ELEMENTS(layouts); ++i) {
         uint64_t start = layouts[i].offset / 2048;
         uint8_t descriptor[2048];

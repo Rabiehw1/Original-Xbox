@@ -8,6 +8,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 typedef enum XboxDiscKind {
     XBOX_DISC_EMPTY,
@@ -23,6 +24,8 @@ typedef enum XboxDiscKind {
 } XboxDiscKind;
 
 XboxDiscKind xbox_disc_kind(void);
+/* Local ISO/XISO before the machine exists. Zero if unknown. */
+uint32_t xbox_disc_startup_title(const char *path);
 /* Presentation only. Never changes the medium kind or drive responses. */
 bool xbox_disc_virtual_volume(XboxDiscKind kind);
 

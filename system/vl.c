@@ -148,6 +148,7 @@
 #include "ui/coppermine-notifications.h"
 #include "ui/coppermine-net.h"
 #include "ui/coppermine-input.h"
+#include "hw/ide/xbox-disc.h"
 #include "hw/xbox/eeprom_generation.h"
 #include "hw/xbox/hdd_generation.h"
 #include "hw/xbox/xbox.h"
@@ -3211,6 +3212,25 @@ void qemu_init(int argc, char **argv)
         coppermine_settings_set_string(&g_config.sys.files.dvd_path, "");
     }
     const char *dvd_path = startup_disc ? startup_disc : g_config.sys.files.dvd_path;
+
+    /* Def Jam Fight for NY rearms its GPU alarm every 1/60 second.
+     * Missing a deadline can stop input updates permanently, even while
+     * rendering continues. Keep host stalls out of its virtual clock.
+     * An explicit clock selection always takes precedence. */
+    bool explicit_clock = false;
+    for (int i = 1; i < argc; i++) {
+        if (argv[i] && (!strcmp(argv[i], "-icount") ||
+                        !strcmp(argv[i], "--icount"))) {
+            explicit_clock = true;
+            break;
+        }
+    }
+    if (using_bundled_firmware && !explicit_clock &&
+        xbox_disc_startup_title(dvd_path) == 0x45410049) {
+        fprintf(stderr, "Launch: using instruction clock for Def Jam Fight for NY\n");
+        fake_argv[fake_argc++] = strdup("-icount");
+        fake_argv[fake_argc++] = strdup("shift=0,sleep=on");
+    }
 
     // Always populate DVD drive. If disc path is the empty string, drive is
     // connected but no media present.
