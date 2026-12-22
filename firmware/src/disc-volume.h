@@ -3,7 +3,7 @@
  * because retail titles link D: to that name and open it directly. In
  * virtual mode (an image without security data) the same volume reports
  * itself as a read-only disk, \Device\VirtualXdvdfs0 is an alias for it,
- * and full XGD1 supports read-only drive queries. Pure string and state logic, so it
+ * and both layouts support read-only drive queries. Pure string and state logic, so it
  * builds and is tested on the host (tests/disc-volume). */
 #ifndef FW_DISC_VOLUME_H
 #define FW_DISC_VOLUME_H

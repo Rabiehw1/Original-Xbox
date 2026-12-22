@@ -145,14 +145,23 @@ static uint32_t standard(uint8_t op, unsigned allocation, unsigned room)
 
 static int test(void)
 {
+#if DISK_NO_MEDIA
     CHECK(query(64) == STATUS_NO_MEDIA_IN_DEVICE && calls == 0);
     CHECK(header[2] == 2 && header[12] == 0);
     full = true;
-#if DISK_NO_MEDIA
     CHECK(query(64) == STATUS_NO_MEDIA_IN_DEVICE && calls == 0);
     CHECK(header[2] == 2 && header[12] == 0 && !header[13] && !header[14] && !header[15]);
     CHECK(query(43) == STATUS_INVALID_PARAMETER);
     optical = true;
+#else
+    /* A converted image is present even without full-disc metadata.
+     * Check both the drive's answer and the copy delivered to the title. */
+    CHECK(query(64) == 0 && calls == 1 && missing);
+    CHECK(!header[2] && header[12] == 28 && reply[10] && !reply[11] && !reply[12]);
+    CHECK(copies == 1 && compared == 28 && equal(immediate, "match") && equal(final, "match"));
+    calls = copies = 0;
+    missing = false;
+    full = true;
 #endif
     CHECK(query(64) == 0 && calls == 1 && missing);
     CHECK(!header[2] && header[12] == 28 && reply[10] && !reply[11] && !reply[12]);

@@ -433,23 +433,17 @@ static uint32_t dvd_scsi_direct(uint32_t in, uint32_t in_len, struct scsi_trace 
     if (!valid) {
         return STATUS_INVALID_PARAMETER;
     }
-    /* Keep the same read-only packet subset for XGD1 without SS even
-     * when the host requests optical presentation. */
-    bool xgd1 = host_options_xgd1();
+    /* Presentation describes the filesystem, not the tray. Both XISO and
+     * full images have an ATAPI backing drive. Let that drive report its
+     * actual media and mode pages, including unavailable control data. */
     bool disk = disc_volume_is_virtual();
 #if DISK_NO_MEDIA
-    /* Diagnostic disk volumes expose files but no optical passthrough.
-     * Use the same completion and sense handling as a disk-backed XISO. */
+    /* Explicit diagnostic build only. */
     if (disk) {
         return STATUS_NO_MEDIA_IN_DEVICE;
     }
 #endif
-    if (xgd1 || disk) {
-        bool standard_sense = packet[0] == 0x5a && (packet[2] & 0x3f) != 0x3e;
-        if (!xgd1 && !select && !standard_sense) {
-            /* Keep existing vendor and non-MMC disk behavior. */
-            return STATUS_NO_MEDIA_IN_DEVICE;
-        }
+    if (disk || host_options_xgd1()) {
         switch (packet[0]) {
         case 0x03: /* REQUEST SENSE */
         case 0x12: /* INQUIRY */
